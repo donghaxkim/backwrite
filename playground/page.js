@@ -1,0 +1,73 @@
+const $ = s => document.querySelector(s)
+const ta = $('textarea'), pre = $('.editor pre'), frame = $('iframe'), rec = $('.receipt'), log = $('.log'), nav = $('nav')
+let source = '', original = '', marks = [], hits = [], undo = [], locked = [], ready = false, timer, current = null, dragFrom = null, last = null
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const TOK = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`)|\b(const|let|var|function|return|for|of|in|if|else|while|do|new|class|extends|this|async|await|try|catch|finally|throw|switch|case|break|continue|typeof|null|undefined|true|false)\b|(\b\d[\d_.]*(?:e[+-]?\d+)?\b)/g
+
+function paint() {
+  const cls = new Array(source.length).fill('')
+  let m; TOK.lastIndex = 0
+  while ((m = TOK.exec(source))) { const c = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'k' : 'n'; for (let i = m.index; i < TOK.lastIndex; i++) cls[i] = c
+    if (m[2]?.[0] === '`') { let d = 0; for (let i = m.index; i < TOK.lastIndex; i++) { if (source[i] === '$' && source[i + 1] === '{' && !d) { d = 1; cls[i] = cls[++i] = ''; continue } if (d) { if (source[i] === '{') d++; if (source[i] === '}') d--; cls[i] = '' } } } }
+  const at = new Array(source.length).fill(0)
+  for (const r of marks) for (let i = r.start; i < r.end; i++) at[i] = 1
+  for (const r of hits) for (let i = r.start; i < r.end; i++) at[i] = 2
+  let h = '', i = 0
+  while (i < source.length) { let j = i; while (j < source.length && at[j] === at[i] && cls[j] === cls[i]) j++; let t = esc(source.slice(i, j)); if (cls[i]) t = `<span class="${cls[i]}">${t}</span>`; if (at[i]) t = `<mark${at[i] === 2 ? ' class="hit"' : ''}>${t}</mark>`; h += t; i = j }
+  pre.innerHTML = h + '\n'
+}
+function show(src) { source = src; if (ta.value !== src) ta.value = src; paint() }
+const post = m => frame.contentWindow.postMessage(m, '*')
+function push() { if (!ready) return; log.textContent = ''; post({ type: 'set', source, plain: $('#plain').checked, ask: $('#ask').checked, locked }) }
+function load(src, name) { clearTimeout(timer); original = src; undo = []; locked = []; marks = hits = []; last = null; current = name; show(src); $('#undo').disabled = true; [...nav.children].forEach(b => b.setAttribute('aria-current', b.textContent === name)); hint(name); push() }
+const HINT = { Invoice: 'Click the big total, type a new amount, and press Enter.', Chart: 'Drag a bar up or down. Click any number or word to retype it.', Savings: 'Drag the last bar to change the rate. Drag the first to change the starting amount.', CSV: 'Drag a bar. The number changes inside the text.', Face: 'Drag an eye, a pupil or the nose.' }
+const hint = n => { rec.innerHTML = `<p>${esc(HINT[n] || 'Click text in the output to retype it, or drag a shape.')}</p>` }
+
+const val = s => { s = String(s); return s.length > 26 ? s.slice(0, 25) + '…' : s }
+/** For long text, show only the part that differs. */
+function pair(a, b) { if (a.length <= 26 && b.length <= 26) return [a, b]; let s = 0; while (s < a.length && a[s] === b[s]) s++; let e = 0; while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++; const word = /[\w.-]/; while (s > 0 && word.test(a[s - 1])) s--; while (e > 0 && word.test(a[a.length - e])) e--; return [a.slice(s, a.length - e), b.slice(s, b.length - e)] }
+const line = (l, a, b) => { [a, b] = pair(String(a), String(b)); return `${l ? `<code>${esc(l)}</code> ` : ''}<code class="was">${esc(val(a))}</code> is now <code class="now">${esc(val(b))}</code>` }
+function result(r) {
+  if (r.unchanged) return
+  if (r.ask) { last = r; rec.innerHTML = '<p>More than one change would work. Which one?</p><div class="row">' + choices(r, -1) + '</div>'; return }
+  if (!r.ok) { hits = []; paint(); rec.innerHTML = `<p>${esc(r.reason)}</p>`; return }
+  const before = source
+  if (r.drag && dragFrom === null) dragFrom = before
+  // Highlight only what differs inside a long piece of text.
+  hits = r.changes.map(c => { if (c.end - c.start < 30) return c; const a = c.before, b = c.after; let s = 0; while (s < a.length && a[s] === b[s]) s++; let e = 0; while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++; const w = /[\w.-]/; while (s > 0 && w.test(b[s - 1])) s--; while (e > 0 && w.test(b[b.length - e])) e--; return { start: c.start + s, end: c.end - e } })
+  marks = []; show(r.source)
+  if (r.commit) { undo.push(r.drag ? dragFrom ?? r.from : r.from); dragFrom = null; $('#undo').disabled = false; last = r; pre.querySelector('.hit')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
+  let h = '<p>' + r.changes.map(c => line(c.label, c.before, c.after)).join(', ') + (r.stuck ? '. That is as far as this number can take it' : '') + '.' + (r.also ? ` ${r.also} other output${r.also > 1 ? 's' : ''} changed too.` : '') + '</p>'
+  if (r.commit && r.changes.length) h += '<div class="row">' + (r.choices.length > 1 ? 'Or change: ' + choices(r, r.chosen) : '') + r.changes.map(c => `<button data-lock="${c.id}">Lock ${esc(c.label && c.label.length < 20 ? c.label : 'this number')}</button>`).join('') + (locked.length ? `<button data-unlock>Unlock ${locked.length}</button>` : '') + '</div>'
+  rec.innerHTML = h
+}
+const choices = (r, not) => r.choices.map((c, i) => i === not || i > 5 ? '' : (() => { const [a, b] = pair(c.before, c.after); return `<button data-pick="${i}">${esc(c.label || 'line ' + c.line)}: ${esc(val(a))} to ${esc(val(b))}</button>` })()).join('')
+rec.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return
+  if (b.dataset.pick !== undefined) { const r = last; if (!r.ask) undo.pop(); show(r.from); push(); post({ type: 'edit', key: r.key, value: r.value, pick: +b.dataset.pick }) }
+  if (b.dataset.lock !== undefined) { locked.push(+b.dataset.lock); push(); rec.innerHTML = '<p>Locked. Edits will leave it alone until you change the code.</p><div class="row"><button data-unlock>Unlock</button></div>' }
+  if (b.dataset.unlock !== undefined) { locked = []; push(); hint(current) }
+})
+addEventListener('message', e => {
+  const m = e.data; if (e.source !== frame.contentWindow || !m?.tuptuo) return
+  if (m.type === 'ready') { ready = true; push() }
+  if (m.type === 'edit') result(m.r)
+  if (m.type === 'hover') { marks = m.h; paint() }
+  if (m.type === 'log') { log.textContent += m.text + '\n' }
+  if (m.type === 'ran') { if (m.error) rec.innerHTML = `<p>${esc(m.error)}</p>`; else if (m.plain) rec.innerHTML = '<p>This is your program on its own, with no tracing. Same code, same result, nothing to grab.</p>'; else if (!m.outputs && !last) rec.innerHTML = '<p>Nothing on the page yet. Add something to <code>document.body</code> to edit it.</p>' }
+})
+ta.addEventListener('input', () => { source = ta.value; marks = hits = []; locked = []; last = null; current = null; paint(); clearTimeout(timer); hint(); timer = setTimeout(() => { original = source; push() }, 180) })
+ta.addEventListener('keydown', e => { if (e.key === 'Tab' && !e.shiftKey && ta.selectionStart !== undefined && !e.altKey && ta.dataset.esc !== '1') { e.preventDefault(); ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')) } ta.dataset.esc = e.key === 'Escape' ? '1' : '' })
+$('#undo').onclick = () => { const s = undo.pop(); if (s === undefined) return; hits = marks = []; last = null; show(s); $('#undo').disabled = !undo.length; hint(current); push() }
+$('#diff').onclick = () => { const a = original.split('\n'), b = source.split('\n'); let h = ''; for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i] !== b[i]) h += (a[i] !== undefined ? `<div class="d">${esc(a[i])}</div>` : '') + (b[i] !== undefined ? `<div class="a">${esc(b[i])}</div>` : ''); rec.innerHTML = h ? `<p>Since you last typed code:</p><div class="diff">${h}</div>` : '<p>Nothing has changed since you last typed code.</p>' }
+$('#plain').onchange = $('#ask').onchange = () => { hits = marks = []; paint(); hint(current); push() }
+const pack = async s => { const b = new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); let t = ''; for (const c of b) t += String.fromCharCode(c); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }
+const unpack = async s => new Response(new Blob([Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()
+$('#share').onclick = async e => { const b = e.target; const u = location.href.split('#')[0] + '#code=' + await pack(source); history.replaceState(null, '', u); try { await navigator.clipboard.writeText(u); b.textContent = 'Link copied' } catch { b.textContent = 'Link is in the address bar' } setTimeout(() => b.textContent = 'Copy link', 1800) }
+
+for (const [n, s] of Object.entries(DEMOS)) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { history.replaceState(null, '', location.href.split('#')[0]); load(s, n) }; nav.append(b) }
+const yours = document.createElement('button'); yours.textContent = 'Paste your own'; yours.onclick = () => { load('', 'Paste your own'); rec.innerHTML = '<p>Paste plain JavaScript that puts something in <code>document.body</code>. Imports and frameworks are not supported yet.</p>'; ta.focus() }; nav.append(yours)
+const tag = 'script'
+frame.srcdoc = `<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: https:; font-src data:"><style>${STAGE.css}</style><body></body><${tag}>${STAGE.js}</${tag}>`
+const h = location.hash.match(/^#code=(.+)/)
+if (h) unpack(h[1]).then(s => load(s, null)).catch(() => load(DEMOS.Invoice, 'Invoice')); else load(DEMOS.Invoice, 'Invoice')

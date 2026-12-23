@@ -67,7 +67,7 @@ export function slice(n, s, e) {
   if (n.t === 'sub') return mk('sub', n.v.slice(s, e), { src: n.src, s: n.s + s, e: n.s + e })
   return mk('sub', n.v.slice(s, e), { src: n, s, e })
 }
-const parseNode = (n, f) => {
+export const parseNode = (n, f) => {
   const p = flat(n)
   if (p.length === 1 && p[0].t === 'fmt' && p[0].plain) return p[0].num
   return mk('parse', f(n.v), { str: n, f })
@@ -111,7 +111,7 @@ function hostSetter(o, k) {
 export function createRuntime(lits, opts = {}) {
   const outputs = new Map(), counts = new Map(), owner = new WeakMap(), last = new WeakMap(), cleanup = []
   const mine = new WeakMap(), nodes = new Array(lits.length)
-  const limit = opts.maxLoops ?? 5e6
+  const limit = opts.maxLoops ?? 2e6
   let ticks = 0, seed = 0x2f6e2b1, clock = opts.now ?? 1767225600000
 
   function record(site, info, node) {
@@ -282,6 +282,12 @@ export function createRuntime(lits, opts = {}) {
     return f.apply(v, a.map(x => typeof x === 'function' ? (...y) => u(invoke(x, undefined, y)) : deep(x)))
   }
 
+  // Counting up in a loop is one addition, not a chain of thousands.
+  const step = (x, d) => {
+    if (x instanceof N && x.by !== undefined) { const r = op('+', x.args[0], x.by + d); r.by = x.by + d; return r }
+    const r = op('+', x, d); if (r instanceof N && Number.isSafeInteger(x.v)) r.by = d
+    return r
+  }
   const LOG = new Set(['log', 'info', 'warn', 'error', 'debug'])
   const rt = {
     u, num: numeric, type: x => typeof u(x), t: x => !!u(x),
@@ -312,7 +318,7 @@ export function createRuntime(lits, opts = {}) {
       if (!(a instanceof N)) return o === '-' ? -a : o === '+' ? +a : ~a
       return o === '+' ? num(a) : op(o === '-' ? 'neg' : '~', num(a))
     },
-    inc: (x, d) => typeof u(x) === 'bigint' ? u(x) + BigInt(d) : op('+', numeric(x), d),
+    inc: (x, d) => typeof u(x) === 'bigint' ? u(x) + BigInt(d) : step(numeric(x), d),
     ref: (o, k) => ({ o, k, v: rt.get(o, k) }),
     upd(o, k, d, prefix) { const old = numeric(rt.get(o, k)), next = rt.inc(old, d); rt.set(o, k, next); return prefix ? next : old },
     opset: (r, o, x, s) => rt.set(r.o, r.k, rt.B(o, r.v, x), s),

@@ -1,0 +1,5 @@
+*{box-sizing:border-box}html{height:100%;background:#fff}body{margin:0;padding:clamp(20px,5vw,52px);font:17px/1.5 "Familjen Grotesk Variable",ui-sans-serif,system-ui,sans-serif;color:#12173d;min-height:100%;touch-action:none;-webkit-user-select:none;user-select:none}
+h1{font-size:clamp(24px,4.4vw,34px);line-height:1.15;letter-spacing:-.015em;margin:0 0 .6em;font-weight:650}h2{font-size:clamp(56px,13vw,104px);line-height:1;letter-spacing:-.04em;margin:.35em 0 0;font-weight:600;display:inline-block}p{font-size:20px;margin:0 0 .6em}
+svg{width:100%;max-width:620px;height:auto;display:block;overflow:visible}svg{fill:#12173d}svg rect:not([fill]){fill:#3546d6}svg text{font-size:17px;text-anchor:middle;fill:#12173d}
+.row{display:flex;align-items:center;gap:12px;margin:0 0 12px}.row span{width:5em}.row b{height:36px;background:#3546d6;border-radius:4px;max-width:none;flex:none}.row em{font-style:normal}
+table{border-collapse:collapse;font-size:18px}td,th{padding:8px 18px 8px 0;text-align:left;border-bottom:1px solid #cdd4e8}button,input,select{font:inherit}

@@ -48,7 +48,7 @@ function editFor(leaf, x, lits) {
     const lit = lits[leaf.id]
     return { lit, start: lit.start, end: lit.end, text: writeNumber(x, lit), from: leaf.v, to: x, kind: 'number' }
   }
-  const goal = textGoals(leaf.str, String(x))[0]
+  const goal = textGoals(leaf.str, leaf.str.v.replace(/[-+]?(\d[\d.]*|\.\d+)(e[-+]?\d+)?/i, () => String(x)))[0]
   if (!goal || !goal.lit) return null
   const lit = lits[goal.lit.id]
   return { lit, start: lit.start, end: lit.end, text: writeText(goal.text, lit), from: leaf.v, to: x, kind: 'number', inText: true }
@@ -104,7 +104,7 @@ export class Program {
 
   /** Compare with the untouched program. Returns null when they agree. */
   mismatch() {
-    if (this.opts.verify === false) return null
+    if (this.opts.verify === false || this.opts.skipCheck?.(this.source)) return null
     const p = plainRun(this.source, this.opts)
     const err = this.error && String(this.error.message)
     if (!!p.error !== !!err) return p.error ? 'the plain program failed: ' + p.error : 'only the traced program failed: ' + err
@@ -137,6 +137,11 @@ export class Program {
       if (Number.isNaN(t)) return { goals: [], list: [], out, reason: 'This output is a number, so it needs a number.' }
       goals = [{ num: n, target: t, accept: x => x === t }, { num: n, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }]
     } else goals = textGoals(n, String(value))
+    const { list, lockedOut } = this.solve(goals, n)
+    return { goals, list, out, lockedOut }
+  }
+  /** Rank every literal change that meets one of these goals. */
+  solve(goals, root) {
     const list = [], seen = new Set()
     for (const g of goals) {
       if (g.lit) {
@@ -151,14 +156,13 @@ export class Program {
         const x = solveLeaf(g.num, leaf, g.target, g.accept)
         if (x === null || x === leaf.v) continue
         const e = editFor(leaf, x, this.lits)
-        if (e) { seen.add(id); list.push({ ...e, leaf, loose: g.loose }) }
+        if (e) { seen.add(id); list.push({ ...e, leaf }) }
       }
     }
     const locked = this.opts.locked || (() => false)
     const free = list.filter(c => !locked(c.lit))
-    for (const c of free) Object.assign(c, { role: c.inText ? 'data' : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf && out.node ? depth(out.node, c.leaf) : 0, before: c.lit.raw })
-    const nums = rank(free.filter(c => c.kind === 'number')), texts = free.filter(c => c.kind === 'text')
-    return { goals, list: [...nums, ...texts], out, lockedOut: list.length > free.length }
+    for (const c of free) Object.assign(c, { role: c.inText ? (/[<>{:=]/.test(c.lit.value) && c.lit.kind === 'tpl' ? 'formula' : 'data') : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf ? depth(root, c.leaf) : 0, before: c.lit.raw })
+    return { list: [...rank(free.filter(c => c.kind === 'number')), ...free.filter(c => c.kind === 'text')], lockedOut: list.length > free.length }
   }
   /** What was asked for, as it will be displayed. */
   #matches(out, value, goals) {

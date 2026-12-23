@@ -20,7 +20,7 @@ if(T){ const vm=await import('vm'), {build}=await import('esbuild')
  const h=['assert.js','sta.js','compareArray.js','propertyHelper.js'].map(f=>fs.readFileSync(T+'/harness/'+f,'utf8')).join('\n')
  let ok=0,skip=0; const bad=[]; const files=walk(T+'/test/language').filter(f=>f.endsWith('.js')&&!f.includes('_FIXTURE'))
  const step=+process.env.STEP||1
- for(let i=0;i<files.length;i+=step){const f=files[i]; const t=fs.readFileSync(f,'utf8')
+ for(let i=+process.env.OFF||0;i<files.length;i+=step){const f=files[i]; const t=fs.readFileSync(f,'utf8')
   if(/^\s*(negative:|flags:.*(module|raw|async|noStrict|onlyStrict|CanBlock))/m.test(t)||/\beval\b|\bwith\s*\(|import\(|\$262|fnGlobalObject|includes:.*(wellKnown|native|test262|async|tcoHelper|nans|deepEqual)|features:.*(import|decorators|explicit-resource|source-phase|tail-call)/.test(t)){skip++;continue}
   const src=h+'\n'+t, c=()=>vm.createContext({console:{log(){},error(){},warn(){}}})
   try{const x=c(); x.src=src; vm.runInContext('new Function(src)()',x,{timeout:2000})}catch{skip++;continue}

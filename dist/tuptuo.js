@@ -6275,7 +6275,7 @@ function hostSetter(o, k) {
 function createRuntime(lits, opts = {}) {
   const outputs = /* @__PURE__ */ new Map(), counts = /* @__PURE__ */ new Map(), owner = /* @__PURE__ */ new WeakMap(), last = /* @__PURE__ */ new WeakMap(), cleanup = [];
   const mine = /* @__PURE__ */ new WeakMap(), nodes = new Array(lits.length);
-  const limit = opts.maxLoops ?? 5e6;
+  const limit = opts.maxLoops ?? 2e6;
   let ticks = 0, seed = 49734321, clock = opts.now ?? 17672256e5;
   function record(site, info, node) {
     if (!(node instanceof N) && !info.always) return;
@@ -6549,6 +6549,16 @@ function createRuntime(lits, opts = {}) {
     if (ours(f)) return f.apply(v, a);
     return f.apply(v, a.map((x) => typeof x === "function" ? (...y) => u(invoke(x, void 0, y)) : deep(x)));
   }
+  const step = (x, d) => {
+    if (x instanceof N && x.by !== void 0) {
+      const r2 = op("+", x.args[0], x.by + d);
+      r2.by = x.by + d;
+      return r2;
+    }
+    const r = op("+", x, d);
+    if (r instanceof N && Number.isSafeInteger(x.v)) r.by = d;
+    return r;
+  };
   const LOG = /* @__PURE__ */ new Set(["log", "info", "warn", "error", "debug"]);
   const rt = {
     u,
@@ -6591,7 +6601,7 @@ function createRuntime(lits, opts = {}) {
       if (!(a instanceof N)) return o === "-" ? -a : o === "+" ? +a : ~a;
       return o === "+" ? num(a) : op(o === "-" ? "neg" : "~", num(a));
     },
-    inc: (x, d) => typeof u(x) === "bigint" ? u(x) + BigInt(d) : op("+", numeric(x), d),
+    inc: (x, d) => typeof u(x) === "bigint" ? u(x) + BigInt(d) : step(numeric(x), d),
     ref: (o, k) => ({ o, k, v: rt.get(o, k) }),
     upd(o, k, d, prefix) {
       const old = numeric(rt.get(o, k)), next = rt.inc(old, d);
@@ -7031,7 +7041,7 @@ function editFor(leaf, x, lits) {
     const lit2 = lits[leaf.id];
     return { lit: lit2, start: lit2.start, end: lit2.end, text: writeNumber(x, lit2), from: leaf.v, to: x, kind: "number" };
   }
-  const goal = textGoals(leaf.str, String(x))[0];
+  const goal = textGoals(leaf.str, leaf.str.v.replace(/[-+]?(\d[\d.]*|\.\d+)(e[-+]?\d+)?/i, () => String(x)))[0];
   if (!goal || !goal.lit) return null;
   const lit = lits[goal.lit.id];
   return { lit, start: lit.start, end: lit.end, text: writeText(goal.text, lit), from: leaf.v, to: x, kind: "number", inText: true };
@@ -7107,7 +7117,7 @@ var Program = class {
   }
   /** Compare with the untouched program. Returns null when they agree. */
   mismatch() {
-    if (this.opts.verify === false) return null;
+    if (this.opts.verify === false || this.opts.skipCheck?.(this.source)) return null;
     const p = plainRun(this.source, this.opts);
     const err = this.error && String(this.error.message);
     if (!!p.error !== !!err) return p.error ? "the plain program failed: " + p.error : "only the traced program failed: " + err;
@@ -7143,6 +7153,11 @@ var Program = class {
       if (Number.isNaN(t)) return { goals: [], list: [], out, reason: "This output is a number, so it needs a number." };
       goals = [{ num: n, target: t, accept: (x) => x === t }, { num: n, target: t, accept: (x) => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }];
     } else goals = textGoals(n, String(value));
+    const { list: list2, lockedOut } = this.solve(goals, n);
+    return { goals, list: list2, out, lockedOut };
+  }
+  /** Rank every literal change that meets one of these goals. */
+  solve(goals, root) {
     const list2 = [], seen = /* @__PURE__ */ new Set();
     for (const g of goals) {
       if (g.lit) {
@@ -7159,15 +7174,14 @@ var Program = class {
         const e = editFor(leaf, x, this.lits);
         if (e) {
           seen.add(id);
-          list2.push({ ...e, leaf, loose: g.loose });
+          list2.push({ ...e, leaf });
         }
       }
     }
     const locked = this.opts.locked || (() => false);
     const free = list2.filter((c) => !locked(c.lit));
-    for (const c of free) Object.assign(c, { role: c.inText ? "data" : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf && out.node ? depth(out.node, c.leaf) : 0, before: c.lit.raw });
-    const nums = rank(free.filter((c) => c.kind === "number")), texts = free.filter((c) => c.kind === "text");
-    return { goals, list: [...nums, ...texts], out, lockedOut: list2.length > free.length };
+    for (const c of free) Object.assign(c, { role: c.inText ? /[<>{:=]/.test(c.lit.value) && c.lit.kind === "tpl" ? "formula" : "data" : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf ? depth(root, c.leaf) : 0, before: c.lit.raw });
+    return { list: [...rank(free.filter((c) => c.kind === "number")), ...free.filter((c) => c.kind === "text")], lockedOut: list2.length > free.length };
   }
   /** What was asked for, as it will be displayed. */
   #matches(out, value, goals) {
@@ -7244,8 +7258,421 @@ function run(source, opts = {}) {
   p.syncLogs = p.logs.slice();
   return p;
 }
+
+// src/live.js
+var SVG = "http://www.w3.org/2000/svg";
+var MEASURES = /getBoundingClientRect|getComputedStyle|(client|offset|scroll)(Width|Height|Left|Top)|innerWidth|innerHeight|getBBox|localStorage|measureText/;
+function numberIn(n) {
+  if (!(n instanceof N)) return null;
+  if (typeof n.v === "number") return { num: n, unit: "" };
+  const parts = flat(n), nums = parts.filter((p) => p.t === "fmt");
+  const rest = parts.filter((p) => p.t !== "fmt").map((p) => p.v).join("").trim();
+  if (nums.length === 1 && !/\d/.test(rest)) return { num: nums[0].num, unit: rest };
+  if (!nums.length && /^-?[\d.]+[a-z%]*$/i.test(n.v.trim())) return { num: parseNode(n, parseFloat), unit: n.v.trim().replace(/^[-\d.]+/, "") };
+  return null;
+}
+function translateIn(n) {
+  if (!(n instanceof N) || !/^\s*translate(3d)?\(/.test(n.v) || /\).*\(/.test(n.v)) return null;
+  const nums = flat(n).filter((p) => p.t === "fmt").map((p) => p.num);
+  return nums.length === 2 ? nums : null;
+}
+function live(source, opts = {}) {
+  const win = opts.window || window, doc = win.document, root = opts.root || doc.body;
+  const first = root.innerHTML, headCount = doc.head.childNodes.length, bodyAttrs = [...doc.body.attributes].map((a) => [a.name, a.value]);
+  let program = null, drag = null, box, input = null, dead = false;
+  const ids = (d) => Object.fromEntries([...d.querySelectorAll("[id]")].filter((e) => /^[a-zA-Z_$][\w$]*$/.test(e.id)).map((e) => [e.id, e]));
+  const runOpts = {
+    window: win,
+    choose: opts.choose,
+    locked: opts.locked,
+    maxLoops: opts.maxLoops,
+    console: opts.console,
+    reset() {
+      root.innerHTML = first;
+      while (doc.head.childNodes.length > headCount) doc.head.lastChild.remove();
+      for (const a of [...doc.body.attributes]) doc.body.removeAttribute(a.name);
+      for (const [k, v] of bodyAttrs) doc.body.setAttribute(k, v);
+    },
+    html: () => root.innerHTML,
+    skipCheck: (s) => MEASURES.test(s),
+    plainGlobals() {
+      const d = doc.implementation.createHTMLDocument("");
+      let r = d.body;
+      if (root !== doc.body) {
+        r = d.createElement(root.tagName);
+        for (const a of root.attributes) r.setAttribute(a.name, a.value);
+        d.body.append(r);
+      }
+      r.innerHTML = first;
+      return { document: d, ...ids(d), __html: () => r.innerHTML };
+    }
+  };
+  const start = (src) => {
+    program?.dispose();
+    program = run(src, runOpts);
+    hide();
+    return program;
+  };
+  const outs = () => [...program.outputs.values()].filter((o) => o.el && o.node && o.el.isConnected);
+  const rectOf = (o) => {
+    if (o.el.nodeType === 1) return o.el.getBoundingClientRect();
+    const r = doc.createRange();
+    r.selectNodeContents(o.el);
+    return r.getBoundingClientRect();
+  };
+  const edges = (r) => ({ top: r.top, bottom: r.bottom });
+  const inside = (r, x, y, m = 2) => x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m;
+  function textAt(el, x, y) {
+    const c = outs().filter((o) => o.kind === "text" && (o.el === el || o.el.parentNode === el));
+    return c.find((o) => inside(rectOf(o), x, y)) || (c.length === 1 && inside({ ...edges(rectOf(c[0])), left: -1e9, right: 1e9 }, x, y) && !outs().some((o) => o.el === el && o.kind !== "text") ? c[0] : null);
+  }
+  function handles(el, x, y) {
+    const mine = outs().filter((o) => o.el === el && (o.kind === "attr" || o.kind === "style"));
+    if (!mine.length) return [];
+    const list2 = [], svg = el.namespaceURI === SVG && el.localName !== "svg";
+    const get = (name, kind) => mine.filter((o) => o.name === name && o.kind === kind).pop();
+    const latest = (p, key) => p.outputs.get(key)?.node;
+    if (svg) {
+      const m = el.parentNode.getScreenCTM?.() || { a: 1, b: 0, c: 0, d: 1 }, det = m.a * m.d - m.b * m.c || 1;
+      const toLocal = (dx, dy) => ({ x: (m.d * dx - m.c * dy) / det, y: (m.a * dy - m.b * dx) / det });
+      const px = Math.sqrt(Math.abs(det)) || 1;
+      const attr = (name) => {
+        const o = get(name, "attr") || get(name, "style");
+        if (o) return (p) => numberIn(latest(p, o.key))?.num;
+        const v = parseFloat(el.getAttribute(name));
+        return () => Number.isFinite(v) ? v : 0;
+      };
+      const has = (n) => !!(get(n, "attr") || get(n, "style"));
+      const add = (axis, build) => list2.push({ axis, build, sign: 1, toLocal, tol: 0.5 / px });
+      const pair = (n, a, b) => {
+        if (has(a) || has(b)) {
+          const A = attr(a), B = attr(b);
+          add(n, (p) => {
+            const x2 = A(p), y2 = B(p);
+            return x2 === void 0 || y2 === void 0 ? void 0 : op("+", x2, y2);
+          });
+        }
+      };
+      const tag = el.localName;
+      if (tag === "circle" || tag === "ellipse") {
+        if (has("cx")) add("x", attr("cx"));
+        if (has("cy")) add("y", attr("cy"));
+      } else if (tag === "line") {
+        const r2 = el.getBoundingClientRect();
+        void r2;
+        for (const i2 of [2, 1]) {
+          if (has("x" + i2)) add("x", attr("x" + i2));
+          if (has("y" + i2)) add("y", attr("y" + i2));
+        }
+      } else {
+        if (has("y")) add("y", attr("y"));
+        if (has("x")) add("x", attr("x"));
+        if (tag !== "text") {
+          pair("y", "y", "height");
+          pair("x", "x", "width");
+        }
+      }
+      const t2 = get("transform", "attr") || get("transform", "style");
+      if (t2 && translateIn(t2.node)) {
+        add("x", (p) => translateIn(latest(p, t2.key))?.[0]);
+        add("y", (p) => translateIn(latest(p, t2.key))?.[1]);
+      }
+      return list2;
+    }
+    const r = el.getBoundingClientRect(), pr = el.parentNode.getBoundingClientRect?.() || r;
+    const local = (dx, dy) => ({ x: dx, y: dy });
+    const style = (name, axis, sign) => {
+      const o = get(name, "style") || get(name, "attr");
+      if (!o) return;
+      const n = numberIn(o.node);
+      if (!n) return;
+      const size = axis === "x" ? r.width : r.height;
+      let px = 1;
+      if (n.unit && n.unit !== "px") {
+        if (n.num.v && (name === "width" || name === "height")) px = size / n.num.v;
+        else if (n.unit === "%") px = (axis === "x" ? pr.width : pr.height) / 100;
+        else return;
+      }
+      if (!Number.isFinite(px) || px <= 0) return;
+      list2.push({ axis, sign: sign / px, build: (p) => numberIn(latest(p, o.key))?.num, toLocal: local, tol: 0.5 / px });
+    };
+    const up2 = Math.abs(r.bottom - pr.bottom) < Math.abs(r.top - pr.top) - 1, left = Math.abs(r.right - pr.right) < Math.abs(r.left - pr.left) - 1 && !get("left", "style");
+    const moved = get("transform", "style") && translateIn(get("transform", "style").node);
+    const movesY = moved || get("top", "style") || get("bottom", "style"), movesX = moved || get("left", "style") || get("right", "style");
+    const edge = (a, b) => Math.abs(a - b) <= 7;
+    const sizeY = !movesY || edge(y, r.bottom), sizeX = !movesX || edge(x, r.right);
+    if (sizeY) style("height", "y", up2 && !movesY ? -1 : 1);
+    if (sizeX) style("width", "x", left && !movesX ? -1 : 1);
+    if ((movesY && sizeY || movesX && sizeX) && list2.length) return list2;
+    style("left", "x", 1);
+    style("top", "y", 1);
+    style("right", "x", -1);
+    style("bottom", "y", -1);
+    const t = get("transform", "style");
+    if (t && translateIn(t.node)) {
+      list2.push({ axis: "x", sign: 1, build: (p) => translateIn(latest(p, t.key))?.[0], toLocal: local, tol: 0.5 }, { axis: "y", sign: 1, build: (p) => translateIn(latest(p, t.key))?.[1], toLocal: local, tol: 0.5 });
+    }
+    return list2;
+  }
+  function grips(el, x, y) {
+    const best = {};
+    for (const h of handles(el, x, y)) {
+      const n = h.build(program);
+      if (!(n instanceof N) || typeof n.v !== "number") continue;
+      const tol = h.tol;
+      for (const d of [6, -6]) {
+        const target = n.v + d * tol * 2;
+        const c = program.solve([{ num: n, target, accept: (x2) => Math.abs(x2 - target) <= tol }], n).list.filter((c2) => c2.leaf)[0];
+        if (!c || c.score >= 5.5) continue;
+        if (!best[h.axis] || c.score < best[h.axis].score - 1e-9) best[h.axis] = { ...h, node: n, v0: n.v, leaf: c.leaf, lit: c.lit, score: c.score, clear: c.role !== "formula" && c.role !== "seed" };
+      }
+    }
+    return best;
+  }
+  function shapeAt(el, x, y) {
+    for (let e = el, i2 = 0; e && e.nodeType === 1 && e !== root && i2 < 6; e = e.parentNode, i2++) {
+      if (outs().some((o) => o.el === e && o.kind !== "text")) {
+        const g = grips(e, x, y);
+        if (g.x || g.y) return { el: e, g };
+      }
+    }
+    return null;
+  }
+  function layer() {
+    if (box) return box;
+    box = doc.createElement("div");
+    box.setAttribute("data-tuptuo", "");
+    box.style.cssText = "position:fixed;pointer-events:none;z-index:2147483646;border:1.5px solid " + (opts.color || "#e8590c") + ";border-radius:4px;display:none;box-sizing:border-box";
+    doc.documentElement.append(box);
+    return box;
+  }
+  function outline(r) {
+    const b = layer(), m = 3;
+    b.style.display = "block";
+    b.style.left = r.left - m + "px";
+    b.style.top = r.top - m + "px";
+    b.style.width = r.width + 2 * m + "px";
+    b.style.height = r.height + 2 * m + "px";
+  }
+  function hide() {
+    if (box) box.style.display = "none";
+  }
+  const range = (lit) => ({ start: lit.start, end: lit.end, label: lit.label });
+  const brief = (c) => ({ label: c.label, before: c.before, after: c.text ?? c.after, from: c.from, to: c.to, line: program.source.slice(0, c.start).split("\n").length });
+  function finish(r, info) {
+    if (r.program) program = r.program;
+    opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, source: program.source, changes: r.change ? [r.change] : [], choices: (r.choices || []).map(brief), chosen: r.chosen, close: r.close, also: (r.also || []).length, commit: true, ...info });
+    return r;
+  }
+  function edit(key, value, o) {
+    hide();
+    const from = program.source;
+    return finish(program.edit(key, value, o), { key, value, from });
+  }
+  function openText(o) {
+    const r = rectOf(o), host = o.el.nodeType === 1 ? o.el : o.el.parentNode, cs = win.getComputedStyle(host), text = String(u(o.node));
+    const lead = text.match(/^\s*/)[0], tail = text.trim() ? text.match(/\s*$/)[0] : "", shown = text.trim();
+    input = doc.createElement("input");
+    input.setAttribute("data-tuptuo", "");
+    input.setAttribute("aria-label", "Edit this output");
+    input.value = shown;
+    const size = parseFloat(cs.fontSize) * (host.namespaceURI === SVG ? host.getScreenCTM?.()?.d || 1 : 1), left = r.left - 7;
+    input.style.cssText = `position:fixed;z-index:2147483647;box-sizing:border-box;left:${left}px;top:${r.top - 4}px;height:${r.height + 8}px;width:${Math.min(Math.max(r.width + 40, 70), Math.max(win.innerWidth - left - 4, 70))}px;font:${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily};letter-spacing:${cs.letterSpacing};color:#111;background:#fff;border:2px solid ${opts.color || "#e8590c"};border-radius:5px;padding:0 5px;outline:none;margin:0`;
+    doc.documentElement.append(input);
+    input.focus();
+    const m = shown.match(/-?\d[\d,. ]*\d|\d/);
+    if (m) input.setSelectionRange(m.index, m.index + m[0].length);
+    else input.select();
+    let done = false;
+    const close = (save) => {
+      if (done) return;
+      done = true;
+      const v = input.value;
+      input.remove();
+      input = null;
+      if (save && v !== shown) edit(o.key, lead + v + tail);
+    };
+    input.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter") close(true);
+      if (e.key === "Escape") close(false);
+    });
+    input.addEventListener("blur", () => close(true));
+    hide();
+  }
+  const ours = (e) => e.target.closest?.("[data-tuptuo]");
+  function down(e) {
+    if (e.button || dead || ours(e)) return;
+    if (input) input.blur();
+    const text = textAt(e.target, e.clientX, e.clientY), shape = shapeAt(e.target, e.clientX, e.clientY);
+    if (!text && !shape) return;
+    drag = { x: e.clientX, y: e.clientY, text, shape, base: program, on: null, from: program.source, id: e.pointerId };
+    if (shape) {
+      e.preventDefault();
+      try {
+        doc.documentElement.setPointerCapture(e.pointerId);
+      } catch {
+      }
+    }
+  }
+  function move(e) {
+    if (!drag) return hover(e);
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.hypot(dx, dy) < 4 || !drag.shape) return;
+      const { x, y } = drag.shape.g, easy = [x, y].filter((g) => g && g.clear);
+      drag.on = easy.length ? easy : [(Math.abs(dx) > Math.abs(dy) ? x : y) || x || y];
+      if (drag.on.length === 2 && drag.on[0].lit.id === drag.on[1].lit.id && drag.on[0].leaf === drag.on[1].leaf) drag.on = [Math.abs(dx) > Math.abs(dy) ? x : y];
+    }
+    e.preventDefault();
+    drag.next = [dx, dy];
+    if (!drag.frame) drag.frame = win.requestAnimationFrame(() => {
+      if (drag) {
+        drag.frame = 0;
+        pull(...drag.next);
+      }
+    });
+  }
+  function pull(dx, dy) {
+    const { base, on: on2 } = drag;
+    let edits = [];
+    const goals = on2.map((h) => ({ h, target: h.v0 + h.sign * h.toLocal(dx, dy)[h.axis] }));
+    for (const { h, target } of goals) {
+      if (Math.abs(target - h.v0) < 1e-9) continue;
+      const x = solveLeaf(h.node, h.leaf, target, (v) => Math.abs(v - target) <= h.tol);
+      if (x === null) continue;
+      const e = x === h.leaf.v ? null : editFor(h.leaf, x, base.lits);
+      if (e) edits.push(e);
+    }
+    if (edits.length === 2 && edits[0].lit === edits[1].lit) edits = mergeText(edits);
+    let src = base.source;
+    for (const e of [...edits].sort((a, b) => b.start - a.start)) src = splice(src, e);
+    if (src === program.source) return;
+    const keep = program;
+    let p;
+    try {
+      p = program.rerun(src);
+    } catch (e) {
+      opts.onError?.(e);
+      return;
+    }
+    for (let i2 = 0; i2 < 4 && !p.error; i2++) {
+      const off = goals.find(({ h, target }) => {
+        const n2 = h.build(p);
+        return h.leaf.t === "lit" && (!(u(n2) === u(n2)) || Math.abs(u(n2) - target) > h.tol * 1.5);
+      });
+      if (!off) break;
+      const n = off.h.build(p), leaf = n instanceof N && leaves(n).find((l) => l.t === "lit" && l.id === off.h.leaf.id);
+      const x = leaf && solveLeaf(n, leaf, off.target, (v) => Math.abs(v - off.target) <= off.h.tol);
+      const e = x != null && x !== false && editFor(leaf, x, p.lits);
+      if (!e) {
+        p = null;
+        break;
+      }
+      p = p.rerun(splice(p.source, e));
+    }
+    if (!p || p.error) {
+      program = keep.rerun(keep.source);
+      drag.stuck = true;
+      return;
+    }
+    program = p;
+    drag.moved = true;
+    drag.stuck = false;
+    report(false);
+  }
+  function mergeText([a, b]) {
+    const base = a.lit.raw, d = (x, y) => {
+      let s = 0;
+      while (x[s] === y[s] && s < x.length) s++;
+      let e = 0;
+      while (e < x.length - s && e < y.length - s && x[x.length - 1 - e] === y[y.length - 1 - e]) e++;
+      return [s, x.length - e, y.slice(s, y.length - e)];
+    };
+    const [p, q] = [d(base, a.text), d(base, b.text)].sort((m, n) => n[0] - m[0]);
+    let t = base;
+    for (const [s, e, m] of [p, q]) t = t.slice(0, s) + m + t.slice(e);
+    return [{ ...a, text: t }];
+  }
+  function report(commit, extra) {
+    const changes = [...new Map(drag.on.map((h) => [h.lit.id, h.lit])).values()].map((l) => {
+      const now = program.lits[l.id];
+      return { id: l.id, label: l.label, start: now.start, end: now.end, before: l.raw, after: now.raw };
+    });
+    opts.onEdit?.({ ok: true, source: program.source, changes, choices: [], also: 0, commit, drag: true, from: drag.from, stuck: drag.stuck, ...extra });
+  }
+  function up(e) {
+    if (!drag) return;
+    if (drag.frame) {
+      win.cancelAnimationFrame(drag.frame);
+      if (e.type === "pointerup") pull(...drag.next);
+    }
+    if (drag.moved) {
+      const bad = program.mismatch();
+      if (bad) {
+        program = program.rerun(drag.from);
+        opts.onEdit?.({ ok: false, reason: "Refused: tracing this program changes how it behaves (" + bad + ").", source: program.source, changes: [], choices: [], also: 0, commit: true });
+      } else report(true);
+    } else if (drag.on && drag.stuck) opts.onEdit?.({ ok: false, reason: "That number alone cannot move it there.", source: program.source, changes: [], choices: [], also: 0, commit: true });
+    const text = !drag.on && e.type === "pointerup" && drag.text;
+    drag = null;
+    if (text && text.el.isConnected) openText(text);
+  }
+  let lastHover = null;
+  function hover(e) {
+    if (input || ours(e)) return;
+    const t = textAt(e.target, e.clientX, e.clientY), s = t ? null : shapeAt(e.target, e.clientX, e.clientY), el = t ? t.el : s?.el || null;
+    if (el === lastHover && box?.style.display === "block") return;
+    lastHover = el;
+    doc.documentElement.style.cursor = t ? "text" : s ? s.g.x && s.g.y && s.g.x.clear && s.g.y.clear ? "move" : s.g.y && (!s.g.x || s.g.y.score <= s.g.x.score) ? "ns-resize" : "ew-resize" : "";
+    if (!el) {
+      hide();
+      opts.onHover?.([]);
+      return;
+    }
+    outline(t ? rectOf(t) : el.getBoundingClientRect());
+    const lits = t ? [...allLits(t.node)].map((i2) => program.lits[i2]).filter((l) => l.kind === "num" || l.kind === "str") : [s.g.x, s.g.y].filter((g) => g && g.clear).map((g) => g.lit);
+    opts.onHover?.((lits.length ? lits : [s?.g.x || s?.g.y].filter(Boolean).map((g) => g.lit)).map(range));
+  }
+  const leave = () => {
+    if (!drag) {
+      hide();
+      lastHover = null;
+      opts.onHover?.([]);
+    }
+  };
+  const cancelClick = (e) => {
+    if (outs().some((o) => o.kind === "text" && o.el.parentNode === e.target) && e.target.closest?.("a")) e.preventDefault();
+  };
+  const on = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["click", cancelClick]];
+  start(source);
+  for (const [k, f] of on) doc.addEventListener(k, f, { passive: false, capture: true });
+  doc.documentElement.addEventListener("pointerleave", leave);
+  return {
+    get program() {
+      return program;
+    },
+    get source() {
+      return program.source;
+    },
+    set(src) {
+      start(src);
+      return program;
+    },
+    edit,
+    destroy() {
+      dead = true;
+      program.dispose();
+      for (const [k, f] of on) doc.removeEventListener(k, f, { capture: true });
+      doc.documentElement.removeEventListener("pointerleave", leave);
+      box?.remove();
+      input?.remove();
+    }
+  };
+}
 export {
   Program,
+  live,
   rank,
   run,
   score

@@ -1,0 +1,84 @@
+import test, { after, before } from 'node:test'; import assert from 'node:assert/strict'
+import { open } from './shot.mjs'
+let b, p, f
+before(async () => { ({ b, p, f } = await open()) }); after(() => b?.close())
+const code = () => p.inputValue('textarea'), said = () => p.innerText('.receipt')
+const demo = async n => { await p.click(`nav >> text=${n}`); await p.waitForTimeout(200) }
+const own = async src => { await p.click('nav >> text=Paste your own'); await p.fill('textarea', src); await p.waitForTimeout(350) }
+async function drag(sel, dx, dy, at = [0.5, 0.5], i = 0) {
+  const r = await f.locator(sel).nth(i).boundingBox(), x = r.x + r.width * at[0], y = r.y + r.height * at[1]
+  await p.mouse.move(x, y); await p.mouse.down(); for (let k = 1; k <= 8; k++) { await p.mouse.move(x + dx * k / 8, y + dy * k / 8); await p.waitForTimeout(20) }
+  await p.waitForTimeout(40); await p.mouse.up(); await p.waitForTimeout(80)
+  return { before: r, after: await f.locator(sel).nth(i).boundingBox() }
+}
+async function retype(sel, text, i = 0) { await f.locator(sel).nth(i).click(); await p.keyboard.press('Control+A'); await p.keyboard.type(text); await p.keyboard.press('Enter'); await p.waitForTimeout(120) }
+/** The page must equal what the plain program draws. */
+async function honest() {
+  const src = await code(), shown = await f.evaluate(() => document.body.innerHTML)
+  const plain = await f.evaluate(s => { const d = document.implementation.createHTMLDocument(''); new Function('document', s)(d); return d.body.innerHTML }, src)
+  assert.equal(shown, plain)
+}
+
+test('invoice: the clip, start to finish', async () => {
+  await demo('Invoice'); await retype('h2', '$600'); assert.match(await code(), /price = 200/); await honest()
+  await p.fill('textarea', (await code()).replace('qty * price', 'qty * price * 0.9')); await p.waitForTimeout(350)
+  assert.equal(await f.innerText('h2'), '$540')
+  await retype('h2', '$810'); assert.match(await code(), /price = 300;/); assert.match(await code(), /\* 0\.9/); assert.equal(await f.innerText('h2'), '$810'); await honest()
+})
+test('invoice: choices, undo and words', async () => {
+  await demo('Invoice'); await retype('h2', '$720'); assert.match(await code(), /price = 240/)
+  await p.click('.receipt >> text=qty: 3 to 4'); await p.waitForTimeout(200); assert.match(await code(), /qty = 4;\nconst price = 180/)
+  await p.click('#undo'); await p.waitForTimeout(150); assert.match(await code(), /qty = 3;\nconst price = 180/)
+  await retype('p', '3 chairs at $180 each'); assert.match(await code(), /chairs at/); await honest()
+})
+test('chart: drag a bar, and it stays under the pointer', async () => {
+  await demo('Chart'); const r = await drag('rect', 0, -60, [0.5, 0.1], 0)
+  assert.ok(Math.abs(r.before.y - 60 - r.after.y) < 2, `top moved ${r.before.y - r.after.y}`); assert.match(await code(), /"Mon", n: 9\d\d /); assert.match(await code(), /scale = 0\.16/); await honest()
+})
+test('chart: retype the sum, a label and a value', async () => {
+  await demo('Chart'); await retype('h1', 'Visits this week: 6000'); assert.equal(await f.innerText('h1'), 'Visits this week: 6000')
+  await retype('text', 'Sun', 1); assert.match(await code(), /"Sun"/); await retype('text', '800', 0); assert.match(await code(), /"Sun", n: 800/); await honest()
+})
+test('savings: last bar moves the rate, first bar moves the start', async () => {
+  await demo('Savings'); await drag('rect', 0, -50, [0.5, 0.2], 29); assert.match(await code(), /start = 1000/); assert.doesNotMatch(await code(), /rate = 0\.05;/); await honest()
+  await demo('Savings'); await drag('rect', 0, -20, [0.5, 0.2], 0); assert.doesNotMatch(await code(), /start = 1000;/); assert.match(await code(), /rate = 0\.05;/); await honest()
+})
+test('csv: drag and retype inside a string', async () => {
+  await demo('CSV'); const r = await drag('b', 48, 0, [0.8, 0.5], 0); assert.ok(Math.abs(r.after.width - r.before.width - 48) < 2); assert.match(await code(), /Apples,103/); await retype('em', '50', 1); assert.match(await code(), /Pears,50/); await honest()
+})
+test('face: two directions at once, mirrored', async () => {
+  await demo('Face'); const r = await drag('circle', 20, 30, [0.15, 0.5], 2); assert.ok(Math.abs(r.after.x - r.before.x - 20) < 2 && Math.abs(r.after.y - r.before.y - 30) < 2); assert.match(await code(), /middle = 200/); await honest()
+  await drag('circle', 0, 25, [0.5, 0.5], 4); assert.match(await code(), /nose = \{ y: 2[12]/); await honest()
+})
+test('own code: flex bars that grow upward', async () => {
+  await own(`const data = [40, 90, 60];\nconst wrap = document.createElement("div");\nwrap.style.cssText = "display:flex;align-items:flex-end;gap:8px;height:260px";\nfor (const v of data) {\n  const bar = document.createElement("div");\n  bar.className = "bar";\n  bar.style.width = "50px";\n  bar.style.height = v * 2 + "px";\n  bar.style.background = "teal";\n  wrap.appendChild(bar);\n}\ndocument.body.appendChild(wrap);`)
+  const r = await drag('.bar', 0, -40, [0.5, 0.2], 0); assert.ok(Math.abs(r.after.height - r.before.height - 40) < 2); assert.match(await code(), /\[60, 90, 60\]/); await honest()
+})
+test('own code: bars scaled to the tallest', async () => {
+  const src = `const data = [40, 80, 100];\nconst max = Math.max(...data);\ndocument.body.innerHTML = '<div style="display:flex;align-items:flex-end;gap:8px;height:300px">' + data.map(v => \`<div class="bar" style="width:50px;background:teal;height:\${v / max * 200}px"></div>\`).join("") + "</div>";`
+  await own(src); await drag('.bar', 0, -40, [0.5, 0.2], 0); assert.match(await code(), /\[60, 80, 100\]/); await honest()
+  await own(src); const r = await drag('.bar', 0, 60, [0.5, 0.2], 2); assert.ok(Math.abs(r.before.height - r.after.height - 60) < 2, await code()); await honest()
+})
+test('own code: moving with translate and left/top', async () => {
+  await own(`const dot = { x: 60, y: 40 };\ndocument.body.innerHTML = \`<div id="d" style="width:40px;height:40px;background:teal;transform:translate(\${dot.x}px, \${dot.y}px)"></div>\`;`)
+  await drag('#d', 30, 20); assert.match(await code(), /x: 90, y: 60/); await honest()
+  await own(`const pos = [80, 120];\nconst el = document.createElement("div");\nObject.assign(el.style, { position: "absolute", width: "40px", height: "40px", background: "teal", left: pos[0] + "px", top: pos[1] + "px" });\nel.id = "d";\ndocument.body.append(el);`)
+  await drag('#d', 50, -30); assert.match(await code(), /\[130, 90\]/); await honest()
+})
+test('own code: resize a box from its edge, keeping the unit', async () => {
+  await own(`const el = document.createElement("div");\nObject.assign(el.style, { position: "absolute", width: "80px", height: "80px", background: "teal", left: "90px", top: "120px" });\nel.id = "d";\ndocument.body.append(el);`)
+  const r = await drag('#d', 40, 0, [0.97, 0.5]); assert.ok(Math.abs(r.after.width - 120) < 2); assert.match(await code(), /width: "120px", height: "80px"/); await honest()
+  await drag('#d', 0, 30); assert.match(await code(), /left: "90px", top: "150px"/)
+})
+test('refusals explain themselves', async () => {
+  await own('const list = ["a", "b"];\ndocument.body.innerHTML = "<h2>" + list.length + " items</h2>";'); await retype('h2', '5 items'); assert.match(await said(), /No single number/); await honest()
+  await own('const x = 1;\nthrow new Error("boom");'); assert.match(await said(), /boom/)
+  await own('const = 5'); assert.match(await said(), /Unexpected token/)
+  await own('let i = 0; while (true) { i++ }'); await p.waitForFunction(() => /Stopped/.test(document.querySelector('.receipt').innerText), null, { timeout: 15000 })
+})
+test('always ask, and run without tuptuo', async () => {
+  await demo('Invoice'); await p.check('#ask'); await retype('h2', '$720'); assert.match(await said(), /Which one/); assert.match(await code(), /price = 180/)
+  await p.click('.receipt >> text=qty: 3 to 4'); await p.waitForTimeout(200); assert.match(await code(), /qty = 4/); await p.uncheck('#ask')
+  await demo('Invoice'); await p.check('#plain'); await p.waitForTimeout(150); assert.equal(await f.innerText('h2'), '$540'); await f.click('h2'); assert.equal(await f.locator('input').count(), 0); await p.uncheck('#plain')
+})
+test('no page errors', () => assert.deepEqual(p.errs, []))
