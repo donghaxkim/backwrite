@@ -1,7 +1,7 @@
 import { build } from 'esbuild'
 const o = { entryPoints: ['src/index.js'], bundle: true, legalComments: 'none' }
-await build({ ...o, format: 'esm', outfile: 'dist/tuptuo.js' })
-await build({ ...o, format: 'iife', globalName: 'tuptuo', minify: true, outfile: 'dist/tuptuo.min.js' })
+await build({ ...o, format: 'esm', outfile: 'dist/backwrite.js' })
+await build({ ...o, format: 'iife', globalName: 'backwrite', minify: true, outfile: 'dist/backwrite.min.js' })
 
 // The playground: one self-contained page.
 import fs from 'fs'

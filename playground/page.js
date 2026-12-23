@@ -49,7 +49,7 @@ rec.addEventListener('click', e => {
   if (b.dataset.unlock !== undefined) { locked = []; push(); hint(current) }
 })
 addEventListener('message', e => {
-  const m = e.data; if (e.source !== frame.contentWindow || !m?.tuptuo) return
+  const m = e.data; if (e.source !== frame.contentWindow || !m?.backwrite) return
   if (m.type === 'ready') { ready = true; push() }
   if (m.type === 'edit') result(m.r)
   if (m.type === 'hover') { marks = m.h; paint() }
@@ -68,6 +68,6 @@ $('#share').onclick = async e => { const b = e.target; const u = location.href.s
 for (const [n, s] of Object.entries(DEMOS)) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { history.replaceState(null, '', location.href.split('#')[0]); load(s, n) }; nav.append(b) }
 const yours = document.createElement('button'); yours.textContent = 'Paste your own'; yours.onclick = () => { load('', 'Paste your own'); rec.innerHTML = '<p>Paste plain JavaScript that puts something in <code>document.body</code>. Imports and frameworks are not supported yet.</p>'; ta.focus() }; nav.append(yours)
 const tag = 'script'
-frame.srcdoc = `<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: https:; font-src data:"><style>${STAGE.css}</style><body></body><${tag}>${STAGE.js}</${tag}>`
+frame.srcdoc = `<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:; font-src data:"><style>${STAGE.css}</style><body></body><${tag}>${STAGE.js}</${tag}>`
 const h = location.hash.match(/^#code=(.+)/)
 if (h) unpack(h[1]).then(s => load(s, null)).catch(() => load(DEMOS.Invoice, 'Invoice')); else load(DEMOS.Invoice, 'Invoice')

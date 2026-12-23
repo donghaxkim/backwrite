@@ -1,6 +1,6 @@
 import { corpus as main } from './corpus.js'
 import { run } from '../src/index.js'
-// Independent check: run the new source with no tuptuo at all and read what it prints.
+// Independent check: run the new source with no backwrite at all and read what it prints.
 const strip=s=>String(s).replace(/(\d),(?=\d{3})/g,'$1').replace(/\d+\.?\d*/g,m=>String(+m))
 export function printed(src){ const out=[]; new Function('console',src)({log:(...a)=>out.push(...a)}); return out }
 export function gate(corpus=main){ const rows=[]

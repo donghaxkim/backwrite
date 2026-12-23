@@ -1,4 +1,4 @@
-# tuptuo
+# backwrite
 
 Edit the output. Your code rewrites itself.
 
@@ -15,7 +15,7 @@ Click the `$540` on the page, type `$600`, and `price = 180` becomes `price = 20
 ## Use it
 
 ```js
-import { live } from "tuptuo";
+import { live } from "backwrite";
 
 live(source, {
   root: document.querySelector("#output"),   // defaults to document.body
@@ -26,7 +26,7 @@ live(source, {
 Without a page:
 
 ```js
-import { run } from "tuptuo";
+import { run } from "backwrite";
 
 const program = run(`const price = 180; console.log("$" + 3 * price)`);
 const result = program.edit(0, "$600");      // output 0 is the first thing logged
@@ -50,7 +50,7 @@ Options for both:
 ## How it works
 
 1. Every operation is rewritten to remember which numbers and text in the source it used.
-2. When you edit an output, tuptuo follows that trail backwards and solves for each number that could produce it.
+2. When you edit an output, backwrite follows that trail backwards and solves for each number that could produce it.
 3. It writes the shortest number that shows what you typed.
 4. It reruns the program and checks the output. It also runs your original, unmodified program and checks that the two agree. If anything differs, it undoes the edit and says why.
 
@@ -77,13 +77,13 @@ Results on 23 December 2026:
 |---|---|
 | First exam, 65 edits, written before the engine | 61 as expected on the first run, 65 after tuning |
 | Second exam, 31 edits, written after tuning | 29 on the first run, 30 now |
-| Random formulas, checked without tuptuo | 1,341 accepted, all correct; 156 refused |
+| Random formulas, checked without backwrite | 1,341 accepted, all correct; 156 refused |
 | Same behaviour as plain code: tutorial snippets from 30 Seconds of Code | 223 of 224 (the other prints a random ID) |
 | Same behaviour: test262 language tests | 10,452 pass, 74 fail (99.3%). A further 10,172 were not run: they need modules, async, `eval` or other things outside version 1, or don't run in this setup |
 | Browser tests in Chrome | 15 of 15 |
 
 ## Credit
 
-The idea belongs to a line of research led by [Sketch-n-Sketch](https://ravichugh.github.io/sketch-n-sketch/) (Ravi Chugh, Mikaël Mayer, Brian Hempel and others). [Carbide](https://alpha.trycarbide.com/) ran JavaScript backwards in 2016, [g9.js](https://github.com/bijection/g9) made drawings draggable, and [Marx](https://arxiv.org/abs/2611.38201) (2026) traces JavaScript values for editing by hand. tuptuo's aim is narrower: a small library for ordinary scripts.
+The idea belongs to a line of research led by [Sketch-n-Sketch](https://ravichugh.github.io/sketch-n-sketch/) (Ravi Chugh, Mikaël Mayer, Brian Hempel and others). [Carbide](https://alpha.trycarbide.com/) ran JavaScript backwards in 2016, [g9.js](https://github.com/bijection/g9) made drawings draggable, and [Marx](https://arxiv.org/abs/2611.38201) (2026) traces JavaScript values for editing by hand. backwrite's aim is narrower: a small library for ordinary scripts.
 
 MIT licence.

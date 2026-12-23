@@ -5756,7 +5756,7 @@ function parse3(input, options) {
 }
 
 // src/compile.js
-var MARK = "/*tuptuo*/";
+var MARK = "/*backwrite*/";
 var T = "__t";
 var SKIP = /* @__PURE__ */ new Set(["type", "start", "end", "loc", "range", "raw", "regex", "bigint", "value_"]);
 function children(node) {
@@ -7441,7 +7441,7 @@ function live(source, opts = {}) {
   function layer() {
     if (box) return box;
     box = doc.createElement("div");
-    box.setAttribute("data-tuptuo", "");
+    box.setAttribute("data-backwrite", "");
     box.style.cssText = "position:fixed;pointer-events:none;z-index:2147483646;border:1.5px solid " + (opts.color || "#e8590c") + ";border-radius:4px;display:none;box-sizing:border-box";
     doc.documentElement.append(box);
     return box;
@@ -7473,7 +7473,7 @@ function live(source, opts = {}) {
     const r = rectOf(o), host = o.el.nodeType === 1 ? o.el : o.el.parentNode, cs = win.getComputedStyle(host), text = String(u(o.node));
     const lead = text.match(/^\s*/)[0], tail = text.trim() ? text.match(/\s*$/)[0] : "", shown = text.trim();
     input = doc.createElement("input");
-    input.setAttribute("data-tuptuo", "");
+    input.setAttribute("data-backwrite", "");
     input.setAttribute("aria-label", "Edit this output");
     input.value = shown;
     const size = parseFloat(cs.fontSize) * (host.namespaceURI === SVG ? host.getScreenCTM?.()?.d || 1 : 1), left = r.left - 7;
@@ -7500,7 +7500,7 @@ function live(source, opts = {}) {
     input.addEventListener("blur", () => close(true));
     hide();
   }
-  const ours = (e) => e.target.closest?.("[data-tuptuo]");
+  const ours = (e) => e.target.closest?.("[data-backwrite]");
   function down(e) {
     if (e.button || dead || ours(e)) return;
     if (input) input.blur();

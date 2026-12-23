@@ -2,7 +2,7 @@
 // routed through a small runtime. Text is spliced, so lines stay where they were.
 import { parse } from 'acorn'
 
-export const MARK = '/*tuptuo*/'
+export const MARK = '/*backwrite*/'
 const T = '__t'
 const FN = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'])
 const SKIP = new Set(['type', 'start', 'end', 'loc', 'range', 'raw', 'regex', 'bigint', 'value_'])

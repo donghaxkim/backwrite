@@ -141,7 +141,7 @@ export function live(source, opts = {}) {
   function layer() {
     if (box) return box
     box = doc.createElement('div')
-    box.setAttribute('data-tuptuo', '')
+    box.setAttribute('data-backwrite', '')
     box.style.cssText = 'position:fixed;pointer-events:none;z-index:2147483646;border:1.5px solid ' + (opts.color || '#e8590c') + ';border-radius:4px;display:none;box-sizing:border-box'
     doc.documentElement.append(box)
     return box
@@ -163,7 +163,7 @@ export function live(source, opts = {}) {
     const r = rectOf(o), host = o.el.nodeType === 1 ? o.el : o.el.parentNode, cs = win.getComputedStyle(host), text = String(u(o.node))
     const lead = text.match(/^\s*/)[0], tail = text.trim() ? text.match(/\s*$/)[0] : '', shown = text.trim()
     input = doc.createElement('input')
-    input.setAttribute('data-tuptuo', ''); input.setAttribute('aria-label', 'Edit this output')
+    input.setAttribute('data-backwrite', ''); input.setAttribute('aria-label', 'Edit this output')
     input.value = shown
     const size = parseFloat(cs.fontSize) * (host.namespaceURI === SVG ? (host.getScreenCTM?.()?.d || 1) : 1), left = r.left - 7
     input.style.cssText = `position:fixed;z-index:2147483647;box-sizing:border-box;left:${left}px;top:${r.top - 4}px;height:${r.height + 8}px;width:${Math.min(Math.max(r.width + 40, 70), Math.max(win.innerWidth - left - 4, 70))}px;font:${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily};letter-spacing:${cs.letterSpacing};color:#111;background:#fff;border:2px solid ${opts.color || '#e8590c'};border-radius:5px;padding:0 5px;outline:none;margin:0`
@@ -178,7 +178,7 @@ export function live(source, opts = {}) {
   }
 
   // ---- pointer ----
-  const ours = e => e.target.closest?.('[data-tuptuo]')
+  const ours = e => e.target.closest?.('[data-backwrite]')
   function down(e) {
     if (e.button || dead || ours(e)) return
     if (input) input.blur()
