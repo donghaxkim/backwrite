@@ -19,7 +19,7 @@ function paint() {
 }
 function show(src) { source = src; causes = []; if (ta.value !== src) ta.value = src; paint() }
 const post = m => frame.contentWindow.postMessage(m, '*')
-let html = '', tab = 'js'
+let html = '', tab = 'js', missing = []
 /** A whole pasted page: its scripts go in the editor, the rest becomes the page they run in. */
 function splitPage(text) {
   const d = new DOMParser().parseFromString(text, 'text/html'), all = [...d.querySelectorAll('script')], code = all.filter(s => !s.src && /^(|text\/javascript|application\/javascript|module)$/i.test(s.type)), skipped = all.filter(s => s.src).map(s => s.getAttribute('src'))
@@ -34,7 +34,7 @@ function show2(which) { tab = which; $('.html').hidden = which !== 'html'; $('.e
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => show2(b.dataset.tab))
 $('.html').addEventListener('input', () => { html = $('.html').value; clearTimeout(timer); timer = setTimeout(push, 300) })
 function push() { if (!ready) return; log.textContent = ''; post({ type: 'set', source, html, plain: $('#plain').checked, ask: $('#ask').checked, locked }) }
-function load(src, name, page = '') { clearTimeout(timer); html = $('.html').value = page; show2('js'); original = src; undo = []; lockAt = []; locked = []; marks = hits = []; last = null; current = name; show(src); $('#undo').disabled = true; [...nav.children].forEach(b => b.setAttribute('aria-current', b.textContent === name)); hint(name); push() }
+function load(src, name, page = '') { clearTimeout(timer); html = $('.html').value = page; missing = []; show2('js'); original = src; undo = []; lockAt = []; locked = []; marks = hits = []; last = null; current = name; show(src); $('#undo').disabled = true; [...nav.children].forEach(b => b.setAttribute('aria-current', b.textContent === name)); hint(name); push() }
 const HINT = { Invoice: 'Click the big total, type a new amount, and press Enter.', Chart: 'Drag a bar up or down, or click it and press Delete. Click any number or word to retype it.', Savings: 'Drag the last bar to change the rate. Drag the first to change the starting amount.', CSV: 'Drag a bar. The number changes inside the text.', Face: 'Drag an eye, a pupil or the nose.' }
 const hint = n => { rec.innerHTML = `<p>${esc(HINT[n] || 'Click text in the output to retype it, or drag a shape.')}</p>` }
 
@@ -99,12 +99,12 @@ addEventListener('message', e => {
   if (m.type === 'select') rowPicked(m.s)
   if (m.type === 'undo') $('#undo').click()
   if (m.type === 'log') { log.textContent += m.text + '\n' }
-  if (m.type === 'ran') { if (m.error) rec.innerHTML = `<p>${esc(m.error)}</p>`; else if (m.plain) rec.innerHTML = '<p>This is your program on its own, with no tracing. Same code, same result, nothing to grab.</p>'; else if (!m.outputs && !last && !html) rec.innerHTML = '<p>Nothing on the page yet. Add something to <code>document.body</code> to edit it.</p>' }
+  if (m.type === 'ran') { if (m.error) rec.innerHTML = `<p>${esc(m.error)}${missing.length ? `. This page also loads ${esc(missing.join(', '))}, which is not here. Paste that code above the rest.` : ''}</p>`; else if (m.plain) rec.innerHTML = '<p>This is your program on its own, with no tracing. Same code, same result, nothing to grab.</p>'; else if (!m.outputs && !last && !html) rec.innerHTML = '<p>Nothing on the page yet. Add something to <code>document.body</code> to edit it.</p>' }
 })
 ta.addEventListener('input', () => {
   if (ta.value === source) return
   if (/^\s*<(!doctype|html|head|body|script|style|div|svg|main|section|table)\b/i.test(ta.value)) {
-    const s = splitPage(ta.value); load(s.js, null, s.html)
+    const s = splitPage(ta.value); load(s.js, null, s.html); missing = s.skipped
     rec.innerHTML = `<p>Split your page: the code is here, and the rest is under HTML.${s.skipped.length ? ` Left out ${s.skipped.length} script file${s.skipped.length > 1 ? 's' : ''} it loads: ${esc(s.skipped.join(', '))}.` : ''}${s.links ? ' Style files it loads were left out too.' : ''}</p>`; return
   }
   source = ta.value; marks = hits = causes = []; locked = []; last = null; current = null; paint(); clearTimeout(timer); hint(); timer = setTimeout(() => { original = source; push() }, 180) })

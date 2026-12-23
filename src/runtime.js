@@ -374,6 +374,7 @@ export function createRuntime(lits, opts = {}) {
       if (o.nodeType === undefined && typeof o.cssText === 'string') { const el = owner.get(o); if (k === 'cssText') attr(el, 'style', s, site); else record(site, { kind: 'style', el, name: String(k).replace(/[A-Z]/g, c => '-' + c.toLowerCase()) }, s) }
       else if (o.nodeType) {
         if (k === 'innerHTML') html(o, s, site)
+        else if (k === 'style') attr(o, 'style', s, site)
         else if (k === 'textContent' || k === 'innerText' || k === 'data' || k === 'nodeValue') record(site, { kind: 'text', el: o }, s)
         else record(site, { kind: 'attr', el: o, name: String(k) }, s)
         if (s instanceof N && (k === 'innerHTML' || k === 'textContent')) last.set(o, { k, now: o[k], node: s })

@@ -164,6 +164,15 @@ test('a whole pasted page: its HTML, styles, start-up events and ids', async () 
   const r = await drag('.bar', 0, -30, [0.5, 0.2], 0); assert.ok(Math.abs(r.before.y - 30 - r.after.y) < 2); assert.match(await code(), /\[110, 120\]/)
   await p.click('#share'); await p.waitForTimeout(250); const q = await p.context().newPage(); await q.goto(p.url()); await q.waitForTimeout(600); assert.equal(await q.frames()[1].innerText('h2'), '$600'); assert.equal(await q.frames()[1].locator('.bar').count(), 2); await q.close()
 })
+test('own code: the edge under the pointer is the one that follows', async () => {
+  await own('const v = 30;\ndocument.body.innerHTML = `<div style="padding-top:200px"><div class="bar" style="width:60px;background:teal;height:${v * 4}px;margin-top:${-v * 3}px"></div></div>`;')
+  const r = await drag('.bar', 0, 30, [0.5, 0.08]); const top = r.after.y - r.before.y
+  assert.ok(Math.abs(top - 30) < 3 || top === 0, `top moved ${top}`); await honest()
+})
+test('own code: a whole style set at once can still be dragged', async () => {
+  await own('const n = 80;\nconst b = document.createElement("div");\nb.className = "bar";\nb.style = "background:teal;width:60px;height:" + n + "px";\ndocument.body.append(b);')
+  await drag('.bar', 0, 40, [0.5, 0.95]); assert.match(await code(), /n = 120/); await honest()
+})
 test('no page errors', () => assert.deepEqual(p.errs, []))
 test('a shared link opens the same code, and that code cannot reach the network or the page around it', async () => {
   await own('const n = 7;\ndocument.body.innerHTML = `<h2>${n}</h2>`;'); await p.click('#share'); await p.waitForTimeout(200)

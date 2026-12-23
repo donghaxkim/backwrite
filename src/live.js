@@ -126,7 +126,7 @@ export function live(source, opts = {}) {
       const top = Math.max(...pair.map(e => Math.abs(m[e])))
       const edge = pair.sort((a, b) => Math.abs(at - r[a]) - Math.abs(at - r[b])).find(e => Math.abs(m[e]) > top * 0.3)
       if (!edge || top < 1e-4) continue
-      found.push({ axis, size, edge, sign: 1 / m[edge], tol: 0.5 / Math.abs(m[edge]), key: o.key, build: p => numberIn(latest(p, o.key))?.num, toLocal: local })
+      found.push({ axis, size, edge, near: pair[0], sign: 1 / m[edge], tol: 0.5 / Math.abs(m[edge]), key: o.key, build: p => numberIn(latest(p, o.key))?.num, toLocal: local })
     }
     const t = get('transform', 'style')
     if (t && translateIn(t.node)) for (const [i, axis] of ['x', 'y'].entries()) found.push({ axis, edge: axis === 'x' ? 'left' : 'top', sign: 1, tol: 0.5, key: t.key, build: p => translateIn(latest(p, t.key))?.[i], toLocal: local })
@@ -269,6 +269,12 @@ export function live(source, opts = {}) {
     p = settle(p, goals)
     if (!p) { program = keep.rerun(keep.source); drag.stuck = goals.find(g => g.leaf.t === 'lit') || goals[0]; return }
     program = p; drag.moved = true; drag.stuck = false; drag.goals = goals
+    // The nudge tried one property. If the number behind it also moves the edge under the pointer, that is the edge to follow.
+    for (const { h, target } of goals) {
+      const el = h.size && h.near && h.near !== h.edge && program.outputs.get(h.key)?.el; if (!el?.isConnected) continue
+      const went = spot(el.getBoundingClientRect(), h.near) - spot(drag.shape.r, h.near)
+      if (Math.abs(went) > 2 && Math.abs(target - h.v0) > 1e-9) { h.edge = h.near; h.sign = (target - h.v0) / went; h.tol = 0.5 * Math.abs(h.sign); return pull(dx, dy) }
+    }
     // The page has the last word: lay it out, look, and correct.
     const off = on.map(h => h.size && goals.find(g => g.h === h).target === 0 ? 0 : lag(h, dx, dy)), far = off.some((d, i) => Math.abs(d) > Math.max(2, on[i].tol * Math.abs(1 / on[i].sign) * 1.6))
     drag.off = far

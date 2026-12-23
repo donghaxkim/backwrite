@@ -6719,6 +6719,7 @@ function createRuntime(lits, opts = {}) {
         else record(site, { kind: "style", el, name: String(k).replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()) }, s);
       } else if (o.nodeType) {
         if (k === "innerHTML") html(o, s, site);
+        else if (k === "style") attr(o, "style", s, site);
         else if (k === "textContent" || k === "innerText" || k === "data" || k === "nodeValue") record(site, { kind: "text", el: o }, s);
         else record(site, { kind: "attr", el: o, name: String(k) }, s);
         if (s instanceof N && (k === "innerHTML" || k === "textContent")) last.set(o, { k, now: o[k], node: s });
@@ -8711,7 +8712,7 @@ function live(source, opts = {}) {
       const top = Math.max(...pair.map((e) => Math.abs(m[e])));
       const edge = pair.sort((a, b) => Math.abs(at2 - r[a]) - Math.abs(at2 - r[b])).find((e) => Math.abs(m[e]) > top * 0.3);
       if (!edge || top < 1e-4) continue;
-      found.push({ axis, size, edge, sign: 1 / m[edge], tol: 0.5 / Math.abs(m[edge]), key: o.key, build: (p) => numberIn(latest(p, o.key))?.num, toLocal: local });
+      found.push({ axis, size, edge, near: pair[0], sign: 1 / m[edge], tol: 0.5 / Math.abs(m[edge]), key: o.key, build: (p) => numberIn(latest(p, o.key))?.num, toLocal: local });
     }
     const t = get("transform", "style");
     if (t && translateIn(t.node)) for (const [i2, axis] of ["x", "y"].entries()) found.push({ axis, edge: axis === "x" ? "left" : "top", sign: 1, tol: 0.5, key: t.key, build: (p) => translateIn(latest(p, t.key))?.[i2], toLocal: local });
@@ -8915,6 +8916,17 @@ function live(source, opts = {}) {
     drag.moved = true;
     drag.stuck = false;
     drag.goals = goals;
+    for (const { h, target } of goals) {
+      const el = h.size && h.near && h.near !== h.edge && program.outputs.get(h.key)?.el;
+      if (!el?.isConnected) continue;
+      const went = spot(el.getBoundingClientRect(), h.near) - spot(drag.shape.r, h.near);
+      if (Math.abs(went) > 2 && Math.abs(target - h.v0) > 1e-9) {
+        h.edge = h.near;
+        h.sign = (target - h.v0) / went;
+        h.tol = 0.5 * Math.abs(h.sign);
+        return pull(dx, dy);
+      }
+    }
     const off = on2.map((h) => h.size && goals.find((g) => g.h === h).target === 0 ? 0 : lag(h, dx, dy)), far = off.some((d, i2) => Math.abs(d) > Math.max(2, on2[i2].tol * Math.abs(1 / on2[i2].sign) * 1.6));
     drag.off = far;
     if (far && tries < 3) {
