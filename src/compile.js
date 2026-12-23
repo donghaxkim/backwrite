@@ -199,8 +199,9 @@ export function compile(src) {
       case 'FunctionDeclaration': case 'FunctionExpression': case 'ArrowFunctionExpression': return fn(n)
       case 'Property': {
         if (n.shorthand) return src.slice(n.start, n.end)
-        return splice(n, [...(n.computed ? [rep(n.key, `${T}.u(${gen(n.key)})`)] : []), rep(n.value, gen(n.value))])
+        return splice(n, [...(n.computed ? [rep(n.key, `${T}.u(${gen(n.key)})`)] : []), rep(n.value, !n.computed && !n.method && (n.key.name ?? n.key.value) === '__proto__' ? `${T}.u(${gen(n.value)})` : gen(n.value))])
       }
+      case 'SequenceExpression': return `(${generic(n)})`
       case 'TemplateLiteral': return `${T}.T([${n.quasis.map(q => byNode.get(q).id)}],[${n.expressions.map(gen).join(',')}])`
       case 'TaggedTemplateExpression': return splice(n, [rep(n.tag, gen(n.tag)), ...n.quasi.expressions.map(e => rep(e, `${T}.u(${gen(e)})`))])
       case 'BinaryExpression':
@@ -230,6 +231,7 @@ export function compile(src) {
       case 'ChainExpression': return chain(n.expression)
       case 'CallExpression': {
         const c = n.callee
+        if (c.type === 'MemberExpression' && c.object.type === 'Super') return `${T}.sup(${gen(c)},this,${args(n.arguments)},${site(n)})`
         if (c.type === 'Super' || (c.type === 'MemberExpression' && native(c)))
           return splice(n, [...(c.type === 'Super' ? [] : [rep(c, gen(c))]), ...n.arguments.map(a => rep(a, gen(a)))])
         if (c.type === 'MemberExpression') return `${T}.callm(${gen(c.object)},${key(c)},${args(n.arguments)},${site(n)})`

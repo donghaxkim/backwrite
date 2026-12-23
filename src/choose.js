@@ -1,6 +1,6 @@
 // The only place that decides which source edit to prefer.
 // Kept separate on purpose: pass your own `choose`, or 'ask' to never pick automatically.
-const ROLE = { data: 0, named: 0.8, arg: 0.8, formula: 2.2, seed: 6 }
+const ROLE = { data: 0, named: 0.8, arg: 0.8, formula: 2.6, seed: 6 }
 const digits = x => String(Math.abs(x)).replace(/e.*/, '').replace('.', '').replace(/^0+|0+$/g, '').length
 
 export function score(c) {
@@ -10,6 +10,7 @@ export function score(c) {
   if (Number.isInteger(from) && !Number.isInteger(to)) s += 1.5
   s += 0.3 * Math.min(Math.max(digits(to) - Math.max(digits(from), 2), 0), 5)
   s += 0.4 * Math.log2(Math.max(reach, 1))
+  s += 0.35 * Math.log2(1 + (c.depth || 0))
   s += from === 0 ? (role === 'data' ? 0.5 : 3) : to === 0 || Math.sign(from) !== Math.sign(to) ? 2 : Math.min(Math.abs(Math.log(to / from)), 3)
   return s
 }

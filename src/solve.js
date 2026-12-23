@@ -172,3 +172,16 @@ export function textGoals(n, text) {
   }
   return []
 }
+
+/** Would this output change if `leaf` became x? */
+export function moves(root, leaf, x) { const p = plan(root, leaf); return p.isDep(root) && p.run(x) !== root.v || root === leaf }
+/** Fewest steps between an output and a leaf. */
+export function depth(root, leaf) {
+  let level = [root], d = 0; const seen = new Set(level)
+  while (level.length) {
+    const next = []
+    for (const n of level) { if (n === leaf || n.t === 'lit' && n.id === leaf.id) return d; for (const k of kids(n)) if (!seen.has(k)) { seen.add(k); next.push(k) } }
+    level = next; d++
+  }
+  return d
+}

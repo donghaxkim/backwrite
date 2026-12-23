@@ -1,11 +1,30 @@
 import { compile } from './compile.js'
 import { createRuntime, deep, N, u } from './runtime.js'
-import { leaves, allLits, solveLeaf, textGoals, human } from './solve.js'
+import { leaves, allLits, solveLeaf, textGoals, human, moves, depth } from './solve.js'
 import { rank } from './choose.js'
 
 const same = (a, b) => Object.is(a, b) || a === b
 const show = v => typeof v === 'string' ? v : typeof v === 'object' && v !== null ? safeJson(v) : String(v)
-const safeJson = v => { try { return JSON.stringify(v) } catch { return String(v) } }
+const safeJson = v => {
+  const seen = new Set()
+  const go = x => {
+    if (typeof x === 'string') return JSON.stringify(x)
+    if (typeof x === 'function') return 'function'
+    if (typeof x !== 'object' || x === null) return typeof x === 'bigint' ? x + 'n' : Object.is(x, -0) ? '-0' : String(x)
+    if (x.nodeType) return '<' + x.nodeName + '>'
+    if (seen.has(x)) return '(circular)'
+    seen.add(x)
+    const list = (l, a, b) => a + l.map(go).join(',') + b
+    try {
+      if (Array.isArray(x)) return list(x, '[', ']')
+      if (x instanceof Map) return 'Map' + list([...x], '[', ']')
+      if (x instanceof Set) return 'Set' + list([...x], '[', ']')
+      if (x instanceof Date || x instanceof RegExp || x instanceof Error) return String(x)
+      return '{' + Object.keys(x).map(k => k + ':' + go(deep(x[k]))).join(',') + '}'
+    } finally { seen.delete(x) }
+  }
+  try { return go(v) } catch { return '(unreadable)' }
+}
 
 // ---- writing literals back ----
 function writeNumber(x, lit) {
@@ -88,7 +107,7 @@ export class Program {
     if (this.opts.verify === false) return null
     const p = plainRun(this.source, this.opts)
     const err = this.error && String(this.error.message)
-    if (!!p.error !== !!err) return `the plain program ${p.error ? 'failed: ' + p.error : 'did not fail'}`
+    if (!!p.error !== !!err) return p.error ? 'the plain program failed: ' + p.error : 'only the traced program failed: ' + err
     if (p.error) return null
     if (p.value !== show(this.value)) return `it returns ${p.value.slice(0, 60)}`
     if (p.logs.length !== this.syncLogs.length || p.logs.some((x, i) => x !== this.syncLogs[i])) return 'its printed output differs'
@@ -100,7 +119,10 @@ export class Program {
     if (typeof target === 'number') return this.logged[target]
     return target && this.outputs.get(target.key)
   }
-  #reach(id) {
+  /** How many outputs really move if this number changes. */
+  #reach(c) {
+    const id = c.lit.id, outs = [...this.outputs.values()].filter(o => o.node)
+    if (c.leaf && c.leaf.t === 'lit' && outs.length <= 400) return outs.filter(o => moves(o.node, c.leaf, c.to)).length
     if (!this.reach) { this.reach = new Map(); for (const o of this.outputs.values()) if (o.node) for (const i of allLits(o.node)) this.reach.set(i, (this.reach.get(i) || 0) + 1) }
     return this.reach.get(id) || 1
   }
@@ -113,7 +135,7 @@ export class Program {
     if (typeof n.v === 'number') {
       const t = typeof value === 'number' ? value : human(value)
       if (Number.isNaN(t)) return { goals: [], list: [], out, reason: 'This output is a number, so it needs a number.' }
-      goals = [{ num: n, target: t, accept: x => x === t }, { num: n, target: t, accept: x => Math.abs(x - t) <= 1e-9 * Math.max(1, Math.abs(t)), loose: true }]
+      goals = [{ num: n, target: t, accept: x => x === t }, { num: n, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }]
     } else goals = textGoals(n, String(value))
     const list = [], seen = new Set()
     for (const g of goals) {
@@ -134,7 +156,7 @@ export class Program {
     }
     const locked = this.opts.locked || (() => false)
     const free = list.filter(c => !locked(c.lit))
-    for (const c of free) Object.assign(c, { role: c.inText ? 'data' : c.lit.role, label: c.lit.label, reach: this.#reach(c.lit.id), before: c.lit.raw })
+    for (const c of free) Object.assign(c, { role: c.inText ? 'data' : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf && out.node ? depth(out.node, c.leaf) : 0, before: c.lit.raw })
     const nums = rank(free.filter(c => c.kind === 'number')), texts = free.filter(c => c.kind === 'text')
     return { goals, list: [...nums, ...texts], out, lockedOut: list.length > free.length }
   }
@@ -142,7 +164,7 @@ export class Program {
   #matches(out, value, goals) {
     if (!out) return false
     const v = out.value
-    if (typeof v === 'number') { const t = typeof value === 'number' ? value : human(value); return Math.abs(v - t) <= 1e-9 * Math.max(1, Math.abs(t)) }
+    if (typeof v === 'number') { const t = typeof value === 'number' ? value : human(value); return Math.abs(v - t) <= 1e-12 * Math.max(1, Math.abs(t)) }
     if (v === String(value)) return true
     const g = goals.find(g => g.num), n = human(value)
     return !!g && !Number.isNaN(n) && human(v) === n || !!g && out.node && textGoals(out.node, String(value)).every(g => g.num && g.accept(g.num.v))
