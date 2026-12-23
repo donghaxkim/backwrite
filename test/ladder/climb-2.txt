@@ -1,0 +1,303 @@
+# Climb 2. New and harder. Written while the fixes for climb 1 were being made, before any of them was seen or merged.
+=== 5 ini
+const ini = `[server]
+host = example.test
+port = 8080
+[client]
+retries = 3`;
+const conf = {}; let section = "";
+for (const line of ini.split("\n")) {
+  const head = /^\[(?<name>.+)\]$/.exec(line);
+  if (head) { section = head.groups.name; conf[section] = {}; continue; }
+  const [k, v] = line.split("=").map(s => s.trim());
+  conf[section][k] = isNaN(v) ? v : Number(v);
+}
+console.log(`${conf.server.host}:${conf.server.port}`);
+console.log(Object.keys(conf).join(" & "));
+console.log(conf.client.retries * 10);
+---
+example.test:8080 => example.test:9090 :: port = 9090
+example.test:8080 => sample.test:8080 :: host = sample.test
+server & client => backend & client :: ANY
+30 => 50 :: retries = 5
+=== 5 wordcount
+const text = "the cat and the hat and the bat";
+const counts = {};
+text.split(" ").forEach(w => { counts[w] = (counts[w] ?? 0) + 1; });
+const top = Object.entries(counts).sort(([, a], [, b]) => b - a).slice(0, 2);
+top.forEach(([w, n]) => console.log(w + " " + n));
+console.log(Object.keys(counts).length + " different words");
+---
+the 3 => the 4 :: REFUSE
+5 different words => 6 different words :: REFUSE
+5 different words => 5 distinct words :: " distinct words"
+=== 5 range-class
+class Range {
+  constructor(a, b, step = 1) { Object.assign(this, { a, b, step }); }
+  *[Symbol.iterator]() { for (let x = this.a; x <= this.b; x += this.step) yield x; }
+  map(f) { return [...this].map(f); }
+  static of(s) { return new Range(...s.split("..").map(Number)); }
+}
+console.log(new Range(2, 10, 4).map(x => x * x).join(" "));
+console.log([...Range.of("3..5")].reduce((a, b) => a * b, 1));
+---
+4 36 100 => 9 49 121 :: Range(3
+60 => 24 :: ANY
+=== 6 invoice-lines
+const lines = [
+  { desc: "Design", hours: 12, rate: 95 },
+  { desc: "Build", hours: 30.5, rate: 110 },
+];
+const vat = 0.2;
+const money = n => "£" + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+const sub = lines.map(l => l.hours * l.rate).reduce((a, b) => a + b);
+lines.forEach(l => console.log(`${l.desc.padEnd(8, ".")} ${money(l.hours * l.rate)}`));
+console.log("VAT " + money(sub * vat));
+console.log("Total " + money(sub * (1 + vat)));
+---
+Design.. £1,140.00 => Design.. £1,200.00 :: rate: 100 || hours: 12.6
+Build... £3,355.00 => Making.. £3,355.00 :: "Making"
+VAT £899.00 => VAT £449.50 :: vat = 0.1
+Total £5,394.00 => Total £6,000.00 :: ANY
+=== 6 linear
+const pts = [[1, 2.1], [2, 3.9], [3, 6.2], [4, 7.8]];
+const n = pts.length;
+const [sx, sy] = [0, 1].map(k => pts.reduce((s, p) => s + p[k], 0));
+const sxy = pts.reduce((s, [x, y]) => s + x * y, 0), sxx = pts.reduce((s, [x]) => s + x * x, 0);
+const slope = (n * sxy - sx * sy) / (n * sxx - sx ** 2), cut = (sy - slope * sx) / n;
+console.log(`y = ${slope.toFixed(2)}x + ${cut.toFixed(2)}`);
+console.log((slope * 10 + cut).toFixed(1));
+---
+19.6 => 25.0 :: * 13 || 10. || [4, || [1, || [3,
+y = 1.94x + 0.15 => y = 2.20x + 0.15 :: ANY
+=== 6 life
+let grid = ["....", ".##.", ".#..", "...."].map(r => [...r]);
+const near = (r, c) => [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => (a || b) && grid[r + a]?.[c + b] === "#")).filter(Boolean).length;
+const generations = 1;
+for (let g = 0; g < generations; g++) grid = grid.map((row, r) => row.map((cell, c) => { const k = near(r, c); return k === 3 || (k === 2 && cell === "#") ? "#" : "."; }));
+console.log(grid.map(r => r.join("")).join("\n"));
+console.log(grid.flat().filter(x => x === "#").length);
+---
+4 => 5 :: REFUSE
+=== 6 roman
+const table = Object.entries({ M: 1000, CM: 900, D: 500, CD: 400, C: 100, XC: 90, L: 50, XL: 40, X: 10, IX: 9, V: 5, IV: 4, I: 1 });
+const roman = n => table.reduce((s, [r, v]) => { while (n >= v) { s += r; n -= v; } return s; }, "");
+const year = 1994;
+console.log(`${year} is ${roman(year)}`);
+console.log(roman(14));
+---
+1994 is MCMXCIV => 2024 is MMXXIV :: ANY
+1994 is MCMXCIV => 1994 = MCMXCIV :: ` = $ || } = ${
+=== 6 scheduler
+const tasks = { wash: { mins: 30, needs: [] }, dry: { mins: 45, needs: ["wash"] }, iron: { mins: 20, needs: ["dry"] }, cook: { mins: 50, needs: [] } };
+const done = {};
+const finish = name => done[name] ??= Math.max(0, ...tasks[name].needs.map(finish)) + tasks[name].mins;
+Object.keys(tasks).forEach(finish);
+const clock = m => { const t = 9 * 60 + m; return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
+for (const [name, at] of Object.entries(done)) console.log(name, clock(at));
+console.log("All done by " + clock(Math.max(...Object.values(done))));
+---
+9:30 => 9:40 :: wash: { mins: 40
+10:15 => 10:20 :: mins: 50, needs: ["wash"] || mins: 35
+All done by 10:35 => All done by 10:45 :: ANY
+cook => bake :: bake:
+=== 7 retry
+let attempts = 0;
+const flaky = async () => { attempts++; if (attempts < 3) throw new Error(`fail ${attempts}`); return { ok: true, left: 10 - attempts }; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function retry(f, max = 5) {
+  for (let i = 1; i <= max; i++) {
+    try { const r = await f(); console.log(`ok on try ${i}, ${r.left} left`); return; }
+    catch (e) { console.log(e.message); await sleep(i); }
+  }
+}
+retry(flaky);
+---
+fail 1 => failed 1 :: `failed ${
+ok on try 3, 7 left => ok on try 3, 17 left :: 20 - attempts
+=== 7 debounce
+const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
+const save = debounce((text, n) => console.log(`saved "${text}" v${n}`), 5);
+save("dra", 1); save("draft", 2);
+queueMicrotask(() => console.log("typing..."));
+---
+saved "draft" v2 => saved "final" v2 :: "final"
+saved "draft" v2 => saved "draft" v7 :: "draft", 7
+typing... => writing... :: "writing..."
+=== 7 pipeline
+const sources = { eu: [12, 30], us: [25] };
+async function* stream() { for (const [region, xs] of Object.entries(sources)) for (const x of xs) { await null; yield { region, x }; } }
+const run = async () => {
+  const totals = new Map();
+  for await (const { region, x } of stream()) totals.set(region, (totals.get(region) || 0) + x);
+  for (const [r, t] of [...totals].sort((a, b) => b[1] - a[1])) console.log(`${r.toUpperCase()} = ${t}`);
+  return totals.size;
+};
+run().then(n => console.log(n * 100)).finally(() => console.log("end"));
+---
+EU = 42 => EU = 50 :: [12, 38] || [20, 30]
+US = 25 => US = 33 :: [33]
+end => done :: "done"
+=== 7 machine
+const machine = { start: "idle", idle: { COIN: "ready" }, ready: { PUSH: "idle", COIN: "ready" } };
+const events = "COIN COIN PUSH COIN".split(" ");
+let state = machine.start, coins = 0;
+const trail = [state];
+for (const e of events) { if (e === "COIN") coins += 25; state = machine[state][e] ?? state; trail.push(state); }
+console.log(trail.join(" -> "));
+console.log(`${state} with ${coins}c`);
+---
+ready with 75c => ready with 150c :: += 50
+idle -> ready -> ready -> idle -> ready => idle, ready, ready, idle, ready :: ", "
+ready with 75c => ready holding 75c :: holding
+=== 8 dates2
+const trips = [{ to: "Rome", from: "2026-05-02", nights: 4 }, { to: "Oslo", from: "2026-06-20", nights: 10 }];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul"];
+for (const t of trips) {
+  const d = new Date(t.from + "T12:00:00Z");
+  const back = new Date(d.getTime() + t.nights * 864e5);
+  console.log(`${t.to}: ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} to ${back.getUTCDate()} ${MONTHS[back.getUTCMonth()]}`);
+}
+console.log(new Date(Date.UTC(2026, 11, 25)).toISOString().slice(0, 10));
+---
+Rome: 2 May to 6 May => Rome: 2 May to 9 May :: nights: 7
+Oslo: 20 Jun to 30 Jun => Oslo: 22 Jun to 2 Jul :: ANY
+Rome: 2 May to 6 May => Paris: 2 May to 6 May :: "Paris"
+2026-12-25 => 2026-12-31 :: 11, 31
+=== 8 intl
+const prices = { eur: 1234.5, jpy: 9800 };
+const f = (n, cur, loc) => n.toLocaleString(loc, { style: "currency", currency: cur });
+console.log(f(prices.eur, "EUR", "de-DE"));
+console.log(f(prices.jpy, "JPY", "ja-JP"));
+console.log(new Intl.NumberFormat("en", { notation: "compact" }).format(prices.jpy * 1000));
+console.log(new Intl.PluralRules("en").select(1), new Intl.ListFormat("en").format(["a", "b", "c"]));
+---
+9.8M => 12M :: jpy: 12000 || * 12
+a, b, and c => a, b, and d :: "d"
+=== 8 schema
+const schema = { name: { type: "string", max: 5 }, age: { type: "number", min: 18 } };
+const input = { name: "Bartholomew", age: 12 };
+const rules = { type: (v, t) => typeof v === t || `must be a ${t}`, max: (v, m) => v.length <= m || `is over ${m} letters`, min: (v, m) => v >= m || `is under ${m}` };
+const errors = Object.entries(schema).flatMap(([field, spec]) => Object.entries(spec).map(([rule, arg]) => rules[rule](input[field], arg)).filter(r => r !== true).map(msg => `${field} ${msg}`));
+errors.forEach(e => console.log(e));
+console.log(errors.length ? "invalid" : "valid");
+---
+name is over 5 letters => name is over 8 letters :: max: 8
+age is under 18 => age is under 21 :: min: 21
+age is under 18 => age is below 18 :: `is below ${
+invalid => rejected :: "rejected"
+=== 8 lisp
+const code = "(+ 1 (* 2 5) (- 9 4))";
+const read = toks => { const t = toks.shift(); if (t !== "(") return isNaN(t) ? t : +t; const l = []; while (toks[0] !== ")") l.push(read(toks)); toks.shift(); return l; };
+const env = { "+": (...a) => a.reduce((x, y) => x + y), "*": (a, b) => a * b, "-": (a, b) => a - b };
+const evaluate = x => Array.isArray(x) ? env[x[0]](...x.slice(1).map(evaluate)) : x;
+const ast = read(code.replace(/[()]/g, " $& ").trim().split(/\s+/));
+console.log(JSON.stringify(ast));
+console.log(evaluate(ast));
+---
+16 => 21 :: ANY
+16 => 20 :: ANY
+["+",1,["*",2,5],["-",9,4]] => ["+",1,["*",2,6],["-",9,4]] :: (* 2 6)
+=== 8 inventory
+class Item { constructor(sku, qty, cost) { this.sku = sku; this.qty = qty; this.cost = cost; } get value() { return this.qty * this.cost; } }
+class Inventory {
+  #items = new Map();
+  add(...items) { for (const i of items) this.#items.set(i.sku, i); return this; }
+  take(sku, n) { const i = this.#items.get(sku); if (!i || i.qty < n) throw new RangeError(`not enough ${sku}`); i.qty -= n; return this; }
+  get total() { return [...this.#items.values()].reduce((s, i) => s + i.value, 0); }
+  report() { return [...this.#items].map(([sku, { qty }]) => `${sku}:${qty}`).join(" "); }
+}
+const inv = new Inventory().add(new Item("bolt", 100, 0.25), new Item("nut", 80, 0.1)).take("bolt", 40);
+console.log(inv.report());
+console.log(inv.total);
+try { inv.take("nut", 500); } catch (e) { console.log(`${e.name}: ${e.message}`); }
+---
+bolt:60 nut:80 => bolt:70 nut:80 :: "bolt", 110 || "bolt", 30
+bolt:60 nut:80 => bolt:60 nut:95 :: "nut", 95
+23 => 31 :: ANY
+RangeError: not enough nut => RangeError: too few nut :: `too few ${
+=== 8 typed
+const heights = Float32Array.from([1.5, 2.25, 3]);
+const view = new DataView(new ArrayBuffer(8));
+view.setInt16(0, 513);
+console.log([...heights].map(h => h * 2).join("|"));
+console.log(view.getUint8(0), view.getUint8(1));
+const rgb = "#3366ff".match(/\w\w/g).map(h => parseInt(h, 16));
+console.log(`rgb(${rgb.join(", ")})`);
+console.log("#" + [255, 128, 0].map(c => c.toString(16).padStart(2, "0")).join(""));
+---
+3|4.5|6 => 3|5|6 :: 2.5
+rgb(51, 102, 255) => rgb(51, 102, 0) :: #336600
+#ff8000 => #ff4000 :: 255, 64, 0
+=== 9 page-form dom
+document.body.innerHTML = `<label>Guests <input id="g" type="number" value="4"></label><p id="out"></p><button>+1</button>`;
+const PER = 35, input = document.querySelector("#g"), out = document.querySelector("#out");
+const draw = () => { const g = +input.value; out.textContent = `${g} guests cost $${g * PER}`; };
+input.addEventListener("input", draw);
+document.querySelector("button").onclick = () => { input.value = +input.value + 1; draw(); };
+draw();
+---
+4 guests cost $140 => 4 guests cost $160 :: PER = 40
+4 guests cost $140 => 6 guests cost $210 :: value="6"
+=== 9 page-component dom
+class XCard {
+  constructor(props) { this.props = props; this.el = document.createElement("section"); }
+  mount(to) { to.appendChild(this.el); this.update(); return this; }
+  update(p = {}) { Object.assign(this.props, p); this.el.replaceChildren(...this.view()); }
+  view() { const t = document.createElement("h3"); t.append(this.props.title); const b = document.createElement("strong"); b.innerText = this.props.count + " left"; return [t, b]; }
+}
+const cards = [["Socks", 9], ["Hats", 2]].map(([title, count]) => new XCard({ title, count }).mount(document.body));
+cards[1].update({ count: cards[1].props.count + 3 });
+---
+Socks => Boots :: "Boots"
+9 left => 12 left :: "Socks", 12
+5 left => 8 left :: "Hats", 5 || + 6
+=== 9 page-template dom
+document.body.innerHTML = `<template id="row"><tr><td class="n"></td><td class="p"></td></tr></template><table><tbody></tbody></table>`;
+const tpl = document.querySelector("#row"), body = document.querySelector("tbody");
+for (const { name, price } of [{ name: "Fern", price: 12.5 }, { name: "Moss", price: 4 }]) {
+  const row = tpl.content.cloneNode(true);
+  row.querySelector(".n").textContent = name;
+  row.querySelector(".p").textContent = "$" + price.toFixed(2);
+  body.append(row);
+}
+---
+Fern => Ivy :: "Ivy"
+$12.50 => $13.75 :: price: 13.75
+=== 9 page-axis dom
+const series = { a: [3, 8, 5], b: [6, 2, 9] };
+const all = Object.values(series).flat(), top = Math.ceil(Math.max(...all) / 5) * 5, H = 200;
+const y = v => H - (v / top) * H;
+let svg = `<svg viewBox="0 0 320 ${H}">`;
+for (let t = 0; t <= top; t += 5) svg += `<text x="0" y="${y(t)}">${t}</text>`;
+Object.entries(series).forEach(([k, vs], j) => { svg += `<polyline fill="none" stroke="${["teal", "tomato"][j]}" points="${vs.map((v, i) => `${40 + i * 120},${y(v)}`).join(" ")}"/>`; vs.forEach((v, i) => { svg += `<circle cx="${40 + i * 120}" cy="${y(v)}" r="4"><title>${k}: ${v}</title></circle>`; }); });
+document.body.innerHTML = svg + "</svg>" + `<p>Peak ${Math.max(...all)}</p>`;
+---
+Peak 9 => Peak 10 :: [6, 2, 10]
+a: 8 => a: 7 :: [3, 7, 5]
+10 => 20 :: ANY
+=== 9 page-todo dom
+const state = { filter: "open", todos: [{ id: 1, text: "Water plants", done: false }, { id: 2, text: "Call Sam", done: true }, { id: 3, text: "Buy tape", done: false }] };
+const visible = s => s.todos.filter(t => (s.filter === "open" ? !t.done : true));
+const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+function render() {
+  document.body.innerHTML = `<ul>${visible(state).map(t => `<li data-id="${t.id}">${esc(t.text)}</li>`).join("")}</ul><small>${visible(state).length} of ${state.todos.length} shown</small>`;
+  document.querySelectorAll("li").forEach(li => (li.onclick = () => { const t = state.todos.find(t => t.id === +li.dataset.id); t.done = !t.done; render(); }));
+}
+render();
+---
+Water plants => Feed cat :: "Feed cat"
+Buy tape => Buy glue & tape :: "Buy glue & tape"
+2 of 3 shown => 3 of 3 shown :: REFUSE
+2 of 3 shown => 2 of 3 visible :: visible</small>
+=== 9 page-late dom
+const api = { "/user": { name: "Priya", plan: "pro" }, "/usage": { used: 750, cap: 1000 } };
+const get = path => new Promise((ok, no) => setTimeout(() => (path in api ? ok({ json: async () => api[path] }) : no(new Error("404"))), 5));
+document.body.innerHTML = "<p>Loading</p>";
+(async () => {
+  const [user, usage] = await Promise.all(["/user", "/usage"].map(async p => (await get(p)).json()));
+  document.body.innerHTML = `<h2>${user.name} (${user.plan})</h2><meter value="${usage.used}" max="${usage.cap}"></meter><p>${Math.round((usage.used / usage.cap) * 100)}% used</p>`;
+})();
+---
+Priya (pro) => Priyanka (pro) :: "Priyanka"
+75% used => 90% used :: used: 900 || cap: 83
