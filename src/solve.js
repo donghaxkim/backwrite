@@ -65,7 +65,9 @@ export function plan(root, leaf) {
     } catch { val.set(n, undefined) }
     return at(root)
   }
-  return { run, dep, isDep: n => dep.get(n) === true, odd: x => order.some(n => misplaced(n, a => a === leaf || a.t === 'lit' && leaf.t === 'lit' && a.id === leaf.id, x)) }
+  // Another value can make a step on the way fail, such as a slice of a text that is no longer there.
+  const safely = x => { try { return run(x) } catch { return undefined } }
+  return { run: safely, dep, size: order.length, isDep: n => dep.get(n) === true, odd: x => order.some(n => misplaced(n, a => a === leaf || a.t === 'lit' && leaf.t === 'lit' && a.id === leaf.id, x)) }
 }
 
 const INV = {
@@ -136,8 +138,11 @@ export function shortest(x, accept) {
 export function solveLeaf(root, leaf, target, accept, also) {
   const p = plan(root, leaf)
   if (!p.isDep(root) && root !== leaf) return null
-  const ok = x => { if (p.odd(x)) return false; const v = p.run(x); return v !== undefined && (typeof v === 'number' ? Number.isFinite(v) && accept(v) : accept(v)) && (!also || also(x)) }
-  for (const get of [() => algebra(root, leaf, p, target), () => search(p.run, leaf.v, target)]) {
+  // A long trail and a target nothing can reach would otherwise take many seconds.
+  let work = 1.2e7
+  const run = x => (work -= p.size) > 0 ? p.run(x) : NaN
+  const ok = x => { if (p.odd(x)) return false; const v = run(x); return v !== undefined && (typeof v === 'number' ? Number.isFinite(v) && accept(v) : accept(v)) && (!also || also(x)) }
+  for (const get of [() => algebra(root, leaf, p, target), () => search(run, leaf.v, target)]) {
     const x = get(), y = shortest(x, ok)
     if (y !== null) return y
   }

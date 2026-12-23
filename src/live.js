@@ -459,7 +459,7 @@ export function live(source, opts = {}) {
     opts.onHover?.((lits.length ? lits : [s?.g.x || s?.g.y].filter(Boolean).map(g => g.lit)).map(range))
   }
   const leave = () => { if (!drag) { hide(); lastHover = null; opts.onHover?.([]) } }
-  const cancelClick = e => { if (outs().some(o => o.kind === 'text' && o.el.parentNode === e.target) && e.target.closest?.('a')) e.preventDefault() }
+  const cancelClick = e => { if (outs().some(o => o.kind === 'text' && o.el.parentNode === e.target) && e.target.closest?.('a, label, summary')) e.preventDefault() }
   const on = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['click', cancelClick]]
   start(source)
   for (const [k, f] of on) doc.addEventListener(k, f, { passive: false, capture: true })

@@ -101,7 +101,7 @@ export function addLabels({ rt, ours, special, timeOf }, { sites, marks, force }
       return origin(decide('m' + m, marks[m], base.B(o, a, b)), { kind: 'comparison', at: marks[m] })
     },
     inc(x, d, m) { const r = base.inc(x, d); if (r instanceof N) r.steps = m === undefined ? counting : marks[m]; return r },
-    upd(o, k, d, prefix, m) { const old = counting; counting = marks[m]; try { return base.upd(o, k, d, prefix) } finally { counting = old } },
+    upd(o, k, d, prefix, s, m) { const old = counting; counting = marks[m]; try { return base.upd(o, k, d, prefix, s) } finally { counting = old } },
     U: (o, a) => base.U(o, dated(a, 'number')),
     T: (ids, xs) => base.T(ids, xs.map(x => dated(x, 'string'))),
     get(o, k, m) {
@@ -127,8 +127,8 @@ export function addLabels({ rt, ours, special, timeOf }, { sites, marks, force }
         return called(r, f, o, a, sites[s])
       })
     },
-    new(C, a, m) {
-      const x = during(mark(m), () => base.new(C, a))
+    new(C, a, s, m) {
+      const x = during(mark(m), () => base.new(C, a, s))
       if (C === Date) {
         const n = timeOf(x), o = n?.o?.kind === 'date' ? n.o : a[0] instanceof Date && dates.get(a[0]) || { kind: 'date', now: !a.length, at: mark(m) }
         if (n?.now) { n.t = 'origin'; n.o ??= o } else if (n) n.at ??= o.at

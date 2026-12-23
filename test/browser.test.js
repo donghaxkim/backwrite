@@ -202,3 +202,7 @@ test('drag: the end of a line follows the pointer, and a tick on a dial does not
   const dial = 'const start = -10;\nconst at = (a, r) => [150 + r * Math.cos(a * Math.PI / 180), 150 + r * Math.sin(a * Math.PI / 180)];\nconst [x1, y1] = at(start, 90), [x2, y2] = at(start, 130);\ndocument.body.innerHTML = `<svg width="400" height="320"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="black" stroke-width="12"/></svg>`;'
   await own(dial); const q = await drag('line', -30, 0, [0.5, 0.5]); const c = r => [r.x + r.width / 2, r.y + r.height / 2]; assert.ok(Math.abs(c(q.after)[1] - c(q.before)[1]) <= 46, 'swung ' + (c(q.after)[1] - c(q.before)[1]))
 })
+test('text inside a label can be retyped, though a click on it also focuses its button', async () => {
+  await own('document.body.innerHTML = ["Lima", "Quito"].map(o => `<label><input type="radio" name="q"> ${o}</label>`).join("");')
+  await f.locator('label').nth(1).click({ position: { x: 40, y: 10 } }); await p.keyboard.press('ControlOrMeta+A'); await p.keyboard.type('Cusco'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); assert.match(await code(), /"Cusco"/)
+})
