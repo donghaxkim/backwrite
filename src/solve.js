@@ -1,7 +1,8 @@
 // Works backwards: given a trail and a wanted result, find new literal values.
 import { N, OPS, flat } from './runtime.js'
+import { guesses } from './edge.js'
 
-export const kids = n => n.t === 'op' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
+export const kids = n => n.t === 'op' || n.t === 'fn' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
 
 /** Every literal (and every number written inside a string) that feeds a value. */
 export function leaves(root) {
@@ -22,7 +23,7 @@ export function allLits(root) {
   return ids
 }
 // "1,200" with its comma taken out is in pieces, but still one number written in one text.
-export function textSource(n) { const p = flat(n); if (p.length !== 1) { const l = p.map(textSource); return l[0] && l.every(x => x === l[0]) ? l[0] : null } n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' || n.t === 'map' ? textSource(n.src) : null }
+export function textSource(n) { const p = flat(n); if (p.length !== 1) { const l = p.map(textSource); return l[0] && l.every(x => x === l[0]) ? l[0] : null } n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' || n.t === 'map' ? textSource(n.src) : n.t === 'fn' && n.args.length === 1 && typeof n.args[0].v === 'string' ? textSource(n.args[0]) : null }
 
 /** The part of the trail that depends on one leaf, ready to replay with other values. */
 export function plan(root, leaf) {
@@ -43,6 +44,7 @@ export function plan(root, leaf) {
     for (const n of order) {
       let v
       if (n.t === 'op') v = n.args.length === 2 ? OPS[n.op](g(n.args[0]), g(n.args[1])) : OPS[n.op](...n.args.map(g))
+      else if (n.t === 'fn') v = n.f(...n.args.map(g))
       else if (n.t === 'cat') v = n.parts.map(g).join('')
       else if (n.t === 'fmt') v = n.f(g(n.num))
       else if (n.t === 'parse') v = n.f(g(n.str))
@@ -151,6 +153,7 @@ export function textGoals(n, text, many) {
     case 'lit': return typeof n.v === 'string' ? [{ lit: n, text }] : []
     case 'sub': return textGoals(n.src, n.src.v.slice(0, n.s) + text + n.src.v.slice(n.e), many)
     case 'case': { const d = diff(n.v, text), s = n.src.v; return textGoals(n.src, s.slice(0, d.s) + d.mid + s.slice(d.e), many) }
+    case 'fn': return guesses(n, text).flatMap(([a, to]) => typeof to === 'string' ? textGoals(a, to, many) : [{ num: a, target: to, accept: x => n.f(...n.args.map(b => b === a ? x : b.v)) === text }])
     case 'map': { const s = n.back(n, text); return s === null ? [] : textGoals(n.src, s, many) }
     case 'pad': { const x = n.side === 'padStart' && text.startsWith(n.pad[0]) ? text.replace(new RegExp('^' + n.pad[0].replace(/\W/g, '\\$&') + '+(?=.)'), '') : n.side === 'padEnd' ? text.slice(0, text.length - n.pad.length) : text; return textGoals(n.src, x, many) }
     case 'fmt': {

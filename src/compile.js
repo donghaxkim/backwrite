@@ -74,7 +74,6 @@ function annotate(ast, src) {
     if (isNeg(n)) return add(n, 'num', -n.argument.value, n.start, n.end)
     if (isNum(n)) return add(n, 'num', n.value, n.start, n.end)
     if (isStr(n)) return add(n, 'str', n.value, n.start, n.end)
-    if (n.type === 'TaggedTemplateExpression') { path.push(n); walk(n.tag, n); n.quasi.expressions.forEach(e => walk(e, n)); path.pop(); return }
     if (n.type === 'TemplateElement') return add(n, 'tpl', n.value.cooked, n.start, n.end)
     path.push(n)
     for (const c of children(n)) {
@@ -227,7 +226,10 @@ export function compile(src, explain = false) {
       }
       case 'SequenceExpression': return `(${generic(n)})`
       case 'TemplateLiteral': return `${T}.T([${n.quasis.map(q => byNode.get(q).id)}],[${n.expressions.map(gen).join(',')}])`
-      case 'TaggedTemplateExpression': return splice(n, [rep(n.tag, gen(n.tag)), ...n.quasi.expressions.map(e => rep(e, `${T}.u(${gen(e)})`))])
+      case 'TaggedTemplateExpression': if (n.tag.type !== 'MemberExpression' || !native(n.tag)) {
+        const q = n.quasi, m = n.tag.type === 'MemberExpression'
+        return `${T}.tag${m ? 'm' : ''}(${m ? gen(n.tag.object) + ',' + key(n.tag) : gen(n.tag)},[${q.quasis.map(e => byNode.get(e).id)}],${JSON.stringify(q.quasis.map(e => e.value.raw))},${args(q.expressions)},${site(n)})`
+      } return splice(n, [rep(n.tag, gen(n.tag)), ...n.quasi.expressions.map(e => rep(e, `${T}.u(${gen(e)})`))])
       case 'BinaryExpression':
         if (n.left.type === 'PrivateIdentifier') return splice(n, [rep(n.right, gen(n.right))])
         return `${T}.B(${JSON.stringify(n.operator)},${gen(n.left)},${gen(n.right)}${COMPARES.test(n.operator) ? mark(n) : ''})`
@@ -257,6 +259,7 @@ export function compile(src, explain = false) {
       case 'CallExpression': {
         const c = n.callee
         if (c.type === 'MemberExpression' && c.object.type === 'Super') return `${T}.sup(${gen(c)},this,${args(n.arguments)},${site(n)})`
+        if (c.type === 'Super' && n.arguments.length) { const t = temp(); return `${T}.built(super(...(${t}=${args(n.arguments)})),${t})` }
         if (c.type === 'Super' || (c.type === 'MemberExpression' && native(c)))
           return splice(n, [...(c.type === 'Super' ? [] : [rep(c, gen(c))]), ...(c.type === 'Super' && n.arguments.length ? [[n.arguments[0].start, n.arguments[n.arguments.length - 1].end, `...${T}.sa(${args(n.arguments)})`]] : n.arguments.map(a => rep(a, gen(a))))])
         if (c.type === 'MemberExpression') return `${T}.callm(${gen(c.object)},${key(c)},${args(n.arguments)},${site(n)})`
