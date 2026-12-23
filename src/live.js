@@ -1,7 +1,8 @@
 // Makes a running page editable: click text to retype it, drag shapes to resize or move them.
 import { run } from './core.js'
 import { N, OPS, op, flat, parseNode, u } from './runtime.js'
-import { unwritten, allLits, leaves, solveLeaf, replay } from './solve.js'
+import { allLits, leaves, solveLeaf, replay } from './solve.js'
+import { fakes } from './faking.js'
 import { editFor, applyEdit } from './core.js'
 import { rough, spread } from './choose.js'
 import { selection } from './select.js'
@@ -156,8 +157,8 @@ export function live(source, opts = {}) {
       for (const d of [6, -6]) {
         const target = n.v + d * tol * 2
         const c = program.solve([{ num: n, target, accept: x => Math.abs(x - target) <= tol }], n).list.filter(c => c.leaf).sort((a, b) => a.score - rough(a) - b.score + rough(b))[0]
-        // Built on a count, a date or a random number: only the formula could change, and that would fake it.
-        if (!c || c.score >= 6.5 || (c.role === 'formula' || c.role === 'seed') && unwritten(n)) continue
+        // Built on a count, a date or a random number: what is left to change would only fake it.
+        if (!c || c.score >= 6.5 || fakes(c, n)) continue
         // The nearest edge wins unless its number is a much poorer guess.
         const reach = (h.edge && r[h.edge] !== undefined || h.at !== undefined) ? 0.8 * Math.abs((h.axis === 'x' ? x : y) - (h.at ?? r[h.edge])) / Math.max(h.axis === 'x' ? r.width : r.height, 1) : 0, cost = c.score - rough(c) + reach
         if (!best[h.axis] || cost < best[h.axis].cost - 1e-9) best[h.axis] = { ...h, cost, node: n, v0: n.v, leaf: c.leaf, lit: c.lit, score: c.score, clear: !h.far && c.role !== 'formula' && c.role !== 'seed' }

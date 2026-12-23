@@ -1,10 +1,10 @@
 // Works backwards: given a trail and a wanted result, find new literal values.
 import { N, OPS, flat } from './runtime.js'
 import { guesses } from './edge.js'
-
-export const kids = n => n.t === 'op' || n.t === 'fn' || n.t === 'pick' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
+import { belongsToLost } from './faking.js'
 import { misplaced } from './dates.js'
 
+export const kids = n => n.t === 'op' || n.t === 'fn' || n.t === 'pick' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
 
 /** Every literal (and every number written inside a string) that feeds a value. */
 export function leaves(root) {
@@ -169,11 +169,11 @@ export function textGoals(n, text, many) {
       return [{ num: n.num, target: v, accept: x => n.f(x) === want }]
     }
     case 'cat': {
-      const parts = flat(n), d = diff(n.v, text), out = []
+      const parts = flat(n), d = diff(n.v, text), out = [], lost = belongsToLost(parts, d)
       let at = 0, between = false
       for (const p of parts) {
         const a = at, b = at + p.v.length; at = b
-        if (a > d.s || b < d.e) continue
+        if (a > d.s || b < d.e || lost && !p.num) continue
         // "5 and 5" to "55 and 55" looks like a longer " and ", so ask here too.
         if (a === d.s && b === d.e) between = true
         // The common start and end can swallow repeated characters, so widen to the whole piece.
@@ -218,14 +218,14 @@ function joined(parts, whole, text, d) {
   }
   return []
 }
-const KNOWN = new Set(Object.getOwnPropertyNames(Math).map(k => Math[k]).filter(v => typeof v === 'number'))
+const KNOWN = new Set([Math, Number].flatMap(o => Object.getOwnPropertyNames(o).map(k => o[k])).filter(v => typeof v === 'number' && v !== 1))
 /** Is part of this number a count, an index, a date or anything else that isn't written in the code? */
 export function unwritten(root) {
   const seen = new Set(), stack = [root]
   while (stack.length) {
     const n = stack.pop(); if (seen.has(n)) continue; seen.add(n)
     if (n.now) return true
-    if (n.t === 'op' && n.args.some(a => a.t === 'k' && typeof a.v === 'number' && !KNOWN.has(a.v))) return true
+    if (n.t === 'op' && n.args.some(a => a.t === 'k' && (typeof a.v === 'number' || typeof a.v === 'string') && !KNOWN.has(a.v))) return true
     stack.push(...kids(n))
   }
   return false

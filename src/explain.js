@@ -7,6 +7,7 @@ import { clocked, dateWhy } from './datesolve.js'
 import { allLits, diff, human, leaves, solveLeaf } from './solve.js'
 
 const isPrim = x => typeof x === 'number' || typeof x === 'string' || typeof x === 'boolean'
+const isObj = x => x !== null && typeof x === 'object' && !(x instanceof N)
 const isNative = f => { try { return /\[native code\]/.test(Function.prototype.toString.call(f)) } catch { return false } }
 const AP = Array.prototype
 // These hand back something they were given, so they are never where a value got lost.
@@ -30,8 +31,8 @@ export function label(v, o, seen = new Map()) {
 
 /** Teach a runtime to label values and to note (or repeat) which way each condition went. */
 export function addLabels({ rt, ours, special, timeOf }, { sites, marks, force }) {
-  const base = { ...rt }, dates = new WeakMap(), choices = new Map()
-  let cur = null
+  const base = { ...rt }, dates = new WeakMap(), fed = new WeakMap(), choices = new Map()
+  let cur = null, counting = null
   const mark = m => m === undefined ? cur : marks[m]
   const loose = x => isPrim(x)
   const known = x => x instanceof N || plainObj(x) && deep(x) !== x
@@ -43,11 +44,18 @@ export function addLabels({ rt, ours, special, timeOf }, { sites, marks, force }
   }
   const dated = (x, hint) => x instanceof Date && dates.has(x) && !timeOf(x) ? origin(hint === 'number' ? +x : String(x), dates.get(x)) : x
 
+  function inside(r, o, seen = new Set()) {
+    if (seen.has(r)) return
+    seen.add(r)
+    for (const k of Object.keys(r)) { if (loose(r[k])) r[k] = origin(r[k], o); else if (plainObj(r[k])) inside(r[k], o, seen) }
+  }
   function called(r, f, self, a, at) {
     if (typeof f !== 'function' || ours(f) || PASS.has(f)) return r
     if (NAMES.has(f) && Array.isArray(r)) return r.map(x => typeof x === 'string' ? origin(x, { kind: 'name', at }) : x)
     if (f === Object.entries) { for (const e of r) if (loose(e[0])) e[0] = origin(e[0], { kind: 'name', at }); return r }
     const all = [self, ...a], date = all.find(x => x instanceof Date && dates.has(x))
+    // new URL(text).searchParams.get("max"): made from something in the code, so lost there rather than from outside.
+    if (fed.has(Object(self)) && loose(r)) return origin(r, { kind: 'lost', at })
     if (loose(r)) {
       if (f === Math.random || f.name === 'randomUUID') return origin(r, { kind: 'random', at })
       if (f === Date.now || f === Date || f.name === 'now' && isNative(f)) return origin(r, { kind: 'date', now: true, at })
@@ -59,11 +67,13 @@ export function addLabels({ rt, ours, special, timeOf }, { sites, marks, force }
     }
     // A fresh result such as JSON.parse(...): label what is inside it.
     if (plainObj(r) && (!special.has(f) || f === RegExp.prototype.exec || f === JSON.parse || f.name === 'structuredClone') && isNative(f) && all.some(known)) {
-      const o = { kind: 'lost', at }, seen = new Set()
-      ;(function go(x) { if (seen.has(x)) return; seen.add(x); for (const k of Object.keys(x)) { if (loose(x[k])) x[k] = origin(x[k], o); else if (plainObj(x[k])) go(x[k]) } })(r)
+      inside(r, { kind: 'lost', at })
     }
+    // "...".matchAll(re) and the like hand their results over one at a time.
+    if (isObj(r) && / Iterator\]$/.test(Object.prototype.toString.call(r)) && !special.has(f) && isNative(f) && all.some(known)) fed.set(r, at)
     return r
   }
+  function* handed(x, o) { for (const e of x) { if (loose(e)) yield origin(e, o); else { if (plainObj(e)) inside(e, o); yield e } } }
   function* marked(x, at) {
     const tag = Object.prototype.toString.call(x), set = tag.includes('Set'), o = { kind: 'lost', at, via: set ? 'set' : 'map' }
     for (const e of base.it(x)) {
@@ -88,18 +98,22 @@ export function addLabels({ rt, ours, special, timeOf }, { sites, marks, force }
       if (m === undefined) { const h = o === '+' ? 'string' : 'number'; return base.B(o, dated(a, h), dated(b, h)) }
       return origin(decide('m' + m, marks[m], base.B(o, a, b)), { kind: 'comparison', at: marks[m] })
     },
+    inc(x, d, m) { const r = base.inc(x, d); if (r instanceof N) r.steps = m === undefined ? counting : marks[m]; return r },
+    upd(o, k, d, prefix, m) { const old = counting; counting = marks[m]; try { return base.upd(o, k, d, prefix) } finally { counting = old } },
     U: (o, a) => base.U(o, dated(a, 'number')),
     T: (ids, xs) => base.T(ids, xs.map(x => dated(x, 'string'))),
     get(o, k, m) {
       const r = base.get(o, k), v = u(o), name = u(k)
+      if (fed.has(Object(v)) && isObj(r) && !Array.isArray(r)) fed.set(r, true)
       if (m === undefined || !loose(r) || v == null) return r
       const at = marks[m]
       if (name === 'length' && (typeof v === 'string' || Array.isArray(v) || ArrayBuffer.isView(v))) return origin(r, { kind: 'count', at, letters: typeof v === 'string' })
       if (name === 'size' && (v instanceof Map || v instanceof Set)) return origin(r, { kind: 'count', at })
       if (v === Math) return origin(r, { kind: 'fixed', at })
+      if (fed.has(Object(v))) return origin(r, { kind: 'lost', at })
       return (typeof v === 'object' || typeof v === 'function') && hostGetter(v, name) ? origin(r, { kind: 'outside', at }) : r
     },
-    it: (x, m) => /^\[object (Set|Map)( Iterator)?\]$/.test(Object.prototype.toString.call(x)) ? marked(x, mark(m)) : base.it(x),
+    it: (x, m) => isObj(x) && fed.get(x)?.start !== undefined ? handed(x, { kind: 'lost', at: fed.get(x) }) : /^\[object (Set|Map)( Iterator)?\]$/.test(Object.prototype.toString.call(x)) ? marked(x, mark(m)) : base.it(x),
     call: (f, a, s) => during(sites[s], () => called(base.call(f, a, s), f, undefined, a, sites[s])),
     callm(o, k, a, s) {
       return during(sites[s], () => {
@@ -118,6 +132,7 @@ export function addLabels({ rt, ours, special, timeOf }, { sites, marks, force }
         if (n?.now) { n.t = 'origin'; n.o ??= o } else if (n) n.at ??= o.at
         dates.set(x, o)
       }
+      else if (isObj(x) && !ours(C) && !plainObj(x) && !BUILTIN.some(B => x instanceof B) && a.some(known)) fed.set(x, true)
       return x
     },
   })
@@ -168,7 +183,8 @@ function sayOrigin(source, o, direct) {
   switch (o.kind) {
     case 'count': {
       const of = o.at.of ? snippet(source.slice(...o.at.of)) : null
-      reason = !of ? `${is} a count, given back by ${code}${on}. It changes when there are more or fewer of them.`
+      reason = o.steps ? `${is} a count, kept by ${code}${on}. It changes when that runs more or fewer times.`
+        : !of ? `${is} a count, given back by ${code}${on}. It changes when there are more or fewer of them.`
         : o.letters ? `${is} the number of letters in ${of}${on}. To change it, change that text.`
         : `${is} a count of ${of}${on}. It changes when there are more or fewer of them.`
       break
@@ -190,7 +206,7 @@ function sayOrigin(source, o, direct) {
  * Why can't `node` (from a labelled run) become `value`? Returns null when we don't know.
  * `goal` is { num, target, accept } when a shape was dragged; `only` limits it to one number.
  */
-export function why(source, node, value, { lits, locked, goal, only, dates, raw }) {
+export function why(source, node, value, { lits, locked, goal, only, dates, raw, fake }) {
   if (!(node instanceof N)) return raw instanceof Date && dates.has(raw) ? sayOrigin(source, dates.get(raw), true) : null
   const now = clocked(node) && find(node, x => x.o?.now)[0]
   if (now) return sayOrigin(source, now.o)
@@ -206,7 +222,7 @@ export function why(source, node, value, { lits, locked, goal, only, dates, raw 
   } else if (typeof node.v === 'string' && !goal) parts = flat(node)
 
   for (const p of parts) {
-    if (allLits(p).size) continue
+    if (allLits(p).size) { const r = fake && sayMissing(source, p); if (r) return r; continue }
     const o = find(p, x => x.t === 'origin')[0]
     if (o) { const top = p.t === 'fmt' ? p.num : p; const r = sayOrigin(source, o.o, top === o); if (r) return r }
   }
@@ -232,6 +248,14 @@ function both(source, all, d, lits) {
   const hit = all.filter(p => { const a = at, b = at += p.v.length; return b > d.s && a < d.e }).filter(p => allLits(p).size)
   const [a, b] = [hit[0], hit[hit.length - 1]].map(p => { const ids = p ? [...allLits(p)] : []; return ids.length === 1 && lits[ids[0]].label ? lits[ids[0]] : null })
   return a && b && a !== b ? `: ${nameLit(source, a)} and ${nameLit(source, b)}` : ''
+/** Numbers in the code do feed this, but the part that matters was lost on the way (see faking.js): say which part. */
+const LOST = ['lost', 'outside', 'random', 'date', 'name', 'count', 'comparison']
+function sayMissing(source, p) {
+  const rank = o => LOST.indexOf(o.kind), top = p.t === 'fmt' ? p.num : p
+  const from = find(p, x => x.t === 'origin' && LOST.includes(x.o.kind) || x.steps).map(x => x.steps ? { kind: 'count', steps: true, at: x.steps, direct: x === top } : x.o)
+  const o = from.sort((a, b) => rank(a) - rank(b))[0], r = o && sayOrigin(source, o, o.direct)
+  if (r && /^This comes/.test(r.reason)) r.reason = r.reason.replace('This', 'Part of this') + ' Changing the numbers around it would only fake the answer.'
+  return r
 }
 
 /** A maximum or minimum is to blame only if the edit would work without it, so try exactly that. */
