@@ -1,6 +1,7 @@
 import { compile } from './compile.js'
 import { createRuntime, deep, N, u } from './runtime.js'
 import { leaves, allLits, solveLeaf, textGoals, human, moves, depth, unwritten } from './solve.js'
+import { together } from './together.js'
 import { rank } from './choose.js'
 import { Clock, Halt, LIMITS, SAYS, WAITS, ownTimers, settle } from './later.js'
 import { addLabels, flipped, label, lockedReason, onlyLabels, why } from './explain.js'
@@ -26,6 +27,12 @@ const safeJson = v => {
     } finally { seen.delete(x) }
   }
   try { return go(v) } catch { return '(unreadable)' }
+}
+
+/** Does `text` hold a mark or word that `shown` doesn't? "--8" is not a loose way to write "-8". */
+function extra(text, shown) {
+  const marks = s => String(s).replace(/\u2212/g, '-').replace(/(\d)e[-+]?\d+/gi, '$1').replace(/[\d\s.,_+()]/g, ''), left = [...marks(shown)]
+  return [...marks(text)].some(c => { const i = left.indexOf(c); if (i >= 0) left.splice(i, 1); return i < 0 })
 }
 
 // ---- writing literals back ----
@@ -158,7 +165,7 @@ export class Program {
       const t = typeof value === 'number' ? value : human(value)
       if (Number.isNaN(t)) return { goals: [], list: [], out, reason: 'This output is a number, so it needs a number.', kind: 'number' }
       goals = [{ num: n, target: t, accept: x => x === t }, { num: n, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }]
-    } else goals = textGoals(n, String(value))
+    } else goals = textGoals(n, String(value), together)
     const found = this.solve(goals, n)
     if (found.counted) return { goals, out, list: [], reason: 'This number comes from a counting loop, so there is no single value to change.', kind: 'formula' }
     // A count or a date feeds this and nothing else could change: rewriting the formula would only fake it.
@@ -173,9 +180,10 @@ export class Program {
       if (g.lit) {
         const lit = this.lits[g.lit.id]
         const text = lit.kind !== 'tpl' && lit.raw.slice(1, -1) === lit.value && !/[\\\n\r"'`]/.test(g.text) ? lit.raw[0] + g.text + lit.raw[0] : writeText(g.text, lit)
-        list.push({ lit, start: lit.start, end: lit.end, text, from: lit.value, to: g.text, kind: 'text' })
+        list.push({ lit, start: lit.start, end: lit.end, text, from: lit.value, to: g.text, kind: 'text', guess: g.guess })
         continue
       }
+      if (g.leaf) { list.push({ ...editFor(g.leaf, g.to, this.lits), leaf: g.leaf, guess: g.guess }); continue }
       for (const leaf of leaves(g.num)) {
         const id = leaf.t === 'lit' ? leaf.id : leaf
         if (seen.has(id)) continue
@@ -199,6 +207,7 @@ export class Program {
     if (typeof v === 'number') { const t = typeof value === 'number' ? value : human(value); return Math.abs(v - t) <= 1e-12 * Math.max(1, Math.abs(t)) }
     if (v === String(value)) return true
     // "$600" is fine where the program prints "$600.00", but nothing looser than that.
+    if (extra(String(value), v)) return false
     const left = out.node ? textGoals(out.node, String(value)) : []
     return left.length > 0 && left.every(g => g.num && g.accept(g.num.v))
   }
@@ -386,6 +395,8 @@ export class Program {
     let because = null
     for (const c of why ? [] : tries.slice(0, 3)) if ((because = attempt(() => this.#flip(c, q => this.#matches(q.find(out.key), value))))) break
     const back = yield { from: this, source: this.source }
+    // No one change explained every piece, so say that and not that one of the guesses failed.
+    if (!because && !why && tries.every(c => c.guess)) because = this.why(target, value)
     if (because) return { ok: false, ...because, source: this.source, program: back }
     return { ok: false, kind: why ? 'unsafe' : 'moved', reason: why || 'Changing the code to do that would also move something this output depends on, so it cannot reach that value.', source: this.source, program: back }
   }

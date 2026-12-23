@@ -1,7 +1,7 @@
 // Works backwards: given a trail and a wanted result, find new literal values.
 import { N, OPS, flat } from './runtime.js'
 
-const kids = n => n.t === 'op' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
+export const kids = n => n.t === 'op' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
 
 /** Every literal (and every number written inside a string) that feeds a value. */
 export function leaves(root) {
@@ -21,10 +21,10 @@ export function allLits(root) {
   while (stack.length) { const n = stack.pop(); if (seen.has(n)) continue; seen.add(n); if (n.t === 'lit') ids.add(n.id); stack.push(...kids(n)) }
   return ids
 }
-function textSource(n) { const p = flat(n); if (p.length !== 1) return null; n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' ? textSource(n.src) : null }
+export function textSource(n) { const p = flat(n); if (p.length !== 1) return null; n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' ? textSource(n.src) : null }
 
 /** The part of the trail that depends on one leaf, ready to replay with other values. */
-function plan(root, leaf) {
+export function plan(root, leaf) {
   const dep = new Map(), order = [], stack = [[root, 0]]
   while (stack.length) {
     const top = stack[stack.length - 1], [n, i] = top
@@ -119,11 +119,11 @@ export function shortest(x, accept) {
   return accept(x) ? x : null
 }
 
-/** Find a new value for `leaf` so that `root` becomes acceptable. */
-export function solveLeaf(root, leaf, target, accept) {
+/** Find a new value for `leaf` so that `root` becomes acceptable (and `also(x)`, when given, agrees). */
+export function solveLeaf(root, leaf, target, accept, also) {
   const p = plan(root, leaf)
   if (!p.isDep(root) && root !== leaf) return null
-  const ok = x => { const v = p.run(x); return typeof v === 'number' ? Number.isFinite(v) && accept(v) : accept(v) }
+  const ok = x => { const v = p.run(x); return (typeof v === 'number' ? Number.isFinite(v) && accept(v) : accept(v)) && (!also || also(x)) }
   for (const get of [() => algebra(root, leaf, p, target), () => search(p.run, leaf.v, target)]) {
     const x = get(), y = shortest(x, ok)
     if (y !== null) return y
@@ -143,14 +143,14 @@ export function human(text) {
   return (m[1] && m[1] !== '+' || /^\(.*\)$/.test(String(text).trim()) ? -1 : 1) * Number(m[2])
 }
 
-/** Ways to make a traced string read `text`: string literals to change, or numbers to solve. */
-export function textGoals(n, text) {
+/** Ways to make a traced string read `text`: string literals to change, or numbers to solve. `many` is asked when no one piece explains it. */
+export function textGoals(n, text, many) {
   if (n.v === text) return []
   switch (n.t) {
     case 'lit': return typeof n.v === 'string' ? [{ lit: n, text }] : []
-    case 'sub': return textGoals(n.src, n.src.v.slice(0, n.s) + text + n.src.v.slice(n.e))
-    case 'case': { const d = diff(n.v, text), s = n.src.v; return textGoals(n.src, s.slice(0, d.s) + d.mid + s.slice(d.e)) }
-    case 'pad': { const x = n.side === 'padStart' && text.startsWith(n.pad[0]) ? text.replace(new RegExp('^' + n.pad[0].replace(/\W/g, '\\$&') + '+(?=.)'), '') : n.side === 'padEnd' ? text.slice(0, text.length - n.pad.length) : text; return textGoals(n.src, x) }
+    case 'sub': return textGoals(n.src, n.src.v.slice(0, n.s) + text + n.src.v.slice(n.e), many)
+    case 'case': { const d = diff(n.v, text), s = n.src.v; return textGoals(n.src, s.slice(0, d.s) + d.mid + s.slice(d.e), many) }
+    case 'pad': { const x = n.side === 'padStart' && text.startsWith(n.pad[0]) ? text.replace(new RegExp('^' + n.pad[0].replace(/\W/g, '\\$&') + '+(?=.)'), '') : n.side === 'padEnd' ? text.slice(0, text.length - n.pad.length) : text; return textGoals(n.src, x, many) }
     case 'fmt': {
       let v = human(text); if (Number.isNaN(v)) return []
       const now = human(n.v), scale = now && n.num.v ? now / n.num.v : 1
@@ -160,14 +160,17 @@ export function textGoals(n, text) {
     }
     case 'cat': {
       const parts = flat(n), d = diff(n.v, text), out = []
-      let at = 0
+      let at = 0, between = false
       for (const p of parts) {
         const a = at, b = at + p.v.length; at = b
         if (a > d.s || b < d.e) continue
+        // "5 and 5" to "55 and 55" looks like a longer " and ", so ask here too.
+        if (a === d.s && b === d.e) between = true
         // The common start and end can swallow repeated characters, so widen to the whole piece.
-        out.push(...textGoals(p, text.slice(a, text.length - (n.v.length - b))))
+        out.push(...textGoals(p, text.slice(a, text.length - (n.v.length - b)), many))
       }
-      return out.length ? out : joined(parts, n.v, text, d)
+      const got = out.length ? out : joined(parts, n.v, text, d)
+      return many && (!got.length || between) ? [...many(n, text), ...got] : got
     }
   }
   return []
