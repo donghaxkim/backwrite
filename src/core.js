@@ -1,0 +1,200 @@
+import { compile } from './compile.js'
+import { createRuntime, deep, N, u } from './runtime.js'
+import { leaves, allLits, solveLeaf, textGoals, human } from './solve.js'
+import { rank } from './choose.js'
+
+const same = (a, b) => Object.is(a, b) || a === b
+const show = v => typeof v === 'string' ? v : typeof v === 'object' && v !== null ? safeJson(v) : String(v)
+const safeJson = v => { try { return JSON.stringify(v) } catch { return String(v) } }
+
+// ---- writing literals back ----
+function writeNumber(x, lit) {
+  let s = String(x)
+  if (/e/.test(s) && !/e/i.test(lit.raw)) s = x.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20, maximumSignificantDigits: 17 }).replace(/^(-?)0?\./, '$10.')
+  if (Number(s) !== x) s = String(x)
+  if (/^-?0x/i.test(lit.raw) && Number.isInteger(x)) s = (x < 0 ? '-' : '') + '0x' + Math.abs(x).toString(16)
+  else if (lit.raw.includes('_')) s = s.replace(/^(-?\d+)/, m => m.replace(/\B(?=(\d{3})+$)/g, '_'))
+  return x < 0 && lit.tight ? `(${s})` : s
+}
+function writeText(text, lit) {
+  if (lit.kind === 'tpl') return text.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${')
+  const q = lit.raw[0]
+  return q + text.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029').replaceAll(q, '\\' + q) + q
+}
+const splice = (src, e) => src.slice(0, e.start) + e.text + src.slice(e.end)
+
+/** Turn "this leaf becomes x" into a source edit. */
+function editFor(leaf, x, lits) {
+  if (leaf.t === 'lit') {
+    const lit = lits[leaf.id]
+    return { lit, start: lit.start, end: lit.end, text: writeNumber(x, lit), from: leaf.v, to: x, kind: 'number' }
+  }
+  const goal = textGoals(leaf.str, String(x))[0]
+  if (!goal || !goal.lit) return null
+  const lit = lits[goal.lit.id]
+  return { lit, start: lit.start, end: lit.end, text: writeText(goal.text, lit), from: leaf.v, to: x, kind: 'number', inText: true }
+}
+
+// ---- running ----
+function execute(source, code, names, values, rt) {
+  const f = new Function(...(rt ? ['__t'] : []), ...names, code)
+  return f.call(undefined, ...(rt ? [rt] : []), ...values)
+}
+
+/** Run the untouched program, to check that tracing changed nothing. */
+function plainRun(source, opts) {
+  const env = opts.plainGlobals ? opts.plainGlobals() : { ...(opts.globals || {}) }
+  const logs = []
+  let seed = 0x2f6e2b1
+  const now = opts.now ?? 1767225600000
+  const math = Object.create(Math, { random: { value: () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 } } })
+  for (const k of Object.getOwnPropertyNames(Math)) if (k !== 'random') Object.defineProperty(math, k, { value: Math[k] })
+  const D = new Proxy(Date, { construct: (T, a) => a.length ? new T(...a) : new T(now), get: (T, k) => k === 'now' ? () => now : Reflect.get(T, k) })
+  const con = new Proxy(console, { get: (c, k) => ['log', 'info', 'warn', 'error', 'debug'].includes(k) ? (...a) => { logs.push(...a.map(show)) } : c[k] })
+  const quiet = () => 0
+  const all = { console: con, Math: math, Date: D, setTimeout: quiet, setInterval: quiet, requestAnimationFrame: quiet, ...env }
+  delete all.__html
+  let value, error = null
+  try { value = execute(source, source.replace(/^#!/, '//'), Object.keys(all), Object.values(all)) } catch (e) { error = e }
+  return { value: show(value), logs, error: error && String(error.message), html: env.__html?.() }
+}
+
+export class Program {
+  constructor(source, opts) {
+    this.source = source; this.opts = opts; this.error = null; this.logs = []
+    const c = compile(source)
+    this.lits = c.lits; this.code = c.code
+    opts.reset?.()
+    const env = opts.globals || {}
+    const r = createRuntime(c.lits, { source, sites: c.sites, maxLoops: opts.maxLoops, now: opts.now, window: opts.window, onLog: (k, a) => { this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
+    this.outputs = r.outputs; this.dispose = r.dispose
+    try {
+      const v = execute(source, c.code, Object.keys(env), Object.values(env), r.rt)
+      this.traced = v
+      this.value = deep(v)
+      this.#returned(v, 'return', r.record)
+    } catch (e) { this.error = e }
+    this.syncHtml = opts.html?.()
+  }
+  #returned(v, path, record, depth = 0) {
+    if (v instanceof N) { this.outputs.set(path, { key: path, kind: 'return', node: v, get value() { return v.v } }); return }
+    if (depth < 6 && v && typeof v === 'object' && (Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype)) for (const k of Object.keys(v)) this.#returned(v[k], path + '.' + k, record, depth + 1)
+  }
+  /** Outputs of console.log, in order. */
+  get logged() { return [...this.outputs.values()].filter(o => o.kind === 'log') }
+
+  /** Compare with the untouched program. Returns null when they agree. */
+  mismatch() {
+    if (this.opts.verify === false) return null
+    const p = plainRun(this.source, this.opts)
+    const err = this.error && String(this.error.message)
+    if (!!p.error !== !!err) return `the plain program ${p.error ? 'failed: ' + p.error : 'did not fail'}`
+    if (p.error) return null
+    if (p.value !== show(this.value)) return `it returns ${p.value.slice(0, 60)}`
+    if (p.logs.length !== this.syncLogs.length || p.logs.some((x, i) => x !== this.syncLogs[i])) return 'its printed output differs'
+    if (p.html !== undefined && p.html !== this.syncHtml) return 'its page differs'
+    return null
+  }
+  find(target) {
+    if (typeof target === 'string') return this.outputs.get(target)
+    if (typeof target === 'number') return this.logged[target]
+    return target && this.outputs.get(target.key)
+  }
+  #reach(id) {
+    if (!this.reach) { this.reach = new Map(); for (const o of this.outputs.values()) if (o.node) for (const i of allLits(o.node)) this.reach.set(i, (this.reach.get(i) || 0) + 1) }
+    return this.reach.get(id) || 1
+  }
+  /** Every way this output could become `value`, best first. */
+  options(target, value) {
+    const out = this.find(target)
+    if (!out || !out.node) return { goals: [], list: [], out }
+    const n = out.node
+    let goals
+    if (typeof n.v === 'number') {
+      const t = typeof value === 'number' ? value : human(value)
+      if (Number.isNaN(t)) return { goals: [], list: [], out, reason: 'This output is a number, so it needs a number.' }
+      goals = [{ num: n, target: t, accept: x => x === t }, { num: n, target: t, accept: x => Math.abs(x - t) <= 1e-9 * Math.max(1, Math.abs(t)), loose: true }]
+    } else goals = textGoals(n, String(value))
+    const list = [], seen = new Set()
+    for (const g of goals) {
+      if (g.lit) {
+        const lit = this.lits[g.lit.id]
+        const text = lit.kind !== 'tpl' && lit.raw.slice(1, -1) === lit.value && !/[\\\n\r"'`]/.test(g.text) ? lit.raw[0] + g.text + lit.raw[0] : writeText(g.text, lit)
+        list.push({ lit, start: lit.start, end: lit.end, text, from: lit.value, to: g.text, kind: 'text' })
+        continue
+      }
+      for (const leaf of leaves(g.num)) {
+        const id = leaf.t === 'lit' ? leaf.id : leaf
+        if (seen.has(id)) continue
+        const x = solveLeaf(g.num, leaf, g.target, g.accept)
+        if (x === null || x === leaf.v) continue
+        const e = editFor(leaf, x, this.lits)
+        if (e) { seen.add(id); list.push({ ...e, leaf, loose: g.loose }) }
+      }
+    }
+    const locked = this.opts.locked || (() => false)
+    const free = list.filter(c => !locked(c.lit))
+    for (const c of free) Object.assign(c, { role: c.inText ? 'data' : c.lit.role, label: c.lit.label, reach: this.#reach(c.lit.id), before: c.lit.raw })
+    const nums = rank(free.filter(c => c.kind === 'number')), texts = free.filter(c => c.kind === 'text')
+    return { goals, list: [...nums, ...texts], out, lockedOut: list.length > free.length }
+  }
+  /** What was asked for, as it will be displayed. */
+  #matches(out, value, goals) {
+    if (!out) return false
+    const v = out.value
+    if (typeof v === 'number') { const t = typeof value === 'number' ? value : human(value); return Math.abs(v - t) <= 1e-9 * Math.max(1, Math.abs(t)) }
+    if (v === String(value)) return true
+    const g = goals.find(g => g.num), n = human(value)
+    return !!g && !Number.isNaN(n) && human(v) === n || !!g && out.node && textGoals(out.node, String(value)).every(g => g.num && g.accept(g.num.v))
+  }
+  rerun(source) { this.dispose(); return run(source, this.opts) }
+
+  /**
+   * Make an output read `value` by rewriting the source.
+   * Returns { ok, source, program, change, choices, also } or { ok:false, reason }.
+   */
+  edit(target, value, { pick } = {}) {
+    const out = this.find(target)
+    if (!out) return this.#no('That output no longer exists.')
+    if (same(out.value, value) || show(out.value) === String(value)) return { ok: true, unchanged: true, source: this.source, program: this, choices: [], also: [] }
+    if (!out.node) return this.#no(typeof out.value === 'boolean' ? 'This is a yes/no result of a comparison, so there is no single number to change.' : 'This value did not come from a number or text in your code. Counts, lengths and outside data have no trail back.')
+    const { list, goals, reason, lockedOut } = this.options(target, value)
+    if (!list.length) return this.#no(reason || (lockedOut ? 'Everything that could change this is locked.' : 'No single number or text in your code can make this say that.'))
+    const mode = this.opts.choose
+    if (mode === 'ask' && pick === undefined && list.length > 1) return { ok: false, ask: true, reason: 'More than one change would work. Pick one.', choices: list, source: this.source, program: this }
+    const tries = pick !== undefined ? [list[pick]] : typeof mode === 'function' ? [mode(list)].filter(Boolean) : list.slice(0, 8)
+    const before = this.#snapshot()
+    let why = ''
+    for (const c of tries) {
+      let edit = c, p, ok = false
+      for (let round = 0; round < 4 && edit; round++) {
+        const source = splice(round ? p.source : this.source, edit)
+        try { p = (round ? p : this).rerun(source) } catch { break }
+        if (p.error) break
+        const now = p.find(out.key)
+        if (this.#matches(now, value, goals)) { ok = true; break }
+        // A maximum, a branch or a loop moved. Solve again on what really happened.
+        edit = now?.node && c.leaf?.t === 'lit' ? p.options(out.key, value).list.find(o => o.lit.id === c.lit.id) : null
+      }
+      if (!ok) continue
+      const bad = p.mismatch()
+      if (bad) { why = 'Refused: tracing this program changes how it behaves (' + bad + ').'; continue }
+      const lit = p.lits[c.lit.id], after = p.#snapshot()
+      const also = [...after].filter(([k, v]) => k !== out.key && before.has(k) && before.get(k) !== v).map(([k, v]) => ({ key: k, from: before.get(k), to: v }))
+      const close = list.filter(o => o !== c && o.score !== undefined && c.score !== undefined && Math.abs(o.score - c.score) < 0.5).length > 0
+      return { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw }, choices: list, chosen: list.indexOf(c), close, also }
+    }
+    const back = this.rerun(this.source)
+    return { ok: false, reason: why || 'Changing the code to do that would also move something this output depends on, so it cannot reach that value.', source: this.source, program: back }
+  }
+  #no(reason) { return { ok: false, reason, source: this.source, program: this } }
+  #snapshot() { return new Map([...this.outputs].map(([k, o]) => [k, show(o.value)])) }
+}
+
+/** Run a program and remember where its output came from. */
+export function run(source, opts = {}) {
+  const p = new Program(source, opts)
+  p.syncLogs = p.logs.slice()
+  return p
+}
+export { splice as applyEdit, editFor, u }

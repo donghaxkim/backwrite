@@ -1,0 +1,174 @@
+// Works backwards: given a trail and a wanted result, find new literal values.
+import { N, OPS, flat } from './runtime.js'
+
+const kids = n => n.t === 'op' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
+
+/** Every literal (and every number written inside a string) that feeds a value. */
+export function leaves(root) {
+  const seen = new Set(), out = new Map(), stack = [root]
+  while (stack.length) {
+    const n = stack.pop()
+    if (!(n instanceof N) || seen.has(n)) continue
+    seen.add(n)
+    if (n.t === 'lit' && typeof n.v === 'number') out.set(n, n)
+    else if (n.t === 'parse' && textSource(n.str) && Number.isFinite(n.v)) { out.set(n, n); continue }
+    stack.push(...kids(n))
+  }
+  return [...out.values()]
+}
+export function allLits(root) {
+  const seen = new Set(), ids = new Set(), stack = [root]
+  while (stack.length) { const n = stack.pop(); if (seen.has(n)) continue; seen.add(n); if (n.t === 'lit') ids.add(n.id); stack.push(...kids(n)) }
+  return ids
+}
+function textSource(n) { const p = flat(n); if (p.length !== 1) return null; n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' ? textSource(n.src) : null }
+
+/** The part of the trail that depends on one leaf, ready to replay with other values. */
+function plan(root, leaf) {
+  const dep = new Map(), order = [], stack = [[root, 0]]
+  while (stack.length) {
+    const top = stack[stack.length - 1], [n, i] = top
+    if (dep.has(n)) { stack.pop(); continue }
+    if (n === leaf || n.t === 'lit' && leaf.t === 'lit' && n.id === leaf.id) { dep.set(n, true); stack.pop(); continue }
+    const ks = kids(n)
+    if (i < ks.length) { top[1]++; if (!dep.has(ks[i])) stack.push([ks[i], 0]); continue }
+    const d = ks.some(k => dep.get(k))
+    dep.set(n, d); if (d) order.push(n)
+    stack.pop()
+  }
+  const val = new Map()
+  const run = x => {
+    const g = n => n === leaf || n.t === 'lit' && leaf.t === 'lit' && n.id === leaf.id ? x : val.has(n) ? val.get(n) : n.v
+    for (const n of order) {
+      let v
+      if (n.t === 'op') v = n.args.length === 2 ? OPS[n.op](g(n.args[0]), g(n.args[1])) : OPS[n.op](...n.args.map(g))
+      else if (n.t === 'cat') v = n.parts.map(g).join('')
+      else if (n.t === 'fmt') v = n.f(g(n.num))
+      else if (n.t === 'parse') v = n.f(g(n.str))
+      else if (n.t === 'sub') v = g(n.src).slice(n.s, n.e)
+      else v = n.f(g(n.src))
+      val.set(n, v)
+    }
+    const r = g(root)
+    return r
+  }
+  return { run, dep, isDep: n => dep.get(n) === true }
+}
+
+const INV = {
+  '+': (t, i, o) => t - o, '-': (t, i, o) => i ? o - t : t + o, '*': (t, i, o) => t / o, '/': (t, i, o) => i ? o / t : t * o,
+  '**': (t, i, o, c) => i ? Math.log(t) / Math.log(o) : (c < 0 && o % 2 === 0 ? -1 : 1) * (t < 0 && Math.abs(o % 2) === 1 ? -((-t) ** (1 / o)) : t ** (1 / o)),
+  '%': (t, i, o, c) => i ? NaN : Math.trunc(c / o) * o + t, '|': (t, i, o) => o === 0 ? t : NaN,
+  neg: t => -t, abs: (t, i, o, c) => c < 0 ? -t : t, round: t => t, floor: t => t, ceil: t => t, trunc: t => t, fround: t => t,
+  sqrt: t => t * t, cbrt: t => t ** 3, exp: t => Math.log(t), log: t => Math.exp(t), log2: t => 2 ** t, log10: t => 10 ** t, max: t => t, min: t => t,
+}
+
+function algebra(root, leaf, p, target) {
+  let n = root, t = target
+  while (!(n === leaf || n.t === 'lit' && n.id === leaf.id)) {
+    if (n.t !== 'op' || !INV[n.op]) return NaN
+    const d = n.args.map((a, i) => p.isDep(a) ? i : -1).filter(i => i >= 0)
+    if (d.length !== 1) return NaN
+    const i = d[0], other = n.args.length === 2 ? n.args[1 - i].v : undefined
+    t = INV[n.op](t, i, other, n.args[i].v)
+    if (!Number.isFinite(t)) return NaN
+    n = n.args[i]
+  }
+  return t
+}
+
+function search(g, x0, target) {
+  const h = x => { const v = g(x); return typeof v === 'number' ? v - target : NaN }
+  const h0 = h(x0)
+  if (h0 === 0) return x0
+  const unit = Math.max(Math.abs(x0), 1e-3)
+  let L = x0, hL = h0, R = x0, hR = h0
+  for (let k = 0; k < 90; k++) {
+    const s = unit * 0.01 * 1.35 ** k
+    for (const dir of x0 >= 0 ? [1, -1] : [-1, 1]) {
+      const x = x0 + dir * s, hx = h(x)
+      if (hx === 0) return x
+      const prev = dir > 0 ? hR : hL, px = dir > 0 ? R : L
+      if (Number.isFinite(hx) && Number.isFinite(prev) && hx * prev < 0) {
+        let a = px, b = x, ha = prev
+        for (let i = 0; i < 120; i++) {
+          const m = (a + b) / 2
+          if (m === a || m === b) break
+          const hm = h(m)
+          if (hm === 0) return m
+          if (hm * ha < 0) b = m; else { a = m; ha = hm }
+        }
+        return Math.abs(h(a)) < Math.abs(h(b)) ? a : b
+      }
+      if (dir > 0) { R = x; hR = hx } else { L = x; hL = hx }
+    }
+  }
+  return NaN
+}
+
+/** The number with the fewest digits that is still accepted, nearest to x. */
+export function shortest(x, accept) {
+  if (!Number.isFinite(x)) return null
+  if (x === 0) return accept(0) ? 0 : null
+  const e = Math.floor(Math.log10(Math.abs(x)))
+  for (let k = 1; k <= 17; k++) {
+    const c = Number(x.toPrecision(k)), step = 10 ** (e - k + 1)
+    const near = [c, Number((c + step).toPrecision(k)), Number((c - step).toPrecision(k))].sort((a, b) => Math.abs(a - x) - Math.abs(b - x))
+    for (const y of near) if (accept(y)) return y === 0 ? 0 : y
+  }
+  return accept(x) ? x : null
+}
+
+/** Find a new value for `leaf` so that `root` becomes acceptable. */
+export function solveLeaf(root, leaf, target, accept) {
+  const p = plan(root, leaf)
+  if (!p.isDep(root) && root !== leaf) return null
+  const ok = x => { const v = p.run(x); return typeof v === 'number' ? Number.isFinite(v) && accept(v) : accept(v) }
+  for (const get of [() => algebra(root, leaf, p, target), () => search(p.run, leaf.v, target)]) {
+    const x = get(), y = shortest(x, ok)
+    if (y !== null) return y
+  }
+  return null
+}
+
+// ---- text ----
+export function diff(a, b) {
+  let s = 0; while (s < a.length && s < b.length && a[s] === b[s]) s++
+  let e = 0; while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++
+  return { s, e: a.length - e, mid: b.slice(s, b.length - e) }
+}
+export function human(text) {
+  const m = String(text).replace(/[\s,_\u00a0\u202f]/g, '').match(/^[^\d.+-]*\(?([-+\u2212]?)[^\d.]*(\d+\.?\d*(?:e[-+]?\d+)?|\.\d+)[^\d]*$/i)
+  if (!m) return NaN
+  return (m[1] && m[1] !== '+' || /^\(.*\)$/.test(String(text).trim()) ? -1 : 1) * Number(m[2])
+}
+
+/** Ways to make a traced string read `text`: string literals to change, or numbers to solve. */
+export function textGoals(n, text) {
+  if (n.v === text) return []
+  switch (n.t) {
+    case 'lit': return typeof n.v === 'string' ? [{ lit: n, text }] : []
+    case 'sub': return textGoals(n.src, n.src.v.slice(0, n.s) + text + n.src.v.slice(n.e))
+    case 'case': { const d = diff(n.v, text), s = n.src.v; return textGoals(n.src, s.slice(0, d.s) + d.mid + s.slice(d.e)) }
+    case 'pad': { const x = n.side === 'padStart' && text.startsWith(n.pad[0]) ? text.replace(new RegExp('^' + n.pad[0].replace(/\W/g, '\\$&') + '+(?=.)'), '') : n.side === 'padEnd' ? text.slice(0, text.length - n.pad.length) : text; return textGoals(n.src, x) }
+    case 'fmt': {
+      let v = human(text); if (Number.isNaN(v)) return []
+      const now = human(n.v), scale = now && n.num.v ? now / n.num.v : 1
+      if (Math.abs(scale - 100) < 2) v = Number((v / 100).toPrecision(15))
+      const want = n.f(v) === text ? text : n.f(v)
+      return [{ num: n.num, target: v, accept: x => n.f(x) === want }]
+    }
+    case 'cat': {
+      const parts = flat(n), d = diff(n.v, text), out = []
+      let at = 0
+      for (const p of parts) {
+        const a = at, b = at + p.v.length; at = b
+        if (a > d.s || b < d.e) continue
+        // The common start and end can swallow repeated characters, so widen to the whole piece.
+        out.push(...textGoals(p, text.slice(a, text.length - (n.v.length - b))))
+      }
+      return out
+    }
+  }
+  return []
+}

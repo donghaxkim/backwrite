@@ -1,0 +1,369 @@
+// Values that came from the source carry a trail back to it.
+import { MARK } from './compile.js'
+
+/** A traced value: `v` is the plain value; the rest says how it was made. */
+export class N {
+  constructor(t, v) { this.t = t; this.v = v }
+  valueOf() { return this.v }
+  toString() { return String(this.v) }
+  toJSON() { return this.v }
+  [Symbol.toPrimitive]() { return this.v }
+}
+export const u = x => x instanceof N ? x.v : x
+const mk = (t, v, props) => Object.assign(new N(t, v), props)
+const K = v => mk('k', v)
+const wrap = x => x instanceof N ? x : K(x)
+
+export const OPS = {
+  '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b, '/': (a, b) => a / b, '%': (a, b) => a % b, '**': (a, b) => a ** b,
+  '|': (a, b) => a | b, '&': (a, b) => a & b, '^': (a, b) => a ^ b, '<<': (a, b) => a << b, '>>': (a, b) => a >> b, '>>>': (a, b) => a >>> b,
+  neg: a => -a, '~': a => ~a, max: Math.max, min: Math.min,
+}
+const COMPARE = {
+  '==': (a, b) => a == b, '!=': (a, b) => a != b, '===': (a, b) => a === b, '!==': (a, b) => a !== b,
+  '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b,
+  in: (a, b) => a in b, instanceof: (a, b) => a instanceof b,
+}
+for (const k of ['abs', 'round', 'floor', 'ceil', 'trunc', 'sqrt', 'cbrt', 'exp', 'expm1', 'log', 'log2', 'log10', 'log1p', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sinh', 'cosh', 'tanh', 'hypot', 'sign', 'fround']) OPS[k] = Math[k]
+
+export const op = (name, ...args) => args.some(a => a instanceof N) ? mk('op', OPS[name](...args.map(u)), { op: name, args: args.map(wrap) }) : OPS[name](...args)
+
+// ---- traced strings ----
+const fmt = (num, f, plain) => mk('fmt', f(num.v), { num, f, plain: !!plain })
+export const str = x => !(x instanceof N) ? x : typeof x.v === 'number' ? fmt(x, String, true) : x
+export function cat(parts) {
+  const ps = parts.map(p => p instanceof N ? str(p) : K(String(p)))
+  return mk('cat', ps.map(p => p.v).join(''), { parts: ps })
+}
+/** All leaf pieces of a joined string, in order. */
+export function flat(n) {
+  if (n.t !== 'cat') return [n]
+  const out = [], stack = [n]
+  while (stack.length) {
+    const x = stack.pop()
+    if (x.t === 'cat') for (let i = x.parts.length - 1; i >= 0; i--) stack.push(x.parts[i])
+    else if (x.v !== '') out.push(x)
+  }
+  return out
+}
+export function slice(n, s, e) {
+  if (s <= 0 && e >= n.v.length) return n
+  if (s >= e) return K('')
+  if (n.t === 'k') return K(n.v.slice(s, e))
+  if (n.t === 'cat') {
+    const got = []; let at = 0
+    for (const p of flat(n)) {
+      const a = Math.max(s - at, 0), b = Math.min(e - at, p.v.length)
+      if (a < b) got.push(slice(p, a, b))
+      at += p.v.length
+      if (at >= e) break
+    }
+    return got.length === 1 ? got[0] : mk('cat', n.v.slice(s, e), { parts: got })
+  }
+  if (n.t === 'sub') return mk('sub', n.v.slice(s, e), { src: n.src, s: n.s + s, e: n.s + e })
+  return mk('sub', n.v.slice(s, e), { src: n, s, e })
+}
+const parseNode = (n, f) => {
+  const p = flat(n)
+  if (p.length === 1 && p[0].t === 'fmt' && p[0].plain) return p[0].num
+  return mk('parse', f(n.v), { str: n, f })
+}
+export const num = x => x instanceof N ? (typeof x.v === 'string' ? parseNode(x, Number) : x) : x
+
+/** Remove every trail, copying arrays and records only when they contain one. */
+export function deep(x, seen = new Map()) {
+  if (x instanceof N) return x.v
+  if (typeof x !== 'object' || x === null) return x
+  if (seen.has(x)) return seen.get(x)
+  const arr = Array.isArray(x), proto = Object.getPrototypeOf(x)
+  if (x instanceof Map) { const m = new Map(); seen.set(x, m); for (const [k, v] of x) m.set(k, deep(v, seen)); return m }
+  if (!arr && proto !== Object.prototype && proto !== null) return x
+  const copy = arr ? [] : Object.create(proto)
+  seen.set(x, copy)
+  let changed = false
+  for (const k of Object.keys(x)) { const d = Object.getOwnPropertyDescriptor(x, k); if (d.get) return seen.set(x, x), x; const v = deep(x[k], seen); if (v !== x[k]) changed = true; copy[k] = v }
+  if (arr) copy.length = x.length
+  if (!changed) seen.set(x, x)
+  return changed ? copy : x
+}
+
+const nativeSet = new Map()
+function hostSetter(o, k) {
+  if (typeof o !== 'object' && typeof o !== 'function' || o === null) return false
+  if (Object.prototype.hasOwnProperty.call(o, k)) return o.nodeType === undefined && typeof o.cssText === 'string'
+  let p = Object.getPrototypeOf(o)
+  if (p === Object.prototype || p === null || Array.isArray(o)) return false
+  let m = nativeSet.get(p); if (!m) nativeSet.set(p, m = new Map())
+  if (m.has(k)) return m.get(k)
+  let r = false
+  for (let q = p; q; q = Object.getPrototypeOf(q)) {
+    const d = Object.getOwnPropertyDescriptor(q, k)
+    if (d) { r = !!d.set && /\[native code\]/.test(Function.prototype.toString.call(d.set)); break }
+  }
+  m.set(k, r)
+  return r
+}
+
+export function createRuntime(lits, opts = {}) {
+  const outputs = new Map(), counts = new Map(), owner = new WeakMap(), last = new WeakMap(), cleanup = []
+  const mine = new WeakMap(), nodes = new Array(lits.length)
+  const limit = opts.maxLoops ?? 5e6
+  let ticks = 0, seed = 0x2f6e2b1, clock = opts.now ?? 1767225600000
+
+  function record(site, info, node) {
+    if (!(node instanceof N) && !info.always) return
+    const n = counts.get(site) || 0; counts.set(site, n + 1)
+    const key = site + ':' + n
+    outputs.set(key, { key, site, ...info, node: node instanceof N ? node : null, get value() { return u(node) } })
+  }
+  const ours = f => {
+    let r = mine.get(f)
+    if (r === undefined) mine.set(f, r = Function.prototype.toString.call(f).includes(MARK))
+    return r
+  }
+  const cb = f => typeof f !== 'function' || ours(f) ? f : function (...a) { return invoke(f, this, a) }
+  const truthy = f => typeof f !== 'function' ? f : function (...a) { return !!u(invoke(f, this, a)) }
+
+  // ---- built-ins that keep the trail ----
+  const special = new Map()
+  const def = (o, names, f) => { for (const k of names.split(' ')) if (o && o[k]) special.set(o[k], typeof f === 'function' ? (self, a, s) => f(self, a, s, o[k], k) : f) }
+  const raw = (self, a, s, f) => f.apply(self, a.map(cb))
+  const AP = Array.prototype
+  def(AP, 'push unshift splice concat slice map forEach reduce reduceRight flat flatMap reverse fill pop shift entries values at sort toSorted toReversed toSpliced with copyWithin', raw)
+  def(AP, 'filter find findIndex findLast findLastIndex some every', (self, a, s, f) => f.call(self, truthy(a[0]), a[1]))
+  def(AP, 'includes indexOf lastIndexOf', (self, a, s, f) => f.apply(AP.map.call(self, u), a.map(u)))
+  def(AP, 'join', (self, a) => {
+    const sep = a.length && a[0] !== undefined ? a[0] : ',', parts = []
+    AP.forEach.call(AP.slice.call(self), (x, i) => { if (i) parts.push(sep); parts.push(x == null ? '' : typeof x === 'object' && !(x instanceof N) ? String(x) : x) })
+    return parts.some(p => p instanceof N) ? cat(parts) : parts.join('')
+  })
+  def(Array, 'from of', (self, a, s, f, k) => k === 'from' ? Array.from(rt.it(a[0]), ...a.slice(1).map(cb)) : raw(self, a, s, f))
+  def(Object, 'values entries fromEntries keys freeze create defineProperty groupBy isFrozen getPrototypeOf', raw)
+  def(Object, 'assign', (self, a) => { const t = a[0]; for (const o of a.slice(1)) if (o) for (const k of Object.keys(o)) rt.set(t, k, o[k], 'assign'); return t })
+  def(Map.prototype, 'get has delete', (self, a, s, f) => f.call(self, u(a[0])))
+  def(Map.prototype, 'set', (self, a, s, f) => f.call(self, u(a[0]), a[1]))
+  def(Map.prototype, 'forEach', raw)
+  def(Set.prototype, 'add has delete', (self, a, s, f) => f.call(self, u(a[0])))
+  def(Set.prototype, 'forEach', raw)
+  def(WeakMap.prototype, 'set', raw)
+  def(Promise.prototype, 'then catch finally', raw)
+  def(Promise, 'resolve reject all allSettled race any', raw)
+  def(Math, Object.getOwnPropertyNames(Math).filter(k => OPS[k]).join(' '), (self, a, s, f, k) => op(k, ...a.map(num)))
+  def(Math, 'pow', (self, a) => rt.B('**', num(a[0]), num(a[1])))
+  def(Math, 'random', () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 })
+  def(Date, 'now', () => clock)
+  special.set(Number, (self, a) => a.length ? (a[0] instanceof N ? num(a[0]) : Number(a[0])) : 0)
+  special.set(parseFloat, (self, a) => numText(a[0], parseFloat))
+  special.set(parseInt, (self, a) => a[0] instanceof N && typeof a[0].v === 'number' ? op('trunc', a[0]) : numText(a[0], s => parseInt(s, u(a[1]))))
+  special.set(Number.parseFloat, special.get(parseFloat)); special.set(Number.parseInt, special.get(parseInt))
+  special.set(String, (self, a) => a.length ? (a[0] instanceof N ? str(a[0]) : String(a[0])) : '')
+  special.set(Boolean, (self, a) => !!u(a[0]))
+  const numText = (x, f) => x instanceof N ? (typeof x.v === 'number' ? x : parseNode(x, f)) : f(x)
+  const FP = Function.prototype
+  special.set(FP.call, (self, a, s) => invoke(self, a[0], a.slice(1), s))
+  special.set(FP.apply, (self, a, s) => invoke(self, a[0], Array.from(a[1] || []), s))
+  special.set(FP.bind, (self, a) => {
+    if (!ours(self) && !special.has(self)) return FP.bind.apply(self, a)
+    const b = function (...r) { return new.target ? Reflect.construct(self, [...a.slice(1), ...r]) : invoke(self, a[0], [...a.slice(1), ...r]) }
+    mine.set(b, true); return b
+  })
+  const G = opts.window || globalThis
+  for (const [k, clear] of [['setTimeout', 'clearTimeout'], ['setInterval', 'clearInterval'], ['requestAnimationFrame', 'cancelAnimationFrame']]) {
+    const f = G[k]
+    if (f) special.set(f, (self, a) => { const id = f.call(G, a[0], ...a.slice(1).map(u)); cleanup.push(() => G[clear]?.(id)); return id })
+  }
+  if (G.EventTarget) special.set(G.EventTarget.prototype.addEventListener, (self, a) => {
+    self ??= G
+    const args = a.map(deep)
+    self.addEventListener(...args)
+    cleanup.push(() => self.removeEventListener(...args))
+  })
+  if (G.Element) {
+    const E = G.Element.prototype
+    const text = x => { const t = G.document.createTextNode(u(x)); return t }
+    const nodesIn = (self, a, s, f) => f.apply(self, a.map(x => { if (!(x instanceof N)) return x; const t = text(x); record(s, { kind: 'text', el: t }, str(x)); return t }))
+    def(E, 'append prepend replaceChildren before after replaceWith', nodesIn)
+    def(G.DocumentFragment?.prototype, 'append prepend replaceChildren', nodesIn)
+    def(G.Document.prototype, 'createTextNode', (self, a, s, f) => { const t = f.call(self, u(a[0])); record(s, { kind: 'text', el: t }, str(a[0])); return t })
+    def(E, 'setAttribute', (self, a, s, f) => { f.call(self, u(a[0]), u(a[1])); attr(self, String(u(a[0])), str(a[1]), s) })
+    def(E, 'setAttributeNS', (self, a, s, f) => { f.call(self, u(a[0]), u(a[1]), u(a[2])); attr(self, String(u(a[1])), str(a[2]), s) })
+    def(G.CSSStyleDeclaration.prototype, 'setProperty', (self, a, s, f) => { f.apply(self, a.map(u)); record(s, { kind: 'style', el: owner.get(self), name: String(u(a[0])) }, str(a[1])) })
+  }
+  function attr(el, name, node, site) {
+    if (name === 'style' && node instanceof N) { for (const d of styles(node.v)) record(site, { kind: 'style', el, name: d.name }, slice(node, d.s, d.e)) }
+    else record(site, { kind: 'attr', el, name }, node)
+  }
+
+  function invoke(f, self, a, site) {
+    if (typeof f !== 'function') throw new TypeError(where(site) + ' is not a function')
+    if (ours(f)) return f.apply(self, a)
+    const s = special.get(f)
+    if (s) return s(self, a, site, f)
+    return f.apply(u(self), a.map(x => typeof x === 'function' ? x : deep(x)))
+  }
+  const where = s => { const x = opts.sites?.[s]; return x ? opts.source.slice(x.start, x.end).replace(/\((?:.|\n)*$/, '') || 'That value' : 'That value' }
+
+  // ---- methods on traced strings and numbers ----
+  function primitive(o, k, a, site) {
+    const v = u(o), t = typeof v
+    if (t === 'number') {
+      if (['toFixed', 'toString', 'toLocaleString', 'toPrecision', 'toExponential'].includes(k)) {
+        const pa = a.map(deep)
+        return o instanceof N ? fmt(o, x => x[k](...pa), k === 'toString' && !pa.length) : v[k](...pa)
+      }
+      if (k === 'valueOf') return o
+    }
+    if (t === 'string') {
+      const n = wrap(o), L = v.length, p = a.map(u)
+      const idx = (i, d) => i === undefined ? d : i < 0 ? Math.max(L + Math.trunc(i), 0) : Math.min(Math.trunc(i) || 0, L)
+      if (o instanceof N) switch (k) {
+        case 'slice': return slice(n, idx(p[0], 0), idx(p[1], L))
+        case 'substring': { const x = Math.min(Math.max(p[0] || 0, 0), L), y = p[1] === undefined ? L : Math.min(Math.max(p[1] || 0, 0), L); return slice(n, Math.min(x, y), Math.max(x, y)) }
+        case 'substr': { const x = idx(p[0], 0); return slice(n, x, p[1] === undefined ? L : Math.min(L, x + Math.max(0, p[1]))) }
+        case 'charAt': return p[0] >= 0 || p[0] === undefined ? slice(n, p[0] || 0, (p[0] || 0) + 1) : ''
+        case 'at': { const i = p[0] < 0 ? L + p[0] : p[0] || 0; return i >= 0 && i < L ? slice(n, i, i + 1) : undefined }
+        case 'trim': case 'trimStart': case 'trimEnd': {
+          const s = k === 'trimEnd' ? 0 : L - v.trimStart().length, e = k === 'trimStart' ? L : v.trimEnd().length
+          return slice(n, s, Math.max(s, e))
+        }
+        case 'split':
+          if (typeof p[0] === 'string' || p[0] instanceof RegExp && !/\((?!\?)/.test(p[0].source)) {
+            const parts = v.split(...p); let at = 0
+            return parts.map(x => { const i = v.indexOf(x, at); at = i + x.length; if (typeof p[0] === 'string') at += p[0].length; else { const m = v.slice(at).match(p[0]); if (m && m.index === 0) at += m[0].length } return slice(n, i, i + x.length) })
+          }
+          break
+        case 'toUpperCase': case 'toLowerCase': { const r = v[k](); return r.length === L ? mk('case', r, { src: n, f: x => x[k]() }) : r }
+        case 'toString': case 'valueOf': return o
+      }
+      if (a.some(x => x instanceof N) || o instanceof N) switch (k) {
+        case 'concat': return cat([o, ...a])
+        case 'padStart': case 'padEnd': {
+          const r = v[k](...p); if (!(o instanceof N) || r.length === L) return o instanceof N ? o : r
+          const pad = K(k === 'padStart' ? r.slice(0, r.length - L) : r.slice(L))
+          return mk('pad', r, { src: n, f: x => x[k](...p), pad: pad.v, side: k })
+        }
+        case 'replace': case 'replaceAll':
+          if (typeof p[0] === 'string' && p[0] && (typeof p[1] === 'string' && !p[1].includes('$') || typeof p[1] === 'number')) {
+            const out = []; let at = 0, i
+            while ((i = v.indexOf(p[0], at)) >= 0) { out.push(slice(n, at, i), a[1]); at = i + p[0].length; if (k === 'replace') break }
+            out.push(slice(n, at, L)); return cat(out)
+          }
+      }
+    }
+    const f = v[k]
+    if (typeof f !== 'function') throw new TypeError(where(site) + ' is not a function')
+    if (ours(f)) return f.apply(v, a)
+    return f.apply(v, a.map(x => typeof x === 'function' ? (...y) => u(invoke(x, undefined, y)) : deep(x)))
+  }
+
+  const LOG = new Set(['log', 'info', 'warn', 'error', 'debug'])
+  const rt = {
+    u, num, type: x => typeof u(x), t: x => !!u(x),
+    L: id => nodes[id] ||= mk('lit', lits[id].value, { id }),
+    tick() { if (++ticks > limit) throw new Error('Stopped: a loop ran more than ' + limit.toLocaleString('en-US') + ' times.') },
+    T: (ids, xs) => { const p = []; ids.forEach((id, i) => { p.push(rt.L(id)); if (i < xs.length) p.push(xs[i] instanceof N ? xs[i] : `${xs[i]}`) }); return cat(p) },
+    B(o, a, b) {
+      if (!(a instanceof N) && !(b instanceof N)) return o === '+' ? a + b : (OPS[o] || COMPARE[o])(a, b)
+      const c = COMPARE[o]; if (c) return c(u(a), u(b))
+      let x = u(a), y = u(b)
+      if (o === '+' && (typeof x === 'object' && x || typeof y === 'object' && y)) { x = typeof x === 'object' && x ? x + '' : x; y = typeof y === 'object' && y ? y + '' : y; return cat([a instanceof N ? a : x, b instanceof N ? b : y]) }
+      if (o === '+' && (typeof x === 'string' || typeof y === 'string')) return cat([a, b])
+      if (typeof x === 'bigint' || typeof y === 'bigint') return OPS[o](x, y)
+      return op(o, num(a), num(b))
+    },
+    U(o, a) {
+      if (!(a instanceof N)) return o === '-' ? -a : o === '+' ? +a : ~a
+      return o === '+' ? num(a) : op(o === '-' ? 'neg' : '~', num(a))
+    },
+    inc: (x, d) => typeof u(x) === 'bigint' ? u(x) + BigInt(d) : op('+', x instanceof N ? num(x) : Number(x), d),
+    ref: (o, k) => ({ o, k, v: rt.get(o, k) }),
+    upd(o, k, d, prefix) { const old = num(rt.get(o, k)), next = rt.inc(old, d); rt.set(o, k, next); return prefix ? next : old },
+    opset: (r, o, x, s) => rt.set(r.o, r.k, rt.B(o, r.v, x), s),
+    get(o, k) {
+      k = u(k)
+      if (o instanceof N) { const i = typeof k === 'number' ? k : /^\d+$/.test(String(k)) ? +k : -1; return typeof o.v === 'string' && i >= 0 && i < o.v.length ? slice(o, i, i + 1) : o.v[k] }
+      const v = o[k]
+      if (k === 'style' && o.nodeType === 1) owner.set(v, o)
+      if (typeof v === 'string' && (k === 'innerHTML' || k === 'textContent')) { const l = last.get(o); if (l && l.k === k && l.now === v) return l.node }
+      return v
+    },
+    set(o, k, v, site) {
+      k = u(k)
+      if (o instanceof N) return v
+      if (!hostSetter(o, k)) { o[k] = v; return v }
+      o[k] = v instanceof N ? v.v : deep(v)
+      const s = str(v)
+      if (o.nodeType === undefined && typeof o.cssText === 'string') { const el = owner.get(o); if (k === 'cssText') attr(el, 'style', s, site); else record(site, { kind: 'style', el, name: String(k).replace(/[A-Z]/g, c => '-' + c.toLowerCase()) }, s) }
+      else if (o.nodeType) {
+        if (k === 'innerHTML') html(o, s, site)
+        else if (k === 'textContent' || k === 'innerText' || k === 'data' || k === 'nodeValue') record(site, { kind: 'text', el: o }, s)
+        else record(site, { kind: 'attr', el: o, name: String(k) }, s)
+        if (s instanceof N && (k === 'innerHTML' || k === 'textContent')) last.set(o, { k, now: o[k], node: s })
+      }
+      return v
+    },
+    call: (f, a, s) => invoke(f, undefined, a, s),
+    callref: (r, a, s) => rt.callm(r.o, r.k, a, s),
+    callm(o, k, a, s) {
+      k = u(k)
+      const v = u(o)
+      if (typeof v === 'string' || typeof v === 'number') return primitive(o, k, a, s)
+      if (typeof console !== 'undefined' && v === console && LOG.has(k)) {
+        a.forEach(x => record(s, { kind: 'log', always: true, method: k, order: outputs.size }, x))
+        opts.onLog?.(k, a.map(x => deep(x)), s)
+        return
+      }
+      if (k === 'format' && v instanceof Intl.NumberFormat) return a[0] instanceof N ? fmt(num(a[0]), x => v.format(x)) : v.format(a[0])
+      const f = v[k]
+      if (k === 'writeText' || typeof f !== 'function') { if (typeof f !== 'function') throw new TypeError(where(s) + ' is not a function') }
+      return invoke(f, v, a, s)
+    },
+    new(C, a) {
+      if (typeof C !== 'function') throw new TypeError('Not a constructor')
+      if (ours(C)) return Reflect.construct(C, a)
+      if (C === Array) return a.length === 1 ? new Array(typeof u(a[0]) === 'number' ? u(a[0]) : a[0]) : Array.of(...a)
+      if (C === Map) return new Map(a[0] ? Array.from(a[0], e => [u(e[0]), e[1]]) : undefined)
+      if (C === Set) return new Set(a[0] ? Array.from(rt.it(a[0]), u) : undefined)
+      if (C === Promise || C === Proxy) return new C(...a)
+      if (C === Date && !a.length) return new Date(clock)
+      return new C(...a.map(x => deep(x)))
+    },
+    it: x => x instanceof N && typeof x.v === 'string' ? Array.from(x.v).reduce((r, c) => { r.out.push(slice(x, r.at, r.at += c.length)); return r }, { at: 0, out: [] }).out : x,
+  }
+
+  /** Match the pieces of an HTML string to the page nodes the browser made from it. */
+  function html(el, s, site) {
+    if (!(s instanceof N)) return
+    const toks = tokenize(s.v), walker = el.ownerDocument.createTreeWalker(el, 5)
+    let at = 0, x
+    while ((x = walker.nextNode())) {
+      const text = x.nodeType === 3
+      if (text && !x.data.trim()) continue
+      let i = at
+      while (i < toks.length && !(text ? toks[i].text && s.v.slice(toks[i].s, toks[i].e) === x.data : toks[i].tag === x.localName.toLowerCase())) i++
+      if (i === toks.length) continue
+      at = i + 1
+      if (text) record(site, { kind: 'text', el: x }, slice(s, toks[i].s, toks[i].e))
+      else for (const a of toks[i].attrs) attr(x, a.name, slice(s, a.s, a.e), site)
+    }
+  }
+  return { rt, outputs, record, dispose: () => { while (cleanup.length) cleanup.pop()() } }
+}
+
+const styles = text => { const out = [], re = /([\w-]+)\s*:\s*([^;]*?)\s*(?:;|$)/g; let m; while ((m = re.exec(text)) && m[0]) { const s = m.index + m[0].indexOf(m[2], m[1].length + 1); out.push({ name: m[1].toLowerCase(), s, e: s + m[2].length }) } return out }
+
+function tokenize(h) {
+  const out = [], tag = /<!--[\s\S]*?-->|<\/[^>]*>|<([a-zA-Z][\w:-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g
+  let at = 0, m
+  const text = (s, e) => { if (h.slice(s, e).trim()) out.push({ text: true, s, e }) }
+  while ((m = tag.exec(h))) {
+    text(at, m.index); at = tag.lastIndex
+    if (!m[1]) continue
+    const attrs = [], base = m.index + 1 + m[1].length, re = /([^\s=\/"'>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g
+    let a
+    while ((a = re.exec(m[2]))) { const v = a[2] ?? a[3] ?? a[4], q = a[4] === undefined ? 1 : 0, e = base + re.lastIndex - q; attrs.push({ name: a[1].toLowerCase() === 'viewbox' ? 'viewBox' : a[1], s: e - v.length, e }) }
+    out.push({ tag: m[1].toLowerCase(), attrs })
+  }
+  text(at, h.length)
+  return out
+}
