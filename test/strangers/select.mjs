@@ -33,9 +33,12 @@ const raw = (r, sha, p) => { try { return execFileSync('curl', ['-sfL', '--max-t
 const join = (base, rel) => { const o = base.split('/').slice(0, -1); for (const s of rel.replace(/[?#].*/, '').split('/')) { if (s === '..') o.pop(); else if (s && s !== '.') o.push(s) } return o.join('/') }
 const strip = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
 function look(repo) {
-  const head = gh(`repos/${repo.full_name}/commits?per_page=1`); if (!head?.[0]) return { no: 'no commits' }
-  const sha = head[0].sha, tree = gh(`repos/${repo.full_name}/git/trees/${sha}?recursive=1`)?.tree; if (!tree) return { no: 'no tree' }
-  const files = new Set(tree.filter(t => t.type === 'blob').map(t => t.path))
+  // The repository API is closed to this session, so list files from a shallow, file-less clone (nothing is checked out).
+  const tmp = `${DIR}/clones/t`; fs.rmSync(tmp, { recursive: true, force: true })
+  const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1e8, timeout: 40000, stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } })
+  let sha, names
+  try { git('clone', '-q', '--depth', '1', '--filter=blob:none', '--no-checkout', `https://github.com/${repo.full_name}`, tmp); sha = git('-C', tmp, 'rev-parse', 'HEAD').trim(); names = git('-C', tmp, '-c', 'core.quotePath=false', 'ls-tree', '-r', '--name-only', 'HEAD').split('\n').filter(Boolean) } catch { return { no: 'could not clone' } }
+  const files = new Set(names)
   const page = [...files].filter(f => /\.html?$/i.test(f) && !/node_modules|dist\/|build\/|docs\//.test(f)).sort((a, b) => a.split('/').length - b.split('/').length || /index\.html?$/i.test(b) - /index\.html?$/i.test(a) || (a < b ? -1 : 1))[0]
   if (!page) return { sha, no: 'no html page' }
   const html = raw(repo.full_name, sha, page); if (!html) return { sha, page, no: 'page not readable' }
