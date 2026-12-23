@@ -193,7 +193,7 @@ export function why(source, node, value, { lits, locked, goal, only, dates, raw 
     let at = 0
     parts = []; wanted = []
     for (const p of all) { const a = at, b = at += p.v.length; if (a <= d.s && b >= d.e) { parts.push(p); wanted.push(text.slice(a, text.length - (node.v.length - b))) } }
-    if (!parts.length && all.length > 1) return { kind: 'several', reason: 'That changes more than one part of this at once. Try changing one part at a time.' }
+    if (!parts.length && all.length > 1) return { kind: 'several', reason: `That changes more than one part of this at once${both(source, all, d, lits)}. Try changing one part at a time.` }
   } else if (typeof node.v === 'string' && !goal) parts = flat(node)
 
   for (const p of parts) {
@@ -215,6 +215,14 @@ export function why(source, node, value, { lits, locked, goal, only, dates, raw 
     return p.t === 'fmt' ? { num, target: t, accept: x => p.f(x) === p.f(t) } : { num, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)) }
   }).filter(Boolean)
   return inTheWay(source, goals, { lits, locked, only })
+}
+
+/** The two ends of a change, named when each comes from one place in the code. */
+function both(source, all, d, lits) {
+  let at = 0
+  const hit = all.filter(p => { const a = at, b = at += p.v.length; return b > d.s && a < d.e }).filter(p => allLits(p).size)
+  const [a, b] = [hit[0], hit[hit.length - 1]].map(p => { const ids = p ? [...allLits(p)] : []; return ids.length === 1 && lits[ids[0]].label ? lits[ids[0]] : null })
+  return a && b && a !== b ? `: ${nameLit(source, a)} and ${nameLit(source, b)}` : ''
 }
 
 /** A maximum or minimum is to blame only if the edit would work without it, so try exactly that. */
