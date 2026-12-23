@@ -7,6 +7,10 @@ const T = '__t'
 const FN = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'])
 const SKIP = new Set(['type', 'start', 'end', 'loc', 'range', 'raw', 'regex', 'bigint', 'value_'])
 
+const COMPARES = /^([!=]==?|[<>]=?|in|instanceof)$/
+/** Does this check already note its own answer (a comparison, or built from them)? */
+const checks = n => n.type === 'BinaryExpression' && COMPARES.test(n.operator) || n.type === 'LogicalExpression' || n.type === 'UnaryExpression' && n.operator === '!'
+
 function children(node) {
   const out = []
   for (const k in node) {
@@ -79,7 +83,8 @@ function annotate(ast, src) {
   return { lits, byNode }
 }
 
-export function compile(src) {
+/** `explain` adds the places of checks, counts and so on; see explain.js. Without it nothing extra is written. */
+export function compile(src, explain = false) {
   let ast
   try {
     ast = parse(src, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, allowHashBang: true })
@@ -88,10 +93,12 @@ export function compile(src) {
     throw e
   }
   const { lits, byNode } = annotate(ast, src)
-  const sites = []
+  const sites = [], marks = []
   let temps = [], tempN = 0
   const temp = () => { const t = T + ++tempN; temps.push(t); return t }
   const site = n => { sites.push({ start: n.start, end: n.end }); return sites.length - 1 }
+  const mark = (n, extra) => explain ? ',' + (marks.push({ start: n.start, end: n.end, ...extra }) - 1) : ''
+  const member = n => mark(n, { of: [n.object.start, n.object.end] })
   const decl = list => list.length ? `let ${list.join(',')};` : ''
 
   function splice(node, reps, from = node.start, to = node.end) {
@@ -146,7 +153,7 @@ export function compile(src) {
   const key = m => m.computed ? gen(m.property) : JSON.stringify(m.property.name)
   const native = m => m.object.type === 'Super' || m.property.type === 'PrivateIdentifier'
   const args = list => '[' + list.map(gen).join(',') + ']'
-  const test = n => `${T}.t(${gen(n)})`
+  const test = n => `${T}.t(${gen(n)}${checks(n) ? '' : mark(n)})`
 
   function chain(n) {
     const conds = []
@@ -156,7 +163,7 @@ export function compile(src) {
         let o = walk(n.object)
         if (n.optional) o = guard(o)
         if (n.property.type === 'PrivateIdentifier') return `${o}.#${n.property.name}`
-        return `${T}.get(${o},${key(n)})`
+        return `${T}.get(${o},${key(n)}${member(n)})`
       }
       if (n.type === 'CallExpression') {
         const c = n.callee
@@ -182,9 +189,17 @@ export function compile(src) {
   }
   const semi = text => /;\s*$/.test(text) ? text : text + ';'
 
+  // Which check decided that a true or false in the code is the one that ran.
+  const branch = new Map()
+  if (explain) (function walk(n, b) {
+    if (n.type === 'Literal' && typeof n.value === 'boolean' && b) branch.set(n, b)
+    for (const c of children(n)) walk(c, FN.has(c.type) ? null : (n.type === 'IfStatement' || n.type === 'ConditionalExpression') && c !== n.test ? { test: n.test, was: c === n.consequent } : b)
+  })(ast, null)
+
   function gen(n) {
     const lit = byNode.get(n)
     if (lit) return `${T}.L(${lit.id})`
+    if (explain && n.type === 'Literal' && typeof n.value === 'boolean') { const b = branch.get(n); return `${T}.fixed(${n.value}${mark(n)}${b ? `${mark(b.test)},${b.was}` : ''})` }
     switch (n.type) {
       case 'ExpressionStatement':
         if (n.directive) return src.slice(n.start, n.end)
@@ -206,16 +221,17 @@ export function compile(src) {
       case 'TaggedTemplateExpression': return splice(n, [rep(n.tag, gen(n.tag)), ...n.quasi.expressions.map(e => rep(e, `${T}.u(${gen(e)})`))])
       case 'BinaryExpression':
         if (n.left.type === 'PrivateIdentifier') return splice(n, [rep(n.right, gen(n.right))])
-        return `${T}.B(${JSON.stringify(n.operator)},${gen(n.left)},${gen(n.right)})`
+        return `${T}.B(${JSON.stringify(n.operator)},${gen(n.left)},${gen(n.right)}${COMPARES.test(n.operator) ? mark(n) : ''})`
       case 'LogicalExpression': {
-        const t = temp(), l = `${t}=${gen(n.left)}`
-        if (n.operator === '&&') return `(${T}.t(${l})?${gen(n.right)}:${t})`
-        if (n.operator === '||') return `(${T}.t(${l})?${t}:${gen(n.right)})`
+        const t = temp(), l = `${t}=${gen(n.left)}`, m = n.operator === '??' || checks(n.left) ? '' : mark(n.left)
+        if (n.operator === '&&') return `(${T}.t(${l}${m})?${gen(n.right)}:${t})`
+        if (n.operator === '||') return `(${T}.t(${l}${m})?${t}:${gen(n.right)})`
         return `((${l})!=null?${t}:${gen(n.right)})`
       }
       case 'ConditionalExpression': return `(${test(n.test)}?${gen(n.consequent)}:${gen(n.alternate)})`
       case 'UnaryExpression':
         if (n.operator === 'typeof') return n.argument.type === 'Identifier' ? `(typeof ${n.argument.name}==="undefined"?"undefined":${T}.type(${n.argument.name}))` : `${T}.type(${gen(n.argument)})`
+        if (n.operator === '!' && explain) return `${T}.not(${test(n.argument)}${mark(n)})`
         if (n.operator === '!') return `(!${test(n.argument)})`
         if (n.operator === 'delete') {
           const a = n.argument
@@ -227,7 +243,7 @@ export function compile(src) {
       case 'AssignmentExpression': return assign(n)
       case 'MemberExpression':
         if (native(n)) return splice(n, [...(n.object.type === 'Super' ? [] : [rep(n.object, gen(n.object))]), ...(n.computed ? [rep(n.property, `${T}.u(${gen(n.property)})`)] : [])])
-        return `${T}.get(${gen(n.object)},${key(n)})`
+        return `${T}.get(${gen(n.object)},${key(n)}${member(n)})`
       case 'ChainExpression': return chain(n.expression)
       case 'CallExpression': {
         const c = n.callee
@@ -237,8 +253,8 @@ export function compile(src) {
         if (c.type === 'MemberExpression') return `${T}.callm(${gen(c.object)},${key(c)},${args(n.arguments)},${site(n)})`
         return `${T}.call(${gen(c)},${args(n.arguments)},${site(n)})`
       }
-      case 'NewExpression': return `${T}.new(${gen(n.callee)},${args(n.arguments)})`
-      case 'SpreadElement': return `...${T}.it(${gen(n.argument)})`
+      case 'NewExpression': return `${T}.new(${gen(n.callee)},${args(n.arguments)}${mark(n)})`
+      case 'SpreadElement': return `...${T}.it(${gen(n.argument)}${mark(n.argument)})`
       case 'IfStatement': return splice(n, [rep(n.test, test(n.test)), rep(n.consequent, gen(n.consequent)), ...(n.alternate ? [rep(n.alternate, gen(n.alternate))] : [])])
       case 'WhileStatement': case 'DoWhileStatement': return loop(n, [rep(n.test, test(n.test))])
       case 'ForStatement': {
@@ -249,8 +265,12 @@ export function compile(src) {
         return loop(n, r)
       }
       case 'ForOfStatement': case 'ForInStatement': {
+        if (explain && n.type === 'ForInStatement' && n.left.type === 'VariableDeclaration' && n.left.kind !== 'var' && n.left.declarations[0].id.type === 'Identifier') {
+          const k = T + 'k' + ++tempN
+          return `for(const ${k} in ${T}.u(${gen(n.right)})){${T}.tick();${n.left.kind} ${n.left.declarations[0].id.name}=${T}.name(${k}${mark(n.right)});${gen(n.body)}}`
+        }
         const left = n.left.type === 'VariableDeclaration' ? splice(n.left, n.left.declarations.map(d => rep(d.id, pattern(d.id)))) : pattern(n.left)
-        return loop(n, [rep(n.left, left), rep(n.right, `${T}.${n.type === 'ForOfStatement' ? 'it' : 'u'}(${gen(n.right)})`)])
+        return loop(n, [rep(n.left, left), rep(n.right, `${T}.${n.type === 'ForOfStatement' ? 'it' : 'u'}(${gen(n.right)}${n.type === 'ForOfStatement' ? mark(n.right) : ''})`)])
       }
       case 'SwitchStatement': return splice(n, [rep(n.discriminant, `${T}.u(${gen(n.discriminant)})`), ...n.cases.map(c => rep(c, gen(c)))])
       case 'SwitchCase': return splice(n, [...(n.test ? [rep(n.test, `${T}.u(${gen(n.test)})`)] : []), ...n.consequent.map(c => rep(c, gen(c)))])
@@ -297,5 +317,5 @@ export function compile(src) {
   const dirs = ast.body.filter(s => s.directive)
   const body = splice(ast, ast.body.map(s => rep(s, gen(s))), 0, src.length)
   const strict = dirs.some(d => d.directive === 'use strict') ? '"use strict";' : ''
-  return { code: strict + decl(temps) + body.replace(/^#!/, '//'), lits, sites, ast }
+  return { code: strict + decl(temps) + body.replace(/^#!/, '//'), lits, sites, marks, ast }
 }

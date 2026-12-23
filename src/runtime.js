@@ -34,7 +34,7 @@ export const op = (name, ...args) => args.some(a => a instanceof N) ? mk('op', O
 
 // ---- traced strings ----
 const fmt = (num, f, plain) => mk('fmt', f(num.v), { num, f, plain: !!plain })
-export const str = x => !(x instanceof N) ? x : typeof x.v === 'number' ? fmt(x, String, true) : x
+export const str = x => !(x instanceof N) ? x : typeof x.v === 'number' ? fmt(x, String, true) : typeof x.v === 'string' ? x : mk(x.t, String(x.v), { o: x.o })
 export function cat(parts) {
   const ps = parts.map(p => p instanceof N ? str(p) : K(String(p)))
   return mk('cat', ps.map(p => p.v).join(''), { parts: ps })
@@ -109,15 +109,17 @@ function hostSetter(o, k) {
 }
 
 export function createRuntime(lits, opts = {}) {
+  // `blind` holds outputs we saw but can't change, so that a click on one can be answered.
+  const blind = new Map(), carries = opts.carries || (x => x instanceof N)
   const outputs = new Map(), counts = new Map(), owner = new WeakMap(), last = new WeakMap(), cleanup = []
   const mine = new WeakMap(), nodes = new Array(lits.length)
   const limit = opts.maxLoops ?? 2e6
   let ticks = 0, seed = 0x2f6e2b1, clock = opts.now ?? 1767225600000
 
   function record(site, info, node) {
-    if (!(node instanceof N) && !info.always) return
     const n = counts.get(site) || 0; counts.set(site, n + 1)
     const key = site + ':' + n
+    if (!(node instanceof N) && !info.always) { if (info.kind === 'text' || typeof node === 'number' || typeof node === 'string' && /^\s*[-.\d]/.test(node)) blind.set(key, { key, site, ...info, node: K(typeof node === 'number' ? node : String(node)), blind: true, get value() { return node } }); return }
     outputs.set(key, { key, site, ...info, node: node instanceof N ? node : null, get value() { return u(node) } })
   }
   const ours = f => {
@@ -207,7 +209,7 @@ export function createRuntime(lits, opts = {}) {
   })
   if (G.Element) {
     const E = G.Element.prototype
-        const nodesIn = (self, a, s, f) => f.apply(self, a.map(x => { if (!(x instanceof N)) return x; const t = G.document.createTextNode(u(x)); record(s, { kind: 'text', el: t }, str(x)); return t }))
+        const nodesIn = (self, a, s, f) => f.apply(self, a.map(x => { if (!(x instanceof N) && typeof x !== 'string' && typeof x !== 'number') return x; const t = G.document.createTextNode(u(x)); record(s, { kind: 'text', el: t }, str(x)); return t }))
     def(E, 'append prepend replaceChildren before after replaceWith', nodesIn)
     def(G.DocumentFragment?.prototype, 'append prepend replaceChildren', nodesIn)
     def(G.Document.prototype, 'createTextNode', (self, a, s, f) => { const t = f.call(self, u(a[0])); record(s, { kind: 'text', el: t }, str(a[0])); return t })
@@ -216,7 +218,7 @@ export function createRuntime(lits, opts = {}) {
     def(G.CSSStyleDeclaration.prototype, 'setProperty', (self, a, s, f) => { f.apply(self, a.map(u)); record(s, { kind: 'style', el: owner.get(self), name: String(u(a[0])) }, str(a[1])) })
   }
   function attr(el, name, node, site) {
-    if (name === 'style' && node instanceof N) { for (const d of styles(node.v)) record(site, { kind: 'style', el, name: d.name }, slice(node, d.s, d.e)) }
+    if (name === 'style' && carries(node)) { for (const d of styles(node.v)) record(site, { kind: 'style', el, name: d.name }, slice(node, d.s, d.e)) }
     else record(site, { kind: 'attr', el, name }, node)
   }
 
@@ -377,7 +379,7 @@ export function createRuntime(lits, opts = {}) {
 
   /** Match the pieces of an HTML string to the page nodes the browser made from it. */
   function html(el, s, site) {
-    if (!(s instanceof N)) return
+    if (!carries(s)) return
     const toks = tokenize(s.v), walker = el.ownerDocument.createTreeWalker(el, 5)
     let at = 0, x
     while ((x = walker.nextNode())) {
@@ -391,7 +393,7 @@ export function createRuntime(lits, opts = {}) {
       else for (const a of toks[i].attrs) attr(x, a.name, slice(s, a.s, a.e), site)
     }
   }
-  return { rt, outputs, record, dispose: () => { while (cleanup.length) cleanup.pop()() } }
+  return { rt, outputs, blind, ours, special, record, dispose: () => { while (cleanup.length) cleanup.pop()() } }
 }
 
 const styles = text => { const out = [], re = /([\w-]+)\s*:\s*([^;]*?)\s*(?:;|$)/g; let m; while ((m = re.exec(text)) && m[0]) { const s = m.index + m[0].indexOf(m[2], m[1].length + 1); out.push({ name: m[1].toLowerCase(), s, e: s + m[2].length }) } return out }

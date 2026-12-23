@@ -9,6 +9,9 @@ const SVG = 'http://www.w3.org/2000/svg'
 const MEASURES = /getBoundingClientRect|getComputedStyle|(client|offset|scroll)(Width|Height|Left|Top)|innerWidth|innerHeight|getBBox|localStorage|measureText/
 const GEOMETRY = /^([xy][12]?|c[xy]|r[xy]?|width|height|left|top|right|bottom|transform)$/
 
+// Running these a second time to explain a refusal could change the real page or saved data.
+const OUTSIDE = /localStorage|sessionStorage|indexedDB|\.cookie|\b(window|self|globalThis|parent|top|frames|defaultView)\s*(\?\.|\.|\[)\s*['"`]?document/
+
 /** The number inside a traced string such as "120px", as something we can solve for. */
 function numberIn(n) {
   if (!(n instanceof N)) return null
@@ -41,6 +44,7 @@ export function live(source, opts = {}) {
     },
     html: () => root.innerHTML,
     skipCheck: s => MEASURES.test(s),
+    noExplain: s => OUTSIDE.test(s),
     plainGlobals() {
       const d = doc.implementation.createHTMLDocument('')
       let r = d.body
@@ -56,18 +60,19 @@ export function live(source, opts = {}) {
   const rectOf = o => { if (o.el.nodeType === 1) return o.el.getBoundingClientRect(); const r = doc.createRange(); r.selectNodeContents(o.el); return r.getBoundingClientRect() }
   const edges = r => ({ top: r.top, bottom: r.bottom })
   const inside = (r, x, y, m = 2) => x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m
-  function textAt(el, x, y) {
-    const c = outs().filter(o => o.kind === 'text' && (o.el === el || o.el.parentNode === el))
+  const blind = () => [...program.blind.values()].filter(o => o.el?.isConnected)
+  function textAt(el, x, y, from = outs()) {
+    const c = from.filter(o => o.kind === 'text' && (o.el === el || o.el.parentNode === el))
     return c.find(o => inside(rectOf(o), x, y)) || (c.length === 1 && inside({ ...edges(rectOf(c[0])), left: -1e9, right: 1e9 }, x, y) && !outs().some(o => o.el === el && o.kind !== 'text') ? c[0] : null)
   }
 
   /** All the ways this element can be pulled, each tied to a traced number. */
-  function handles(el, x, y) {
-    const mine = outs().filter(o => o.el === el && (o.kind === 'attr' || o.kind === 'style'))
+  function handles(el, x, y, from = outs()) {
+    const mine = from.filter(o => o.el === el && (o.kind === 'attr' || o.kind === 'style'))
     if (!mine.length) return []
     const list = [], svg = el.namespaceURI === SVG && el.localName !== 'svg'
     const get = (name, kind) => mine.filter(o => o.name === name && o.kind === kind).pop()
-    const latest = (p, key) => p.outputs.get(key)?.node
+    const latest = (p, key) => (p.outputs.get(key) || p.blind.get(key))?.node
     if (svg) {
       const m = (el.parentNode.getScreenCTM?.() || { a: 1, b: 0, c: 0, d: 1 }), det = m.a * m.d - m.b * m.c || 1
       const toLocal = (dx, dy) => ({ x: (m.d * dx - m.c * dy) / det, y: (m.a * dy - m.b * dx) / det })
@@ -134,6 +139,14 @@ export function live(source, opts = {}) {
     }
     return best
   }
+  /** A shape with a size or place we know of, but no number that can move it. */
+  function stuckAt(el, x, y) {
+    const all = [...outs(), ...blind()]
+    for (let e = el, i = 0; e && e.nodeType === 1 && e !== root && i < 6; e = e.parentNode, i++) { const hs = all.some(o => o.el === e && o.kind !== 'text') ? handles(e, x, y, all) : []; if (hs.length) return hs }
+    return null
+  }
+  /** Say why, but only when the cause is known. */
+  function explain(because) { if (because) opts.onEdit?.({ ok: false, ...because, source: program.source, changes: [], choices: [], also: 0, commit: true }) }
   function shapeAt(el, x, y) {
     for (let e = el, i = 0; e && e.nodeType === 1 && e !== root && i < 6; e = e.parentNode, i++) { if (outs().some(o => o.el === e && o.kind !== 'text')) { const g = grips(e, x, y); if (g.x || g.y) return { el: e, g } } }
     return null
@@ -156,7 +169,7 @@ export function live(source, opts = {}) {
   const brief = (c, src = program.source) => ({ label: c.label, before: c.before, after: c.text ?? c.after, from: c.from, to: c.to, line: src.slice(0, c.start).split('\n').length })
   function finish(r, info) {
     if (r.program) program = r.program
-    opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, source: program.source, changes: r.change ? [r.change] : [], choices: (r.choices || []).map(c => brief(c)), chosen: r.chosen, close: r.close, also: (r.also || []).length, commit: true, ...info })
+    opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, where: r.where, kind: r.kind, source: program.source, changes: r.change ? [r.change] : [], choices: (r.choices || []).map(c => brief(c)), chosen: r.chosen, close: r.close, also: (r.also || []).length, commit: true, ...info })
     return r
   }
   function edit(key, value, o) { hide(); offer = null; const from = program.source; return finish(program.edit(key, value, o), { key, value, from }) }
@@ -185,12 +198,16 @@ export function live(source, opts = {}) {
     if (e.button || dead || ours(e)) return
     if (input) input.blur()
     const text = textAt(e.target, e.clientX, e.clientY), shape = shapeAt(e.target, e.clientX, e.clientY)
-    if (!text && !shape) return
+    if (!text && !shape) {
+      const flat = textAt(e.target, e.clientX, e.clientY, blind()), hs = stuckAt(e.target, e.clientX, e.clientY)
+      if (flat || hs) drag = { x: e.clientX, y: e.clientY, flat, hs }
+      return
+    }
     drag = { x: e.clientX, y: e.clientY, text, shape, base: program, on: null, from: program.source, id: e.pointerId }
     if (shape) { e.preventDefault(); try { doc.documentElement.setPointerCapture(e.pointerId) } catch {} }
   }
   function move(e) {
-    if (!drag) return hover(e)
+    if (!drag || drag.flat || drag.hs) return hover(e)
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y
     if (!drag.on) {
       if (Math.hypot(dx, dy) < 4 || !drag.shape) return
@@ -206,14 +223,17 @@ export function live(source, opts = {}) {
   function pull(dx, dy) {
     const { base, on } = drag
     const goals = on.map(h => ({ h, leaf: h.leaf, target: h.v0 + h.sign * h.toLocal(dx, dy)[h.axis] }))
+    drag.stuck = false
+    const cant = goals.find(({ h, leaf, target }) => Math.abs(target - h.v0) >= 1e-9 && solveLeaf(h.node, leaf, target, v => Math.abs(v - target) <= h.tol) === null)
     const src = aim(base, goals)
+    if (cant && src === base.source) { drag.stuck = cant; return }
     if (src === program.source) return
     const keep = program
     let p
     try { p = program.rerun(src) } catch (e) { opts.onError?.(e); return }
     offer = null
     p = settle(p, goals)
-    if (!p) { program = keep.rerun(keep.source); drag.stuck = true; return }
+    if (!p) { program = keep.rerun(keep.source); drag.stuck = goals.find(g => g.leaf.t === 'lit') || goals[0]; return }
     program = p; drag.moved = true; drag.stuck = false; drag.goals = goals
     report(false)
   }
@@ -249,7 +269,7 @@ export function live(source, opts = {}) {
   }
   function mergeText([a, b]) { const base = a.lit.raw, d = (x, y) => { let s = 0; while (x[s] === y[s] && s < x.length) s++; let e = 0; while (e < x.length - s && e < y.length - s && x[x.length - 1 - e] === y[y.length - 1 - e]) e++; return [s, x.length - e, y.slice(s, y.length - e)] }
     const [p, q] = [d(base, a.text), d(base, b.text)].sort((m, n) => n[0] - m[0]); let t = base; for (const [s, e, m] of [p, q]) t = t.slice(0, s) + m + t.slice(e); return [{ ...a, text: t }] }
-  function report(commit, extra) { tell(drag.on.map(h => h.lit), { commit, from: drag.from, stuck: drag.stuck, ...extra }) }
+  function report(commit, extra) { tell(drag.on.map(h => h.lit), { commit, from: drag.from, stuck: !!drag.stuck, ...extra }) }
   function tell(lits, info) {
     const changes = [...new Map(lits.map(l => [l.id, l])).values()].map(l => { const now = program.lits[l.id]; return { id: l.id, label: l.label, start: now.start, end: now.end, before: l.raw, after: now.raw } }).filter(c => c.before !== c.after)
     opts.onEdit?.({ ok: true, source: program.source, changes, choices: [], also: 0, drag: true, ...info })
@@ -281,12 +301,12 @@ export function live(source, opts = {}) {
     offer.shown = open.flatMap(side => side.list.filter(c => asking || c !== side.c).map(c => ({ side, c })))
     const choices = offer.shown.map(({ side, c }) => ({ ...brief(c, offer.base.source), ...(two && { axis: side.h.axis }) }))
     if (asking) opts.onEdit?.({ ok: false, ask: true, reason: 'More than one change would work. Pick one.', source: program.source, changes: [], choices, also: 0, commit: false, drag: true, from: offer.base.source })
-    else tell(offer.sides.map(s => (s.c || s.h).lit), { commit: true, from: offer.base.source, choices, chosen: -1, stuck: offer.stuck })
+    else tell(offer.sides.map(s => (s.c || s.h).lit), { commit: true, from: offer.base.source, choices, chosen: -1, stuck: offer.stuck, ...(offer.stuck && offer.why) })
   }
-  function dropped() {
+  function dropped(why) {
     const max = drag.goals.length > 1 ? 2 : 3
     const sides = drag.goals.map(g => { const list = rivals(g, drag, max); return { ...g, list, c: list[0] } })
-    offer = { base: drag.base, sides, stuck: drag.stuck, ask: opts.choose === 'ask' ? sides.filter(s => s.list.length > 1) : [] }
+    offer = { base: drag.base, sides, stuck: !!drag.stuck, why, ask: opts.choose === 'ask' ? sides.filter(s => s.list.length > 1) : [] }
     if (offer.ask.length) program = program.rerun(drag.from)
     present(offer.ask.length > 0)
   }
@@ -310,17 +330,34 @@ export function live(source, opts = {}) {
   }
   function up(e) {
     if (!drag) return
+    if (drag.flat || drag.hs) {
+      const { flat, hs } = drag, dx = e.clientX - drag.x, dy = e.clientY - drag.y, far = Math.hypot(dx, dy)
+      drag = null
+      if (e.type !== 'pointerup') return
+      if (flat && far < 4) return explain(program.why(flat.key))
+      return hs && far >= 6 && explain(whyStill(hs, dx, dy))
+    }
     if (drag.frame) { win.cancelAnimationFrame(drag.frame); if (e.type === 'pointerup') pull(...drag.next) }
     if (drag.moved) {
       const bad = program.mismatch()
       if (bad) { program = program.rerun(drag.from); opts.onEdit?.({ ok: false, reason: 'Refused: tracing this program changes how it behaves (' + bad + ').', source: program.source, changes: [], choices: [], also: 0, commit: true }) }
       else if (program.source === drag.from) report(false)
-      else dropped()
-    } else if (drag.on && drag.stuck) opts.onEdit?.({ ok: false, reason: 'That number alone cannot move it there.', source: program.source, changes: [], choices: [], also: 0, commit: true })
+      else dropped(drag.stuck && stuckWhy(drag))
+    } else if (drag.on && drag.stuck) explain(stuckWhy(drag) || { kind: 'none', reason: 'That number alone cannot move it there.' })
+    else if (drag.on && e.type === 'pointerup') {
+      // It can be pulled one way, but this was the other way.
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y
+      if (!drag.shape.g[Math.abs(dx) > Math.abs(dy) ? 'x' : 'y']) explain(whyStill(stuckAt(drag.shape.el, drag.x, drag.y) || [], dx, dy))
+    }
     const text = !drag.on && e.type === 'pointerup' && drag.text
     drag = null
     if (text && text.el.isConnected) openText(text)
   }
+  function whyStill(hs, dx, dy) {
+    const axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y', h = hs.find(h => h.axis === axis)
+    return h && program.whyMove(h.build, v => v + h.sign * h.toLocal(dx, dy)[axis], h.tol)
+  }
+  const stuckWhy = ({ stuck: { h, target } }) => program.whyMove(h.build, () => target, h.tol, h.leaf.t === 'lit' ? program.lits[h.lit.id] : undefined)
   let lastHover = null
   function hover(e) {
     if (input || ours(e)) return

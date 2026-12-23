@@ -37,7 +37,9 @@ result.ok       // true
 result.source   // const price = 200; ...
 result.choices  // every other change that would also work
 result.also     // other outputs that changed
-result.reason   // when it can't: why
+result.reason   // when it can't: why, in a sentence
+result.where    // and where: { line, start, end, text } in your source, when known
+result.kind     // and a short code: "count", "date", "locked"...
 ```
 
 Options for both:
@@ -48,6 +50,28 @@ Options for both:
 | `choose: list => item` | Pick with your own rule |
 | `locked: literal => boolean` | Numbers and text that must not change |
 | `maxLoops` | Stop runaway loops (default 2,000,000) |
+
+### When an edit can't be done
+
+The reason names the cause and its line, such as "This is a count of `list` (line 3). It changes when there are more or fewer of them."
+
+| `kind` | Cause |
+|---|---|
+| `count` | A length or size |
+| `comparison` | A yes/no answer |
+| `branch` | A check decided this, or the edit would make it go the other way |
+| `date`, `random` | Dates, the clock, random numbers |
+| `lost` | It passed through something Backwrite can't work backwards through, such as `JSON.parse` |
+| `name` | The name of a property, not its value |
+| `outside` | It came from outside the code |
+| `fixed` | `true`, `false`, or a constant such as `Math.PI` |
+| `limit` | A maximum or minimum is in the way |
+| `locked` | Everything that could change it is locked |
+| `number` | Text was typed where a number is needed |
+| `several` | The edit changes more than one part at once |
+| `none`, `unknown`, `moved`, `unsafe`, `gone` | General refusals, with no `where` |
+
+To find the cause, a refused edit runs your program again, off to one side. This is skipped with `verify: false`, and in a page for code that uses saved data such as `localStorage`. Outputs made later, by a timer or a click, get the general message.
 
 ## How it works
 
@@ -82,7 +106,7 @@ Results on 23 December 2026:
 | Random formulas, checked without backwrite | 1,341 accepted, all correct; 156 refused |
 | Same behaviour as plain code: tutorial snippets from 30 Seconds of Code | 223 of 224 (the other prints a random ID) |
 | Same behaviour: test262 language tests | 10,452 pass, 74 fail (99.3%). A further 10,172 were not run: they need modules, async, `eval` or other things outside version 1, or don't run in this setup |
-| Browser tests in Chrome | 23 of 23 |
+| Browser tests in Chrome | 24 of 24 |
 
 ## Credit
 

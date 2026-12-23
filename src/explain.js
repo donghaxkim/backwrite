@@ -1,0 +1,263 @@
+// Finds out why an edit can't be done, and where in the code the reason is.
+// Runs only after a refusal: the program is run once more, off to one side, with labels on
+// the values that normally carry none (counts, dates, random numbers...). Normal runs never use
+// any of this, so it cannot change what a program does.
+import { N, OPS, deep, flat, u } from './runtime.js'
+import { allLits, diff, human, leaves, solveLeaf } from './solve.js'
+
+const isPrim = x => typeof x === 'number' || typeof x === 'string' || typeof x === 'boolean'
+const isNative = f => { try { return /\[native code\]/.test(Function.prototype.toString.call(f)) } catch { return false } }
+const AP = Array.prototype
+// These hand back something they were given, so they are never where a value got lost.
+const PASS = new Set([AP.pop, AP.shift, AP.find, AP.findLast, AP.at, AP.reduce, AP.reduceRight, AP.join, Map.prototype.get, WeakMap.prototype.get, Reflect.get, Reflect.apply, Function.prototype.call, Function.prototype.apply, Object.prototype.valueOf])
+const NAMES = new Set([Object.keys, Object.getOwnPropertyNames, Reflect.ownKeys])
+const BUILTIN = [RegExp, Map, Set, ArrayBuffer, DataView, Date, Error, Promise, Function]
+
+const origin = (v, o) => Object.assign(new N('origin', v), { o })
+const plainObj = x => x !== null && typeof x === 'object' && (Array.isArray(x) || Object.getPrototypeOf(x) === Object.prototype)
+
+/** A copy of outside data with every number and piece of text labelled. */
+export function label(v, o, seen = new Map()) {
+  if (isPrim(v)) return origin(v, o)
+  if (!plainObj(v)) return v
+  if (seen.has(v)) return seen.get(v)
+  const copy = Array.isArray(v) ? [] : {}
+  seen.set(v, copy)
+  for (const k of Object.keys(v)) copy[k] = label(v[k], o, seen)
+  return copy
+}
+
+/** Teach a runtime to label values and to note (or repeat) which way each condition went. */
+export function addLabels({ rt, ours, special }, { sites, marks, force }) {
+  const base = { ...rt }, dates = new WeakMap(), choices = new Map()
+  let cur = null
+  const mark = m => m === undefined ? cur : marks[m]
+  const loose = x => isPrim(x)
+  const known = x => x instanceof N || plainObj(x) && deep(x) !== x
+  const decide = (key, at, val) => {
+    let c = choices.get(key); if (!c) choices.set(key, c = { at, seq: [] })
+    const f = force?.get(key)
+    if (f && c.seq.length < f.length) val = f[c.seq.length]
+    c.seq.push(val); return val
+  }
+  const dated = (x, hint) => x instanceof Date && dates.has(x) ? origin(hint === 'number' ? +x : String(x), dates.get(x)) : x
+
+  function called(r, f, self, a, at) {
+    if (typeof f !== 'function' || ours(f) || PASS.has(f)) return r
+    if (NAMES.has(f) && Array.isArray(r)) return r.map(x => typeof x === 'string' ? origin(x, { kind: 'name', at }) : x)
+    if (f === Object.entries) { for (const e of r) if (loose(e[0])) e[0] = origin(e[0], { kind: 'name', at }); return r }
+    const all = [self, ...a], date = all.find(x => x instanceof Date && dates.has(x))
+    if (loose(r)) {
+      if (f === Math.random || f.name === 'randomUUID') return origin(r, { kind: 'random', at })
+      if (f === Date.now || f === Date || f.name === 'now' && isNative(f)) return origin(r, { kind: 'date', now: true, at })
+      if (date) return origin(r, dates.get(date))
+      if (f === AP.push || f === AP.unshift) return origin(r, { kind: 'count', at, of: null })
+      if (!isNative(f)) return special.has(f) ? r : origin(r, { kind: 'outside', at })
+      if (typeof r === 'boolean' && (Array.isArray(self) || all.some(known) || self instanceof Set || self instanceof Map)) return origin(r, { kind: 'comparison', at })
+      return all.some(known) || Array.isArray(self) ? origin(r, { kind: 'lost', at }) : r
+    }
+    // A fresh result such as JSON.parse(...): label what is inside it.
+    if (plainObj(r) && !special.has(f) && isNative(f) && all.some(known)) {
+      const o = { kind: 'lost', at }, seen = new Set()
+      ;(function go(x) { if (seen.has(x)) return; seen.add(x); for (const k of Object.keys(x)) { if (loose(x[k])) x[k] = origin(x[k], o); else if (plainObj(x[k])) go(x[k]) } })(r)
+    }
+    return r
+  }
+  function* marked(x, at) {
+    const tag = Object.prototype.toString.call(x), set = tag.includes('Set'), o = { kind: 'lost', at, via: set ? 'set' : 'map' }
+    for (const e of x) {
+      if (loose(e)) yield origin(e, o)
+      else if (!set && Array.isArray(e) && loose(e[0])) yield [origin(e[0], o), ...e.slice(1)]
+      else yield e
+    }
+  }
+  function hostGetter(o, k) {
+    if (BUILTIN.some(C => o instanceof C) || ArrayBuffer.isView(o)) return false
+    for (let p = o; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, k); if (d) return !!d.get && isNative(d.get) }
+    return false
+  }
+  const during = (at, go) => { const old = cur; cur = at; try { return go() } finally { cur = old } }
+
+  Object.assign(rt, {
+    t(x, m) { const v = !!u(x); return m === undefined ? v : decide('m' + m, marks[m], v) },
+    not: (x, m) => origin(!u(x), { kind: 'comparison', at: marks[m] }),
+    fixed: (v, m, c, was) => origin(v, c === undefined ? { kind: 'fixed', at: marks[m] } : { kind: 'branch', at: marks[c], was }),
+    name: (v, m) => origin(v, { kind: 'name', at: marks[m] }),
+    B(o, a, b, m) {
+      if (m === undefined) { const h = o === '+' ? 'string' : 'number'; return base.B(o, dated(a, h), dated(b, h)) }
+      return origin(decide('m' + m, marks[m], base.B(o, a, b)), { kind: 'comparison', at: marks[m] })
+    },
+    U: (o, a) => base.U(o, dated(a, 'number')),
+    T: (ids, xs) => base.T(ids, xs.map(x => dated(x, 'string'))),
+    get(o, k, m) {
+      const r = base.get(o, k), v = u(o), name = u(k)
+      if (m === undefined || !loose(r) || v == null) return r
+      const at = marks[m]
+      if (name === 'length' && (typeof v === 'string' || Array.isArray(v) || ArrayBuffer.isView(v))) return origin(r, { kind: 'count', at, letters: typeof v === 'string' })
+      if (name === 'size' && (v instanceof Map || v instanceof Set)) return origin(r, { kind: 'count', at })
+      if (v === Math) return origin(r, { kind: 'fixed', at })
+      return (typeof v === 'object' || typeof v === 'function') && hostGetter(v, name) ? origin(r, { kind: 'outside', at }) : r
+    },
+    it: (x, m) => /^\[object (Set|Map)( Iterator)?\]$/.test(Object.prototype.toString.call(x)) ? marked(x, mark(m)) : base.it(x),
+    call: (f, a, s) => during(sites[s], () => called(base.call(f, a, s), f, undefined, a, sites[s])),
+    callm(o, k, a, s) {
+      return during(sites[s], () => {
+        const v = u(o), f = v?.[u(k)]
+        // A filter decides too: note what it answered for each item.
+        if ((f === AP.filter || f === AP.some || f === AP.every || f === AP.find) && typeof a[0] === 'function') { const g = a[0]; a = [function (...x) { return decide('s' + s, sites[s], !!u(rt.sup(g, this, x))) }, ...a.slice(1)] }
+        const r = base.callm(o, k, a, s)
+        if (r instanceof N && r.t === 'op' && (f === Math.max || f === Math.min)) { r.at = sites[s]; return r }
+        return called(r, f, o, a, sites[s])
+      })
+    },
+    new(C, a, m) {
+      const x = during(mark(m), () => base.new(C, a))
+      if (C === Date) dates.set(x, { kind: 'date', now: !a.length, at: mark(m) })
+      return x
+    },
+  })
+  return { dates, choices }
+}
+
+/** Would the runtime have carried this value at all without labels? */
+export function onlyLabels(n) {
+  const seen = new Set(), stack = [n]
+  while (stack.length) { const x = stack.pop(); if (seen.has(x)) continue; seen.add(x); if (x.t === 'lit') return false; stack.push(...kids(x)) }
+  return true
+}
+const kids = n => n.args || n.parts || [n.num, n.str, n.src].filter(Boolean)
+function find(root, want) {
+  const seen = new Set(), stack = [root], out = []
+  while (stack.length) { const x = stack.pop(); if (seen.has(x)) continue; seen.add(x); if (want(x)) out.push(x); stack.push(...[...kids(x)].reverse()) }
+  return out
+}
+
+// ---- words ----
+/** Code short enough to sit inside a sentence. */
+function snippet(text) {
+  let s = text.replace(/\s+(?=\??\.[a-zA-Z_$])/g, '').replace(/\s+/g, ' ')
+  if (s.length > 34) {
+    let out = '', depth = 0, q = ''
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i]
+      if (q) { if (c === '\\') { if (!depth) out += c + (s[i + 1] ?? ''); i++; continue } if (c === q) q = '' } else if (/["'`]/.test(c)) q = c
+      else if (c === '(' && !depth++) { out += s[i + 1] === ')' ? '(' : '(…'; continue }
+      else if (c === ')' && depth && !--depth) { out += ')'; continue }
+      if (!depth) out += c
+    }
+    s = out.length > 60 ? out.slice(0, 59) + '…' : out
+  }
+  return '`' + s.replace(/`/g, "'") + '`'
+}
+export function place(source, at) {
+  return { line: source.slice(0, at.start).split('\n').length, start: at.start, end: at.end, text: source.slice(at.start, at.end) }
+}
+const and = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]
+export const nameLit = (source, l) => `${l.label ? snippet(l.label) : snippet(l.raw)} (line ${place(source, l).line})`
+
+function sayOrigin(source, o, direct) {
+  const w = o.at && place(source, o.at), code = w && snippet(w.text), on = w ? ` (line ${w.line})` : ''
+  const is = direct ? 'This is' : 'This is worked out from'
+  let reason
+  if (!w) return null
+  switch (o.kind) {
+    case 'count': {
+      const of = o.at.of ? snippet(source.slice(...o.at.of)) : null
+      reason = !of ? `${is} a count, given back by ${code}${on}. It changes when there are more or fewer of them.`
+        : o.letters ? `${is} the number of letters in ${of}${on}. To change it, change that text.`
+        : `${is} a count of ${of}${on}. It changes when there are more or fewer of them.`
+      break
+    }
+    case 'comparison': reason = `${is} the yes/no answer to ${code}${on}, so there is no single number to change.`; break
+    case 'branch': reason = `This shows because ${code}${on} was ${o.was ? 'true' : 'false'}. Change what goes into that check instead.`; break
+    case 'fixed': reason = /^(true|false)$/.test(w.text) ? `${is} the word ${code}${on}. Backwrite changes numbers and text, not true or false.` : `${is} ${code}${on}, which is always the same.`; break
+    case 'date': reason = o.now ? `This comes from the current date and time, ${code}${on}, not from a number in your code.` : `This comes from a date, ${code}${on}. Backwrite can't work backwards through dates.`; break
+    case 'random': reason = `This comes from a random number, ${code}${on}, so there is nothing in your code to change.`; break
+    case 'name': reason = `This is a name inside an object, read by ${code}${on}. Backwrite changes values, not names.`; break
+    case 'outside': reason = `This comes from ${code}${on}, which gets it from outside your code.`; break
+    case 'lost': reason = o.via ? `This comes out of ${code}${on}, which is a ${o.via === 'set' ? 'Set' : 'Map'}. Backwrite can't work backwards through ${o.via === 'set' ? 'a Set' : 'the keys of a Map'}.` : `This comes out of ${code}${on}. Backwrite can't work backwards through that.`; break
+  }
+  return { kind: o.kind, reason, where: w }
+}
+
+// ---- working out the reason ----
+/**
+ * Why can't `node` (from a labelled run) become `value`? Returns null when we don't know.
+ * `goal` is { num, target, accept } when a shape was dragged; `only` limits it to one number.
+ */
+export function why(source, node, value, { lits, locked, goal, only, dates, raw }) {
+  if (!(node instanceof N)) return raw instanceof Date && dates.has(raw) ? sayOrigin(source, dates.get(raw), true) : null
+  let parts = [node], wanted = [value]
+  if (typeof node.v === 'string' && value !== undefined && !goal) {
+    const text = String(value), d = diff(node.v, text), all = flat(node)
+    let at = 0
+    parts = []; wanted = []
+    for (const p of all) { const a = at, b = at += p.v.length; if (a <= d.s && b >= d.e) { parts.push(p); wanted.push(text.slice(a, text.length - (node.v.length - b))) } }
+    if (!parts.length && all.length > 1) return { kind: 'several', reason: 'That changes more than one part of this at once. Try changing one part at a time.' }
+  } else if (typeof node.v === 'string' && !goal) parts = flat(node)
+
+  for (const p of parts) {
+    if (allLits(p).size) continue
+    const o = find(p, x => x.t === 'origin')[0]
+    if (o) { const top = p.t === 'fmt' ? p.num : p; const r = sayOrigin(source, o.o, top === o); if (r) return r }
+  }
+  if (value === undefined && !goal) return null
+  for (const [i, p] of parts.entries()) {
+    if (goal || !(typeof p.v === 'number' || p.t === 'fmt') || typeof wanted[i] === 'number' || !Number.isNaN(human(wanted[i]))) continue
+    const from = [...allLits(p)].map(i => lits[i])
+    const one = from.length === 1 ? from[0] : null
+    return { kind: 'number', reason: `This is a number${one ? `, from ${nameLit(source, one)}` : ''}, so it needs a number.`, ...(one ? { where: place(source, one) } : {}) }
+  }
+  const goals = goal ? [goal] : parts.map((p, i) => {
+    const num = p.t === 'fmt' ? p.num : typeof p.v === 'number' ? p : null
+    if (!num) return null
+    const t = typeof wanted[i] === 'number' ? wanted[i] : human(wanted[i])
+    return p.t === 'fmt' ? { num, target: t, accept: x => p.f(x) === p.f(t) } : { num, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)) }
+  }).filter(Boolean)
+  return inTheWay(source, goals, { lits, locked, only })
+}
+
+/** A maximum or minimum is to blame only if the edit would work without it, so try exactly that. */
+function inTheWay(source, goals, { lits, locked, only }) {
+  const until = Date.now() + 400
+  const can = g => leaves(g.num).some(l => Date.now() < until && (only === undefined || l.id === only) && !(l.t === 'lit' && locked?.(lits[l.id])) && solveLeaf(g.num, l, g.target, g.accept) !== null)
+  for (const g of goals) for (const m of find(g.num, x => x.t === 'op' && x.at && (x.op === 'max' || x.op === 'min')).slice(0, 40)) {
+    const w = place(source, m.at), code = `${snippet(w.text)} (line ${w.line})`, args = m.args
+    let free = false
+    m.t = 'k'; m.args = undefined
+    try { free = can(g) } finally { m.t = 'op'; m.args = args }
+    if (free) return { kind: 'limit', where: w, reason: `This is measured against ${code}, which moves along with it, so it can't get there.` }
+    // The one that isn't showing sets the limit, so first try freeing the one that is.
+    const order = args.length < 2 ? [] : args.map((_, i) => i).sort((a, b) => (args[b].v === m.v) - (args[a].v === m.v))
+    for (const i of order) {
+      if (Date.now() > until) break
+      m.args = [args[i]]
+      try { free = can(g) } finally { m.args = args }
+      if (!free) continue
+      const cap = OPS[m.op](...args.filter((_, j) => j !== i).map(a => a.v))
+      return { kind: 'limit', where: w, reason: `${code} stops this from getting there: it never goes ${m.op === 'min' ? 'above' : 'below'} ${Number(cap.toPrecision(6))}.` }
+    }
+  }
+  return null
+}
+
+/** Did a condition go the other way? Blame it only if holding it still would have made the edit work. */
+export function flipped(source, change, before, after, again, works) {
+  const cands = []
+  for (const [k, c] of before.choices) {
+    const b = after.choices.get(k)?.seq || [], i = c.seq.findIndex((x, i) => i < b.length && x !== b[i])
+    if (i >= 0) cands.push({ k, at: c.at, was: c.seq[i], seq: c.seq })
+  }
+  cands.sort((a, b) => (a.at.end - a.at.start) - (b.at.end - b.at.start))
+  for (const c of cands.slice(0, 6)) {
+    if (!works(again(new Map([[c.k, c.seq]])))) continue
+    const w = place(source, c.at)
+    return { kind: 'branch', where: w, reason: `Changing ${nameLit(source, change)} would get there, but then ${snippet(w.text)} (line ${w.line}) turns ${c.was ? 'false' : 'true'} and different code runs.` }
+  }
+  return null
+}
+
+export function lockedReason(source, found) {
+  const list = [...new Map(found.map(l => [l.id, l])).values()].sort((a, b) => a.start - b.start)
+  return { kind: 'locked', where: place(source, list[0]), reason: `Everything that could change this is locked: ${and(list.slice(0, 3).map(l => nameLit(source, l)))}${list.length > 3 ? ` and ${list.length - 3} more` : ''}.` }
+}
