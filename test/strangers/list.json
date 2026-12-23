@@ -1,0 +1,621 @@
+[
+ {
+  "id": "stepped-bar",
+  "group": "charts",
+  "repo": "nyash04/stepped-bar-chart",
+  "author": "nyash04",
+  "licence": "none stated",
+  "commit": "cc6740636e204a4abb399a18f14f64597759b2ef",
+  "page": "https://github.com/nyash04/stepped-bar-chart/blob/cc6740636e204a4abb399a18f14f64597759b2ef/example/index.html",
+  "html": "example/index.html",
+  "scripts": [
+   "example/syncro.js"
+  ],
+  "css": [
+   "example/syncro.css"
+  ],
+  "lines": 156,
+  "why": "Stacked bar and legend from an array",
+  "start": "load",
+  "query": "vanilla javascript bar chart",
+  "sha256": "29961b73795fdb08f4404753b11df7728a49259226b33793cddb57074216553c"
+ },
+ {
+  "id": "random-bars",
+  "group": "charts",
+  "repo": "oscarbmo01/bar-chart-js-css-html-json",
+  "author": "oscarbmo01",
+  "licence": "none stated",
+  "commit": "4210d2a99971ba9e6e1ea97a0ac920f28dddf152",
+  "page": "https://github.com/oscarbmo01/bar-chart-js-css-html-json/blob/4210d2a99971ba9e6e1ea97a0ac920f28dddf152/index.html",
+  "html": "index.html",
+  "scripts": [
+   "main.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 42,
+  "why": "Column chart with labels; heights are random numbers",
+  "start": null,
+  "query": "vanilla javascript bar chart",
+  "sha256": "3484d469e9e4747f9b3ea4045027c7900af219227eba5ae0690932f57c542e88"
+ },
+ {
+  "id": "minimal-barchart",
+  "group": "charts",
+  "repo": "andrewbloese-00/minimal-barchart-js",
+  "author": "andrewbloese-00",
+  "licence": "none stated",
+  "commit": "cddd4ae262831130783ef2e6e56a003296adcfe2",
+  "page": "https://github.com/andrewbloese-00/minimal-barchart-js/blob/cddd4ae262831130783ef2e6e56a003296adcfe2/index.html",
+  "html": "index.html",
+  "scripts": [
+   "minimal-chart.js",
+   "demo.js"
+  ],
+  "css": [],
+  "lines": 258,
+  "why": "Grouped bars and scatter plot built from divs",
+  "start": "dcl",
+  "query": "vanilla javascript bar chart",
+  "sha256": "9ccccf331b98afa7b82b424d6ecd9486b4aa7abe82f9e06c589495c5c2dde4d7"
+ },
+ {
+  "id": "cpu-compare",
+  "group": "charts",
+  "repo": "DemonCoder354/amd-vs-intel-cpu-2026",
+  "author": "DemonCoder354",
+  "licence": "MIT",
+  "commit": "6440a51c40bddf464ab89ff93a4e7dcd285e26d5",
+  "page": "https://github.com/DemonCoder354/amd-vs-intel-cpu-2026/blob/6440a51c40bddf464ab89ff93a4e7dcd285e26d5/index.html",
+  "html": "index.html",
+  "scripts": [
+   "js/main.js"
+  ],
+  "css": [
+   "css/style.css"
+  ],
+  "lines": 254,
+  "why": "Data-heavy comparison page with bars and radar",
+  "start": null,
+  "query": "vanilla javascript bar chart",
+  "sha256": "31a55fc54171c495f5d0a4a4aed244aa16d6543ca3b196f520f20fafad19b9b7"
+ },
+ {
+  "id": "novasales",
+  "group": "charts",
+  "repo": "syedaayzanusrat-hue/finalprojNovasales",
+  "author": "syedaayzanusrat-hue",
+  "licence": "none stated",
+  "commit": "82fdf866c930ebb5c64f229f57ccc11f58de9ae9",
+  "page": "https://github.com/syedaayzanusrat-hue/finalprojNovasales/blob/82fdf866c930ebb5c64f229f57ccc11f58de9ae9/index%20(1).html",
+  "html": "index (1).html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 184,
+  "why": "Sales dashboard: line, bars, donut, table",
+  "start": null,
+  "query": "line chart svg javascript no library",
+  "sha256": "7805d7a621f3d12f72392569e86d4a3a82c5f48ceb7dbd667c7692a83c22c5ee"
+ },
+ {
+  "id": "histogram",
+  "group": "charts",
+  "repo": "sowmiyavelusamy/Histogram-Javascript-SVG-",
+  "author": "sowmiyavelusamy",
+  "licence": "none stated",
+  "commit": "ea21cdca9e7bd711eb3763ce3ae6a48b571452e8",
+  "page": "https://github.com/sowmiyavelusamy/Histogram-Javascript-SVG-/blob/ea21cdca9e7bd711eb3763ce3ae6a48b571452e8/Histogram.html.html",
+  "html": "Histogram.html.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 78,
+  "why": "Letter-count histogram as SVG",
+  "start": "body:onLoadFunction",
+  "query": "svg bar chart javascript",
+  "sha256": "165977f9cd40ab3c48164e291c9b824a1a5b6136d6516b7b07a6b285e3e43764"
+ },
+ {
+  "id": "fieldnote",
+  "group": "charts",
+  "repo": "vkarpov15/fieldnote",
+  "author": "vkarpov15",
+  "licence": "Apache-2.0",
+  "commit": "e1333c2056ea80c970a39cd30c877ce362c96382",
+  "page": "https://github.com/vkarpov15/fieldnote/blob/e1333c2056ea80c970a39cd30c877ce362c96382/demo/index.html",
+  "html": "demo/index.html",
+  "scripts": [
+   "index.js",
+   "(inline)"
+  ],
+  "css": [
+   "demo/style.css"
+  ],
+  "lines": 146,
+  "why": "Hand-drawn style SVG chart code",
+  "start": null,
+  "query": "svg bar chart javascript",
+  "sha256": "59987dd67e564ced49eef9d7a36fe4275650af04260c31cb6baa70cdce1a1e48"
+ },
+ {
+  "id": "order-table",
+  "group": "tables",
+  "repo": "Pontorez/table",
+  "author": "Pontorez",
+  "licence": "WTFPL",
+  "commit": "4b9bb1a693d634f3c4bb227d1c93f904af42c8fa",
+  "page": "https://github.com/Pontorez/table/blob/4b9bb1a693d634f3c4bb227d1c93f904af42c8fa/index.html",
+  "html": "index.html",
+  "scripts": [
+   "js.js",
+   "(inline)"
+  ],
+  "css": [
+   "css.css"
+  ],
+  "lines": 126,
+  "why": "Table with paging and a computed sum, HTML string",
+  "start": "onload",
+  "query": "sortable table vanilla javascript",
+  "sha256": "0a271ceedc64c7fe4e62e82714ccfd7b7280d755ffd73e2fbd3a96608fa7c566"
+ },
+ {
+  "id": "language-table",
+  "group": "tables",
+  "repo": "adeebali1405-art/sortable-filterable-table",
+  "author": "adeebali1405-art",
+  "licence": "none stated",
+  "commit": "0f3aab6cd771bdeb52d6a97495728eef67d903b8",
+  "page": "https://github.com/adeebali1405-art/sortable-filterable-table/blob/0f3aab6cd771bdeb52d6a97495728eef67d903b8/index.html",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 128,
+  "why": "Sortable table from seed rows, template strings",
+  "start": null,
+  "query": "sortable table vanilla javascript",
+  "sha256": "95082a634d033b03112c857f8fc41c64d3950cd851c4bd38851cfc44e3fae5cc"
+ },
+ {
+  "id": "generic-table",
+  "group": "tables",
+  "repo": "VedantDG/Generic_Table_Generator",
+  "author": "VedantDG",
+  "licence": "none stated",
+  "commit": "3e8d804cb0a4419cb03e3ccf7be97fdd04da5664",
+  "page": "https://github.com/VedantDG/Generic_Table_Generator/blob/3e8d804cb0a4419cb03e3ccf7be97fdd04da5664/generic_table.html",
+  "html": "generic_table.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 49,
+  "why": "Two tables from arrays with createElement",
+  "start": null,
+  "query": "javascript array of objects html table",
+  "sha256": "743a6320537cd5a0c5e284a18c67274181f01b2bc6b4341b691723811c3b8353"
+ },
+ {
+  "id": "mountains",
+  "group": "tables",
+  "repo": "BrendanGasparin/eloquentjs-mountains",
+  "author": "BrendanGasparin",
+  "licence": "none stated",
+  "commit": "c8897ef0fb91d19f17b378e2f748b3443065f784",
+  "page": "https://github.com/BrendanGasparin/eloquentjs-mountains/blob/c8897ef0fb91d19f17b378e2f748b3443065f784/index.html",
+  "html": "index.html",
+  "scripts": [
+   "js/script.js"
+  ],
+  "css": [],
+  "lines": 37,
+  "why": "Book-exercise table with createElement",
+  "start": null,
+  "query": "javascript array of objects html table",
+  "sha256": "83328a3f2b1516a2a62057e0652c4e336de674bf3ce7720a9719a292eb08ff4c"
+ },
+ {
+  "id": "invoice",
+  "group": "money",
+  "repo": "soumyajit2928/invoice-generator",
+  "author": "soumyajit2928",
+  "licence": "none stated",
+  "commit": "d9481d8408a710fb9910e895bbb92daa18aacd1e",
+  "page": "https://github.com/soumyajit2928/invoice-generator/blob/d9481d8408a710fb9910e895bbb92daa18aacd1e/index.html",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 33,
+  "why": "Invoice with subtotal, discount, tax",
+  "start": null,
+  "query": "invoice vanilla javascript",
+  "sha256": "4f1a6e6df02e3a668b91a7a4444c6717c535baed121b2aad38db2ce72d92fbab"
+ },
+ {
+  "id": "phone-shop",
+  "group": "money",
+  "repo": "asadbekme/shopping-cart",
+  "author": "asadbekme",
+  "licence": "none stated",
+  "commit": "b9ab9b723fe8b27dafb63467f6062bb075590356",
+  "page": "https://github.com/asadbekme/shopping-cart/blob/b9ab9b723fe8b27dafb63467f6062bb075590356/index.html",
+  "html": "index.html",
+  "scripts": [
+   "js/products.js",
+   "js/main.js"
+  ],
+  "css": [
+   "css/style.css"
+  ],
+  "lines": 161,
+  "why": "Product grid with prices and cart",
+  "start": null,
+  "query": "shopping cart vanilla javascript",
+  "sha256": "c678ba68e8e495aaca48ed7e33c5ac0c7915db5d4464fa05b7d321e1de1e5800"
+ },
+ {
+  "id": "techcart",
+  "group": "money",
+  "repo": "madhavkhatod16/TechCart-Responsive-Shopping-Cart-Using-JavaScript-Array-Methods",
+  "author": "madhavkhatod16",
+  "licence": "none stated",
+  "commit": "1e7c1af076b85d78e56e13b7eb89cc650c2bdbd9",
+  "page": "https://github.com/madhavkhatod16/TechCart-Responsive-Shopping-Cart-Using-JavaScript-Array-Methods/blob/1e7c1af076b85d78e56e13b7eb89cc650c2bdbd9/index.html",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 145,
+  "why": "Products held as nested arrays",
+  "start": null,
+  "query": "shopping cart javascript products array",
+  "sha256": "42c61b4fe0c284f13b9e5662654b969b28283daa90100145c82f4bec32463541"
+ },
+ {
+  "id": "filter-cart",
+  "group": "money",
+  "repo": "zeeshhan1/product-filter-cart",
+  "author": "zeeshhan1",
+  "licence": "none stated",
+  "commit": "40d22f7923e5b20353b3971d787fda373646df4d",
+  "page": "https://github.com/zeeshhan1/product-filter-cart/blob/40d22f7923e5b20353b3971d787fda373646df4d/index.html",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 202,
+  "why": "Product list with filter and cart",
+  "start": null,
+  "query": "shopping cart javascript products array",
+  "sha256": "7194c389111a7301067cefb580f20a09dc70c2110a6015598ef5657b8af2883f"
+ },
+ {
+  "id": "munch-cart",
+  "group": "money",
+  "repo": "baysaI/vanilla-js-shopping-cart",
+  "author": "baysaI",
+  "licence": "MIT",
+  "commit": "beecdcfd06a30d7b11eff9a7317c756b925d3ca8",
+  "page": "https://github.com/baysaI/vanilla-js-shopping-cart/blob/beecdcfd06a30d7b11eff9a7317c756b925d3ca8/index.html",
+  "html": "index.html",
+  "scripts": [
+   "js/script.js"
+  ],
+  "css": [
+   "style/style.css"
+  ],
+  "lines": 132,
+  "why": "Product cards, Turkish text",
+  "start": "dcl",
+  "query": "shopping cart javascript products array",
+  "sha256": "a2b32a6a9469b4385e00b5a64ecc7eafa8c5a9cef206003f756c7667a7dce38c"
+ },
+ {
+  "id": "qrcode",
+  "group": "svg",
+  "repo": "datalog/qrcode-svg",
+  "author": "datalog",
+  "licence": "NOASSERTION",
+  "commit": "6dde20fac2d2c193e6ce8ae96ce5a1c8c030b6f5",
+  "page": "https://github.com/datalog/qrcode-svg/blob/6dde20fac2d2c193e6ce8ae96ce5a1c8c030b6f5/qrcode.html",
+  "html": "qrcode.html",
+  "scripts": [
+   "qrcode.min.js",
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 24,
+  "why": "QR codes as SVG paths, dense maths",
+  "start": null,
+  "query": "svg generator vanilla javascript",
+  "sha256": "20cb1d4cae4c0d992d8b5582dbafe0a1a1a11b9cd816a646838c95c2a67aa05f"
+ },
+ {
+  "id": "desordres",
+  "group": "svg",
+  "repo": "ilymil/svgs",
+  "author": "ilymil",
+  "licence": "none stated",
+  "commit": "8d00d1d506f644c441bddb28b911395f7391522a",
+  "page": "https://github.com/ilymil/svgs/blob/8d00d1d506f644c441bddb28b911395f7391522a/desordres/desordres.html",
+  "html": "desordres/desordres.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 53,
+  "why": "Generative squares after Vera Molnár",
+  "start": null,
+  "query": "generative art svg javascript",
+  "sha256": "010c6fe8632d412d672250e95b366503054391b6fb47748ad1b27c38a2058f39"
+ },
+ {
+  "id": "genuary-01",
+  "group": "svg",
+  "repo": "doersino/genuary2022",
+  "author": "doersino",
+  "licence": "NOASSERTION",
+  "commit": "bbfbc07eeeb8499024a312ebdb258c6afd37139d",
+  "page": "https://github.com/doersino/genuary2022/blob/bbfbc07eeeb8499024a312ebdb258c6afd37139d/day01/art.html",
+  "html": "day01/art.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 63,
+  "why": "Generative line drawing, prime numbers",
+  "start": null,
+  "query": "generative art svg javascript",
+  "sha256": "feb42a6bc9b392fad1db13ccd1c20a3ea264d954345718f7ac09929dc6b9a67e"
+ },
+ {
+  "id": "clockjs",
+  "group": "svg",
+  "repo": "PetrosKontakis/clockjs",
+  "author": "PetrosKontakis",
+  "licence": "none stated",
+  "commit": "94f45530376871c95ad116dd80aefa19b6e97f18",
+  "page": "https://github.com/PetrosKontakis/clockjs/blob/94f45530376871c95ad116dd80aefa19b6e97f18/index.html",
+  "html": "index.html",
+  "scripts": [
+   "(inline)",
+   "lib/pkclock.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 151,
+  "why": "Clock widget driven by a settings object",
+  "start": null,
+  "query": "svg clock javascript",
+  "sha256": "aa2bbeeaebc6231279692dd0fca69ac37df82df265790878d2871d8870d3d674"
+ },
+ {
+  "id": "time-tracking",
+  "group": "dashboards",
+  "repo": "Ayokanmi-Adejola/Time-Tracking-Dashboard",
+  "author": "Ayokanmi-Adejola",
+  "licence": "none stated",
+  "commit": "8bf7b130c4bb4989a8b5df9495fd42c8a090d4cc",
+  "page": "https://github.com/Ayokanmi-Adejola/Time-Tracking-Dashboard/blob/8bf7b130c4bb4989a8b5df9495fd42c8a090d4cc/index.html",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "styles.css"
+  ],
+  "lines": 163,
+  "why": "Weekly/daily activity cards",
+  "start": "dcl",
+  "query": "dashboard vanilla javascript",
+  "sha256": "f049b7a4527f53644643b6d28721638fd38e5a3a413d94246e8e0a68117f8a35"
+ },
+ {
+  "id": "food-delivery",
+  "group": "dashboards",
+  "repo": "VIJAYAPANDIANT/food-delivery-system",
+  "author": "VIJAYAPANDIANT",
+  "licence": "none stated",
+  "commit": "9690d4161d2f77599be6de595392d32db4a6e20c",
+  "page": "https://github.com/VIJAYAPANDIANT/food-delivery-system/blob/9690d4161d2f77599be6de595392d32db4a6e20c/index.html",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 114,
+  "why": "Restaurant cards from an array",
+  "start": "dcl",
+  "query": "dashboard vanilla javascript",
+  "sha256": "8ee8777a6db5e14257042051842cd7e0b9e71a7aa57a0397ae865671379303e5"
+ },
+ {
+  "id": "sales-kpi",
+  "group": "dashboards",
+  "repo": "montillaandreajob-cmyk/Interactive-Business-KPI-Dashboard",
+  "author": "montillaandreajob-cmyk",
+  "licence": "none stated",
+  "commit": "067ba2396852d8529097c9824a78a6c8c09f4833",
+  "page": "https://github.com/montillaandreajob-cmyk/Interactive-Business-KPI-Dashboard/blob/067ba2396852d8529097c9824a78a6c8c09f4833/index.html",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "styles.css"
+  ],
+  "lines": 55,
+  "why": "KPI tiles, bars and table from an array",
+  "start": null,
+  "query": "kpi dashboard html css javascript",
+  "sha256": "62eecf870f415f4b83b3b81e6f3ef01e8f44f8761aaf6d176a3a6ab62654b390"
+ },
+ {
+  "id": "item-cards",
+  "group": "lists",
+  "repo": "Wasayullah/Item-cards",
+  "author": "Wasayullah",
+  "licence": "none stated",
+  "commit": "4593a872d9db4c8756f276839ff43691dcb59efc",
+  "page": "https://github.com/Wasayullah/Item-cards/blob/4593a872d9db4c8756f276839ff43691dcb59efc/index.html",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 27,
+  "why": "Beginner loop over nested objects, innerHTML +=",
+  "start": null,
+  "query": "javascript cards from array of objects",
+  "sha256": "4fd20c09a140d15700865220b4ed3b908d73d4498891be39ce66afbfa2dbb4b4"
+ },
+ {
+  "id": "travel-cards",
+  "group": "lists",
+  "repo": "antonina-kachusova/Interactive-Travel-Cards-Dynamic-DOM-Manipulation-Project",
+  "author": "antonina-kachusova",
+  "licence": "none stated",
+  "commit": "50f3259e72cd7db691ccc9c649c5b4fc47ebc289",
+  "page": "https://github.com/antonina-kachusova/Interactive-Travel-Cards-Dynamic-DOM-Manipulation-Project/blob/50f3259e72cd7db691ccc9c649c5b4fc47ebc289/index.html",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "styles.css"
+  ],
+  "lines": 104,
+  "why": "Cards with createElement and a fragment",
+  "start": "dcl",
+  "query": "javascript cards from array of objects",
+  "sha256": "9806ccf7e0b750917e7d95e629f6a67d9b377884f5ded372fac36a867c23d7a7"
+ },
+ {
+  "id": "team-cards",
+  "group": "lists",
+  "repo": "Salvo-Raia/js-our-team",
+  "author": "Salvo-Raia",
+  "licence": "none stated",
+  "commit": "fb8990a010e9e38247b6690c546c792ddaef4f8a",
+  "page": "https://github.com/Salvo-Raia/js-our-team/blob/fb8990a010e9e38247b6690c546c792ddaef4f8a/index.html",
+  "html": "index.html",
+  "scripts": [
+   "js/functions.js",
+   "js/script.js"
+  ],
+  "css": [
+   "css/style.css"
+  ],
+  "lines": 78,
+  "why": "Team cards from an array",
+  "start": null,
+  "query": "javascript cards from array of objects",
+  "sha256": "9a0c8cf6f97f8fd9bdd5ce2fa860b90858fd1cadde26af86c270555434221087"
+ },
+ {
+  "id": "leaderboard",
+  "group": "lists",
+  "repo": "SeelamNavya123/eyfi-leaderboard",
+  "author": "SeelamNavya123",
+  "licence": "none stated",
+  "commit": "dec41e157fcc827060e78ca3ed44f081208c291f",
+  "page": "https://github.com/SeelamNavya123/eyfi-leaderboard/blob/dec41e157fcc827060e78ca3ed44f081208c291f/index.html",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 88,
+  "why": "Ranking with animated counters",
+  "start": null,
+  "query": "leaderboard vanilla javascript",
+  "sha256": "d8fede60b638f0e267e66ce9f51290a3cb2ce589a2104550cfa833b5285c77ef"
+ },
+ {
+  "id": "calendarize",
+  "group": "tools",
+  "repo": "jimcamut/calendarize",
+  "author": "jimcamut",
+  "licence": "MIT",
+  "commit": "6042f949afbb5ed31b55bcf7f9a74de866c85e60",
+  "page": "https://github.com/jimcamut/calendarize/blob/6042f949afbb5ed31b55bcf7f9a74de866c85e60/html/index.html",
+  "html": "html/index.html",
+  "scripts": [
+   "html/calendarize.js",
+   "(inline)"
+  ],
+  "css": [
+   "html/style.css"
+  ],
+  "lines": 173,
+  "why": "Whole-year calendar",
+  "start": null,
+  "query": "calendar vanilla javascript",
+  "sha256": "4f83cd47e7a62d0e1f04eaaf66f73cdbcf583f51be6db909b3032a376e4ad6c7"
+ },
+ {
+  "id": "js-calendar",
+  "group": "tools",
+  "repo": "mikeumus/vanilla-js-calendar",
+  "author": "mikeumus",
+  "licence": "MIT",
+  "commit": "e18986950686244fca6964c87aef79ad8397e370",
+  "page": "https://github.com/mikeumus/vanilla-js-calendar/blob/e18986950686244fca6964c87aef79ad8397e370/calendar.html",
+  "html": "calendar.html",
+  "scripts": [
+   "calendar.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 134,
+  "why": "Month calendar",
+  "start": "dcl",
+  "query": "calendar vanilla javascript",
+  "sha256": "e2151b5cfad2675a4bafb6e99978fc5f18783b56b237dabea45cf59c9cb08636"
+ },
+ {
+  "id": "day-events",
+  "group": "tools",
+  "repo": "9yoi/calendar",
+  "author": "9yoi",
+  "licence": "none stated",
+  "commit": "ff8c273db5036a9e69b8675db945a9d6b6e45d8b",
+  "page": "https://github.com/9yoi/calendar/blob/ff8c273db5036a9e69b8675db945a9d6b6e45d8b/index.html",
+  "html": "index.html",
+  "scripts": [
+   "script.js",
+   "layOutDay.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 101,
+  "why": "Day view that lays out overlapping events",
+  "start": null,
+  "query": "calendar vanilla javascript",
+  "sha256": "c59698c0a37b6a7bbd749a585fe1c17fb01ac68e94b9e11af6642c4300ec0689"
+ }
+]
