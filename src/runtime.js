@@ -1,5 +1,6 @@
 // Values that came from the source carry a trail back to it.
 import { MARK } from './compile.js'
+import { builtin, exec, splitAt, trace, traceAll, traceEach, traceResult, template } from './regex.js'
 
 /** A traced value: `v` is the plain value; the rest says how it was made. */
 export class N {
@@ -189,6 +190,12 @@ export function createRuntime(lits, opts = {}) {
   def(Math, 'pow', (self, a) => rt.B('**', num(a[0]), num(a[1])))
   def(Math, 'random', () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 })
   def(Date, 'now', () => clock)
+  special.set(exec, (self, a, s, f) => {
+    const m = f.apply(self, a.map(x => deep(x))), x = a[0]
+    if (!(x instanceof N) || !m) return m
+    const n = str(x)
+    return traceResult(m, self, n.v, (s, e) => slice(n, s, e), n)
+  })
   special.set(Number, (self, a) => a.length ? number(a[0]) : 0)
   special.set(parseFloat, (self, a) => numText(a[0], parseFloat))
   special.set(parseInt, (self, a) => a[0] instanceof N && typeof a[0].v === 'number' ? op('trunc', a[0]) : numText(a[0], s => parseInt(s, u(a[1]))))
@@ -267,15 +274,19 @@ export function createRuntime(lits, opts = {}) {
           return slice(n, s, Math.max(s, e))
         }
         case 'split':
-          if (typeof p[0] === 'string' || p[0] instanceof RegExp && !/\((?!\?)/.test(p[0].source)) {
-            const parts = v.split(...p); let at = 0
-            return parts.map(x => { const i = v.indexOf(x, at); at = i + x.length; if (typeof p[0] === 'string') at += p[0].length; else { const m = v.slice(at).match(p[0]); if (m && m.index === 0) at += m[0].length } return slice(n, i, i + x.length) })
+          if (!builtin(k, p[0])) break
+          if (typeof p[0] === 'string') { let at = -p[0].length; return v.split(...p).map(x => { const i = at + p[0].length; return slice(n, i, at = i + x.length) }) }
+          return splitAt(v.split(...p), p[0], v, (s, e) => slice(n, s, e))
+        case 'match': case 'matchAll':
+          if (builtin(k, p[0])) {
+            const r = v[k](p[0]), cut = (s, e) => slice(n, s, e)
+            return k === 'matchAll' ? traceEach(r, p[0], v, cut, o) : r && 'index' in r ? traceResult(r, p[0], v, cut, o) : traceAll(r, p[0], v, cut)
           }
           break
         case 'toUpperCase': case 'toLowerCase': { const r = v[k](); return r.length === L ? mk('case', r, { src: n, f: x => x[k]() }) : r }
         case 'toString': case 'valueOf': return o
       }
-      if (a.some(x => x instanceof N) || o instanceof N) switch (k) {
+      if (a.some(x => x instanceof N) || o instanceof N || typeof a[1] === 'function' && /^replace/.test(k)) switch (k) {
         case 'concat': return cat([o, ...a])
         case 'padStart': case 'padEnd': {
           const r = v[k](...p); if (!(o instanceof N) || r.length === L) return o instanceof N ? o : r
@@ -284,30 +295,29 @@ export function createRuntime(lits, opts = {}) {
         }
         case 'replace': case 'replaceAll': {
           const by = p[1]
-          if (!(p[0] instanceof RegExp) && typeof p[0] !== 'string' || typeof by === 'object') break
-          const out = []; let at = 0
+          if (!builtin(k, p[0]) || typeof by === 'object' || typeof by === 'symbol') break
+          const out = [], hits = [], as = a[1] instanceof N ? str(a[1]) : K(String(by)), marks = typeof by === 'function' ? null : template(as.v); let at = 0
+          // The language finds every match before it asks for the first replacement, so the order is the same.
           v[k](p[0], (...m) => {
-            const named = typeof m[m.length - 1] === 'object' ? m.pop() : null, i = m[m.length - 2], hit = m[0], groups = m.slice(1, -2)
-            out.push(slice(n, at, i)); at = i + hit.length
-            const here = slice(n, i, at)
-            if (typeof by === 'function') out.push(text(invoke(by, undefined, [here, ...groups, i, o, ...(named ? [named] : [])])))
-            else {
-              const s = String(by); let from = 0
-              s.replace(/\$(?:([$&])|(\d\d?)|<([^>]*)>|([`']))/g, (all, c, d, name, side, j) => {
-                let r
-                if (c) r = c === '$' ? '$' : here
-                else if (side) r = side === '`' ? slice(n, 0, i) : slice(n, at, L)
-                else if (d) { const g = +d <= groups.length && +d ? +d : +d[0] && +d[0] <= groups.length ? +d[0] : 0; if (!g) return ''; r = (groups[g - 1] ?? '') + (String(g) === d || '0' + g === d ? '' : d.slice(1)) }
-                else if (named) r = named[name] ?? ''; else return ''
-                out.push(s.slice(from, j), r); from = j + all.length
-                return ''
-              })
-              out.push(from ? s.slice(from) : typeof a[1] === 'object' && a[1] instanceof N ? a[1] : s)
-            }
+            const named = typeof m[m.length - 1] === 'object' ? m.pop() : null, i = m[m.length - 2]
+            hits.push([i, m[0].length, trace(m.slice(0, -2), named, p[0], v, i, (s, e) => slice(n, s, e)), named])
             return ''
           })
+          for (const [i, len, [, ...groups], named] of hits) {
+            out.push(slice(n, at, i)); at = i + len
+            const here = slice(n, i, at); let from = 0
+            if (!marks) { out.push(text(invoke(by, undefined, [here, ...groups, i, o, ...(named ? [named] : [])]))); continue }
+            for (const { s, e, c, d, name } of marks) {
+              let r, rest = ''
+              if (c) r = c === '$' ? '$' : c === '&' ? here : c === '`' ? slice(n, 0, i) : slice(n, at, L)
+              else if (d) { const g = +d <= groups.length && +d ? +d : +d[0] && +d[0] <= groups.length ? +d[0] : 0; if (!g) continue; r = groups[g - 1] ?? ''; rest = String(g) === d || '0' + g === d ? '' : d.slice(1) }
+              else if (named) r = named[name] ?? ''; else continue
+              out.push(slice(as, from, s), r, rest); from = e
+            }
+            out.push(slice(as, from, as.v.length))
+          }
           out.push(slice(n, at, L))
-          return cat(out)
+          return o instanceof N || out.some(x => x instanceof N && x.t !== 'k') ? cat(out) : out.map(u).join('')
         }
       }
     }

@@ -57,7 +57,7 @@ export function addLabels({ rt, ours, special }, { sites, marks, force }) {
       return all.some(known) || Array.isArray(self) ? origin(r, { kind: 'lost', at }) : r
     }
     // A fresh result such as JSON.parse(...): label what is inside it.
-    if (plainObj(r) && !special.has(f) && isNative(f) && all.some(known)) {
+    if (plainObj(r) && (!special.has(f) || f === RegExp.prototype.exec) && isNative(f) && all.some(known)) {
       const o = { kind: 'lost', at }, seen = new Set()
       ;(function go(x) { if (seen.has(x)) return; seen.add(x); for (const k of Object.keys(x)) { if (loose(x[k])) x[k] = origin(x[k], o); else if (plainObj(x[k])) go(x[k]) } })(r)
     }
