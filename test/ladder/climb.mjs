@@ -1,4 +1,4 @@
-// Runs one climb of the ladder. node test/ladder/run.mjs climb-1.txt [name]
+// Runs one climb of the ladder. node test/ladder/climb.mjs climb-1.txt [name]
 // "Shown" is matched against what the plain program prints or puts on the page, after 60 ms, so late output counts.
 import fs from 'fs'
 import { run } from '../../src/index.js'
@@ -48,7 +48,7 @@ async function pages(list) {
   }
   await rn.b.close(); return rows
 }
-if (process.argv[1]?.endsWith('ladder/run.mjs')) {
+if (process.argv[1]?.endsWith('ladder/climb.mjs')) {
   const file = './' + (process.argv[2] || 'climb-1.txt'), only = process.argv[3], list = parse(file).filter(p => !only || p.name === only), rows = []
   for (const p of list.filter(p => !p.dom)) rows.push(...await one(p)); rows.push(...await pages(list.filter(p => p.dom)))
   const ok = v => /^(right|fair refusal)$/.test(v), n = {}
