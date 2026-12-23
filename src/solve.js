@@ -21,7 +21,7 @@ export function allLits(root) {
   while (stack.length) { const n = stack.pop(); if (seen.has(n)) continue; seen.add(n); if (n.t === 'lit') ids.add(n.id); stack.push(...kids(n)) }
   return ids
 }
-function textSource(n) { const p = flat(n); if (p.length !== 1) return null; n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' ? textSource(n.src) : null }
+function textSource(n) { const p = flat(n); if (p.length !== 1) return null; n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' || n.t === 'map' ? textSource(n.src) : null }
 
 /** The part of the trail that depends on one leaf, ready to replay with other values. */
 function plan(root, leaf) {
@@ -150,6 +150,7 @@ export function textGoals(n, text) {
     case 'lit': return typeof n.v === 'string' ? [{ lit: n, text }] : []
     case 'sub': return textGoals(n.src, n.src.v.slice(0, n.s) + text + n.src.v.slice(n.e))
     case 'case': { const d = diff(n.v, text), s = n.src.v; return textGoals(n.src, s.slice(0, d.s) + d.mid + s.slice(d.e)) }
+    case 'map': { const s = n.back(n, text); return s === null ? [] : textGoals(n.src, s) }
     case 'pad': { const x = n.side === 'padStart' && text.startsWith(n.pad[0]) ? text.replace(new RegExp('^' + n.pad[0].replace(/\W/g, '\\$&') + '+(?=.)'), '') : n.side === 'padEnd' ? text.slice(0, text.length - n.pad.length) : text; return textGoals(n.src, x) }
     case 'fmt': {
       let v = human(text); if (Number.isNaN(v)) return []
@@ -190,7 +191,7 @@ export function depth(root, leaf) {
 
 /** "New" made as "n".toUpperCase() + "ew": pieces of one text, side by side, changed together. */
 function joined(parts, whole, text, d) {
-  const home = n => { if (n.t === 'case') { const h = home(n.src); return h && { ...h, up: n } } if (n.t === 'sub') { const h = home(n.src); return h && !h.up ? { lit: h.lit, s: h.s + n.s, e: h.s + n.e } : null } return n.t === 'lit' && typeof n.v === 'string' ? { lit: n, s: 0, e: n.v.length } : null }
+  const home = n => { if (n.t === 'map') return n.src.v === n.v ? home(n.src) : null; if (n.t === 'case') { const h = home(n.src); return h && { ...h, up: n } } if (n.t === 'sub') { const h = home(n.src); return h && !h.up ? { lit: h.lit, s: h.s + n.s, e: h.s + n.e } : null } return n.t === 'lit' && typeof n.v === 'string' ? { lit: n, s: 0, e: n.v.length } : null }
   let at = 0, first = -1, last = -1; const starts = parts.map(p => { const x = at; at += p.v.length; return x })
   parts.forEach((p, i) => { if (starts[i] + p.v.length > d.s && starts[i] < Math.max(d.e, d.s + 1)) { if (first < 0) first = i; last = i } })
   if (first < 0) return []

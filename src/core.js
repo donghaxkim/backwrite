@@ -139,7 +139,7 @@ export class Program {
   /** How many outputs really move if this number changes. */
   #reach(c) {
     const id = c.lit.id, outs = [...this.outputs.values()].filter(o => o.node)
-    if (c.leaf && c.leaf.t === 'lit' && outs.length <= 400) return outs.filter(o => moves(o.node, c.leaf, c.to)).length
+    if (c.leaf && (c.leaf.t === 'lit' || c.leaf.data) && outs.length <= 400) return outs.filter(o => moves(o.node, c.leaf, c.to)).length
     if (!this.reach) { this.reach = new Map(); for (const o of this.outputs.values()) if (o.node) for (const i of allLits(o.node)) this.reach.set(i, (this.reach.get(i) || 0) + 1) }
     return this.reach.get(id) || 1
   }
@@ -184,7 +184,7 @@ export class Program {
     const counted = list.length > 0 && list.every(c => c.lit.role === 'loop')
     for (let i = list.length; i--;) if (list[i].lit.role === 'loop') list.splice(i, 1)
     const free = list.filter(c => !locked(c.lit))
-    for (const c of free) Object.assign(c, { role: c.inText ? (/[<>{:=]/.test(c.lit.value) && c.lit.kind === 'tpl' ? 'formula' : 'data') : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf ? depth(root, c.leaf) : 0, before: c.lit.raw })
+    for (const c of free) Object.assign(c, { role: c.inText ? (!c.leaf.data && /[<>{:=]/.test(c.lit.value) && c.lit.kind === 'tpl' ? 'formula' : 'data') : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf ? depth(root, c.leaf) : 0, before: c.lit.raw })
     return { list: [...rank(free.filter(c => c.kind === 'number')), ...free.filter(c => c.kind === 'text')], counted, lockedOut: list.length > free.length ? list.filter(c => locked(c.lit)).map(c => c.lit) : null }
   }
   /** What was asked for, as it will be displayed. */
