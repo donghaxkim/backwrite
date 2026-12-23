@@ -248,6 +248,8 @@ function both(source, all, d, lits) {
   const hit = all.filter(p => { const a = at, b = at += p.v.length; return b > d.s && a < d.e }).filter(p => allLits(p).size)
   const [a, b] = [hit[0], hit[hit.length - 1]].map(p => { const ids = p ? [...allLits(p)] : []; return ids.length === 1 && lits[ids[0]].label ? lits[ids[0]] : null })
   return a && b && a !== b ? `: ${nameLit(source, a)} and ${nameLit(source, b)}` : ''
+}
+
 /** Numbers in the code do feed this, but the part that matters was lost on the way (see faking.js): say which part. */
 const LOST = ['lost', 'outside', 'random', 'date', 'name', 'count', 'comparison']
 function sayMissing(source, p) {
