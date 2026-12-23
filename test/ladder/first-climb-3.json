@@ -1,0 +1,580 @@
+[
+ {
+  "level": 10,
+  "name": "markdown",
+  "from": "<h1>Release notes</h1>",
+  "to": "<h1>Change notes</h1>",
+  "want": "# Change notes",
+  "change": ": # Release notes\nShipped on **Friday** with [docs](https://x.test/d).\n\n- Faster start\n- Smaller *bundle* -> # Change notes\nShipped on **Friday** with [docs](https://x.test/d).\n\n- Faster start\n- Smaller *bundle*",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "markdown",
+  "from": "<p>Shipped on <b>Friday</b> with <a href=\"https://x.test/d\">docs</a>.</p>",
+  "to": "<p>Shipped on <b>Monday</b> with <a href=\"https://x.test/d\">docs</a>.</p>",
+  "want": "**Monday**",
+  "change": ": # Release notes\nShipped on **Friday** with [docs](https://x.test/d).\n\n- Faster start\n- Smaller *bundle* -> # Release notes\nShipped on **Monday** with [docs](https://x.test/d).\n\n- Faster start\n- Smaller *bundle*",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "markdown",
+  "from": "<ul><li>Faster start</li><li>Smaller <i>bundle</i></li></ul>",
+  "to": "<ul><li>Faster boot</li><li>Smaller <i>bundle</i></li></ul>",
+  "want": "- Faster boot",
+  "change": ": # Release notes\nShipped on **Friday** with [docs](https://x.test/d).\n\n- Faster start\n- Smaller *bundle* -> # Release notes\nShipped on **Friday** with [docs](https://x.test/d).\n\n- Faster boot\n- Smaller *bundle*",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "markdown",
+  "from": "3 blocks",
+  "to": "4 blocks",
+  "want": "REFUSE",
+  "said": "This is a count of `html` (line 26). It changes when there are more or fewer of them.",
+  "verdict": "fair refusal"
+ },
+ {
+  "level": 10,
+  "name": "spreadsheet",
+  "from": "Total due: 170",
+  "to": "Total due: 187",
+  "want": "ANY",
+  "change": "cells.A1: \"120\" -> \"140\"",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "spreadsheet",
+  "from": "Total due: 170",
+  "to": "Amount due: 170",
+  "want": "\"Amount due\"",
+  "change": "cells.C1: \"Total due\" -> \"Amount due\"",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "spreadsheet",
+  "from": "200",
+  "to": "250",
+  "want": "\"170\" || \"130\"",
+  "change": "cells.A1: \"120\" -> \"170\"",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "spreadsheet",
+  "from": "30",
+  "to": "40",
+  "want": "\"0.2\"",
+  "change": "cells.B1: \"0.15\" -> \"0.2\"",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "calendar",
+  "from": "Monday (75 min)",
+  "to": "Monday (90 min)",
+  "want": "mins: 75 || mins: 30",
+  "change": "events[1].mins: 60 -> 75",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "calendar",
+  "from": "  14:00-15:00 Review",
+  "to": "  14:00-15:30 Review",
+  "want": "mins: 90",
+  "change": "events[1].mins: 60 -> 90",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "calendar",
+  "from": "  11:15-12:00 Demo",
+  "to": "  11:15-12:00 Launch",
+  "want": "\"Launch\"",
+  "change": "events[2].title: \"Demo\" -> \"Launch\"",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "calendar",
+  "from": "  09:30-09:45 Standup",
+  "to": "  10:30-10:45 Standup",
+  "want": "T10:30",
+  "change": "events[0].start: \"2026-03-02T09:30\" -> \"2026-03-02T10:30\"",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "cart",
+  "from": "3 x Green tea $13.50",
+  "to": "3 x Green tea $15.00",
+  "want": "\"cents\":500",
+  "change": ": [{\"sku\":\"TEA\",\"name\":\"Green tea\",\"cents\":450},{\"sku\":\"MUG\",\"name\":\"Mug\",\"cents\":1200},{\"sku\":\"POT\",\"name\":\"Teapot\",\"cents\":3500}] -> [{\"sku\":\"TEA\",\"name\":\"Green tea\",\"cents\":500},{\"sku\":\"MUG\",\"name\":\"Mug\",\"cents\":1200},{\"sku\":\"POT\",\"name\":\"Teapot\",\"cents\":3500}]",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "cart",
+  "from": "3 x Green tea $13.50",
+  "to": "3 x Black tea $13.50",
+  "want": "\"Black tea\"",
+  "change": ": [{\"sku\":\"TEA\",\"name\":\"Green tea\",\"cents\":450},{\"sku\":\"MUG\",\"name\":\"Mug\",\"cents\":1200},{\"sku\":\"POT\",\"name\":\"Teapot\",\"cents\":3500}] -> [{\"sku\":\"TEA\",\"name\":\"Black tea\",\"cents\":450},{\"sku\":\"MUG\",\"name\":\"Mug\",\"cents\":1200},{\"sku\":\"POT\",\"name\":\"Teapot\",\"cents\":3500}]",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "cart",
+  "from": "1 x Teapot $35.00",
+  "to": "1 x Teapot $42.00",
+  "want": "\"cents\":4200",
+  "change": ": [{\"sku\":\"TEA\",\"name\":\"Green tea\",\"cents\":450},{\"sku\":\"MUG\",\"name\":\"Mug\",\"cents\":1200},{\"sku\":\"POT\",\"name\":\"Teapot\",\"cents\":3500}] -> [{\"sku\":\"TEA\",\"name\":\"Green tea\",\"cents\":450},{\"sku\":\"MUG\",\"name\":\"Mug\",\"cents\":1200},{\"sku\":\"POT\",\"name\":\"Teapot\",\"cents\":4200}]",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "cart",
+  "from": "10% over $40 -$4.85",
+  "to": "10% over $40 -$9.70",
+  "want": "0.2",
+  "change": ": [{\"sku\":\"TEA\",\"name\":\"Green tea\",\"cents\":450},{\"sku\":\"MUG\",\"name\":\"Mug\",\"cents\":1200},{\"sku\":\"POT\",\"name\":\"Teapot\",\"cents\":3500}] -> [{\"sku\":\"TEA\",\"name\":\"Green tea\",\"cents\":450},{\"sku\":\"MUG\",\"name\":\"Mug\",\"cents\":1200},{\"sku\":\"POT\",\"name\":\"Teapot\",\"cents\":8350}]",
+  "verdict": "SILLY"
+ },
+ {
+  "level": 10,
+  "name": "cart",
+  "from": "TOTAL $43.65",
+  "to": "TOTAL $45.00",
+  "want": "ANY",
+  "change": ": [{\"sku\":\"TEA\",\"name\":\"Green tea\",\"cents\":450},{\"sku\":\"MUG\",\"name\":\"Mug\",\"cents\":1200},{\"sku\":\"POT\",\"name\":\"Teapot\",\"cents\":3500}] -> [{\"sku\":\"TEA\",\"name\":\"Green tea\",\"cents\":500},{\"sku\":\"MUG\",\"name\":\"Mug\",\"cents\":1200},{\"sku\":\"POT\",\"name\":\"Teapot\",\"cents\":3500}]",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "router",
+  "from": "user 42 wrote \"hello big world\" p3",
+  "to": "user 42 wrote \"hello big world\" p5",
+  "want": "page=5",
+  "change": "[1]: \"/users/42/posts/hello-big-world?page=3\" -> \"/users/42/posts/hello-big-world?page=5\"",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "router",
+  "from": "user 42 wrote \"hello big world\" p3",
+  "to": "user 99 wrote \"hello big world\" p3",
+  "want": "/users/99/",
+  "change": "[1]: \"/users/42/posts/hello-big-world?page=3\" -> \"/users/99/posts/hello-big-world?page=3\"",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "router",
+  "from": "user 42 wrote \"hello big world\" p3",
+  "to": "user 42 wrote \"hello wide world\" p3",
+  "want": "hello-wide-world",
+  "change": "[1]: \"/users/42/posts/hello-big-world?page=3\" -> \"/users/42/posts/hello-wide-world?page=3\"",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "router",
+  "from": "404 /nope",
+  "to": "404 /missing",
+  "want": "\"/missing\"",
+  "change": "[2]: \"/nope\" -> \"/missing\"",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "router",
+  "from": "home",
+  "to": "welcome",
+  "want": "\"welcome\"",
+  "change": ": \"home\" -> \"welcome\"",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "vm",
+  "from": "50",
+  "to": "53",
+  "want": "push 11 || push 9 || push 7.5",
+  "change": ": \npush 6\npush 7\nmul\nstore x\nload x\npush 8\nadd\nprint\njmpif 11\nhalt\nprint -> \npush 6\npush 7\nmul\nstore x\nload x\npush 11\nadd\nprint\njmpif 11\nhalt\nprint",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "vm",
+  "from": "x = 42",
+  "to": "x = 48",
+  "want": "push 8\\_push 7 || push 6\\_push 8 || push 8",
+  "change": ": \npush 6\npush 7\nmul\nstore x\nload x\npush 8\nadd\nprint\njmpif 11\nhalt\nprint -> \npush 6\npush 8\nmul\nstore x\nload x\npush 8\nadd\nprint\njmpif 11\nhalt\nprint",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "elo",
+  "from": "64% for the favourite",
+  "to": "76% for the favourite",
+  "want": "expected(1",
+  "change": ": 1600 -> 1700",
+  "verdict": "right"
+ },
+ {
+  "level": 10,
+  "name": "elo",
+  "from": "64% for the favourite",
+  "to": "64% for the leader",
+  "want": "leader",
+  "change": ": \"% for the favourite\" -> \"% for the leader\"",
+  "verdict": "right"
+ },
+ {
+  "level": 11,
+  "name": "async-queue",
+  "from": "upload > notify > resize",
+  "to": "upload > notify > scale",
+  "want": "\"scale\"",
+  "change": "jobs[0].name: \"resize\" -> \"scale\"",
+  "verdict": "right"
+ },
+ {
+  "level": 11,
+  "name": "async-queue",
+  "from": "340 kb",
+  "to": "360 kb",
+  "want": "kb: 360",
+  "change": "jobs[0].kb: 340 -> 360",
+  "verdict": "right"
+ },
+ {
+  "level": 11,
+  "name": "async-queue",
+  "from": "notify too small (3 kb)",
+  "to": "notify too small (5 kb)",
+  "want": "kb: 5",
+  "change": "jobs[2].kb: 3 -> 5",
+  "verdict": "right"
+ },
+ {
+  "level": 11,
+  "name": "async-queue",
+  "from": "0.46 MB",
+  "to": "0.5 MB",
+  "want": "kb: 380 || kb: 160",
+  "change": "jobs[0].kb: 340 -> 380",
+  "verdict": "right"
+ },
+ {
+  "level": 11,
+  "name": "signals",
+  "from": "3 for 37.50",
+  "to": "3 for 45.00",
+  "want": "signal(30) || HALF: 0.4",
+  "change": "HALF: 0.5 -> 0.4",
+  "verdict": "right"
+ },
+ {
+  "level": 11,
+  "name": "signals",
+  "from": "2 for 45.00",
+  "to": "2 for 54.00",
+  "want": "signal(30)",
+  "change": ": 25 -> 30",
+  "verdict": "right"
+ },
+ {
+  "level": 11,
+  "name": "parser-combinator",
+  "from": "5400",
+  "to": "5700",
+  "want": "1h35m",
+  "change": "secs.h: 3600 -> 3900",
+  "verdict": "SILLY"
+ },
+ {
+  "level": 11,
+  "name": "parser-combinator",
+  "from": "45",
+  "to": "50",
+  "want": "50s",
+  "change": "[1]: \"45s\" -> \"50s\"",
+  "verdict": "right"
+ },
+ {
+  "level": 11,
+  "name": "parser-combinator",
+  "from": "125",
+  "to": "185",
+  "want": "3m5s || 2m65s",
+  "change": "[2]: \"2m5s\" -> \"3m5s\"",
+  "verdict": "right"
+ },
+ {
+  "level": 11,
+  "name": "orm",
+  "from": "Uma/Design: 1200",
+  "to": "Uma/Design: 1500",
+  "want": "budget: 3000",
+  "change": "db.teams[1].budget: 2400 -> 3000",
+  "verdict": "right"
+ },
+ {
+  "level": 11,
+  "name": "orm",
+  "from": "Rosa/Design: 1200",
+  "to": "Rosie/Design: 1200",
+  "want": "\"Rosie\"",
+  "change": "db.users[0].name: \"Rosa\" -> \"Rosie\"",
+  "verdict": "right"
+ },
+ {
+  "level": 11,
+  "name": "orm",
+  "from": "Design",
+  "to": "Brand",
+  "want": "\"Brand\"",
+  "change": "db.teams[1].name: \"Design\" -> \"Brand\"",
+  "verdict": "right"
+ },
+ {
+  "level": 11,
+  "name": "orm",
+  "from": "Tim/Ops: 450",
+  "to": "Tim/Ops: 500",
+  "want": "budget: 1000",
+  "change": "db.teams[0].budget: 900 -> 1000",
+  "verdict": "right"
+ },
+ {
+  "level": 11,
+  "name": "i18n",
+  "from": "Hello Zed",
+  "to": "Hi Zed",
+  "want": "\"Hi {name}\"",
+  "change": "messages.en.hi: \"Hello {name}\" -> \"Hi {name}\"",
+  "verdict": "right"
+ },
+ {
+  "level": 11,
+  "name": "i18n",
+  "from": "3 items for $59.90",
+  "to": "3 items for $64.50",
+  "want": "64.5",
+  "change": ": 59.9 -> 64.5",
+  "verdict": "right"
+ },
+ {
+  "level": 11,
+  "name": "i18n",
+  "from": "3 items for $59.90",
+  "to": "3 things for $59.90",
+  "want": "# things",
+  "change": "messages.en.cart: \"{n, plural, one {# item} other {# items}} for {price}\" -> \"{n, plural, one {# item} other {# things}} for {price}\"",
+  "verdict": "right"
+ },
+ {
+  "level": 11,
+  "name": "i18n",
+  "from": "3 items for $59.90",
+  "to": "5 items for $59.90",
+  "want": "n: 5",
+  "change": "t(…).n: 3 -> 5",
+  "verdict": "right"
+ },
+ {
+  "level": 12,
+  "name": "app-kanban",
+  "from": "Write spec",
+  "to": "Write docs",
+  "want": "\"Write docs\"",
+  "change": "store.cards[0].text: \"Write spec\" -> \"Write docs\"",
+  "verdict": "right"
+ },
+ {
+  "level": 12,
+  "name": "app-kanban",
+  "from": "Fix login",
+  "to": "Fix logout",
+  "want": "\"Fix logout\"",
+  "change": "store.cards[1].text: \"Fix login\" -> \"Fix logout\"",
+  "verdict": "right"
+ },
+ {
+  "level": 12,
+  "name": "app-kanban",
+  "from": "5 pts",
+  "to": "8 pts",
+  "want": "pts: 8",
+  "change": "store.cards[1].pts: 5 -> 8",
+  "verdict": "right"
+ },
+ {
+  "level": 12,
+  "name": "app-kanban",
+  "from": "4",
+  "to": "6",
+  "want": "pts: 5 }, || pts: 3 }]",
+  "change": "store.cards[0].pts: 3 -> 5",
+  "verdict": "right"
+ },
+ {
+  "level": 12,
+  "name": "app-kanban",
+  "from": "Done",
+  "to": "Shipped",
+  "want": "\"Shipped\"",
+  "said": "That changes more than one part of this at once. Try changing one part at a time.",
+  "change": "",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 12,
+  "name": "app-dashboard",
+  "from": "3,600",
+  "to": "4,000",
+  "want": "Jan,1600 || Mar,1300",
+  "change": ": month,visits,signups\nJan,1200,60\nFeb,1500,90\nMar,900,27 -> month,visits,signups\nJan,1200,60\nFeb,1500,90\nMar,1300,27",
+  "verdict": "right"
+ },
+ {
+  "level": 12,
+  "name": "app-dashboard",
+  "from": "177",
+  "to": "200",
+  "want": "Jan,1200,83 || Feb,1500,113 || Mar,900,50",
+  "change": ": month,visits,signups\nJan,1200,60\nFeb,1500,90\nMar,900,27 -> month,visits,signups\nJan,1200,83\nFeb,1500,90\nMar,900,27",
+  "verdict": "right"
+ },
+ {
+  "level": 12,
+  "name": "app-dashboard",
+  "from": "Visits",
+  "to": "Views",
+  "want": "\"Views\"",
+  "change": "kpi[0][0]: \"Visits\" -> \"Views\"",
+  "verdict": "right"
+ },
+ {
+  "level": 12,
+  "name": "app-dashboard",
+  "from": "Jan",
+  "to": "January",
+  "want": "January,1200",
+  "change": ": month,visits,signups\nJan,1200,60\nFeb,1500,90\nMar,900,27 -> month,visits,signups\nJanuary,1200,60\nFeb,1500,90\nMar,900,27",
+  "verdict": "right"
+ },
+ {
+  "level": 12,
+  "name": "app-dashboard",
+  "from": "4.9%",
+  "to": "5.0%",
+  "want": "ANY",
+  "change": ": month,visits,signups\nJan,1200,60\nFeb,1500,90\nMar,900,27 -> month,visits,signups\nJan,1200,60\nFeb,1500,90\nMar,840,27",
+  "verdict": "right"
+ },
+ {
+  "level": 12,
+  "name": "app-weather",
+  "from": "New York",
+  "to": "Montréal",
+  "want": "\"Montréal\"",
+  "change": ": \"New York\" -> \"Montréal\"",
+  "verdict": "right"
+ },
+ {
+  "level": 12,
+  "name": "app-weather",
+  "from": "-2°",
+  "to": "-5°",
+  "want": "268.15",
+  "change": "list[0].main.temp: 271.15 -> 268.1",
+  "verdict": "SILLY"
+ },
+ {
+  "level": 12,
+  "name": "app-weather",
+  "from": "2.5°",
+  "to": "4°",
+  "want": "277.15",
+  "change": "list[1].main.temp: 275.65 -> 277.1",
+  "verdict": "SILLY"
+ },
+ {
+  "level": 12,
+  "name": "app-weather",
+  "from": "clouds",
+  "to": "rain",
+  "want": "\"Rain\"",
+  "change": "list[1].weather[0].main: \"Clouds\" -> \"rain\"",
+  "verdict": "SILLY"
+ },
+ {
+  "level": 12,
+  "name": "app-quiz",
+  "from": "2. Capital of Peru?",
+  "to": "2. Capital of Chile?",
+  "want": "Chile?",
+  "change": "quiz.questions[1].q: \"Capital of Peru?\" -> \"Capital of Chile?\"",
+  "verdict": "right"
+ },
+ {
+  "level": 12,
+  "name": "app-quiz",
+  "from": "Quito",
+  "to": "Cusco",
+  "want": "\"Cusco\"",
+  "said": "That changes more than one part of this at once. Try changing one part at a time.",
+  "change": "",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 12,
+  "name": "app-quiz",
+  "from": "1",
+  "to": "2",
+  "want": "REFUSE",
+  "said": "NO TRAIL: [\"text 1. 2 + 2?\",\"attr \",\"attr radio\",\"attr q0\",\"text  3\",\"attr right\",\"attr radio\",\"attr q0\",\"text  4\",\"attr \",\"attr radio\",\"attr q0\",\"text  5\",\"text 2. Capital of Peru?\",\"attr right\",\"attr radio\",\"attr q1\",\"text  Lima\",\"attr \",\"attr radio\",\"attr q1\",\"text  Quito\",\"text You got \",\"text  out of 2\"]",
+  "verdict": "fair refusal"
+ },
+ {
+  "level": 12,
+  "name": "app-player",
+  "from": "Slow Tide",
+  "to": "High Tide",
+  "want": "\"High Tide\"",
+  "change": "tracks[1].title: \"Slow Tide\" -> \"High Tide\"",
+  "verdict": "right"
+ },
+ {
+  "level": 12,
+  "name": "app-player",
+  "from": "3:45",
+  "to": "4:10",
+  "want": "secs: 250",
+  "change": "tracks[1].secs: 225 -> 250",
+  "verdict": "right"
+ },
+ {
+  "level": 12,
+  "name": "app-player",
+  "from": "1:15 / 3:45",
+  "to": "1:30 / 3:45",
+  "want": "#t = 90",
+  "change": "t: 75 -> 90",
+  "verdict": "right"
+ },
+ {
+  "level": 12,
+  "name": "app-player",
+  "from": "0:42",
+  "to": "0:50",
+  "want": "secs: 50",
+  "change": "tracks[0].secs: 42 -> 50",
+  "verdict": "right"
+ }
+]

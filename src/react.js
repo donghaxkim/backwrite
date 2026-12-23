@@ -144,6 +144,7 @@ class ReactProgram extends Program {
       const at = jsx.locate(l.start, l.end)
       l.label = l.label.replace(/^__h\(…\)\.?/, '')
       if (at) Object.assign(l, at, { raw: source.slice(at.start, at.end) }); else l.made = true
+      if (l.kind === 'key') l.made = true // the name of a JSX attribute looks the same from here
     }
     const stop = this.dispose
     this.dispose = () => { m.unmount(); stop() }
@@ -158,11 +159,15 @@ class ReactProgram extends Program {
     this.syncLogs = this.logs.slice()
   }
   rerun(source) { this.dispose(); return new ReactProgram(source, this.#given) }
+  /** React decides itself when to draw, so late output is not followed here. */
+  get late() { return false }
+  async editLater(...a) { return this.edit(...a) }
   mismatch() { const s = this.source; this.source = this.#jsx.js; try { return super.mismatch() } finally { this.source = s } }
   solve(goals, root) {
     const r = super.solve(goals, root)
     r.list = r.list.filter(c => {
       const { jsx, raw } = c.lit
+      if (c.more?.length && [c, ...c.more].some(e => e.lit.jsx)) return false
       if (!jsx) return true
       if (c.kind === 'text') { c.text = jsx === 'text' ? writeJsxText(c.to) : writeJsxAttr(c.to, raw[0]); return true }
       return jsx === 'attr' && !/[\\&\n]/.test(raw)

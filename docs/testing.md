@@ -48,12 +48,27 @@ Two of the 13 programs move by themselves and got no pulls. Most refusals are pu
 
 These are results on programs the fixes were made against. The fixes have not faced a new set yet.
 
+## The ladder
+
+89 programs written for this test, in twelve levels: basics, functions, collections, text and dates, classes and generators, algorithms, async code, newer syntax, pages, and small apps. Each comes with edits and what the new code should contain, all written before the first run (`test/ladder/`). They were written by the same AI that works on Backwrite, so read this as a wide checklist and not as an outside opinion.
+
+| First run of each step | Programs | Right or fairly refused | Same step, engine from before the ladder |
+|---|---|---|---|
+| Climb 1 | 48 | 81 of 129 | the same |
+| Climb 2, after fixing what climb 1 broke | 24 | 61 of 69 (1 wrong, 1 crash) | 43 of 69 (2 wrong) |
+| Climb 3, after climb 2 | 17 | 57 of 64 (0 wrong, 0 crashes) | 34 of 64 |
+
+After the fixes: 126, 68 and 57. What is left is mostly a different choice from the one written down, not a wrong result. Two in climb 3 fail only because the runner trims a space; typed into the page, they work.
+
+Separately, one tester only tried to break the engine: 167 programs by hand and about 5,000 random ones. It found 3 kinds of wrong edit, 18 ways a watched program behaved differently, 3 crashes and 3 freezes. All but 4 of the differences are fixed.
+
 ## Run it
 
 ```
 node test/strangers/fetch.mjs                      # exam 1; FRESH=1 or DRAG=1 for the others
 node test/strangers/run.mjs                        # exam 1; FRESH=1 for exam 2
 DRAG=1 node test/strangers/drag.mjs                # exam 3
+node test/ladder/climb.mjs climb-3.txt             # the ladder: climb-1, climb-2 or climb-3
 ```
 
 Programs are downloaded to a folder outside this repository. Set `STRANGERS` to choose where.

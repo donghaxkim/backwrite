@@ -1,7 +1,8 @@
 // Makes a running page editable: click text to retype it, drag shapes to resize or move them.
 import { run } from './core.js'
 import { N, OPS, op, flat, parseNode, u } from './runtime.js'
-import { unwritten, allLits, leaves, solveLeaf, replay } from './solve.js'
+import { allLits, leaves, solveLeaf, replay } from './solve.js'
+import { fakes } from './faking.js'
 import { editFor, applyEdit } from './core.js'
 import { rough, spread } from './choose.js'
 import { selection } from './select.js'
@@ -32,7 +33,7 @@ function translateIn(n) {
 export function live(source, opts = {}) {
   const win = opts.window || window, doc = win.document, root = opts.root || doc.body
   const first = root.innerHTML, headCount = doc.head.childNodes.length, bodyAttrs = [...doc.body.attributes].map(a => [a.name, a.value])
-  let lastHover = null, program = null, drag = null, offer = null, box, input = null, dead = false
+  let lastHover = null, program = null, drag = null, offer = null, box, input = null, dead = false, busy = null
 
   const ids = d => Object.fromEntries([...d.querySelectorAll('[id]')].filter(e => /^[a-zA-Z_$][\w$]*$/.test(e.id)).map(e => [e.id, e]))
   const runOpts = {
@@ -54,7 +55,9 @@ export function live(source, opts = {}) {
       return { document: d, ...ids(d), __html: () => r.innerHTML }
     },
   }
-  const start = src => { program?.dispose(); program = (opts.run || run)(src, runOpts); offer = null; hide(); return program }
+  /** Stop an edit that is still being checked: the page is about to be used for something else. */
+  const giveUp = () => { if (busy) { busy.stopped = true; busy.now?.dispose(); busy = null } }
+  const start = src => { giveUp(); program?.dispose(); program = (opts.run || run)(src, runOpts); offer = null; hide(); return program }
 
   // ---- finding what is under the pointer ----
   const outs = () => [...program.outputs.values()].filter(o => o.el && o.node && o.el.isConnected)
@@ -154,8 +157,8 @@ export function live(source, opts = {}) {
       for (const d of [6, -6]) {
         const target = n.v + d * tol * 2
         const c = program.solve([{ num: n, target, accept: x => Math.abs(x - target) <= tol }], n).list.filter(c => c.leaf).sort((a, b) => a.score - rough(a) - b.score + rough(b))[0]
-        // Built on a count, a date or a random number: only the formula could change, and that would fake it.
-        if (!c || c.score >= 6.5 || (c.role === 'formula' || c.role === 'seed') && unwritten(n)) continue
+        // Built on a count, a date or a random number: what is left to change would only fake it.
+        if (!c || c.score >= 6.5 || fakes(c, n)) continue
         // The nearest edge wins unless its number is a much poorer guess.
         const reach = (h.edge && r[h.edge] !== undefined || h.at !== undefined) ? 0.8 * Math.abs((h.axis === 'x' ? x : y) - (h.at ?? r[h.edge])) / Math.max(h.axis === 'x' ? r.width : r.height, 1) : 0, cost = c.score - rough(c) + reach
         if (!best[h.axis] || cost < best[h.axis].cost - 1e-9) best[h.axis] = { ...h, cost, node: n, v0: n.v, leaf: c.leaf, lit: c.lit, score: c.score, clear: !h.far && c.role !== 'formula' && c.role !== 'seed' }
@@ -195,12 +198,22 @@ export function live(source, opts = {}) {
     if (r.program) program = r.program
     hide(); lastHover = null
     picker?.refresh()
-    opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, where: r.where, kind: r.kind, source: program.source, changes: r.change ? [r.change] : [], choices: (r.choices || []).map(c => brief(c)), chosen: r.chosen, close: r.close, also: (r.also || []).length, moved: !!r.moved, commit: true, ...info })
+    opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, where: r.where, kind: r.kind, source: program.source, changes: r.change ? [r.change, ...(r.change.more || [])] : [], choices: (r.choices || []).map(c => brief(c)), chosen: r.chosen, close: r.close, also: (r.also || []).length, moved: !!r.moved, settled: r.settled, commit: true, ...info })
     return r
   }
-  function edit(key, value, o) { hide(); offer = null; const from = program.source
-    if (!program.find(key)) { const el = o?.el, now = el && outs().find(q => q.el === el && q.kind === 'text'); if (!now) return finish({ ok: false, kind: 'moving', reason: 'This keeps changing on its own, so there is no settled value to edit.', source: from, program }, { key, value, from }); key = now.key }
+  function edit(key, value, o) {
+    if (busy) { const mine = busy; return mine.done.then(() => mine.stopped ? null : edit(key, value, o)) }
+    hide(); offer = null; const from = program.source
+    if (!program.find(key)) { const el = o?.el, now = el && outs().find(q => q.el === el && q.kind === 'text'); if (!now && program.late) return later(key, value, o, from); if (!now) return finish({ ok: false, kind: 'moving', reason: 'This keeps changing on its own, so there is no settled value to edit.', source: from, program }, { key, value, from }); key = now.key }
+    if (program.late) return later(key, value, o, from)
     return finish(program.edit(key, value, o), { key, value, from }) }
+  /** The program goes on after its first run, so the check has to wait for the rest of it. Until then the page takes no input. */
+  function later(key, value, o, from) {
+    const mine = busy = { stopped: false }
+    return mine.done = program.editLater(key, value, { pick: o?.pick, was: o?.was, signal: mine })
+      .catch(e => { opts.onError?.(e); return { ok: false, kind: 'unsafe', reason: 'This edit could not be checked, so nothing was changed.', source: from, program: mine.stopped ? program : program.rerun(from) } })
+      .then(r => { if (mine.stopped) return null; busy = null; return finish(r, { key, value, from }) })
+  }
 
   function openText(o) {
     const r = rectOf(o), host = o.el.nodeType === 1 ? o.el : o.el.parentNode, cs = win.getComputedStyle(host), text = String(u(o.node))
@@ -214,7 +227,7 @@ export function live(source, opts = {}) {
     input.focus()
     const m = shown.match(/-?\d[\d,. ]*\d|\d/); if (m) input.setSelectionRange(m.index, m.index + m[0].length); else input.select()
     let done = false
-    const close = save => { if (done) return; done = true; const v = input.value; input.remove(); input = null; if (save && v !== shown) edit(o.key, lead + v + tail, { el: o.el }) }
+    const close = save => { if (done) return; done = true; const v = input.value; input.remove(); input = null; if (save && v !== shown) edit(o.key, lead + v + tail, { el: o.el, was: text }) }
     input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') close(true); if (e.key === 'Escape') close(false) })
     input.addEventListener('blur', () => close(true))
     hide()
@@ -225,6 +238,7 @@ export function live(source, opts = {}) {
   function down(e) {
     if (e.button || dead || ours(e)) return
     if (input) input.blur()
+    if (busy) return
     const text = textAt(e.target, e.clientX, e.clientY), shape = shapeAt(e.target, e.clientX, e.clientY)
     if (!text && !shape) {
       const flat = textAt(e.target, e.clientX, e.clientY, blind()), hs = stuckAt(e.target, e.clientX, e.clientY)
@@ -235,6 +249,7 @@ export function live(source, opts = {}) {
     if (shape) { e.preventDefault(); try { doc.documentElement.setPointerCapture(e.pointerId) } catch {} }
   }
   function move(e) {
+    if (busy) return
     if (!drag || drag.flat || drag.hs) return hover(e)
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y
     if (!drag.on) {
@@ -250,6 +265,8 @@ export function live(source, opts = {}) {
     }
     e.preventDefault(); hide()
     drag.next = [dx, dy]
+    // A drag runs the program again at every move, and a shape drawn late is not there yet when it does.
+    if ((drag.late = drag.on.some(h => program.find(h.key)?.late))) return
     if (!drag.frame) drag.frame = win.requestAnimationFrame(() => { if (drag) { drag.frame = 0; pull(...drag.next) } })
   }
   const spot = (r, edge) => edge === 'midX' ? (r.left + r.right) / 2 : edge === 'midY' ? (r.top + r.bottom) / 2 : r[edge]
@@ -399,9 +416,10 @@ export function live(source, opts = {}) {
       const { flat, hs } = drag, dx = e.clientX - drag.x, dy = e.clientY - drag.y, far = Math.hypot(dx, dy)
       drag = null
       if (e.type !== 'pointerup') return
-      if (flat && far < 4) return explain(program.why(flat.key))
+      if (flat && far < 4) return program.late ? void program.whyLater(flat.key).then(b => { if (!busy && !dead) explain(b) }) : explain(program.why(flat.key))
       return hs && far >= 6 && explain(whyStill(hs, dx, dy))
     }
+    if (drag.late) { drag = null; return explain({ kind: 'late', reason: 'This is drawn after the first run, so it cannot be dragged yet. Its text can still be edited.' }) }
     if (drag.frame) { win.cancelAnimationFrame(drag.frame); if (e.type === 'pointerup') pull(...drag.next) }
     // It followed for a while and then stopped. Stopping at a maximum is what a person expects. Otherwise a half-done drag is not what was asked for.
     const why = drag.moved && drag.stuck && stuckWhy(drag), short = drag.moved && drag.stuck && !drag.off && why?.kind !== 'limit' && drag.on.some(h => Math.abs(lag(h, ...drag.next)) > 4)
@@ -437,21 +455,21 @@ export function live(source, opts = {}) {
     doc.documentElement.style.cursor = t ? 'text' : s ? (s.g.x && s.g.y && s.g.x.clear && s.g.y.clear ? 'move' : s.g.y && (!s.g.x || s.g.y.score <= s.g.x.score) ? 'ns-resize' : 'ew-resize') : ''
     if (!el) { hide(); opts.onHover?.([]); return }
     outline(t ? rectOf(t) : el.getBoundingClientRect())
-    const lits = t ? [...allLits(t.node)].map(i => program.lits[i]).filter(l => l.kind === 'num' || l.kind === 'str') : [s.g.x, s.g.y].filter(g => g && g.clear).map(g => g.lit)
+    const lits = t ? [...allLits(t.node)].map(i => program.lits[i]).filter(l => l.kind !== 'tpl') : [s.g.x, s.g.y].filter(g => g && g.clear).map(g => g.lit)
     opts.onHover?.((lits.length ? lits : [s?.g.x || s?.g.y].filter(Boolean).map(g => g.lit)).map(range))
   }
   const leave = () => { if (!drag) { hide(); lastHover = null; opts.onHover?.([]) } }
-  const cancelClick = e => { if (outs().some(o => o.kind === 'text' && o.el.parentNode === e.target) && e.target.closest?.('a')) e.preventDefault() }
+  const cancelClick = e => { if (outs().some(o => o.kind === 'text' && o.el.parentNode === e.target) && e.target.closest?.('a, label, summary')) e.preventDefault() }
   const on = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['click', cancelClick]]
   start(source)
   for (const [k, f] of on) doc.addEventListener(k, f, { passive: false, capture: true })
   doc.documentElement.addEventListener('pointerleave', leave)
-  const picker = selection({ win, doc, root, opts, finish, typing: () => input, program: () => program })
+  const picker = selection({ win, doc, root, opts, finish, typing: () => input, busy: () => !!busy, program: () => program })
 
   return {
     get program() { return program }, get source() { return program.source },
     set(src) { picker.clear(); start(src); return program },
-    edit, pick, select: picker.select, selectNext: picker.next, remove: () => { offer = null; return picker.remove() }, duplicate: () => { offer = null; return picker.duplicate() },
-    destroy() { dead = true; picker.destroy(); program.dispose(); for (const [k, f] of on) doc.removeEventListener(k, f, { capture: true }); doc.documentElement.removeEventListener('pointerleave', leave); box?.remove(); input?.remove() },
+    edit, pick: i => { if (!busy) pick(i) }, select: picker.select, selectNext: picker.next, remove: () => { offer = null; return picker.remove() }, duplicate: () => { offer = null; return picker.duplicate() },
+    destroy() { dead = true; giveUp(); picker.destroy(); program.dispose(); for (const [k, f] of on) doc.removeEventListener(k, f, { capture: true }); doc.documentElement.removeEventListener('pointerleave', leave); box?.remove(); input?.remove() },
   }
 }

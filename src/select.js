@@ -1,7 +1,7 @@
 // Selecting a row on the page. A click on a shape selects it; Delete removes it, Ctrl or Cmd+D copies it.
 import './structure.js'
 
-export function selection({ win, doc, root, opts, finish, typing, program }) {
+export function selection({ win, doc, root, opts, finish, typing, busy = () => false, program }) {
   let now = null, press = null, boxes = []
   const color = opts.color || '#e8590c'
   const path = el => { const p = []; for (; el && el !== root; el = el.parentNode) p.unshift([...(el.parentNode?.children || [])].indexOf(el)); return el ? p : null }
@@ -42,7 +42,7 @@ export function selection({ win, doc, root, opts, finish, typing, program }) {
   function refresh() { if (!now || now.el.isConnected) return; const el = follow(now.path), q = now.quiet; now = null; if (el) select(el, q); if (!now) { draw(); tell() } }
 
   function act(kind) {
-    if (!now) return null
+    if (!now || busy()) return null
     const from = program().source, r = now.item ? program()[kind](now.item) : { ok: false, reason: now.reason }
     if (r.ok) set(null)
     finish(r, { from, structure: r.structure, also: r.also || 0, changes: [] })
