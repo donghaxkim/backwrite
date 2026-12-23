@@ -63,9 +63,9 @@ const cases = {
     await retype('13', '15'); assert.match(await text(), /15/); await honest()
   },
   async 'conditional'(s) {
-    await show(`const count = 5;\nexport default function App() {\n  return <p>{count > 3 ? <b>{count * 2}</b> : <i>few</i>}{count > 100 && <u>many</u>}</p>;\n}`, s)
-    await retype('10', '12'); assert.match(await src(), /count = 6;/); await honest()
-    const was = await src(); await retype('12', '4'); assert.equal(await text(), '12', 'going below the branch is refused'); assert.equal(await src(), was); await honest()
+    await show(`const count = 5;\nexport default function App() {\n  return <p>{count > 3 ? <b>{count}</b> : <i>few</i>}{count > 100 && <u>many</u>}</p>;\n}`, s)
+    await retype('5', '6'); assert.match(await src(), /count = 6;/); await honest()
+    const was = await src(); await retype('6', '2'); assert.equal(await text(), '6', 'going below the branch is refused'); assert.equal(await src(), was); await honest()
   },
   async 'props through 3 levels'(s) {
     await show(`const Price = ({ amount }) => <span>{amount.toFixed(2)}</span>;\nfunction Card({ amount, title }) { return <div><h3>{title}</h3><Price amount={amount} /></div>; }\nexport default function App() { return <Card title="Chair" amount={25 * 4} />; }`, s)
@@ -140,4 +140,76 @@ const cases = {
     await retype('Fish & peas for two', 'Fish & peas for <3'); assert.match(await src(), /\n      for &lt;3\n/); await honest()
   },
 }
-for (const strict of [false, true]) for (const name in cases) test(name + (strict ? ' (StrictMode)' : ''), () => cases[name](strict))
+// Second set, written after the first one ran and before it was run itself (docs/react-second-run.txt).
+const more = {
+  async 'memo and forwardRef'(s) {
+    await show(`import { memo, forwardRef, useRef } from 'react';\nconst A = memo(({ n }) => <b>{n * 2}</b>);\nconst B = forwardRef((props, ref) => <i ref={ref}>{props.n + 1}</i>);\nexport default function App() { const r = useRef(null); return <p><A n={4} /><B ref={r} n={10} /></p>; }`, s)
+    await retype('8', '14'); assert.match(await src(), /<A n=\{7\}/); await honest(); await retype('11', '21'); assert.match(await src(), /n=\{20\}/); await honest()
+  },
+  async 'reducer with object state'(s) {
+    await show(`import { useReducer } from 'react';\nconst step = 5;\nfunction reduce(s, a) { return a.type === "add" ? { ...s, n: s.n + a.by } : s; }\nexport default function App() {\n  const [s, send] = useReducer(reduce, { n: 20 });\n  return <div><p>{s.n}</p><button onClick={() => send({ type: "add", by: step })}>add</button></div>;\n}`, s)
+    await retype('20', '40'); assert.match(await src(), /n: 40/); await p.click('#use'); await p.click('#root button'); await p.click('#root button'); assert.match(await text(), /^50/); await p.click('#edit')
+    await retype('50', '60'); assert.match(await text(), /^60/); await honest(['button', 'button'])
+  },
+  async 'custom hook and useCallback'(s) {
+    await show(`import { useState, useCallback } from 'react';\nfunction useCount(start) { const [n, set] = useState(start); return [n, useCallback(() => set(x => x + 1), [])]; }\nexport default function App() { const [n, up] = useCount(3); return <div><p>{n} items</p><button onClick={up}>up</button></div>; }`, s)
+    await retype('3', '9'); assert.match(await src(), /useCount\(9\)/); await p.click('#use'); await p.click('#root button'); assert.match(await text(), /^10 items/); await p.click('#edit'); await honest(['button'])
+  },
+  async 'class component'(s) {
+    await show(`import React from 'react';\nclass Sum extends React.Component {\n  state = { n: 6 };\n  render() { return <p>{this.state.n * 2} for {this.props.who}</p>; }\n}\nexport default function App() { return <Sum who="us" />; }`, s)
+    await retype('12', '18'); assert.match(await src(), /n: 9/); await honest()
+  },
+  async 'cloneElement and Children'(s) {
+    await show(`import { Children, cloneElement } from 'react';\nfunction Row({ children, gap }) { return <div>{Children.map(children, c => cloneElement(c, { style: { marginLeft: gap } }))}</div>; }\nexport default function App() { return <Row gap={8}><b>{3 * 5}</b><i>x</i></Row>; }`, s)
+    await retype('15', '30'); assert.match(await text(), /30/); await honest()
+  },
+  async 'render prop'(s) {
+    await show(`function Data({ children }) { return <p>{children(12)}</p>; }\nexport default function App() { return <Data>{n => n * 3}</Data>; }`, s)
+    await retype('36', '45'); assert.match(await src(), /children\(15\)/); await honest()
+  },
+  async 'sorted keyed list: an edit that reorders'(s) {
+    await show(`const items = [{ id: "a", n: 5 }, { id: "b", n: 9 }, { id: "c", n: 7 }];\nexport default function App() { return <ol>{[...items].sort((x, y) => x.n - y.n).map(i => <li key={i.id}>{i.n}</li>)}</ol>; }`, s)
+    await retype('5', '8'); assert.match(await src(), /id: "a", n: 8/); assert.deepEqual((await text()).match(/\d/g), ['7', '8', '9']); await honest()
+  },
+  async 'filter by state, then edit what is left'(s) {
+    await show(`import { useState } from 'react';\nconst all = [{ id: 1, n: 3 }, { id: 2, n: 30 }];\nexport default function App() { const [min, setMin] = useState(0); return <div><button onClick={() => setMin(10)}>big</button>{all.filter(x => x.n > min).map(x => <p key={x.id}>{x.n}</p>)}</div>; }`, s)
+    await p.click('#use'); await p.click('#root button'); assert.doesNotMatch(await text(), /\n3\n/); await p.click('#edit')
+    await retype('30', '50'); assert.match(await src(), /id: 2, n: 50/); await honest(['button'])
+  },
+  async 'effect without deps that sets the same value'(s) {
+    await show(`import { useState, useEffect } from 'react';\nexport default function App() { const [n, setN] = useState(1); useEffect(() => { setN(4 + 4); }); return <p>{n}</p>; }`, s)
+    await retype('8', '10'); assert.equal(await text(), '10'); await honest()
+  },
+  async 'toLocaleString and Intl'(s) {
+    await show(`const price = 1200;\nconst f = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });\nexport default function App() { return <div><p>{f.format(price * 2)}</p><b>{(price * 3).toLocaleString("en-US")}</b></div>; }`, s)
+    await retype('$2,400.00', '$3,000.00'); assert.match(await src(), /price = 1500/); assert.match(await text(), /4,500/); await honest()
+  },
+  async 'translate and circle'(s) {
+    await show(`const at = { x: 40, y: 30 };\nexport default function App() { return <div><div className="box" style={{ width: 40, height: 40, background: "teal", transform: \`translate(\${at.x}px, \${at.y}px)\` }} /><svg width="300" height="120"><circle cx={at.x + 60} cy={60} r="12" /></svg></div>; }`, s)
+    let r = await drag('.box', 30, 20, [0.5, 0.5]); assert.ok(Math.abs(r.after.x - r.before.x - 30) < 2 && Math.abs(r.after.y - r.before.y - 20) < 2, JSON.stringify(r)); await honest()
+    r = await drag('circle', 25, 0, [0.5, 0.5]); assert.ok(Math.abs(r.after.x - r.before.x - 25) < 2); await honest()
+  },
+  async 'options in a select'(s) {
+    await show(`const n = 2;\nexport default function App() { return <div><select defaultValue="b"><option value="a">{n} cm</option><option value="b">{n * 2} cm</option></select><p>{n * 10}</p></div>; }`, s)
+    await retype('20', '30'); assert.match(await src(), /n = 3/); await honest()
+  },
+  async 'numbers inside text, split across lines of JSX'(s) {
+    await show(`const user = { first: "Ada", age: 36 };\nexport default function App() {\n  return (\n    <p>\n      {user.first} is {user.age}\n      {" "}years old, born in {2025 - user.age}\n    </p>\n  );\n}`, s)
+    await retype('1989', '1990'); assert.match(await text(), /born in 1990/); await honest()
+  },
+  async 'children in a list, nested maps'(s) {
+    await show(`const grid = [[1, 2], [3, 4]];\nexport default function App() { return <table><tbody>{grid.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c * 10}</td>)}</tr>)}</tbody></table>; }`, s)
+    await retype('30', '70'); assert.match(await src(), /\[7, 4\]/); await honest()
+  },
+  async 'inner HTML set by hand still renders'(s) {
+    await show(`const n = 3;\nexport default function App() { return <div><p dangerouslySetInnerHTML={{ __html: "<b>" + n + "</b>" }} /><i>{n}</i></div>; }`, s)
+    await retype('3', '4', 1); assert.match(await src(), /n = 4/); await honest()
+  },
+  async 'other imports are refused with a clear message'(s) {
+    await show(`import x from 'lodash';\nexport default function App() { return <p>{x}</p>; }`, s); assert.match(await said(), /Only imports from 'react'/)
+  },
+  async 'a component that throws says so'(s) {
+    await show(`export default function App() { return <p>{null.x}</p>; }`, s); assert.match(await said(), /null/)
+  },
+}
+for (const strict of [false, true]) for (const [name, f] of [...Object.entries(cases), ...Object.entries(more)]) test(name + (strict ? ' (StrictMode)' : ''), () => f(strict))
