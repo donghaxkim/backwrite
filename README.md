@@ -73,6 +73,30 @@ The reason names the cause and its line, such as "This is a count of `list` (lin
 
 To find the cause, a refused edit runs your program again, off to one side. This is skipped with `verify: false`, and in a page for code that uses saved data such as `localStorage`. Outputs made later, by a timer or a click, get the general message.
 
+## Remove or duplicate a row
+
+Click a bar (or any shape or row) and press Delete, and its row disappears from the list in your code. Ctrl+D, or Cmd+D on a Mac, adds a copy after it. Escape clears the selection and the arrow keys move it. Clicking text still opens it for typing; press Escape once to go back to the row.
+
+```js
+program.item(target)        // { ok, label, line, start, end, text, els } or { ok: false, reason }
+program.remove(target)      // { ok, source, program, structure, also } or { ok: false, reason }
+program.duplicate(target)
+```
+
+`target` is a page element, an output, or the number of a `console.log`. `live()` adds `select(element)`, `selectNext()`, `remove()`, `duplicate()` and an `onSelect` option.
+
+The change is tried out of sight first, and kept only if all of this is true, there and again on the real page:
+
+1. The chosen item is gone (or its copy has appeared).
+2. Every other item is still there, in the same order, and still made from its own row.
+3. Headings and totals are still there, and text that never came from your data reads the same. Numbers may change, because positions, totals and scales depend on the list.
+4. Nothing new says `undefined`, `NaN` or `Infinity`, and nothing stops with an error.
+5. Your original, unmodified program draws the same page.
+
+If the row is also used somewhere else, the result says so.
+
+It works on lists written as `[...]` and on the lines of a text table. It refuses rows from counting loops, objects, `push` calls or variables; totals and lines that depend on several rows; and lists where another row would take the empty place.
+
 ## How it works
 
 1. Every operation is rewritten to remember which numbers and text in the source it used.
@@ -83,7 +107,8 @@ To find the cause, a refused edit runs your program again, off to one side. This
 ## Limits
 
 - Plain scripts only. No `import`, TypeScript, React or other frameworks.
-- It changes one number or piece of text at a time. It never adds or removes code.
+- It changes one number or piece of text at a time, or removes or duplicates one row of a list. It adds no other code.
+- Selecting a row in a very long list can be slow: about 2 seconds for 1,000 bars scaled to the tallest one.
 - Counts and lengths (`list.length`), yes/no results and data from outside have no trail back.
 - Several changes often give the same result. It makes a reasonable guess, shows the others, and can be told to ask.
 - "Exact" means the output reads as you typed it. If the program shows two decimals, the number behind it may have more.
@@ -103,10 +128,13 @@ Results on 23 December 2026:
 |---|---|
 | First exam, 65 edits, written before the engine | 61 as expected on the first run, 65 after tuning |
 | Second exam, 31 edits, written after tuning | 29 on the first run, 30 now |
+| Removing and duplicating rows, first exam: 43 programs, written before the code | 38 on the first run, 43 now |
+| Removing and duplicating rows, second exam: 20 programs, written after tuning | 19 on the first run, 20 now (the miss was a wrong check in the test, not in the code) |
+| Random list layouts, checked without backwrite | 1,500 of 1,500 |
 | Random formulas, checked without backwrite | 1,341 accepted, all correct; 156 refused |
 | Same behaviour as plain code: tutorial snippets from 30 Seconds of Code | 223 of 224 (the other prints a random ID) |
 | Same behaviour: test262 language tests | 10,452 pass, 74 fail (99.3%). A further 10,172 were not run: they need modules, async, `eval` or other things outside version 1, or don't run in this setup |
-| Browser tests in Chrome | 24 of 24 |
+| Browser tests in Chrome | 24 of 24, and 7 for selecting rows |
 
 ## Credit
 

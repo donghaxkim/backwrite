@@ -4,6 +4,7 @@ import { N, OPS, op, flat, parseNode, u } from './runtime.js'
 import { allLits, leaves, solveLeaf, replay } from './solve.js'
 import { editFor, applyEdit } from './core.js'
 import { spread } from './choose.js'
+import { selection } from './select.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
 const MEASURES = /getBoundingClientRect|getComputedStyle|(client|offset|scroll)(Width|Height|Left|Top)|innerWidth|innerHeight|getBBox|localStorage|measureText/
@@ -35,7 +36,7 @@ export function live(source, opts = {}) {
 
   const ids = d => Object.fromEntries([...d.querySelectorAll('[id]')].filter(e => /^[a-zA-Z_$][\w$]*$/.test(e.id)).map(e => [e.id, e]))
   const runOpts = {
-    window: win, choose: opts.choose, locked: opts.locked, maxLoops: opts.maxLoops, console: opts.console,
+    window: win, root, choose: opts.choose, locked: opts.locked, maxLoops: opts.maxLoops, console: opts.console,
     reset() {
       root.innerHTML = first
       while (doc.head.childNodes.length > headCount) doc.head.lastChild.remove()
@@ -169,6 +170,7 @@ export function live(source, opts = {}) {
   const brief = (c, src = program.source) => ({ label: c.label, before: c.before, after: c.text ?? c.after, from: c.from, to: c.to, line: src.slice(0, c.start).split('\n').length })
   function finish(r, info) {
     if (r.program) program = r.program
+    picker?.refresh()
     opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, where: r.where, kind: r.kind, source: program.source, changes: r.change ? [r.change] : [], choices: (r.choices || []).map(c => brief(c)), chosen: r.chosen, close: r.close, also: (r.also || []).length, commit: true, ...info })
     return r
   }
@@ -376,11 +378,12 @@ export function live(source, opts = {}) {
   start(source)
   for (const [k, f] of on) doc.addEventListener(k, f, { passive: false, capture: true })
   doc.documentElement.addEventListener('pointerleave', leave)
+  const picker = selection({ win, doc, root, opts, finish, typing: () => input, program: () => program })
 
   return {
     get program() { return program }, get source() { return program.source },
-    set(src) { start(src); return program },
-    edit, pick,
-    destroy() { dead = true; program.dispose(); for (const [k, f] of on) doc.removeEventListener(k, f, { capture: true }); doc.documentElement.removeEventListener('pointerleave', leave); box?.remove(); input?.remove() },
+    set(src) { picker.clear(); start(src); return program },
+    edit, pick, select: picker.select, selectNext: picker.next, remove: () => { offer = null; return picker.remove() }, duplicate: () => { offer = null; return picker.duplicate() },
+    destroy() { dead = true; picker.destroy(); program.dispose(); for (const [k, f] of on) doc.removeEventListener(k, f, { capture: true }); doc.documentElement.removeEventListener('pointerleave', leave); box?.remove(); input?.remove() },
   }
 }

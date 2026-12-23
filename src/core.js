@@ -83,7 +83,7 @@ export class Program {
   constructor(source, opts) {
     this.source = source; this.opts = opts; this.error = null; this.logs = []
     const x = opts.explain, c = compile(source, !!x)
-    this.lits = c.lits; this.code = c.code
+    this.lits = c.lits; this.code = c.code; this.ast = c.ast
     opts.reset?.()
     const env = x ? x.globals(c.ast) : opts.globals || {}
     const r = createRuntime(c.lits, { carries: x && (n => n instanceof N && !onlyLabels(n)), source, sites: c.sites, maxLoops: opts.maxLoops, now: opts.now, window: opts.window, onLog: (k, a) => { this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })

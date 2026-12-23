@@ -20,8 +20,8 @@ function paint() {
 function show(src) { source = src; causes = []; if (ta.value !== src) ta.value = src; paint() }
 const post = m => frame.contentWindow.postMessage(m, '*')
 function push() { if (!ready) return; log.textContent = ''; post({ type: 'set', source, plain: $('#plain').checked, ask: $('#ask').checked, locked }) }
-function load(src, name) { clearTimeout(timer); original = src; undo = []; locked = []; marks = hits = []; last = null; current = name; show(src); $('#undo').disabled = true; [...nav.children].forEach(b => b.setAttribute('aria-current', b.textContent === name)); hint(name); push() }
-const HINT = { Invoice: 'Click the big total, type a new amount, and press Enter.', Chart: 'Drag a bar up or down. Click any number or word to retype it.', Savings: 'Drag the last bar to change the rate. Drag the first to change the starting amount.', CSV: 'Drag a bar. The number changes inside the text.', Face: 'Drag an eye, a pupil or the nose.' }
+function load(src, name) { clearTimeout(timer); original = src; undo = []; lockAt = []; locked = []; marks = hits = []; last = null; current = name; show(src); $('#undo').disabled = true; [...nav.children].forEach(b => b.setAttribute('aria-current', b.textContent === name)); hint(name); push() }
+const HINT = { Invoice: 'Click the big total, type a new amount, and press Enter.', Chart: 'Drag a bar up or down, or click it and press Delete. Click any number or word to retype it.', Savings: 'Drag the last bar to change the rate. Drag the first to change the starting amount.', CSV: 'Drag a bar. The number changes inside the text.', Face: 'Drag an eye, a pupil or the nose.' }
 const hint = n => { rec.innerHTML = `<p>${esc(HINT[n] || 'Click text in the output to retype it, or drag a shape.')}</p>` }
 
 const val = s => { s = String(s); if (/^-?\d+\.\d{7,}$/.test(s)) return s.slice(0, s.indexOf('.') + 5) + '…'; return s.length > 26 ? s.slice(0, 25) + '…' : s }
@@ -33,6 +33,7 @@ const say = s => esc(s).replace(/`([^`]*)`/g, '<code>$1</code>')
 function point(r) { causes = r.where ? [r.where] : []; paint(); pre.querySelector('.cause')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
 function result(r) {
   if (r.unchanged) return
+  if (r.structure) return rowResult(r)
   if (r.ask) { last = r; hits = marks = []; show(r.source); rec.innerHTML = `<p>More than one change would work${r.choices[0].axis ? ' ' + WAY[r.choices[0].axis] : ''}. Which one?</p><div class="row">${choices(r, -1)}</div>`; return }
   if (!r.ok) { hits = []; point(r); rec.innerHTML = `<p>${say(r.reason)}</p>`; return }
   // Highlight only what differs inside a long piece of text.
@@ -49,6 +50,27 @@ const WAY = { x: 'sideways', y: 'up and down' }
 /** After dragging in two directions, each direction has its own list. */
 const others = r => [...new Set(r.choices.map(c => c.axis))].map(a => { const h = choices(r, r.chosen, a); return h && (a ? `Or, ${WAY[a]}, change: ` : 'Or change: ') + h }).join('')
 const choices = (r, not, axis = r.choices[0]?.axis) => r.choices.map((c, i) => i === not || i > 5 || c.axis !== axis ? '' : (() => { const [a, b] = pair(c.before, c.after); return `<button data-pick="${i}">${esc(c.label || 'line ' + c.line)}: ${esc(val(a))} to ${esc(val(b))}</button>` })()).join('')
+// ---- whole rows: select, remove, duplicate ----
+let picked = null, lockAt = []
+function rowResult(r) {
+  const s = r.structure, list = s.rows.map(x => `<code>${esc(x.label)}</code> <code class="${s.act === 'remove' ? 'was' : 'now'}">${esc(x.text.length > 60 ? x.text.slice(0, 59) + '…' : x.text)}</code>`).join(' and ')
+  marks = []; hits = s.act === 'duplicate' ? s.rows.map(x => ({ start: x.start, end: x.end })) : []
+  lockAt[undo.length] = locked; locked = locked.map(i => s.ids[i]).filter(i => i >= 0)
+  undo.push(r.from); $('#undo').disabled = false; last = null; show(r.source)
+  pre.querySelector('.hit')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  rec.innerHTML = `<p>${s.act === 'remove' ? 'Removed' : 'Added a copy:'} ${list}.${s.note ? ' ' + esc(s.note) : ''}</p>`
+}
+function rowPicked(s) {
+  const was = picked; picked = s?.ok || s?.typing === false ? s : null
+  $('.rowtools').classList.toggle('on', !!picked)
+  $('[data-row=next]').textContent = picked ? 'Next row' : 'Select a row'
+  for (const b of document.querySelectorAll('[data-row=remove],[data-row=duplicate]')) b.hidden = !picked
+  marks = s?.ok ? [{ start: s.start, end: s.end }] : []; paint()
+  if (s && !picked) rec.innerHTML = `<p>${esc(s.reason)}</p>`
+  if (s?.ok && !s.typing) { hits = []; paint(); rec.innerHTML = `<p data-picked>Selected <code>${esc(s.label)}</code> on line ${s.line}. Press Delete to remove it, or Ctrl+D (Cmd+D on a Mac) to duplicate it.</p>` }
+  if (!s && was && rec.querySelector('[data-picked]')) hint(current)
+}
+document.querySelector('.rowtools').addEventListener('click', e => { const b = e.target.closest('[data-row]'); if (b) { post({ type: 'row', act: b.dataset.row }); if (b.dataset.row !== 'next') $('[data-row=next]').focus() } })
 rec.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return
   if (b.dataset.pick !== undefined) { const r = last; if (r.drag) return post({ type: 'edit', drag: true, pick: +b.dataset.pick }); if (!r.ask) undo.pop(); show(r.from); push(); post({ type: 'edit', key: r.key, value: r.value, pick: +b.dataset.pick }) }
@@ -59,13 +81,15 @@ addEventListener('message', e => {
   const m = e.data; if (e.source !== frame.contentWindow || !m?.backwrite) return
   if (m.type === 'ready') { ready = true; push() }
   if (m.type === 'edit') result(m.r)
-  if (m.type === 'hover') { marks = m.h; paint() }
+  if (m.type === 'hover') { marks = m.h.length || !picked?.ok ? m.h : [{ start: picked.start, end: picked.end }]; paint() }
+  if (m.type === 'select') rowPicked(m.s)
+  if (m.type === 'undo') $('#undo').click()
   if (m.type === 'log') { log.textContent += m.text + '\n' }
   if (m.type === 'ran') { if (m.error) rec.innerHTML = `<p>${esc(m.error)}</p>`; else if (m.plain) rec.innerHTML = '<p>This is your program on its own, with no tracing. Same code, same result, nothing to grab.</p>'; else if (!m.outputs && !last) rec.innerHTML = '<p>Nothing on the page yet. Add something to <code>document.body</code> to edit it.</p>' }
 })
 ta.addEventListener('input', () => { source = ta.value; marks = hits = causes = []; locked = []; last = null; current = null; paint(); clearTimeout(timer); hint(); timer = setTimeout(() => { original = source; push() }, 180) })
 ta.addEventListener('keydown', e => { if (e.key === 'Tab' && !e.shiftKey && ta.selectionStart !== undefined && !e.altKey && ta.dataset.esc !== '1') { e.preventDefault(); ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')) } ta.dataset.esc = e.key === 'Escape' ? '1' : '' })
-$('#undo').onclick = () => { const s = undo.pop(); if (s === undefined) return; hits = marks = []; last = null; show(s); $('#undo').disabled = !undo.length; hint(current); push() }
+$('#undo').onclick = () => { const s = undo.pop(); if (s === undefined) return; if (lockAt[undo.length]) { locked = lockAt[undo.length]; lockAt.length = undo.length } hits = marks = []; last = null; show(s); $('#undo').disabled = !undo.length; hint(current); push() }
 $('#diff').onclick = () => { const a = original.split('\n'), b = source.split('\n'); let h = ''; for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i] !== b[i]) h += (a[i] !== undefined ? `<div class="d">${esc(a[i])}</div>` : '') + (b[i] !== undefined ? `<div class="a">${esc(b[i])}</div>` : ''); rec.innerHTML = h ? `<p>Since you last typed code:</p><div class="diff">${h}</div>` : '<p>Nothing has changed since you last typed code.</p>' }
 $('#plain').onchange = $('#ask').onchange = () => { hits = marks = causes = []; paint(); hint(current); push() }
 const pack = async s => { const b = new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); let t = ''; for (const c of b) t += String.fromCharCode(c); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }
