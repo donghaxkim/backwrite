@@ -1,11 +1,13 @@
 // Makes a running page editable: click text to retype it, drag shapes to resize or move them.
 import { run } from './core.js'
 import { N, OPS, op, flat, parseNode, u } from './runtime.js'
-import { allLits, leaves, solveLeaf } from './solve.js'
+import { allLits, leaves, solveLeaf, replay } from './solve.js'
 import { editFor, applyEdit } from './core.js'
+import { spread } from './choose.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
 const MEASURES = /getBoundingClientRect|getComputedStyle|(client|offset|scroll)(Width|Height|Left|Top)|innerWidth|innerHeight|getBBox|localStorage|measureText/
+const GEOMETRY = /^([xy][12]?|c[xy]|r[xy]?|width|height|left|top|right|bottom|transform)$/
 
 /** The number inside a traced string such as "120px", as something we can solve for. */
 function numberIn(n) {
@@ -26,7 +28,7 @@ function translateIn(n) {
 export function live(source, opts = {}) {
   const win = opts.window || window, doc = win.document, root = opts.root || doc.body
   const first = root.innerHTML, headCount = doc.head.childNodes.length, bodyAttrs = [...doc.body.attributes].map(a => [a.name, a.value])
-  let program = null, drag = null, box, input = null, dead = false
+  let program = null, drag = null, offer = null, box, input = null, dead = false
 
   const ids = d => Object.fromEntries([...d.querySelectorAll('[id]')].filter(e => /^[a-zA-Z_$][\w$]*$/.test(e.id)).map(e => [e.id, e]))
   const runOpts = {
@@ -47,7 +49,7 @@ export function live(source, opts = {}) {
       return { document: d, ...ids(d), __html: () => r.innerHTML }
     },
   }
-  const start = src => { program?.dispose(); program = run(src, runOpts); hide(); return program }
+  const start = src => { program?.dispose(); program = run(src, runOpts); offer = null; hide(); return program }
 
   // ---- finding what is under the pointer ----
   const outs = () => [...program.outputs.values()].filter(o => o.el && o.node && o.el.isConnected)
@@ -151,13 +153,13 @@ export function live(source, opts = {}) {
 
   // ---- results ----
   const range = lit => ({ start: lit.start, end: lit.end, label: lit.label })
-  const brief = c => ({ label: c.label, before: c.before, after: c.text ?? c.after, from: c.from, to: c.to, line: program.source.slice(0, c.start).split('\n').length })
+  const brief = (c, src = program.source) => ({ label: c.label, before: c.before, after: c.text ?? c.after, from: c.from, to: c.to, line: src.slice(0, c.start).split('\n').length })
   function finish(r, info) {
     if (r.program) program = r.program
-    opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, source: program.source, changes: r.change ? [r.change] : [], choices: (r.choices || []).map(brief), chosen: r.chosen, close: r.close, also: (r.also || []).length, commit: true, ...info })
+    opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, source: program.source, changes: r.change ? [r.change] : [], choices: (r.choices || []).map(c => brief(c)), chosen: r.chosen, close: r.close, also: (r.also || []).length, commit: true, ...info })
     return r
   }
-  function edit(key, value, o) { hide(); const from = program.source; return finish(program.edit(key, value, o), { key, value, from }) }
+  function edit(key, value, o) { hide(); offer = null; const from = program.source; return finish(program.edit(key, value, o), { key, value, from }) }
 
   function openText(o) {
     const r = rectOf(o), host = o.el.nodeType === 1 ? o.el : o.el.parentNode, cs = win.getComputedStyle(host), text = String(u(o.node))
@@ -203,41 +205,108 @@ export function live(source, opts = {}) {
   }
   function pull(dx, dy) {
     const { base, on } = drag
+    const goals = on.map(h => ({ h, leaf: h.leaf, target: h.v0 + h.sign * h.toLocal(dx, dy)[h.axis] }))
+    const src = aim(base, goals)
+    if (src === program.source) return
+    const keep = program
+    let p
+    try { p = program.rerun(src) } catch (e) { opts.onError?.(e); return }
+    offer = null
+    p = settle(p, goals)
+    if (!p) { program = keep.rerun(keep.source); drag.stuck = true; return }
+    program = p; drag.moved = true; drag.stuck = false; drag.goals = goals
+    report(false)
+  }
+  /** The source with one number changed for each direction, so that each goal is met. */
+  function aim(base, goals) {
     let edits = []
-    const goals = on.map(h => ({ h, target: h.v0 + h.sign * h.toLocal(dx, dy)[h.axis] }))
-    for (const { h, target } of goals) {
+    for (const { h, leaf, target } of goals) {
       if (Math.abs(target - h.v0) < 1e-9) continue
-      const x = solveLeaf(h.node, h.leaf, target, v => Math.abs(v - target) <= h.tol)
+      const x = solveLeaf(h.node, leaf, target, v => Math.abs(v - target) <= h.tol)
       if (x === null) continue
-      const e = x === h.leaf.v ? null : editFor(h.leaf, x, base.lits)
+      const e = x === leaf.v ? null : editFor(leaf, x, base.lits)
       if (e) edits.push(e)
     }
     if (edits.length === 2 && edits[0].lit === edits[1].lit) edits = mergeText(edits)
     let src = base.source
     for (const e of [...edits].sort((a, b) => b.start - a.start)) src = applyEdit(src, e)
-    if (src === program.source) return
-    const keep = program
-    let p
-    try { p = program.rerun(src) } catch (e) { opts.onError?.(e); return }
-    // The tallest bar, a branch or a loop may have moved: solve again on what really happened.
+    return src
+  }
+  const missed = (p, { h, target }) => { const v = u(h.build(p)); return !(Math.abs(v - target) <= h.tol * 1.5) }
+  /** The tallest bar, a branch or a loop may have moved: solve again on what really happened. */
+  function settle(p, goals) {
     for (let i = 0; i < 4 && !p.error; i++) {
-      const off = goals.find(({ h, target }) => { const n = h.build(p); return h.leaf.t === 'lit' && (!(u(n) === u(n)) || Math.abs(u(n) - target) > h.tol * 1.5) })
+      const off = goals.find(g => g.leaf.t === 'lit' && missed(p, g))
       if (!off) break
-      const n = off.h.build(p), leaf = n instanceof N && leaves(n).find(l => l.t === 'lit' && l.id === off.h.leaf.id)
+      const n = off.h.build(p), leaf = n instanceof N && leaves(n).find(l => l.t === 'lit' && l.id === off.leaf.id)
       const x = leaf && solveLeaf(n, leaf, off.target, v => Math.abs(v - off.target) <= off.h.tol)
       const e = x != null && x !== false && editFor(leaf, x, p.lits)
-      if (!e) { p = null; break }
+      if (!e) { p.dispose(); return null }
       p = p.rerun(applyEdit(p.source, e))
     }
-    if (!p || p.error) { program = keep.rerun(keep.source); drag.stuck = true; return }
-    program = p; drag.moved = true; drag.stuck = false
-    report(false)
+    if (p.error) { p.dispose(); return null }
+    return p
   }
   function mergeText([a, b]) { const base = a.lit.raw, d = (x, y) => { let s = 0; while (x[s] === y[s] && s < x.length) s++; let e = 0; while (e < x.length - s && e < y.length - s && x[x.length - 1 - e] === y[y.length - 1 - e]) e++; return [s, x.length - e, y.slice(s, y.length - e)] }
     const [p, q] = [d(base, a.text), d(base, b.text)].sort((m, n) => n[0] - m[0]); let t = base; for (const [s, e, m] of [p, q]) t = t.slice(0, s) + m + t.slice(e); return [{ ...a, text: t }] }
-  function report(commit, extra) {
-    const changes = [...new Map(drag.on.map(h => [h.lit.id, h.lit])).values()].map(l => { const now = program.lits[l.id]; return { id: l.id, label: l.label, start: now.start, end: now.end, before: l.raw, after: now.raw } }).filter(c => c.before !== c.after)
-    opts.onEdit?.({ ok: true, source: program.source, changes, choices: [], also: 0, commit, drag: true, from: drag.from, stuck: drag.stuck, ...extra })
+  function report(commit, extra) { tell(drag.on.map(h => h.lit), { commit, from: drag.from, stuck: drag.stuck, ...extra }) }
+  function tell(lits, info) {
+    const changes = [...new Map(lits.map(l => [l.id, l])).values()].map(l => { const now = program.lits[l.id]; return { id: l.id, label: l.label, start: now.start, end: now.end, before: l.raw, after: now.raw } }).filter(c => c.before !== c.after)
+    opts.onEdit?.({ ok: true, source: program.source, changes, choices: [], also: 0, drag: true, ...info })
+  }
+
+  // ---- other changes that would have put the shape in the same place ----
+  /**
+   * What else to offer for one direction of a drag, after the change that was used:
+   * - it must leave the shape as the drag left it: same place and same size, so moving a bar's baseline is not an answer to stretching it;
+   * - no small whole number in a list or a call turned into a fraction (an index, a side, a count), and nothing `score` calls far-fetched: loop starts, huge jumps
+   *   (how many shapes it moves does not count: every bar of a chart sharing one scale is fine);
+   * - an unnamed number inside a formula comes last and has to score well, unless there is nothing else to offer.
+   */
+  function rivals({ h, leaf, target }, { base, shape }, max) {
+    const all = base.solve([{ num: h.node, target, accept: x => Math.abs(x - target) <= h.tol }], h.node).list
+    const used = all.find(c => c.leaf === leaf || leaf.t === 'lit' && c.leaf.t === 'lit' && c.leaf.id === leaf.id)
+    if (!used) return []
+    const parts = [...base.outputs.values()].filter(o => o.el === shape.el && o.node && GEOMETRY.test(o.name)).flatMap(o => translateIn(o.node) || numberIn(o.node)?.num || [])
+    const cost = c => c.score - spread(c), small = c => (!c.label || c.label.endsWith(']')) && c.role !== 'formula' && Number.isInteger(c.from) && Math.abs(c.from) < 10
+    const good = all.filter(c => c !== used && cost(c) < 5 && !(small(c) && !Number.isInteger(c.to))
+      && parts.every(n => Math.abs(replay(n, c.leaf, c.to) - replay(n, used.leaf, used.to)) <= h.tol * 3))
+    const bare = c => c.role === 'formula'
+    const best = [...good.filter(c => !bare(c)), ...good.filter(c => bare(c) && cost(c) < 4)]
+    return [used, ...(best.length ? best : good).slice(0, max)]
+  }
+  /** Offers the choices. With two directions each has its own list, and changing one keeps the other. */
+  function present(asking) {
+    const two = offer.sides.filter(s => s.c).length > 1, open = asking ? [offer.ask[0]] : offer.sides
+    offer.shown = open.flatMap(side => side.list.filter(c => asking || c !== side.c).map(c => ({ side, c })))
+    const choices = offer.shown.map(({ side, c }) => ({ ...brief(c, offer.base.source), ...(two && { axis: side.h.axis }) }))
+    if (asking) opts.onEdit?.({ ok: false, ask: true, reason: 'More than one change would work. Pick one.', source: program.source, changes: [], choices, also: 0, commit: false, drag: true, from: offer.base.source })
+    else tell(offer.sides.map(s => (s.c || s.h).lit), { commit: true, from: offer.base.source, choices, chosen: -1, stuck: offer.stuck })
+  }
+  function dropped() {
+    const max = drag.goals.length > 1 ? 2 : 3
+    const sides = drag.goals.map(g => { const list = rivals(g, drag, max); return { ...g, list, c: list[0] } })
+    offer = { base: drag.base, sides, stuck: drag.stuck, ask: opts.choose === 'ask' ? sides.filter(s => s.list.length > 1) : [] }
+    if (offer.ask.length) program = program.rerun(drag.from)
+    present(offer.ask.length > 0)
+  }
+  /** Use one of the choices offered after a drag. The result replaces what the drag did. */
+  function pick(i) {
+    const at = offer?.shown[i]
+    if (!at) return
+    at.side.c = at.c
+    if (offer.ask.shift() && offer.ask.length) return present(true)
+    offer.stuck = false
+    const goals = offer.sides.map(s => ({ h: s.h, target: s.target, leaf: s.c?.leaf || s.leaf })), back = program.source
+    let p = null, bad = null
+    if (!offer.sides.some(s => s.c && opts.locked?.(s.c.lit))) try { p = settle(program.rerun(aim(offer.base, goals)), goals) } catch (e) { opts.onError?.(e) }
+    if (!p || goals.some(g => missed(p, g)) || (bad = p.mismatch())) {
+      p?.dispose(); program = program.rerun(back); offer = null
+      opts.onEdit?.({ ok: false, reason: bad ? 'Refused: tracing this program changes how it behaves (' + bad + ').' : 'That number alone cannot move it there.', source: program.source, changes: [], choices: [], also: 0, commit: true, drag: true })
+      return
+    }
+    program = p; hide()
+    present(false)
   }
   function up(e) {
     if (!drag) return
@@ -245,7 +314,8 @@ export function live(source, opts = {}) {
     if (drag.moved) {
       const bad = program.mismatch()
       if (bad) { program = program.rerun(drag.from); opts.onEdit?.({ ok: false, reason: 'Refused: tracing this program changes how it behaves (' + bad + ').', source: program.source, changes: [], choices: [], also: 0, commit: true }) }
-      else report(true)
+      else if (program.source === drag.from) report(false)
+      else dropped()
     } else if (drag.on && drag.stuck) opts.onEdit?.({ ok: false, reason: 'That number alone cannot move it there.', source: program.source, changes: [], choices: [], also: 0, commit: true })
     const text = !drag.on && e.type === 'pointerup' && drag.text
     drag = null
@@ -273,7 +343,7 @@ export function live(source, opts = {}) {
   return {
     get program() { return program }, get source() { return program.source },
     set(src) { start(src); return program },
-    edit,
+    edit, pick,
     destroy() { dead = true; program.dispose(); for (const [k, f] of on) doc.removeEventListener(k, f, { capture: true }); doc.documentElement.removeEventListener('pointerleave', leave); box?.remove(); input?.remove() },
   }
 }

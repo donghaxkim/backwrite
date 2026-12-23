@@ -17,6 +17,6 @@ addEventListener('message', e => {
       if (bad) { const s = m.source; app.destroy(); app = null; document.body.innerHTML = ''; try { new Function(s)() } catch {} }
     } catch (x) { send({ type: 'ran', error: x.message }) }
   }
-  if (m.type === 'edit' && app) app.edit(m.key, m.value, { pick: m.pick })
+  if (m.type === 'edit' && app) m.drag ? app.pick(m.pick) : app.edit(m.key, m.value, { pick: m.pick })
 })
 send({ type: 'ready' })
