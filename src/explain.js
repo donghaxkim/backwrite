@@ -4,6 +4,7 @@
 // any of this, so it cannot change what a program does.
 import { N, OPS, deep, flat, u } from './runtime.js'
 import { clocked, dateWhy } from './datesolve.js'
+import { tallied } from './tally.js'
 import { allLits, diff, human, leaves, solveLeaf } from './solve.js'
 
 const isPrim = x => typeof x === 'number' || typeof x === 'string' || typeof x === 'boolean'
@@ -183,7 +184,8 @@ function sayOrigin(source, o, direct) {
   switch (o.kind) {
     case 'count': {
       const of = o.at.of ? snippet(source.slice(...o.at.of)) : null
-      reason = o.steps ? `${is} a count, kept by ${code}${on}. It changes when that runs more or fewer times.`
+      reason = o.when !== undefined ? `${is} a count of how often ${code}${on} is ${o.when}.`
+        : o.steps ? `${is} a count, kept by ${code}${on}. It changes when that runs more or fewer times.`
         : !of ? `${is} a count, given back by ${code}${on}. It changes when there are more or fewer of them.`
         : o.letters ? `${is} the number of letters in ${of}${on}. To change it, change that text.`
         : `${is} a count of ${of}${on}. It changes when there are more or fewer of them.`
@@ -250,11 +252,17 @@ function both(source, all, d, lits) {
   return a && b && a !== b ? `: ${nameLit(source, a)} and ${nameLit(source, b)}` : ''
 }
 
+/** A count whose 1 is written down (see tally.js). */
+function mark(x, top) {
+  const t = (x.tally ? x : x.args.find(a => a.tally)).tally, direct = x === top || top.args?.includes(x) && tallied(top)
+  return { kind: 'count', at: t, direct, first: t.first, ...(t.is !== undefined ? { when: t.is } : { steps: t.sort !== 'given' }) }
+}
+
 /** Numbers in the code do feed this, but the part that matters was lost on the way (see faking.js): say which part. */
 const LOST = ['lost', 'outside', 'random', 'date', 'name', 'count', 'comparison']
 function sayMissing(source, p) {
-  const rank = o => LOST.indexOf(o.kind), top = p.t === 'fmt' ? p.num : p
-  const from = find(p, x => x.t === 'origin' && LOST.includes(x.o.kind) || x.steps).map(x => x.steps ? { kind: 'count', steps: true, at: x.steps, direct: x === top } : x.o)
+  const rank = o => LOST.indexOf(o.kind) + (o.first ? 0.5 : 0), top = p.t === 'fmt' ? p.num : p
+  const from = find(p, x => x.t === 'origin' && LOST.includes(x.o.kind) || x.steps || tallied(x)).map(x => x.steps ? { kind: 'count', steps: true, at: x.steps, direct: x === top } : x.o || mark(x, top))
   const o = from.sort((a, b) => rank(a) - rank(b))[0], r = o && sayOrigin(source, o, o.direct)
   if (r && /^This comes/.test(r.reason)) r.reason = r.reason.replace('This', 'Part of this') + ' Changing the numbers around it would only fake the answer.'
   return r

@@ -380,7 +380,7 @@ export function createRuntime(lits, opts = {}) {
   const LOG = new Set(['log', 'info', 'warn', 'error', 'debug'])
   const rt = {
     u, num: numeric, type: x => typeof u(x), t: x => !!u(x),
-    L: id => nodes[id] ||= mk('lit', lits[id].value, { id }),
+    L: id => nodes[id] ||= mk('lit', lits[id].value, { id, tally: lits[id].tally }),
     tick() { if (++ticks > limit) throw new Error('Stopped: a loop ran more than ' + limit.toLocaleString('en-US') + ' times.') },
     T: (ids, xs) => { const p = []; ids.forEach((id, i) => { p.push(rt.L(id)); if (i < xs.length) p.push(text(xs[i])) }); return cat(p) },
     B(o, a, b) {

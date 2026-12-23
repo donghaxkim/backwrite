@@ -3,6 +3,8 @@ import { N, OPS, flat } from './runtime.js'
 import { guesses } from './edge.js'
 import { belongsToLost } from './faking.js'
 import { misplaced } from './dates.js'
+import { tallied } from './tally.js'
+import { takes, takesAny } from './touching.js'
 
 export const kids = n => n.t === 'op' || n.t === 'fn' || n.t === 'pick' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
 
@@ -171,16 +173,17 @@ export function textGoals(n, text, many) {
     case 'cat': {
       const parts = flat(n), d = diff(n.v, text), out = [], lost = belongsToLost(parts, d)
       let at = 0, between = false
-      for (const p of parts) {
+      for (const [i, p] of parts.entries()) {
         const a = at, b = at + p.v.length; at = b
         if (a > d.s || b < d.e || lost && !p.num) continue
         // "5 and 5" to "55 and 55" looks like a longer " and ", so ask here too.
         if (a === d.s && b === d.e) between = true
         // The common start and end can swallow repeated characters, so widen to the whole piece.
-        out.push(...textGoals(p, text.slice(a, text.length - (n.v.length - b)), many))
+        const now = text.slice(a, text.length - (n.v.length - b))
+        if (!takes(parts, i, now)) out.push(...textGoals(p, now, many))
       }
       const got = out.length ? out : joined(parts, n.v, text, d)
-      return many && (!got.length || between) ? [...many(n, text), ...got] : got
+      return many && (!got.length || between) ? [...many(n, text).filter(g => !takesAny(parts, g)), ...got] : got
     }
   }
   return []
@@ -219,13 +222,14 @@ function joined(parts, whole, text, d) {
   return []
 }
 const KNOWN = new Set([Math, Number].flatMap(o => Object.getOwnPropertyNames(o).map(k => o[k])).filter(v => typeof v === 'number' && v !== 1))
-/** Is part of this number a count, an index, a date or anything else that isn't written in the code? */
-export function unwritten(root) {
+/** Is part of this number a count, an index, a date or anything else that isn't written in the code? `lost` leaves out counts. */
+export function unwritten(root, lost) {
   const seen = new Set(), stack = [root]
   while (stack.length) {
     const n = stack.pop(); if (seen.has(n)) continue; seen.add(n)
     if (n.now) return true
-    if (n.t === 'op' && n.args.some(a => a.t === 'k' && (typeof a.v === 'number' || typeof a.v === 'string') && !KNOWN.has(a.v))) return true
+    if (!lost && tallied(n)) return true
+    if (n.t === 'op' && !(lost && n.by !== undefined) && n.args.some(a => a.t === 'k' && /^(number|string|boolean)$/.test(typeof a.v) && !KNOWN.has(a.v))) return true
     stack.push(...kids(n))
   }
   return false

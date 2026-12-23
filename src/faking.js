@@ -7,17 +7,24 @@
 //  - a maximum or minimum that isn't the one showing: it only looks right because it hides the real value.
 // Still fair with an input missing: any number with a name that is never counted up (`const fee = 0`), and a start
 // someone chose (`let score = 100`). `let balance = 0` can't be told from an empty sum, so it is refused, and the reason
-// says what was lost. With nothing missing none of this applies: then ranking decides, and a 0 comes last.
+// says what was lost. With nothing missing ranking decides, except that the 1 of a count (see tally.js) and the 0 that a sum
+// or a count starts from are never offered: what was added is the real source. "10 - attempts" stays open: someone chose the 10.
 import { flat } from './runtime.js'
 import { kids, unwritten } from './solve.js'
+import { countedFrom, empty } from './tally.js'
 
 /** `c` is a candidate change to a number, `root` the number being edited. */
 export function fakes(c, root) {
+  if (c.kind === 'number' && root && empty(root, c.leaf, c.lit.begins, kids)) return true
   if (c.kind !== 'number' || !root || !unwritten(root)) return false
   const { lit } = c
+  if (/^(step|given)$/.test(lit.tally?.sort)) return true
+  if (c.role === 'formula' && countedFrom(root, c.leaf, kids)) return false
   if (c.role === 'formula' || c.role === 'loop') return true
   if (c.inText) return false
   if (lit.bare || lit.turns) return true
+  // { name: "tea", qty: 1 } in a list is a quantity, also when one more was added.
+  if (c.role === 'data' && Math.abs(c.from) === 1 && !unwritten(root, true)) return false
   if ((lit.begins || c.role === 'seed') && Number.isInteger(c.from) && Math.abs(c.from) <= 1) return true
   return hidden(root, c.leaf)
 }
@@ -74,7 +81,7 @@ export function scanStarts(ast, src, children) {
       case 'AssignmentExpression': { const k = keyOf(p.left); return p.operator === '=' ? { begins: grown.has(k), turns: direct && p.left.type === 'Identifier' && tested.has(k) } : {} }
       case 'AssignmentPattern': return { begins: direct }
       case 'NewExpression': return { begins: direct }
-      case 'CallExpression': return { begins: direct, bare: direct && p.callee.type === 'MemberExpression' && p.callee.object.name === 'Math' && !/^(max|min)$/.test(p.callee.property.name) }
+      case 'CallExpression': return { begins: direct || /^reduce(Right)?$/.test(p.callee.property?.name), bare: direct && p.callee.type === 'MemberExpression' && p.callee.object.name === 'Math' && !/^(max|min)$/.test(p.callee.property.name) }
     }
     return {}
   }
