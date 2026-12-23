@@ -18,7 +18,7 @@
     "build": "node build.js",
     "test": "node --test --test-concurrency=1 test/*.test.js",
     "build:react": "node build-react.js",
-    "test:react": "node --test test/react.spec.js"
+    "test:react": "node build-react.js && node --test test/react.spec.js"
   },
   "license": "MIT",
   "devDependencies": {
