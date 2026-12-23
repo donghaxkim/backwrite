@@ -1,6 +1,6 @@
 import { compile } from './compile.js'
 import { createRuntime, deep, N, u } from './runtime.js'
-import { leaves, allLits, solveLeaf, textGoals, human, moves, depth } from './solve.js'
+import { leaves, allLits, solveLeaf, textGoals, human, moves, depth, unwritten } from './solve.js'
 import { rank } from './choose.js'
 import { addLabels, flipped, label, lockedReason, onlyLabels, why } from './explain.js'
 
@@ -57,7 +57,8 @@ function editFor(leaf, x, lits) {
 
 // ---- running ----
 function execute(source, code, names, values, rt) {
-  const f = new Function(...(rt ? ['__t'] : []), ...names, code)
+  // In a function of its own, so the program may reuse a name that the page also provides.
+  const f = new Function(...(rt ? ['__t'] : []), ...names, 'return (function () {' + code + '\n}).call(this)')
   return f.call(undefined, ...(rt ? [rt] : []), ...values)
 }
 
@@ -75,7 +76,18 @@ function plainRun(source, opts) {
   const all = { console: con, Math: math, Date: D, setTimeout: quiet, setInterval: quiet, requestAnimationFrame: quiet, ...env }
   delete all.__html
   let value, error = null
-  try { value = execute(source, source.replace(/^#!/, '//'), Object.keys(all), Object.values(all)) } catch (e) { error = e }
+  // The page is shared, so start-up handlers are collected here and other listeners are left out.
+  const G = opts.window, ready = [], listen = (type, f) => { if (/^(DOMContentLoaded|load|pageshow)$/.test(type)) ready.push([type, f]) }
+  const own = G && Object.getOwnPropertyDescriptor(G, 'addEventListener'), onload = G?.onload
+  if (G) { G.addEventListener = listen; G.onload = null; if (env.document) env.document.addEventListener = listen }
+  try {
+    value = execute(source, source.replace(/^#!/, '//'), Object.keys(all), Object.values(all))
+    if (G) {
+      if (typeof G.onload === 'function') ready.push(['onload', G.onload])
+      ready.sort((a, b) => (a[0] !== 'DOMContentLoaded') - (b[0] !== 'DOMContentLoaded'))
+      for (const [type, f] of ready) { const e = new G.Event(type === 'onload' ? 'load' : type); if (typeof f === 'function') f.call(G, e); else f?.handleEvent?.(e) }
+    }
+  } catch (e) { error = e } finally { if (G) { if (own) Object.defineProperty(G, 'addEventListener', own); else delete G.addEventListener; G.onload = onload } }
   return { value: show(value), logs, error: error && String(error.message), html: env.__html?.() }
 }
 
@@ -89,12 +101,15 @@ export class Program {
     const r = createRuntime(c.lits, { carries: x && (n => n instanceof N && !onlyLabels(n)), source, sites: c.sites, maxLoops: opts.maxLoops, now: opts.now, window: opts.window, onLog: (k, a) => { this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
     this.outputs = r.outputs; this.blind = r.blind; this.dispose = r.dispose
     if (x) Object.assign(this, addLabels(r, { sites: c.sites, marks: c.marks, force: x.force }))
+    const G = opts.window, onload = G?.onload
     try {
+      if (G) G.onload = null
       const v = execute(source, c.code, Object.keys(env), Object.values(env), r.rt)
+      r.start(G?.onload)
       this.traced = v
       this.value = deep(v)
       this.#returned(v, 'return', r.record)
-    } catch (e) { this.error = e }
+    } catch (e) { this.error = e } finally { if (G) G.onload = onload }
     this.syncHtml = opts.html?.()
   }
   #returned(v, path, record, depth = 0) {
@@ -139,7 +154,11 @@ export class Program {
       if (Number.isNaN(t)) return { goals: [], list: [], out, reason: 'This output is a number, so it needs a number.', kind: 'number' }
       goals = [{ num: n, target: t, accept: x => x === t }, { num: n, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }]
     } else goals = textGoals(n, String(value))
-    return { goals, out, ...this.solve(goals, n) }
+    const found = this.solve(goals, n)
+    // A count or a date feeds this and nothing else could change: rewriting the formula would only fake it.
+    if (found.list.length && found.list.every(c => c.kind === 'number' && (c.role === 'formula' || c.role === 'seed')) && goals.some(g => g.num && unwritten(g.num)))
+      return { goals, out, list: [], reason: 'This is worked out from a count or another value that is not written in your code. Only the formula could change, and that would make it wrong.', kind: 'formula' }
+    return { goals, out, ...found }
   }
   /** Rank every literal change that meets one of these goals. */
   solve(goals, root) {
@@ -229,20 +248,23 @@ export class Program {
     const unknown = { kind: 'unknown', reason: typeof out.value === 'boolean' ? 'This is a yes/no answer, so there is no single number to change.' : "This did not come from a number or text in your code that Backwrite can find." }
     if (!out.node) return this.#no(this.why(target, value) || unknown)
     const { list, reason, kind, lockedOut } = this.options(target, value)
-    if (!list.length) return this.#no(lockedOut ? lockedReason(this.source, lockedOut) : this.why(target, value) || (reason ? { reason, kind } : out.blind ? unknown : { kind: 'none', reason: 'No single number or text in your code can make this say that.' }))
+    if (!list.length) return this.#no(lockedOut ? lockedReason(this.source, lockedOut) : (kind === 'formula' ? null : this.why(target, value)) || (reason ? { reason, kind } : out.blind ? unknown : { kind: 'none', reason: 'No single number or text in your code can make this say that.' }))
     const mode = this.opts.choose
     if (mode === 'ask' && pick === undefined && list.length > 1) return { ok: false, ask: true, reason: 'More than one change would work. Pick one.', choices: list, source: this.source, program: this }
     const tries = pick !== undefined ? [list[pick]] : typeof mode === 'function' ? [mode(list)].filter(Boolean) : list.slice(0, 8)
     const before = this.#snapshot()
     let why = ''
     for (const c of tries) {
-      let edit = c, p, ok = false
+      let edit = c, p, ok = false, key = out.key
       for (let round = 0; round < 4 && edit; round++) {
         const source = splice(round ? p.source : this.source, edit)
         try { p = (round ? p : this).rerun(source) } catch { break }
         if (p.error) break
         const now = p.find(out.key)
         if (this.#matches(now, value)) { ok = true; break }
+        // Sorted by the value that changed: what was asked for is on the page, in a different place.
+        const elsewhere = [...p.outputs.values()].find(o => o.site === out.site && o.kind === out.kind && o.key !== key && this.#matches(o, value) && allLits(o.node).has(c.lit.id))
+        if (elsewhere) { ok = true; key = elsewhere.key; break }
         // A maximum, a branch or a loop moved. Solve again on what really happened.
         edit = now?.node && c.leaf?.t === 'lit' ? p.options(out.key, value).list.find(o => o.lit.id === c.lit.id) : null
       }
@@ -250,9 +272,9 @@ export class Program {
       const bad = p.mismatch()
       if (bad) { why = 'Refused: tracing this program changes how it behaves (' + bad + ').'; continue }
       const lit = p.lits[c.lit.id], after = p.#snapshot()
-      const also = [...after].filter(([k, v]) => k !== out.key && before.has(k) && before.get(k) !== v).map(([k, v]) => ({ key: k, from: before.get(k), to: v }))
+      const also = [...after].filter(([k, v]) => k !== key && before.has(k) && before.get(k) !== v).map(([k, v]) => ({ key: k, from: before.get(k), to: v }))
       const close = list.filter(o => o !== c && o.score !== undefined && c.score !== undefined && Math.abs(o.score - c.score) < 0.5).length > 0
-      return { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw }, choices: list, chosen: list.indexOf(c), close, also }
+      return { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw }, choices: list, chosen: list.indexOf(c), close, also, key, moved: key !== out.key }
     }
     let because = null
     for (const c of why ? [] : tries.slice(0, 3)) if ((because = attempt(() => this.#flip(c, q => this.#matches(q.find(out.key), value))))) break

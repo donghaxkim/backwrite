@@ -43,7 +43,8 @@ function annotate(ast, src) {
       if (p.type === 'ArrayExpression') { role ??= 'data'; label = `[${p.elements.indexOf(child)}]` + label }
       else if (p.type === 'ObjectExpression') { /* key was added by Property */ }
       else if (p.type === 'Property' || p.type === 'PropertyDefinition') {
-        role ??= 'data'
+        // One record on its own is a set of named settings; records inside a list are data.
+        role ??= path.some(q => q.type === 'ArrayExpression') || path.filter(q => q.type === 'ObjectExpression').length > 1 ? 'data' : 'named'
         const k = p.key.name ?? p.key.value
         label = '.' + k + label
       }
@@ -104,7 +105,12 @@ export function compile(src, explain = false) {
   function splice(node, reps, from = node.start, to = node.end) {
     reps.sort((a, b) => a[0] - b[0] || a[1] - b[1])
     let out = '', at = from
-    for (const [s, e, text] of reps) { out += src.slice(at, s) + text; at = e }
+    for (const [s, e, text] of reps) {
+      out += src.slice(at, s)
+      // Minified code: "return-5" must not become "return__t".
+      if (/[\w$]$/.test(out) && /^[\w$]/.test(text) && !/[\w$]/.test(src[s] || '')) out += ' '
+      out += text; at = e
+    }
     return out + src.slice(at, to)
   }
   const rep = (n, text) => [n.start, n.end, text]

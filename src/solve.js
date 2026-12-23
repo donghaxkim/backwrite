@@ -167,7 +167,7 @@ export function textGoals(n, text) {
         // The common start and end can swallow repeated characters, so widen to the whole piece.
         out.push(...textGoals(p, text.slice(a, text.length - (n.v.length - b))))
       }
-      return out
+      return out.length ? out : joined(parts, n.v, text, d)
     }
   }
   return []
@@ -186,4 +186,33 @@ export function depth(root, leaf) {
     level = next; d++
   }
   return d
+}
+
+/** "New" made as "n".toUpperCase() + "ew": pieces of one text, side by side, changed together. */
+function joined(parts, whole, text, d) {
+  const home = n => { if (n.t === 'case') { const h = home(n.src); return h && { ...h, up: n } } if (n.t === 'sub') { const h = home(n.src); return h && !h.up ? { lit: h.lit, s: h.s + n.s, e: h.s + n.e } : null } return n.t === 'lit' && typeof n.v === 'string' ? { lit: n, s: 0, e: n.v.length } : null }
+  let at = 0, first = -1, last = -1; const starts = parts.map(p => { const x = at; at += p.v.length; return x })
+  parts.forEach((p, i) => { if (starts[i] + p.v.length > d.s && starts[i] < Math.max(d.e, d.s + 1)) { if (first < 0) first = i; last = i } })
+  if (first < 0) return []
+  for (const [i, j] of [[first, last], [Math.max(first - 1, 0), last]]) {
+    const homes = parts.slice(i, j + 1).map(home)
+    if (homes.length < 2 || homes.some((h, k) => !h || h.lit !== homes[0].lit || k && h.s !== homes[k - 1].e)) continue
+    const lit = homes[0].lit, end = homes[homes.length - 1].e
+    let now = text.slice(starts[i], text.length - (whole.length - starts[j] - parts[j].v.length))
+    const n = homes[0].e - homes[0].s
+    if (homes[0].up && homes[0].up.v !== homes[0].up.src.v) now = homes[0].up.v === homes[0].up.v.toUpperCase() ? now.slice(0, n).toLowerCase() + now.slice(n) : now.slice(0, n).toUpperCase() + now.slice(n)
+    return [{ lit, text: lit.v.slice(0, homes[0].s) + now + lit.v.slice(end) }]
+  }
+  return []
+}
+const KNOWN = new Set(Object.getOwnPropertyNames(Math).map(k => Math[k]).filter(v => typeof v === 'number'))
+/** Is part of this number a count, an index, a date or anything else that isn't written in the code? */
+export function unwritten(root) {
+  const seen = new Set(), stack = [root]
+  while (stack.length) {
+    const n = stack.pop(); if (seen.has(n)) continue; seen.add(n)
+    if (n.t === 'op' && n.args.some(a => a.t === 'k' && typeof a.v === 'number' && !KNOWN.has(a.v))) return true
+    stack.push(...kids(n))
+  }
+  return false
 }

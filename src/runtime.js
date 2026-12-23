@@ -42,25 +42,27 @@ export function cat(parts) {
 /** All leaf pieces of a joined string, in order. */
 export function flat(n) {
   if (n.t !== 'cat') return [n]
+  if (n.pieces) return n.pieces
   const out = [], stack = [n]
   while (stack.length) {
     const x = stack.pop()
     if (x.t === 'cat') for (let i = x.parts.length - 1; i >= 0; i--) stack.push(x.parts[i])
     else if (x.v !== '') out.push(x)
   }
-  return out
+  return n.pieces = out
 }
 export function slice(n, s, e) {
   if (s <= 0 && e >= n.v.length) return n
   if (s >= e) return K('')
   if (n.t === 'k') return K(n.v.slice(s, e))
   if (n.t === 'cat') {
-    const got = []; let at = 0
-    for (const p of flat(n)) {
-      const a = Math.max(s - at, 0), b = Math.min(e - at, p.v.length)
+    const ps = flat(n), got = []
+    if (!n.starts) { let at = 0; n.starts = ps.map(p => { const x = at; at += p.v.length; return x }) }
+    let lo = 0, hi = ps.length - 1
+    while (lo < hi) { const m = lo + hi + 1 >> 1; if (n.starts[m] <= s) lo = m; else hi = m - 1 }
+    for (; lo < ps.length && n.starts[lo] < e; lo++) {
+      const p = ps[lo], at = n.starts[lo], a = Math.max(s - at, 0), b = Math.min(e - at, p.v.length)
       if (a < b) got.push(slice(p, a, b))
-      at += p.v.length
-      if (at >= e) break
     }
     return got.length === 1 ? got[0] : mk('cat', n.v.slice(s, e), { parts: got })
   }
@@ -110,6 +112,7 @@ function hostSetter(o, k) {
 
 export function createRuntime(lits, opts = {}) {
   // `blind` holds outputs we saw but can't change, so that a click on one can be answered.
+  const written = new WeakMap(), ready = []
   const blind = new Map(), carries = opts.carries || (x => x instanceof N)
   const outputs = new Map(), counts = new Map(), owner = new WeakMap(), last = new WeakMap(), cleanup = []
   const mine = new WeakMap(), nodes = new Array(lits.length)
@@ -119,6 +122,13 @@ export function createRuntime(lits, opts = {}) {
   function record(site, info, node) {
     const n = counts.get(site) || 0; counts.set(site, n + 1)
     const key = site + ':' + n
+    // Only the last thing written to an element is on the page.
+    if (info.el) {
+      let was = written.get(info.el); if (!was) written.set(info.el, was = new Map())
+      const slot = info.kind + ' ' + (info.name || ''), old = was.get(slot)
+      if (old !== undefined) { outputs.delete(old); blind.delete(old) }
+      was.set(slot, key)
+    }
     if (!(node instanceof N) && !info.always) { if (info.kind === 'text' || typeof node === 'number' || typeof node === 'string' && /^\s*[-.\d]/.test(node)) blind.set(key, { key, site, ...info, node: K(typeof node === 'number' ? node : String(node)), blind: true, get value() { return node } }); return }
     outputs.set(key, { key, site, ...info, node: node instanceof N ? node : null, get value() { return u(node) } })
   }
@@ -203,7 +213,9 @@ export function createRuntime(lits, opts = {}) {
   }
   if (G.EventTarget) special.set(G.EventTarget.prototype.addEventListener, (self, a) => {
     self ??= G
-    const args = a.map(deep)
+    const when = String(u(a[0]))
+    if ((self === G || self.nodeType === 9) && /^(DOMContentLoaded|load|pageshow)$/.test(when)) { ready.push([when, a[1]]); return }
+    const args = a.map(x => deep(x))
     self.addEventListener(...args)
     cleanup.push(() => self.removeEventListener(...args))
   })
@@ -236,7 +248,7 @@ export function createRuntime(lits, opts = {}) {
     const v = u(o), t = typeof v
     if (t === 'number') {
       if (['toFixed', 'toString', 'toLocaleString', 'toPrecision', 'toExponential'].includes(k)) {
-        const pa = a.map(deep)
+        const pa = a.map(x => deep(x))
         return o instanceof N ? fmt(o, x => x[k](...pa), k === 'toString' && !pa.length) : v[k](...pa)
       }
       if (k === 'valueOf') return o
@@ -270,12 +282,33 @@ export function createRuntime(lits, opts = {}) {
           const pad = K(k === 'padStart' ? r.slice(0, r.length - L) : r.slice(L))
           return mk('pad', r, { src: n, f: x => x[k](...p), pad: pad.v, side: k })
         }
-        case 'replace': case 'replaceAll':
-          if (typeof p[0] === 'string' && p[0] && (typeof p[1] === 'string' && !p[1].includes('$') || typeof p[1] === 'number')) {
-            const out = []; let at = 0, i
-            while ((i = v.indexOf(p[0], at)) >= 0) { out.push(slice(n, at, i), a[1]); at = i + p[0].length; if (k === 'replace') break }
-            out.push(slice(n, at, L)); return cat(out)
-          }
+        case 'replace': case 'replaceAll': {
+          const by = p[1]
+          if (!(p[0] instanceof RegExp) && typeof p[0] !== 'string' || typeof by === 'object') break
+          const out = []; let at = 0
+          v[k](p[0], (...m) => {
+            const named = typeof m[m.length - 1] === 'object' ? m.pop() : null, i = m[m.length - 2], hit = m[0], groups = m.slice(1, -2)
+            out.push(slice(n, at, i)); at = i + hit.length
+            const here = slice(n, i, at)
+            if (typeof by === 'function') out.push(text(invoke(by, undefined, [here, ...groups, i, o, ...(named ? [named] : [])])))
+            else {
+              const s = String(by); let from = 0
+              s.replace(/\$(?:([$&])|(\d\d?)|<([^>]*)>|([`']))/g, (all, c, d, name, side, j) => {
+                let r
+                if (c) r = c === '$' ? '$' : here
+                else if (side) r = side === '`' ? slice(n, 0, i) : slice(n, at, L)
+                else if (d) { const g = +d <= groups.length && +d ? +d : +d[0] && +d[0] <= groups.length ? +d[0] : 0; if (!g) return ''; r = (groups[g - 1] ?? '') + (String(g) === d || '0' + g === d ? '' : d.slice(1)) }
+                else if (named) r = named[name] ?? ''; else return ''
+                out.push(s.slice(from, j), r); from = j + all.length
+                return ''
+              })
+              out.push(from ? s.slice(from) : typeof a[1] === 'object' && a[1] instanceof N ? a[1] : s)
+            }
+            return ''
+          })
+          out.push(slice(n, at, L))
+          return cat(out)
+        }
       }
     }
     const f = v[k]
@@ -329,7 +362,7 @@ export function createRuntime(lits, opts = {}) {
       if (o instanceof N) { const i = typeof k === 'number' ? k : /^\d+$/.test(String(k)) ? +k : -1; return typeof o.v === 'string' && i >= 0 && i < o.v.length ? slice(o, i, i + 1) : o.v[k] }
       const v = o[k]
       if (k === 'style' && o.nodeType === 1) owner.set(v, o)
-      if (typeof v === 'string' && (k === 'innerHTML' || k === 'textContent')) { const l = last.get(o); if (l && l.k === k && l.now === v) return l.node }
+      if (typeof v === 'string' && (k === 'innerHTML' || k === 'textContent')) { const l = last.get(o); if (l && l.k === k && l.now === v) return l.node; return reread(o, k, v) }
       return v
     },
     set(o, k, v, site) {
@@ -377,6 +410,36 @@ export function createRuntime(lits, opts = {}) {
     it: x => x,
   }
 
+  /** HTML read back from the page: put the traced pieces back where they are. */
+  function reread(el, k, v) {
+    if (!v || !el.ownerDocument || !outputs.size) return v
+    const node = (x, slot) => { const key = written.get(x)?.get(slot); return key === undefined ? null : outputs.get(key)?.node }
+    const textOf = x => node(x, 'text ') || (x.parentNode.childNodes.length === 1 ? node(x.parentNode, 'text ') : null)
+    const walker = el.ownerDocument.createTreeWalker(el, k === 'textContent' ? 4 : 5), parts = []
+    let x, at = 0, i = 0, any = false
+    const put = (s, e, n) => { if (n && n.v === v.slice(s, e)) { parts.push(v.slice(at, s), n); at = e; any = true } }
+    if (k === 'textContent') { let p = 0; while ((x = walker.nextNode())) { put(p, p + x.data.length, textOf(x)); p += x.data.length } }
+    else {
+      const toks = tokenize(v)
+      while ((x = walker.nextNode())) {
+        const text = x.nodeType === 3
+        if (text && !x.data.trim()) continue
+        while (i < toks.length && !(text ? toks[i].text && v.slice(toks[i].s, toks[i].e) === x.data : toks[i].tag === x.localName.toLowerCase())) i++
+        if (i === toks.length) break
+        const t = toks[i++]
+        if (text) put(t.s, t.e, textOf(x)); else for (const a of t.attrs) put(a.s, a.e, node(x, 'attr ' + a.name))
+      }
+    }
+    return any ? cat([...parts, v.slice(at)]) : v
+  }
+  /** Start-up handlers: the page has already loaded, so the browser will not call them. */
+  function start(onload) {
+    ready.sort((a, b) => (a[0] !== 'DOMContentLoaded') - (b[0] !== 'DOMContentLoaded'))
+    const E = G.Event || class { constructor(type) { this.type = type } }
+    for (let i = 0; i < ready.length; i++) { const [type, f] = ready[i], e = new E(type); if (typeof f === 'function') f.call(G, e); else f?.handleEvent?.(e) }
+    if (typeof onload === 'function') onload.call(G, new E('load'))
+  }
+
   /** Match the pieces of an HTML string to the page nodes the browser made from it. */
   function html(el, s, site) {
     if (!carries(s)) return
@@ -393,7 +456,7 @@ export function createRuntime(lits, opts = {}) {
       else for (const a of toks[i].attrs) attr(x, a.name, slice(s, a.s, a.e), site)
     }
   }
-  return { rt, outputs, blind, ours, special, record, dispose: () => { while (cleanup.length) cleanup.pop()() } }
+  return { rt, start, outputs, blind, ours, special, record, dispose: () => { while (cleanup.length) cleanup.pop()() } }
 }
 
 const styles = text => { const out = [], re = /([\w-]+)\s*:\s*([^;]*?)\s*(?:;|$)/g; let m; while ((m = re.exec(text)) && m[0]) { const s = m.index + m[0].indexOf(m[2], m[1].length + 1); out.push({ name: m[1].toLowerCase(), s, e: s + m[2].length }) } return out }
