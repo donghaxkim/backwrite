@@ -109,7 +109,10 @@ It works on lists written as `[...]` and on the lines of a text table. It refuse
 ## Limits
 
 - Plain scripts only. No `import`, TypeScript or frameworks. React support is an experiment (`src/react.js`).
-- It changes one number or piece of text at a time, or removes or duplicates one row of a list. It adds no other code.
+- It changes one number or piece of text at a time (a name used in several places changes in all of them), or removes or duplicates one row of a list. It adds no other code.
+- Output that arrives later, from a promise or a timer, can be edited but not dragged. Use `editLater` instead of `edit` for it. Waiting on a real network is not supported.
+- `eval`, binary readers such as `DataView`, and a function that calls itself more than about 3,000 deep are not followed.
+- Programs heavy on JSON or dates run several times slower while Backwrite watches them.
 - Selecting a row in a very long list can be slow: about 2 seconds for 1,000 bars scaled to the tallest one.
 - Counts and lengths (`list.length`), yes/no results and data from outside have no trail back.
 - Several changes often give the same result. It makes a reasonable guess, shows the others, and can be told to ask.
@@ -139,6 +142,7 @@ Results on 23 December 2026:
 | Same behaviour: test262 language tests | 10,452 pass, 74 fail (99.3%). A further 10,172 were not run: they need modules, async, `eval` or other things outside version 1, or don't run in this setup |
 | 30 strangers' programs, before the fixes: 99 edits | 41 correct, 12 silly, 11 fairly refused, 25 should have worked, 4 wrong, 6 crashed |
 | 15 more strangers' programs, after the fixes: 51 edits | 25 correct, 2 silly, 19 fairly refused, 5 should have worked, 0 wrong, 0 crashed. Two wrong drags turned up in 7 extra pulls and were fixed afterwards |
+| A ladder of 89 programs, from basics to small apps. First run of each step, before anything was fixed for it | 81 of 129, then 61 of 69 and 57 of 64 edits right or fairly refused. One wrong edit was found on the way and fixed. The engine from before the ladder gets 43 of 69 and 34 of 64 on the last two |
 | Drag exam, 13 new strangers' programs, pulled up, down, left and right | First run found two bugs that misplaced or half-finished 18 pulls. Now 89 pulls: 17 followed the pointer, 10 moved the shape's other end because the near one is fixed, 62 did nothing or were refused, 0 wrong |
 | The same pulls on 7 earlier programs | Found one more bug. Now 62 pulls: 12, 12, 38 and 0 wrong |
 | Browser tests in Chrome, Firefox 162 and WebKit 27 (Safari's engine) | All pass in all three |
