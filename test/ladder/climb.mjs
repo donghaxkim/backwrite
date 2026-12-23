@@ -25,7 +25,7 @@ async function one(p) {
       const q = run(p.src); if (q.error) throw q.error; await wait(60); const m = q.mismatch(); if (m) { row.verdict = 'LOAD'; row.said = m; continue }
       const all = q.logged, out = [...all].reverse().find(o => String(o.value) === e.from)
       if (!out) { row.verdict = 'LOAD'; row.said = 'traced shows ' + JSON.stringify(all.map(o => o.value)); continue }
-      const r = q.edit(out.key, e.to); row.said = r.reason; row.change = r.change && `${r.change.label}: ${r.change.before} -> ${r.change.after}`
+      const r = await q.editLater(out.key, e.to); row.said = r.reason; row.change = r.change && `${r.change.label}: ${r.change.before} -> ${r.change.after}`
       row.verdict = judge(e, r, r.ok ? await plain(r.source) : [], r.source)
     } catch (x) { row.verdict = 'CRASH'; row.said = String(x.stack || x).split('\n').slice(0, 3).join(' ') }
   }

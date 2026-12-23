@@ -113,15 +113,19 @@ function hostSetter(o, k) {
 export function createRuntime(lits, opts = {}) {
   // `blind` holds outputs we saw but can't change, so that a click on one can be answered.
   const written = new WeakMap(), ready = []
+  // `phase` notes whether anything happens after the first run; `takes` holds the resolve and reject of a promise.
+  const phase = { done: false, late: false, timers: false }, takes = new WeakSet(), errors = new WeakMap()
   const blind = new Map(), carries = opts.carries || (x => x instanceof N)
   const outputs = new Map(), counts = new Map(), owner = new WeakMap(), last = new WeakMap(), cleanup = []
   const mine = new WeakMap(), nodes = new Array(lits.length)
   const limit = opts.maxLoops ?? 2e6
-  let ticks = 0, seed = 0x2f6e2b1, clock = opts.now ?? 1767225600000
+  let ticks = 0, seed = 0x2f6e2b1, superArgs = null
+  const today = () => (opts.now ?? 1767225600000) + Math.floor(opts.clock?.now() ?? 0)
 
   function record(site, info, node) {
     const n = counts.get(site) || 0; counts.set(site, n + 1)
     const key = site + ':' + n
+    if (phase.done) { phase.late = true; info = { ...info, late: true } }
     // Only the last thing written to an element is on the page.
     if (info.el) {
       let was = written.get(info.el); if (!was) written.set(info.el, was = new Map())
@@ -184,11 +188,14 @@ export function createRuntime(lits, opts = {}) {
   def(Set.prototype, 'forEach', raw)
   def(WeakMap.prototype, 'set', raw)
   def(Promise.prototype, 'then catch finally', raw)
-  def(Promise, 'resolve reject all allSettled race any', raw)
+  def(Promise, 'resolve reject all allSettled race any try', raw)
+  def(Promise, 'withResolvers', (self, a, s, f) => { const r = f.call(self); takes.add(r.resolve).add(r.reject); return r })
+  def(Array, 'fromAsync', (self, a, s, f) => f.call(self, a[0], ...a.slice(1).map(cb)))
+  def(Object.getPrototypeOf(async function* () {}).prototype, 'next return throw', raw)
   def(Math, Object.getOwnPropertyNames(Math).filter(k => OPS[k]).join(' '), (self, a, s, f, k) => op(k, ...a.map(num)))
   def(Math, 'pow', (self, a) => rt.B('**', num(a[0]), num(a[1])))
   def(Math, 'random', () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 })
-  def(Date, 'now', () => clock)
+  def(Date, 'now', today)
   special.set(Number, (self, a) => a.length ? number(a[0]) : 0)
   special.set(parseFloat, (self, a) => numText(a[0], parseFloat))
   special.set(parseInt, (self, a) => a[0] instanceof N && typeof a[0].v === 'number' ? op('trunc', a[0]) : numText(a[0], s => parseInt(s, u(a[1]))))
@@ -207,10 +214,32 @@ export function createRuntime(lits, opts = {}) {
     mine.set(b, true); return b
   })
   const G = opts.window || globalThis
-  for (const [k, clear] of [['setTimeout', 'clearTimeout'], ['setInterval', 'clearInterval'], ['requestAnimationFrame', 'cancelAnimationFrame']]) {
-    const f = G[k]
-    if (f) special.set(f, (self, a) => { const id = f.call(G, a[0], ...a.slice(1).map(u)); cleanup.push(() => G[clear]?.(id)); return id })
+  // A checking run has a clock of its own; see later.js. What is passed along to the callback keeps its trail.
+  for (const [k, clear, extra = 1] of [['setTimeout', 'clearTimeout', 2], ['setInterval', 'clearInterval', 2], ['setImmediate', 'clearImmediate'], ['requestAnimationFrame', 'cancelAnimationFrame'], ['requestIdleCallback', 'cancelIdleCallback']]) {
+    const f = G[k], own = opts.clock
+    if (!f) continue
+    special.set(f, (self, a) => {
+      phase.timers = true
+      const g = cb(a[0]), go = typeof g !== 'function' ? u(g) : function (...x) { ticks = 0; return g.apply(this, x) }, rest = [...a.slice(1, extra).map(u), ...a.slice(extra)]
+      const id = own ? own[k](go, ...rest) : f.call(G, go, ...rest)
+      if (!own) cleanup.push(() => G[clear]?.(id))
+      return id
+    })
+    if (own && G[clear]) special.set(G[clear], (self, a) => own[clear](u(a[0])))
   }
+  if (opts.clock) { cleanup.push(() => opts.clock.stop()); if (G.performance) special.set(G.performance.now, () => opts.clock.now()) }
+  if (G.queueMicrotask) special.set(G.queueMicrotask, (self, a) => G.queueMicrotask(cb(a[0])))
+  // console.log handed over as a function: promise.then(console.log)
+  if (typeof console !== 'undefined') for (const k of ['log', 'info', 'warn', 'error', 'debug']) special.set(console[k], (self, a, s) => rt.callm(console, k, a, s ?? k))
+  // An error keeps the trail of its message.
+  const noted = (x, a) => { if (x instanceof Error) { const m = a.find(n => n instanceof N && String(n.v) === x.message); if (m) errors.set(x, str(m)) } return x }
+  for (const E of [Error, EvalError, RangeError, ReferenceError, SyntaxError, TypeError, URIError, globalThis.AggregateError]) if (E) special.set(E, (self, a) => noted(E(...a.map(x => deep(x))), a))
+  const message = (o, v) => { const m = typeof v === 'string' && errors.get(o); return m && m.v === v ? m : v }
+  def(Error.prototype, 'toString', (self, a, s, f) => {
+    const m = isObj(self) && message(self, self.message); if (!(m instanceof N)) return f.call(self)
+    const name = self.name === undefined ? 'Error' : text(self.name)
+    return u(name) === '' ? m : m.v === '' ? name : cat([name, ': ', m])
+  })
   if (G.EventTarget) special.set(G.EventTarget.prototype.addEventListener, (self, a) => {
     self ??= G
     const when = String(u(a[0]))
@@ -239,6 +268,7 @@ export function createRuntime(lits, opts = {}) {
     if (ours(f)) return f.apply(self, a)
     const s = special.get(f)
     if (s) return s(self, a, site, f)
+    if (takes.has(f)) return f.apply(self, a)
     return f.apply(u(self), a.map(x => typeof x === 'function' ? x : deep(x)))
   }
   const where = s => { const x = opts.sites?.[s]; return x ? opts.source.slice(x.start, x.end).replace(/\((?:.|\n)*$/, '') || 'That value' : 'That value' }
@@ -362,6 +392,7 @@ export function createRuntime(lits, opts = {}) {
       if (o instanceof N) { const i = typeof k === 'number' ? k : /^\d+$/.test(String(k)) ? +k : -1; return typeof o.v === 'string' && i >= 0 && i < o.v.length ? slice(o, i, i + 1) : o.v[k] }
       const v = o[k]
       if (k === 'style' && o.nodeType === 1) owner.set(v, o)
+      if (k === 'message' && isObj(o)) return message(o, v)
       if (typeof v === 'string' && (k === 'innerHTML' || k === 'textContent')) { const l = last.get(o); if (l && l.k === k && l.now === v) return l.node; return reread(o, k, v) }
       return v
     },
@@ -400,14 +431,17 @@ export function createRuntime(lits, opts = {}) {
     },
     new(C, a) {
       if (typeof C !== 'function') throw new TypeError('Not a constructor')
-      if (ours(C)) return Reflect.construct(C, a)
+      if (ours(C)) { superArgs = null; const x = Reflect.construct(C, a); return x instanceof Error ? noted(x, superArgs ? [...superArgs, ...a] : a) : x }
       if (C === Array) return a.length === 1 ? new Array(typeof u(a[0]) === 'number' ? u(a[0]) : a[0]) : Array.of(...a)
       if (C === Map) return new Map(a[0] ? Array.from(a[0], e => [u(e[0]), e[1]]) : undefined)
       if (C === Set) return new Set(a[0] ? Array.from(rt.it(a[0]), u) : undefined)
+      if (C === Promise && typeof a[0] === 'function') { const f = a[0]; return new Promise((yes, no) => { takes.add(yes).add(no); invoke(f, undefined, [yes, no]) }) }
       if (C === Promise || C === Proxy) return new C(...a)
-      if (C === Date && !a.length) return new Date(clock)
-      return new C(...a.map(x => deep(x)))
+      if (C === Date && !a.length) return new Date(today())
+      return noted(new C(...a.map(x => deep(x))), a)
     },
+    /** What is passed to a parent constructor, seen so that an error of your own kind keeps its message. */
+    sa: a => superArgs = a,
     it: x => x,
   }
 
@@ -457,7 +491,7 @@ export function createRuntime(lits, opts = {}) {
       else for (const a of toks[i].attrs) attr(x, a.name, slice(s, a.s, a.e), site)
     }
   }
-  return { rt, start, outputs, blind, ours, special, record, dispose: () => { while (cleanup.length) cleanup.pop()() } }
+  return { rt, start, phase, outputs, blind, ours, special, record, dispose: () => { while (cleanup.length) cleanup.pop()() } }
 }
 
 const styles = text => { const out = [], re = /([\w-]+)\s*:\s*([^;]*?)\s*(?:;|$)/g; let m; while ((m = re.exec(text)) && m[0]) { const s = m.index + m[0].indexOf(m[2], m[1].length + 1); out.push({ name: m[1].toLowerCase(), s, e: s + m[2].length }) } return out }
