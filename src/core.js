@@ -1,6 +1,7 @@
 import { compile } from './compile.js'
 import { createRuntime, deep, flat, N, u } from './runtime.js'
-import { leaves, allLits, solveLeaf, textGoals, human, moves, depth, unwritten } from './solve.js'
+import { leaves, allLits, solveLeaf, textGoals, moves, depth, unwritten } from './solve.js'
+import { plainSigns, respell, typedNumber } from './formats.js'
 import { together } from './together.js'
 import { fakes } from './faking.js'
 import { rank } from './choose.js'
@@ -34,7 +35,7 @@ const safeJson = v => {
 
 /** Does `text` hold a mark or word that `shown` doesn't? "--8" is not a loose way to write "-8". */
 function extra(text, shown) {
-  const marks = s => String(s).replace(/\u2212/g, '-').replace(/(\d)e[-+]?\d+/gi, '$1').replace(/[\d\s.,_+()]/g, ''), left = [...marks(shown)]
+  const marks = s => plainSigns(s).replace(/(\d)e[-+]?\d+/gi, '$1').replace(/[\d\s.,_+()]/g, ''), left = [...marks(shown)]
   return [...marks(text)].some(c => { const i = left.indexOf(c); if (i >= 0) left.splice(i, 1); return i < 0 })
 }
 
@@ -73,7 +74,8 @@ function editFor(leaf, x, lits) {
     return { lit, start: lit.start, end: lit.end, text: writeNumber(x, lit), from: leaf.v, to: x, kind: 'number' }
   }
   // "03" stays two digits long, and so does the 14 of "2026-03-14".
-  const write = date => textGoals(leaf.str, leaf.str.v.replace(/[-+]?(\d[\d.]*|\.\d+)(e[-+]?\d+)?/i, m => (date || /^0\d+$/.test(m)) && Number.isInteger(x) && x >= 0 ? String(x).padStart(m.length, '0') : String(x)))[0]
+  const was = leaf.str.v.match(/[-+]?(\d[\d.]*|\.\d+)(e[-+]?\d+)?/i)?.[0] ?? ''
+  const write = date => textGoals(leaf.str, respell(leaf.str.v, x, leaf.f, (date || /^0\d+$/.test(was)) && Number.isInteger(x) && x >= 0 ? String(x).padStart(was.length, '0') : String(x)))[0]
   let goal = write()
   if (!goal || !goal.lit) return null
   if (/^\d{4}-\d\d\b/.test(lits[goal.lit.id].value)) goal = write(true)
@@ -181,7 +183,7 @@ export class Program {
     let goals
     const clock = this.opts.now ?? 1767225600000
     if (typeof n.v === 'number') {
-      const t = typeof value === 'number' ? value : human(value)
+      const t = typeof value === 'number' ? value : typedNumber(value)
       if (Number.isNaN(t)) return { goals: [], list: [], out, reason: 'This output is a number, so it needs a number.', kind: 'number' }
       goals = dateGoals(n, t, clock) || [{ num: n, target: t, accept: x => x === t }, { num: n, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }]
     } else goals = dateGoals(n, String(value), clock) || textGoals(n, String(value), together)
@@ -234,12 +236,12 @@ export class Program {
   #matches(out, value) {
     if (!out) return false
     const v = out.value
-    if (typeof v === 'number') { const t = typeof value === 'number' ? value : human(value); return Math.abs(v - t) <= 1e-12 * Math.max(1, Math.abs(t)) }
+    if (typeof v === 'number') { const t = typeof value === 'number' ? value : typedNumber(value); return Math.abs(v - t) <= 1e-12 * Math.max(1, Math.abs(t)) }
     if (v === String(value)) return true
     // "$600" is fine where the program prints "$600.00", but nothing looser than that.
     if (extra(String(value), v)) return false
     const left = out.node ? textGoals(out.node, String(value)) : []
-    return left.length > 0 && left.every(g => g.num && g.accept(g.num.v))
+    return left.length > 0 && left.every(g => g.num && g.fair !== false && g.accept(g.num.v))
   }
   // ---- saying why not ----
   /** The same program run off to one side with labels on. Null when that isn't safe or doesn't work. */
