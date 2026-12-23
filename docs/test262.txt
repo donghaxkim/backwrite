@@ -39,3 +39,35 @@ test262: pass 1322, fail 11, skipped 1254
    1 statements/class/definition | prototype-getter.js | Cannot redefine property: prototype
    1 statements/class/subclass/builtin-objects/Array | contructor-calls-super-single-argument.js | Expected SameValue(«1», «42») to be true
    1 statements/class/subclass/builtin-objects/Function | instance-name.js | name descriptor value should be anonymous
+test262: pass 1323, fail 7, skipped 1257
+   1 expressions/addition | S11.6.1_A3.2_T1.2.js | #1: ({} + function(){return 1}) === ({}.toString() + function(){return 1}.toString()). Actual: [object Object]function(){/*tuptuo*
+   1 expressions/async-generator | default-proto.js | fn.prototype is a String Expected SameValue(«», «[object AsyncGenerator]») to be true
+   1 expressions/class/elements | computed-name-toprimitive.js | Cannot convert object to primitive value
+   1 expressions/exponentiation | order-of-evaluation.js | ?ToNumeric(lhs) throws. Expected a TypeError but got a Test262Error
+   1 expressions/multiplication | order-of-evaluation.js | ?ToNumeric(lhs) throws. Expected a TypeError but got a Test262Error
+   1 expressions/object/dstr | object-rest-proxy-get-not-called-on-dontenum-keys.js | [object Object] is not a valid property name
+   1 expressions/optional-chaining | member-expression.js | 'super' keyword unexpected here
+test262: pass 1309, fail 10, skipped 1268
+   1 expressions/assignment/destructuring | keyed-destructuring-property-reference-target-evaluation-order.js | Cannot convert object to primitive value
+   1 expressions/assignment/dstr | obj-rest-str-val.js | Expected SameValue(«undefined», «"f"») to be true
+   1 expressions/bitwise-or | order-of-evaluation.js | ?ToNumeric(lhs) throws. Expected a TypeError but got a Test262Error
+   1 expressions/object/dstr | object-rest-proxy-gopd-not-called-on-excluded-keys.js | [object Object] is not a valid property name
+   1 statements/class/definition | prototype-setter.js | Cannot redefine property: prototype
+   1 statements/class/subclass/builtin-objects/Array | regular-subclassing.js | Expected SameValue(«1», «7») to be true
+   1 statements/class/subclass/builtin-objects/Date | regular-subclassing.js | Expected SameValue(«2026», «2025») to be true
+   1 statements/class/subclass | derived-class-return-override-catch-super-arrow.js | Expected a TypeError to be thrown but no exception was thrown at all
+   1 statements/for-of | iterator-next-result-done-attr.js | Expected SameValue(«0», «1») to be true
+   1 statements/function | S13.2.2_A6_T1.js | #1: __obj.foo === __FOO. Actual: __obj.foo===undefined
+test262: pass 1305, fail 13, skipped 1269
+   2 statements/class/subclass | derived-class-return-override-catch-super.js | Expected a TypeError to be thrown but no exception was thrown at all
+   1 expressions/call | 11.2.3-3_3.js | fooCalled Expected SameValue(«true», «false») to be true
+   1 expressions/division | order-of-evaluation.js | ?ToNumeric(lhs) throws. Expected a TypeError but got a Test262Error
+   1 expressions/instanceof | S15.3.5.3_A2_T6.js | #1.1: O is not an object, throw a TypeError exception
+   1 expressions/left-shift | order-of-evaluation.js | ?ToNumeric(lhs) throws. Expected a TypeError but got a Test262Error
+   1 expressions/object/dstr | object-rest-proxy-ownkeys-returned-keys-order.js | [object Object] is not a valid property name
+   1 expressions/optional-chaining | optional-call-preserves-this.js | Cannot read properties of undefined (reading 'c')
+   1 expressions/right-shift | order-of-evaluation.js | ?ToNumeric(lhs) throws. Expected a TypeError but got a Test262Error
+   1 expressions/typeof | proxy.js | Cannot perform 'getPrototypeOf' on a proxy that has been revoked
+   1 expressions/yield | star-rhs-iter-nrml-next-call-non-obj.js | Expected SameValue(«undefined», «true») to be true
+   1 statements/class/subclass/builtin-objects/GeneratorFunction | instance-length.js | length descriptor value should be 2
+   1 statements/for-of | iterator-next-result-type.js | Expected a TypeError to be thrown but no exception was thrown at all

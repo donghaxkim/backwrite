@@ -71,7 +71,16 @@ Options for both:
 
 `npm install && npm test` (the browser tests need Google Chrome).
 
-RESULTS
+Results on 23 December 2026:
+
+| Check | Result |
+|---|---|
+| First exam, 65 edits, written before the engine | 61 as expected on the first run, 65 after tuning |
+| Second exam, 31 edits, written after tuning | 29 on the first run, 30 now |
+| Random formulas, checked without tuptuo | 1,341 accepted, all correct; 156 refused |
+| Same behaviour as plain code: tutorial snippets from 30 Seconds of Code | 223 of 224 (the other prints a random ID) |
+| Same behaviour: test262 language tests | 10,452 pass, 74 fail (99.3%). A further 10,172 were not run: they need modules, async, `eval` or other things outside version 1, or don't run in this setup |
+| Browser tests in Chrome | 15 of 15 |
 
 ## Credit
 
