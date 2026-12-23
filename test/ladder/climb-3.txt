@@ -1,0 +1,362 @@
+# Climb 3. App-sized programs. Written before the second round of fixes was seen or merged.
+=== 10 markdown
+const doc = `# Release notes
+Shipped on **Friday** with [docs](https://x.test/d).
+
+- Faster start
+- Smaller *bundle*`;
+const inline = s => s
+  .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+  .replace(/\*(.+?)\*/g, "<i>$1</i>")
+  .replace(/\[(.+?)\]\((.+?)\)/g, (_, text, href) => `<a href="${href}">${text}</a>`);
+function render(md) {
+  const out = []; let list = null;
+  const flush = () => { if (list) { out.push(`<ul>${list.join("")}</ul>`); list = null; } };
+  for (const raw of md.split("\n")) {
+    const line = raw.trimEnd();
+    let m;
+    if (!line) flush();
+    else if ((m = line.match(/^(#{1,3}) (.*)/))) { flush(); out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); }
+    else if (line.startsWith("- ")) (list ??= []).push(`<li>${inline(line.slice(2))}</li>`);
+    else { flush(); out.push(`<p>${inline(line)}</p>`); }
+  }
+  flush();
+  return out;
+}
+const html = render(doc);
+html.forEach(h => console.log(h));
+console.log(html.length + " blocks");
+---
+<h1>Release notes</h1> => <h1>Change notes</h1> :: # Change notes
+<p>Shipped on <b>Friday</b> with <a href="https://x.test/d">docs</a>.</p> => <p>Shipped on <b>Monday</b> with <a href="https://x.test/d">docs</a>.</p> :: **Monday**
+<ul><li>Faster start</li><li>Smaller <i>bundle</i></li></ul> => <ul><li>Faster boot</li><li>Smaller <i>bundle</i></li></ul> :: - Faster boot
+3 blocks => 4 blocks :: REFUSE
+=== 10 spreadsheet
+const cells = { A1: "120", A2: "80", A3: "=A1+A2", B1: "0.15", B2: "=A3*B1", B3: "=ROUND(A3-B2,1)", C1: "Total due" };
+const cache = {};
+const fns = { ROUND: (x, d = 0) => Math.round(x * 10 ** d) / 10 ** d, SUM: (...xs) => xs.reduce((a, b) => a + b, 0) };
+function value(ref) {
+  if (ref in cache) return cache[ref];
+  const raw = cells[ref];
+  return cache[ref] = raw?.startsWith("=") ? evaluate(raw.slice(1)) : isNaN(raw) ? raw : +raw;
+}
+function evaluate(text) {
+  const toks = text.match(/[A-Z]+\d+|[A-Z]+|\d+(?:\.\d+)?|[-+*\/(),]/g); let i = 0;
+  const atom = () => {
+    const t = toks[i++];
+    if (t === "(") { const v = sum(); i++; return v; }
+    if (/^[A-Z]+\d+$/.test(t)) return value(t);
+    if (/^[A-Z]+$/.test(t)) { i++; const args = []; do { args.push(sum()); } while (toks[i++] === ","); return fns[t](...args); }
+    return parseFloat(t);
+  };
+  const product = () => { let v = atom(); while (/^[*\/]$/.test(toks[i])) v = toks[i++] === "*" ? v * atom() : v / atom(); return v; };
+  const sum = () => { let v = product(); while (/^[-+]$/.test(toks[i])) v = toks[i++] === "+" ? v + product() : v - product(); return v; };
+  return sum();
+}
+console.log(`${value("C1")}: ${value("B3")}`);
+console.log(value("A3"));
+console.log(value("B2"));
+---
+Total due: 170 => Total due: 187 :: ANY
+Total due: 170 => Amount due: 170 :: "Amount due"
+200 => 250 :: "170" || "130"
+30 => 40 :: "0.2"
+=== 10 calendar
+const events = [
+  { title: "Standup", start: "2026-03-02T09:30", mins: 15 },
+  { title: "Review", start: "2026-03-02T14:00", mins: 60 },
+  { title: "Demo", start: "2026-03-04T11:15", mins: 45 },
+];
+const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const hm = d => d.toTimeString().slice(0, 5);
+const agenda = new Map();
+for (const e of events) {
+  const start = new Date(e.start), end = new Date(+start + e.mins * 60000);
+  const key = DAY[start.getDay()];
+  if (!agenda.has(key)) agenda.set(key, []);
+  agenda.get(key).push({ ...e, from: hm(start), to: hm(end) });
+}
+for (const [day, list] of agenda) {
+  console.log(`${day} (${list.reduce((s, e) => s + e.mins, 0)} min)`);
+  for (const { title, from, to } of list) console.log(`  ${from}-${to} ${title}`);
+}
+---
+Monday (75 min) => Monday (90 min) :: mins: 75 || mins: 30
+\_\_14:00-15:00 Review => \_\_14:00-15:30 Review :: mins: 90
+\_\_11:15-12:00 Demo => \_\_11:15-12:00 Launch :: "Launch"
+\_\_09:30-09:45 Standup => \_\_10:30-10:45 Standup :: T10:30
+=== 10 cart
+const catalog = JSON.parse(`[{"sku":"TEA","name":"Green tea","cents":450},{"sku":"MUG","name":"Mug","cents":1200},{"sku":"POT","name":"Teapot","cents":3500}]`);
+class Cart {
+  #lines = new Map(); #rules = [];
+  constructor(catalog) { this.bySku = Object.fromEntries(catalog.map(p => [p.sku, p])); }
+  add(sku, qty = 1) { this.#lines.set(sku, (this.#lines.get(sku) ?? 0) + qty); return this; }
+  rule(name, f) { this.#rules.push({ name, f }); return this; }
+  get subtotal() { let t = 0; for (const [sku, qty] of this.#lines) t += this.bySku[sku].cents * qty; return t; }
+  receipt() {
+    const $ = c => (c < 0 ? "-" : "") + "$" + (Math.abs(c) / 100).toFixed(2);
+    const rows = [...this.#lines].map(([sku, qty]) => `${qty} x ${this.bySku[sku].name} ${$(this.bySku[sku].cents * qty)}`);
+    let total = this.subtotal;
+    for (const { name, f } of this.#rules) { const off = f(this); if (off) { rows.push(`${name} ${$(-off)}`); total -= off; } }
+    return [...rows, `TOTAL ${$(total)}`];
+  }
+}
+new Cart(catalog).add("TEA", 2).add("POT").add("TEA")
+  .rule("10% over $40", c => c.subtotal > 4000 ? Math.round(c.subtotal * 0.1) : 0)
+  .receipt().forEach(l => console.log(l));
+---
+3 x Green tea $13.50 => 3 x Green tea $15.00 :: "cents":500
+3 x Green tea $13.50 => 3 x Black tea $13.50 :: "Black tea"
+1 x Teapot $35.00 => 1 x Teapot $42.00 :: "cents":4200
+10% over $40 -$4.85 => 10% over $40 -$9.70 :: 0.2
+TOTAL $43.65 => TOTAL $45.00 :: ANY
+=== 10 router
+const routes = [];
+const route = (pattern, handler) => {
+  const keys = [];
+  const re = new RegExp("^" + pattern.replace(/:(\w+)/g, (_, k) => (keys.push(k), "([^/]+)")) + "$");
+  routes.push({ re, keys, handler });
+};
+const go = url => {
+  const [path, qs = ""] = url.split("?");
+  const query = Object.fromEntries(new URLSearchParams(qs));
+  for (const { re, keys, handler } of routes) {
+    const m = path.match(re);
+    if (m) return handler({ ...Object.fromEntries(keys.map((k, i) => [k, decodeURIComponent(m[i + 1])])), query });
+  }
+  return `404 ${path}`;
+};
+route("/", () => "home");
+route("/users/:id/posts/:slug", ({ id, slug, query }) => `user ${id} wrote "${slug.replaceAll("-", " ")}" p${query.page ?? 1}`);
+for (const u of ["/", "/users/42/posts/hello-big-world?page=3", "/nope"]) console.log(go(u));
+---
+user 42 wrote "hello big world" p3 => user 42 wrote "hello big world" p5 :: page=5
+user 42 wrote "hello big world" p3 => user 99 wrote "hello big world" p3 :: /users/99/
+user 42 wrote "hello big world" p3 => user 42 wrote "hello wide world" p3 :: hello-wide-world
+404 /nope => 404 /missing :: "/missing"
+home => welcome :: "welcome"
+=== 10 vm
+const source = `
+push 6
+push 7
+mul
+store x
+load x
+push 8
+add
+print
+jmpif 11
+halt
+print`;
+const program = source.trim().split("\n").map(l => { const [op, arg] = l.split(" "); return { op, arg: arg !== undefined && !isNaN(arg) ? +arg : arg }; });
+const stack = [], vars = {}; let pc = 0, ticks = 0;
+const ops = {
+  push: a => stack.push(a), add: () => stack.push(stack.pop() + stack.pop()), mul: () => stack.push(stack.pop() * stack.pop()),
+  store: k => { vars[k] = stack.pop(); }, load: k => stack.push(vars[k]), print: () => console.log(stack.at(-1)),
+  jmpif: to => { if (stack.at(-1) > 100) pc = to; }, halt: () => { pc = Infinity; },
+};
+while (pc < program.length && ticks++ < 1000) { const { op, arg } = program[pc++]; ops[op](arg); }
+console.log(`x = ${vars.x}`);
+---
+50 => 53 :: push 11 || push 9 || push 7.5
+x = 42 => x = 48 :: push 8\_push 7 || push 6\_push 8 || push 8
+=== 10 elo
+const players = Object.fromEntries(["Ana", "Ben", "Cleo"].map(n => [n, { rating: 1500, played: 0 }]));
+const K = 32;
+const expected = (a, b) => 1 / (1 + 10 ** ((b - a) / 400));
+const matches = [["Ana", "Ben", 1], ["Cleo", "Ana", 0.5], ["Ben", "Cleo", 0]];
+for (const [x, y, score] of matches) {
+  const a = players[x], b = players[y], e = expected(a.rating, b.rating);
+  a.rating += K * (score - e); b.rating += K * (e - score);
+  a.played++; b.played++;
+}
+const board = Object.entries(players).sort(([, a], [, b]) => b.rating - a.rating);
+board.forEach(([n, p], i) => console.log(`${"🥇🥈🥉".match(/./gu)[i]} ${n.padEnd(5)}${Math.round(p.rating)}`));
+console.log(Math.round(expected(1600, 1500) * 100) + "% for the favourite");
+---
+64% for the favourite => 76% for the favourite :: expected(1
+64% for the favourite => 64% for the leader :: leader
+=== 11 async-queue
+class Queue {
+  constructor(limit) { this.limit = limit; this.active = 0; this.waiting = []; }
+  run(job) { return new Promise((ok, no) => { this.waiting.push({ job, ok, no }); this.#next(); }); }
+  #next() {
+    if (this.active >= this.limit || !this.waiting.length) return;
+    this.active++;
+    const { job, ok, no } = this.waiting.shift();
+    job().then(ok, no).finally(() => { this.active--; this.#next(); });
+  }
+}
+const sleep = (ms, v) => new Promise(r => setTimeout(() => r(v), ms));
+const jobs = [{ name: "resize", ms: 9, kb: 340 }, { name: "upload", ms: 4, kb: 120 }, { name: "notify", ms: 2, kb: 3 }];
+const q = new Queue(2);
+(async () => {
+  const done = [];
+  const all = await Promise.allSettled(jobs.map(j => q.run(async () => { const kb = await sleep(j.ms, j.kb); done.push(j.name); if (kb < 10) throw new TypeError(`${j.name} too small (${kb} kb)`); return kb; })));
+  console.log(done.join(" > "));
+  all.forEach(r => console.log(r.status === "fulfilled" ? `${r.value} kb` : r.reason.message));
+  console.log(all.filter(r => r.value).reduce((s, r) => s + r.value, 0) / 1000 + " MB");
+})();
+---
+upload > notify > resize => upload > notify > scale :: "scale"
+340 kb => 360 kb :: kb: 360
+notify too small (3 kb) => notify too small (5 kb) :: kb: 5
+0.46 MB => 0.5 MB :: kb: 380 || kb: 160
+=== 11 signals
+let current = null;
+const signal = v => { const subs = new Set(); return { get value() { if (current) subs.add(current); return v; }, set value(n) { if (Object.is(n, v)) return; v = n; [...subs].forEach(f => f()); } }; };
+const effect = f => { const run = () => { const prev = current; current = run; try { f(); } finally { current = prev; } }; run(); };
+const computed = f => { const s = signal(); effect(() => { s.value = f(); }); return s; };
+const price = signal(25), qty = signal(2), coupon = signal("SAVE10");
+const discount = computed(() => ({ SAVE10: 0.1, HALF: 0.5 })[coupon.value] ?? 0);
+const total = computed(() => price.value * qty.value * (1 - discount.value));
+effect(() => console.log(`${qty.value} for ${total.value.toFixed(2)}`));
+qty.value++;
+coupon.value = "HALF";
+---
+3 for 37.50 => 3 for 45.00 :: signal(30) || HALF: 0.4
+2 for 45.00 => 2 for 54.00 :: signal(30)
+=== 11 parser-combinator
+const char = re => s => re.test(s[0] ?? "") ? [s[0], s.slice(1)] : null;
+const many1 = p => s => { const out = []; let r; while ((r = p(s))) { out.push(r[0]); s = r[1]; } return out.length ? [out, s] : null; };
+const map = (p, f) => s => { const r = p(s); return r && [f(r[0]), r[1]]; };
+const seq = (...ps) => s => { const out = []; for (const p of ps) { const r = p(s); if (!r) return null; out.push(r[0]); s = r[1]; } return [out, s]; };
+const alt = (...ps) => s => { for (const p of ps) { const r = p(s); if (r) return r; } return null; };
+const num = map(many1(char(/\d/)), d => parseInt(d.join(""), 10));
+const unit = map(many1(char(/[a-z]/)), l => l.join(""));
+const secs = { h: 3600, m: 60, s: 1 };
+const part = map(seq(num, unit), ([n, u]) => n * secs[u]);
+const duration = map(many1(alt(part)), xs => xs.reduce((a, b) => a + b));
+for (const t of ["1h30m", "45s", "2m5s"]) console.log(t, "=", duration(t)[0]);
+---
+5400 => 5700 :: 1h35m
+45 => 50 :: 50s
+125 => 185 :: 3m5s || 2m65s
+=== 11 orm
+const db = { users: [{ id: 1, name: "Rosa", teamId: 2 }, { id: 2, name: "Tim", teamId: 1 }, { id: 3, name: "Uma", teamId: 2 }], teams: [{ id: 1, name: "Ops", budget: 900 }, { id: 2, name: "Design", budget: 2400 }] };
+class Query {
+  constructor(rows) { this.rows = rows; }
+  where(cond) { return new Query(this.rows.filter(r => Object.entries(cond).every(([k, v]) => typeof v === "function" ? v(r[k]) : r[k] === v))); }
+  join(other, on, as) { return new Query(this.rows.map(r => ({ ...r, [as]: other.find(o => o.id === r[on]) }))); }
+  orderBy(k, dir = 1) { return new Query([...this.rows].sort((a, b) => (a[k] > b[k] ? 1 : -1) * dir)); }
+  select(f) { return this.rows.map(f); }
+}
+const from = t => new Query(db[t]);
+from("users").join(db.teams, "teamId", "team").orderBy("name", -1).select(({ name, team: { name: t, budget } }) => `${name}/${t}: ${budget / db.users.filter(u => u.teamId === 2).length}`).forEach(l => console.log(l));
+console.log(from("teams").where({ budget: b => b > 1000 }).select(t => t.name).join());
+---
+Uma/Design: 1200 => Uma/Design: 1500 :: budget: 3000
+Rosa/Design: 1200 => Rosie/Design: 1200 :: "Rosie"
+Design => Brand :: "Brand"
+Tim/Ops: 450 => Tim/Ops: 500 :: budget: 1000
+=== 11 i18n
+const messages = {
+  en: { cart: "{n, plural, one {# item} other {# items}} for {price}", hi: "Hello {name}" },
+  fr: { cart: "{n, plural, one {# article} other {# articles}} pour {price}", hi: "Bonjour {name}" },
+};
+const t = (lang, key, vars) => messages[lang][key]
+  .replace(/\{(\w+), plural, one \{(.*?)\} other \{(.*?)\}\}/g, (_, v, one, other) => (new Intl.PluralRules(lang).select(vars[v]) === "one" ? one : other).replace("#", vars[v]))
+  .replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+const price = (n, lang, currency) => new Intl.NumberFormat(lang, { style: "currency", currency }).format(n);
+console.log(t("en", "hi", { name: "Zed" }));
+console.log(t("en", "cart", { n: 3, price: price(59.9, "en", "USD") }));
+console.log(t("fr", "cart", { n: 1, price: price(1250, "fr", "EUR") }));
+---
+Hello Zed => Hi Zed :: "Hi {name}"
+3 items for $59.90 => 3 items for $64.50 :: 64.5
+3 items for $59.90 => 3 things for $59.90 :: # things
+3 items for $59.90 => 5 items for $59.90 :: n: 5
+=== 12 app-kanban dom
+const store = { columns: [{ id: "todo", title: "To do" }, { id: "doing", title: "In progress" }, { id: "done", title: "Done" }], cards: [{ id: 1, col: "todo", text: "Write spec", pts: 3 }, { id: 2, col: "doing", text: "Fix login", pts: 5 }, { id: 3, col: "todo", text: "Plan party", pts: 1 }] };
+const $ = (sel, root = document) => root.querySelector(sel);
+const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+const CardView = c => el(`<article draggable="true" data-id="${c.id}"><p>${c.text}</p><small>${c.pts} pt${c.pts === 1 ? "" : "s"}</small></article>`);
+function ColumnView({ id, title }) {
+  const cards = store.cards.filter(c => c.col === id), node = el(`<section id="${id}"><h2>${title} <span>${cards.reduce((s, c) => s + c.pts, 0)}</span></h2><div class="list"></div></section>`);
+  cards.map(CardView).forEach(c => $(".list", node).append(c));
+  node.addEventListener("drop", () => {});
+  return node;
+}
+const root = document.createElement("main");
+document.body.append(root);
+const render = () => root.replaceChildren(...store.columns.map(ColumnView));
+render();
+---
+Write spec => Write docs :: "Write docs"
+Fix login => Fix logout :: "Fix logout"
+5 pts => 8 pts :: pts: 8
+4 => 6 :: pts: 5 }, || pts: 3 }]
+Done => Shipped :: "Shipped"
+=== 12 app-dashboard dom
+const raw = `month,visits,signups
+Jan,1200,60
+Feb,1500,90
+Mar,900,27`;
+const parse = text => { const [h, ...rows] = text.split("\n").map(r => r.split(",")); return rows.map(r => Object.fromEntries(h.map((k, i) => [k, i ? Number(r[i]) : r[i]]))); };
+const data = parse(raw);
+const sum = k => data.reduce((s, d) => s + d[k], 0);
+const kpi = [["Visits", sum("visits").toLocaleString("en-US")], ["Signups", sum("signups")], ["Rate", (100 * sum("signups") / sum("visits")).toFixed(1) + "%"]];
+const W = 360, H = 140, bw = W / data.length, peak = Math.max(...data.map(d => d.visits));
+document.body.innerHTML = `
+  <header>${kpi.map(([k, v]) => `<div class="kpi"><b>${v}</b> <span>${k}</span></div>`).join("")}</header>
+  <svg viewBox="0 0 ${W} ${H}">${data.map((d, i) => { const h = d.visits / peak * (H - 30); return `<g transform="translate(${i * bw},0)"><rect x="8" width="${bw - 16}" y="${H - 20 - h}" height="${h}"/><text x="${bw / 2}" y="${H - 5}">${d.month}</text></g>`; }).join("")}</svg>
+  <p>Best month: <em>${data.toSorted((a, b) => b.signups - a.signups)[0].month}</em></p>`;
+---
+3,600 => 4,000 :: Jan,1600 || Mar,1300
+177 => 200 :: Jan,1200,83 || Feb,1500,113 || Mar,900,50
+Visits => Views :: "Views"
+Jan => January :: January,1200
+4.9% => 5.0% :: ANY
+=== 12 app-weather dom
+const fakeFetch = url => new Promise(r => setTimeout(() => r({ ok: true, json: async () => ({ city: new URL(url).searchParams.get("q"), list: [{ dt: 1767268800, main: { temp: 271.15 }, weather: [{ main: "Snow" }] }, { dt: 1767355200, main: { temp: 275.65 }, weather: [{ main: "Clouds" }] }] }) }), 6));
+const app = document.body.appendChild(document.createElement("div"));
+app.textContent = "Loading...";
+const c = k => Math.round((k - 273.15) * 10) / 10;
+async function show(city) {
+  const res = await fakeFetch(`https://api.test/forecast?q=${encodeURIComponent(city)}`);
+  if (!res.ok) throw new Error("offline");
+  const { city: name, list } = await res.json();
+  app.innerHTML = `<h1>${name}</h1>` + list.map(({ dt, main, weather: [w] }) => `<div><time>${new Date(dt * 1000).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}</time> <b>${c(main.temp)}°</b> <i>${w.main.toLowerCase()}</i></div>`).join("");
+}
+show("New York");
+---
+New York => Montréal :: "Montréal"
+-2° => -5° :: 268.15
+2.5° => 4° :: 277.15
+clouds => rain :: "Rain"
+=== 12 app-quiz dom
+const quiz = { questions: [{ q: "2 + 2?", options: ["3", "4", "5"], a: 1 }, { q: "Capital of Peru?", options: ["Lima", "Quito"], a: 0 }], answers: [1, 1] };
+const view = {
+  score: ({ questions, answers }) => questions.filter((x, i) => x.a === answers[i]).length,
+  question: ({ q, options, a }, i) => `<fieldset><legend>${i + 1}. ${q}</legend>${options.map((o, j) => `<label class="${j === a ? "right" : ""}"><input type="radio" name="q${i}" ${quiz.answers[i] === j ? "checked" : ""}> ${o}</label>`).join("")}</fieldset>`,
+};
+const out = document.createElement("form");
+out.insertAdjacentHTML("afterbegin", quiz.questions.map(view.question).join(""));
+const p = document.createElement("p"); p.append("You got ", Object.assign(document.createElement("b"), { textContent: view.score(quiz) }), ` out of ${quiz.questions.length}`);
+out.append(p); document.body.append(out);
+---
+2. Capital of Peru? => 2. Capital of Chile? :: Chile?
+Quito => Cusco :: "Cusco"
+1 => 2 :: REFUSE
+=== 12 app-player dom
+const tracks = [{ title: "Intro", secs: 42 }, { title: "Slow Tide", secs: 225 }, { title: "Outro", secs: 61 }];
+const fmt = s => `${Math.trunc(s / 60)}:${`${s % 60}`.padStart(2, 0)}`;
+class Player extends EventTarget {
+  #i = 1; #t = 75;
+  get track() { return tracks[this.#i]; }
+  get progress() { return this.#t / this.track.secs; }
+  skip(n) { this.#i = (this.#i + n + tracks.length) % tracks.length; this.#t = 0; this.dispatchEvent(new CustomEvent("change", { detail: this.track })); }
+  get time() { return fmt(this.#t) + " / " + fmt(this.track.secs); }
+}
+const p = new Player();
+const ol = document.createElement("ol");
+tracks.forEach(t => { const li = document.createElement("li"); li.textContent = t.title; li.dataset.len = fmt(t.secs); const s = document.createElement("span"); s.textContent = fmt(t.secs); li.append(s); ol.append(li); });
+const bar = document.createElement("div"); bar.style.cssText = `width:${(p.progress * 300).toFixed(0)}px;height:12px;background:teal`;
+const now = document.createElement("p"); now.innerText = p.time;
+p.addEventListener("change", e => { now.innerText = e.detail.title; });
+document.body.append(ol, bar, now);
+---
+Slow Tide => High Tide :: "High Tide"
+3:45 => 4:10 :: secs: 250
+1:15 / 3:45 => 1:30 / 3:45 :: #t = 90
+0:42 => 0:50 :: secs: 50
