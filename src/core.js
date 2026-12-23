@@ -2,6 +2,7 @@ import { compile } from './compile.js'
 import { createRuntime, deep, N, u } from './runtime.js'
 import { leaves, allLits, solveLeaf, textGoals, human, moves, depth, unwritten } from './solve.js'
 import { rank } from './choose.js'
+import { clocked, dateGoals, measured } from './datesolve.js'
 import { addLabels, flipped, label, lockedReason, onlyLabels, why } from './explain.js'
 
 const same = (a, b) => Object.is(a, b) || a === b
@@ -49,8 +50,11 @@ function editFor(leaf, x, lits) {
     const lit = lits[leaf.id]
     return { lit, start: lit.start, end: lit.end, text: writeNumber(x, lit), from: leaf.v, to: x, kind: 'number' }
   }
-  const goal = textGoals(leaf.str, leaf.str.v.replace(/[-+]?(\d[\d.]*|\.\d+)(e[-+]?\d+)?/i, () => String(x)))[0]
+  // "03" stays two digits long, and so does the 14 of "2026-03-14".
+  const write = date => textGoals(leaf.str, leaf.str.v.replace(/[-+]?(\d[\d.]*|\.\d+)(e[-+]?\d+)?/i, m => (date || /^0\d+$/.test(m)) && Number.isInteger(x) && x >= 0 ? String(x).padStart(m.length, '0') : String(x)))[0]
+  let goal = write()
   if (!goal || !goal.lit) return null
+  if (/^\d{4}-\d\d\b/.test(lits[goal.lit.id].value)) goal = write(true)
   const lit = lits[goal.lit.id]
   return { lit, start: lit.start, end: lit.end, text: writeText(goal.text, lit), from: leaf.v, to: x, kind: 'number', inText: true }
 }
@@ -70,7 +74,7 @@ function plainRun(source, opts) {
   const now = opts.now ?? 1767225600000
   const math = Object.create(Math, { random: { value: () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 } } })
   for (const k of Object.getOwnPropertyNames(Math)) if (k !== 'random') Object.defineProperty(math, k, { value: Math[k] })
-  const D = new Proxy(Date, { construct: (T, a) => a.length ? new T(...a) : new T(now), get: (T, k) => k === 'now' ? () => now : Reflect.get(T, k) })
+  const D = new Proxy(Date, { construct: (T, a, C) => Reflect.construct(T, a.length ? a : [now], C), get: (T, k) => k === 'now' ? () => now : Reflect.get(T, k) })
   const con = new Proxy(console, { get: (c, k) => ['log', 'info', 'warn', 'error', 'debug'].includes(k) ? (...a) => { logs.push(...a.map(show)) } : c[k] })
   const quiet = () => 0
   const all = { console: con, Math: math, Date: D, setTimeout: quiet, setInterval: quiet, requestAnimationFrame: quiet, ...env }
@@ -149,12 +153,14 @@ export class Program {
     if (!out || !out.node) return { goals: [], list: [], out }
     const n = out.node
     let goals
+    const clock = this.opts.now ?? 1767225600000
     if (typeof n.v === 'number') {
       const t = typeof value === 'number' ? value : human(value)
       if (Number.isNaN(t)) return { goals: [], list: [], out, reason: 'This output is a number, so it needs a number.', kind: 'number' }
-      goals = [{ num: n, target: t, accept: x => x === t }, { num: n, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }]
-    } else goals = textGoals(n, String(value))
-    const found = this.solve(goals, n)
+      goals = dateGoals(n, t, clock) || [{ num: n, target: t, accept: x => x === t }, { num: n, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }]
+    } else goals = dateGoals(n, String(value), clock) || textGoals(n, String(value))
+    const found = this.solve([...goals, ...measured(goals.filter(g => g.num && g.accept && !g.test && !clocked(g.num, clock)))], n)
+    if (found.clocked) return { goals, out, list: [], reason: 'This is measured from the current date and time, not only from numbers in your code.', kind: 'date' }
     if (found.counted) return { goals, out, list: [], reason: 'This number comes from a counting loop, so there is no single value to change.', kind: 'formula' }
     // A count or a date feeds this and nothing else could change: rewriting the formula would only fake it.
     if (found.list.length && found.list.every(c => c.kind === 'number' && (c.role === 'formula' || c.role === 'seed')) && goals.some(g => g.num && unwritten(g.num)))
@@ -163,19 +169,20 @@ export class Program {
   }
   /** Rank every literal change that meets one of these goals. */
   solve(goals, root) {
-    const list = [], seen = new Set()
+    const list = [], seen = new Set(), today = goals.filter(g => clocked(g.num || g.lit, this.opts.now ?? 1767225600000))
+    if (today.length) goals = goals.filter(g => !today.includes(g))
     for (const g of goals) {
       if (g.lit) {
         const lit = this.lits[g.lit.id]
         const text = lit.kind !== 'tpl' && lit.raw.slice(1, -1) === lit.value && !/[\\\n\r"'`]/.test(g.text) ? lit.raw[0] + g.text + lit.raw[0] : writeText(g.text, lit)
-        list.push({ lit, start: lit.start, end: lit.end, text, from: lit.value, to: g.text, kind: 'text' })
+        list.push({ lit, start: lit.start, end: lit.end, text, from: lit.value, to: g.text, kind: 'text', ...(g.date && { date: true, node: g.lit, cost: g.cost || 0 }) })
         continue
       }
       for (const leaf of leaves(g.num)) {
         const id = leaf.t === 'lit' ? leaf.id : leaf
         if (seen.has(id)) continue
         const x = solveLeaf(g.num, leaf, g.target, g.accept)
-        if (x === null || x === leaf.v) continue
+        if (x === null || x === leaf.v || g.whole && Number.isInteger(leaf.v) && !Number.isInteger(x)) continue
         const e = editFor(leaf, x, this.lits)
         if (e) { seen.add(id); list.push({ ...e, leaf }) }
       }
@@ -184,8 +191,8 @@ export class Program {
     const counted = list.length > 0 && list.every(c => c.lit.role === 'loop')
     for (let i = list.length; i--;) if (list[i].lit.role === 'loop') list.splice(i, 1)
     const free = list.filter(c => !locked(c.lit))
-    for (const c of free) Object.assign(c, { role: c.inText ? (/[<>{:=]/.test(c.lit.value) && c.lit.kind === 'tpl' ? 'formula' : 'data') : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf ? depth(root, c.leaf) : 0, before: c.lit.raw })
-    return { list: [...rank(free.filter(c => c.kind === 'number')), ...free.filter(c => c.kind === 'text')], counted, lockedOut: list.length > free.length ? list.filter(c => locked(c.lit)).map(c => c.lit) : null }
+    for (const c of free) Object.assign(c, { role: c.inText ? (/[<>{:=]/.test(c.lit.value) && c.lit.kind === 'tpl' ? 'formula' : 'data') : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf || c.node ? depth(root, c.leaf || c.node) : 0, before: c.lit.raw })
+    return { list: [...rank(free.filter(c => c.kind === 'number' || c.date)), ...free.filter(c => c.kind === 'text' && !c.date)], counted, clocked: today.length > 0 && !list.length, lockedOut: list.length > free.length ? list.filter(c => locked(c.lit)).map(c => c.lit) : null }
   }
   /** What was asked for, as it will be displayed. */
   #matches(out, value) {

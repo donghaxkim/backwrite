@@ -1,7 +1,8 @@
 // Works backwards: given a trail and a wanted result, find new literal values.
 import { N, OPS, flat } from './runtime.js'
+import { misplaced } from './dates.js'
 
-const kids = n => n.t === 'op' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
+const kids = n => n.t === 'op' || n.t === 'pick' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
 
 /** Every literal (and every number written inside a string) that feeds a value. */
 export function leaves(root) {
@@ -24,7 +25,7 @@ export function allLits(root) {
 function textSource(n) { const p = flat(n); if (p.length !== 1) return null; n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' ? textSource(n.src) : null }
 
 /** The part of the trail that depends on one leaf, ready to replay with other values. */
-function plan(root, leaf) {
+export function plan(root, leaf) {
   const dep = new Map(), order = [], stack = [[root, 0]]
   while (stack.length) {
     const top = stack[stack.length - 1], [n, i] = top
@@ -45,6 +46,7 @@ function plan(root, leaf) {
       else if (n.t === 'cat') v = n.parts.map(g).join('')
       else if (n.t === 'fmt') v = n.f(g(n.num))
       else if (n.t === 'parse') v = n.f(g(n.str))
+      else if (n.t === 'pick') { const i = g(n.args[0]); v = i === n.args[0].v ? g(n.args[1]) : n.list[i] }
       else if (n.t === 'sub') v = g(n.src).slice(n.s, n.e)
       else v = n.f(g(n.src))
       val.set(n, v)
@@ -52,7 +54,7 @@ function plan(root, leaf) {
     const r = g(root)
     return r
   }
-  return { run, dep, isDep: n => dep.get(n) === true }
+  return { run, dep, isDep: n => dep.get(n) === true, odd: x => order.some(n => misplaced(n, a => a === leaf || a.t === 'lit' && leaf.t === 'lit' && a.id === leaf.id, x)) }
 }
 
 const INV = {
@@ -60,7 +62,7 @@ const INV = {
   '**': (t, i, o, c) => i ? Math.log(t) / Math.log(o) : (c < 0 && o % 2 === 0 ? -1 : 1) * (t < 0 && Math.abs(o % 2) === 1 ? -((-t) ** (1 / o)) : t ** (1 / o)),
   '%': (t, i, o, c) => i ? NaN : Math.trunc(c / o) * o + t, '|': (t, i, o) => o === 0 ? t : NaN,
   neg: t => -t, abs: (t, i, o, c) => c < 0 ? -t : t, round: t => t, floor: t => t, ceil: t => t, trunc: t => t, fround: t => t,
-  sqrt: t => t * t, cbrt: t => t ** 3, exp: t => Math.log(t), log: t => Math.exp(t), log2: t => 2 ** t, log10: t => 10 ** t, max: t => t, min: t => t,
+  sqrt: t => t * t, 'Date.at': t => t, cbrt: t => t ** 3, exp: t => Math.log(t), log: t => Math.exp(t), log2: t => 2 ** t, log10: t => 10 ** t, max: t => t, min: t => t,
 }
 
 function algebra(root, leaf, p, target) {
@@ -123,7 +125,7 @@ export function shortest(x, accept) {
 export function solveLeaf(root, leaf, target, accept) {
   const p = plan(root, leaf)
   if (!p.isDep(root) && root !== leaf) return null
-  const ok = x => { const v = p.run(x); return typeof v === 'number' ? Number.isFinite(v) && accept(v) : accept(v) }
+  const ok = x => { if (p.odd(x)) return false; const v = p.run(x); return typeof v === 'number' ? Number.isFinite(v) && accept(v) : accept(v) }
   for (const get of [() => algebra(root, leaf, p, target), () => search(p.run, leaf.v, target)]) {
     const x = get(), y = shortest(x, ok)
     if (y !== null) return y
@@ -149,6 +151,7 @@ export function textGoals(n, text) {
   switch (n.t) {
     case 'lit': return typeof n.v === 'string' ? [{ lit: n, text }] : []
     case 'sub': return textGoals(n.src, n.src.v.slice(0, n.s) + text + n.src.v.slice(n.e))
+    case 'pick': return n.list.includes(text) ? [] : textGoals(n.args[1], text)
     case 'case': { const d = diff(n.v, text), s = n.src.v; return textGoals(n.src, s.slice(0, d.s) + d.mid + s.slice(d.e)) }
     case 'pad': { const x = n.side === 'padStart' && text.startsWith(n.pad[0]) ? text.replace(new RegExp('^' + n.pad[0].replace(/\W/g, '\\$&') + '+(?=.)'), '') : n.side === 'padEnd' ? text.slice(0, text.length - n.pad.length) : text; return textGoals(n.src, x) }
     case 'fmt': {
@@ -211,6 +214,7 @@ export function unwritten(root) {
   const seen = new Set(), stack = [root]
   while (stack.length) {
     const n = stack.pop(); if (seen.has(n)) continue; seen.add(n)
+    if (n.now) return true
     if (n.t === 'op' && n.args.some(a => a.t === 'k' && typeof a.v === 'number' && !KNOWN.has(a.v))) return true
     stack.push(...kids(n))
   }

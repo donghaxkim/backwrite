@@ -1,5 +1,6 @@
 // Values that came from the source carry a trail back to it.
 import { MARK } from './compile.js'
+import { dateOps, trackDates } from './dates.js'
 
 /** A traced value: `v` is the plain value; the rest says how it was made. */
 export class N {
@@ -29,6 +30,7 @@ const COMPARE = {
   in: (a, b) => a in b, instanceof: (a, b) => a instanceof b,
 }
 for (const k of ['abs', 'round', 'floor', 'ceil', 'trunc', 'sqrt', 'cbrt', 'exp', 'expm1', 'log', 'log2', 'log10', 'log1p', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sinh', 'cosh', 'tanh', 'hypot', 'sign', 'fround']) OPS[k] = Math[k]
+Object.assign(OPS, dateOps())
 
 export const op = (name, ...args) => args.some(a => a instanceof N) ? mk('op', OPS[name](...args.map(u)), { op: name, args: args.map(wrap) }) : OPS[name](...args)
 
@@ -155,7 +157,7 @@ export function createRuntime(lits, opts = {}) {
 
   // ---- built-ins that keep the trail ----
   const special = new Map()
-  const def = (o, names, f) => { for (const k of names.split(' ')) if (o && o[k]) special.set(o[k], typeof f === 'function' ? (self, a, s) => f(self, a, s, o[k], k) : f) }
+  const def = (o, names, f) => { for (const k of names.split(' ')) { const g = o && o[k]; if (g) special.set(g, typeof f === 'function' ? (self, a, s) => f(self, a, s, g, k) : f) } }
   const raw = (self, a, s, f) => f.apply(self, a.map(cb))
   const AP = Array.prototype
   def(AP, 'push unshift splice concat slice map forEach reduce reduceRight flat flatMap reverse fill pop shift entries values at sort toSorted toReversed toSpliced with copyWithin', raw)
@@ -185,7 +187,7 @@ export function createRuntime(lits, opts = {}) {
   def(WeakMap.prototype, 'set', raw)
   def(Promise.prototype, 'then catch finally', raw)
   def(Promise, 'resolve reject all allSettled race any', raw)
-  def(Math, Object.getOwnPropertyNames(Math).filter(k => OPS[k]).join(' '), (self, a, s, f, k) => op(k, ...a.map(num)))
+  def(Math, Object.getOwnPropertyNames(Math).filter(k => OPS[k]).join(' '), (self, a, s, f, k) => op(k, ...a.map(x => num(x instanceof Date ? prim(x, 'number') : x))))
   def(Math, 'pow', (self, a) => rt.B('**', num(a[0]), num(a[1])))
   def(Math, 'random', () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 })
   def(Date, 'now', () => clock)
@@ -198,6 +200,7 @@ export function createRuntime(lits, opts = {}) {
   const numText = (x, f) => x instanceof N ? (typeof x.v === 'number' ? x : parseNode(x, f)) : f(x)
   const number = x => { x = prim(x, 'number'); return x instanceof N ? num(x) : Number(x) }
   const numeric = x => { x = prim(x, 'number'); return x instanceof N ? num(x) : typeof x === 'bigint' ? x : Number(x) }
+  const dates = trackDates({ N, mk, op, u, deep, numeric, prim, def, special, invoke, clock })
   const FP = Function.prototype
   special.set(FP.call, (self, a, s) => invoke(self, a[0], a.slice(1), s))
   special.set(FP.apply, (self, a, s) => invoke(self, a[0], Array.from(a[1] || []), s))
@@ -278,7 +281,7 @@ export function createRuntime(lits, opts = {}) {
       if (a.some(x => x instanceof N) || o instanceof N) switch (k) {
         case 'concat': return cat([o, ...a])
         case 'padStart': case 'padEnd': {
-          const r = v[k](...p); if (!(o instanceof N) || r.length === L) return o instanceof N ? o : r
+          const r = v[k](...p); if (!(o instanceof N) || r.length === L && !flat(o).some(p => dates.reads(p.t === 'fmt' ? p.num : p))) return o instanceof N ? o : r
           const pad = K(k === 'padStart' ? r.slice(0, r.length - L) : r.slice(L))
           return mk('pad', r, { src: n, f: x => x[k](...p), pad: pad.v, side: k })
         }
@@ -358,9 +361,9 @@ export function createRuntime(lits, opts = {}) {
     upd(o, k, d, prefix) { const old = numeric(rt.get(o, k)), next = rt.inc(old, d); rt.set(o, k, next); return prefix ? next : old },
     opset: (r, o, x, s) => rt.set(r.o, r.k, rt.B(o, r.v, x), s),
     get(o, k) {
-      k = u(k)
+      const i = k; k = u(k)
       if (o instanceof N) { const i = typeof k === 'number' ? k : /^\d+$/.test(String(k)) ? +k : -1; return typeof o.v === 'string' && i >= 0 && i < o.v.length ? slice(o, i, i + 1) : o.v[k] }
-      const v = o[k]
+      const v = i instanceof N ? dates.pick(o, i, o[k]) : o[k]
       if (k === 'style' && o.nodeType === 1) owner.set(v, o)
       if (typeof v === 'string' && (k === 'innerHTML' || k === 'textContent')) { const l = last.get(o); if (l && l.k === k && l.now === v) return l.node; return reread(o, k, v) }
       return v
@@ -394,6 +397,7 @@ export function createRuntime(lits, opts = {}) {
         return
       }
       if (k === 'format' && v instanceof Intl.NumberFormat) return a[0] instanceof N ? fmt(num(a[0]), x => v.format(x)) : v.format(a[0])
+      if ((k === 'format' || k === 'formatToParts') && v instanceof Intl.DateTimeFormat) return dates.format(v, k, a)
       const f = v[k]
       if (k === 'writeText' || typeof f !== 'function') { if (typeof f !== 'function') throw new TypeError(where(s) + ' is not a function') }
       return invoke(f, v, a, s)
@@ -405,7 +409,7 @@ export function createRuntime(lits, opts = {}) {
       if (C === Map) return new Map(a[0] ? Array.from(a[0], e => [u(e[0]), e[1]]) : undefined)
       if (C === Set) return new Set(a[0] ? Array.from(rt.it(a[0]), u) : undefined)
       if (C === Promise || C === Proxy) return new C(...a)
-      if (C === Date && !a.length) return new Date(clock)
+      if (C === Date) return dates.make(a)
       return new C(...a.map(x => deep(x)))
     },
     it: x => x,
@@ -457,7 +461,7 @@ export function createRuntime(lits, opts = {}) {
       else for (const a of toks[i].attrs) attr(x, a.name, slice(s, a.s, a.e), site)
     }
   }
-  return { rt, start, outputs, blind, ours, special, record, dispose: () => { while (cleanup.length) cleanup.pop()() } }
+  return { rt, start, outputs, blind, ours, special, record, timeOf: dates.timeOf, dispose: () => { while (cleanup.length) cleanup.pop()() } }
 }
 
 const styles = text => { const out = [], re = /([\w-]+)\s*:\s*([^;]*?)\s*(?:;|$)/g; let m; while ((m = re.exec(text)) && m[0]) { const s = m.index + m[0].indexOf(m[2], m[1].length + 1); out.push({ name: m[1].toLowerCase(), s, e: s + m[2].length }) } return out }

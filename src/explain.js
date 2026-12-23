@@ -3,6 +3,7 @@
 // the values that normally carry none (counts, dates, random numbers...). Normal runs never use
 // any of this, so it cannot change what a program does.
 import { N, OPS, deep, flat, u } from './runtime.js'
+import { clocked, dateWhy } from './datesolve.js'
 import { allLits, diff, human, leaves, solveLeaf } from './solve.js'
 
 const isPrim = x => typeof x === 'number' || typeof x === 'string' || typeof x === 'boolean'
@@ -28,7 +29,7 @@ export function label(v, o, seen = new Map()) {
 }
 
 /** Teach a runtime to label values and to note (or repeat) which way each condition went. */
-export function addLabels({ rt, ours, special }, { sites, marks, force }) {
+export function addLabels({ rt, ours, special, timeOf }, { sites, marks, force }) {
   const base = { ...rt }, dates = new WeakMap(), choices = new Map()
   let cur = null
   const mark = m => m === undefined ? cur : marks[m]
@@ -40,7 +41,7 @@ export function addLabels({ rt, ours, special }, { sites, marks, force }) {
     if (f && c.seq.length < f.length) val = f[c.seq.length]
     c.seq.push(val); return val
   }
-  const dated = (x, hint) => x instanceof Date && dates.has(x) ? origin(hint === 'number' ? +x : String(x), dates.get(x)) : x
+  const dated = (x, hint) => x instanceof Date && dates.has(x) && !timeOf(x) ? origin(hint === 'number' ? +x : String(x), dates.get(x)) : x
 
   function called(r, f, self, a, at) {
     if (typeof f !== 'function' || ours(f) || PASS.has(f)) return r
@@ -112,7 +113,11 @@ export function addLabels({ rt, ours, special }, { sites, marks, force }) {
     },
     new(C, a, m) {
       const x = during(mark(m), () => base.new(C, a))
-      if (C === Date) dates.set(x, { kind: 'date', now: !a.length, at: mark(m) })
+      if (C === Date) {
+        const n = timeOf(x), o = n?.o?.kind === 'date' ? n.o : a[0] instanceof Date && dates.get(a[0]) || { kind: 'date', now: !a.length, at: mark(m) }
+        if (n?.now) { n.t = 'origin'; n.o ??= o } else if (n) n.at ??= o.at
+        dates.set(x, o)
+      }
       return x
     },
   })
@@ -171,7 +176,7 @@ function sayOrigin(source, o, direct) {
     case 'comparison': reason = `${is} the yes/no answer to ${code}${on}, so there is no single number to change.`; break
     case 'branch': reason = `This shows because ${code}${on} was ${o.was ? 'true' : 'false'}. Change what goes into that check instead.`; break
     case 'fixed': reason = /^(true|false)$/.test(w.text) ? `${is} the word ${code}${on}. Backwrite changes numbers and text, not true or false.` : `${is} ${code}${on}, which is always the same.`; break
-    case 'date': reason = o.now ? `This comes from the current date and time, ${code}${on}, not from a number in your code.` : `This comes from a date, ${code}${on}. Backwrite can't work backwards through dates.`; break
+    case 'date': reason = o.now ? `This comes from the current date and time, ${code}${on}, not from a number in your code.` : direct ? `This is a whole date, ${code}${on}. Backwrite can change it once it is shown as text, such as with toDateString().` : `This comes from a date, ${code}${on}, and Backwrite can't find what in your code set it.`; break
     case 'random': reason = `This comes from a random number, ${code}${on}, so there is nothing in your code to change.`; break
     case 'name': reason = `This is a name inside an object, read by ${code}${on}. Backwrite changes values, not names.`; break
     case 'outside': reason = `This comes from ${code}${on}, which gets it from outside your code.`; break
@@ -187,6 +192,10 @@ function sayOrigin(source, o, direct) {
  */
 export function why(source, node, value, { lits, locked, goal, only, dates, raw }) {
   if (!(node instanceof N)) return raw instanceof Date && dates.has(raw) ? sayOrigin(source, dates.get(raw), true) : null
+  const now = clocked(node) && find(node, x => x.o?.now)[0]
+  if (now) return sayOrigin(source, now.o)
+  const day = value !== undefined && !goal && dateWhy(node, typeof node.v === 'number' ? typeof value === 'number' ? value : human(value) : String(value))
+  if (day) { const w = place(source, day.at); return { kind: 'date', reason: `This comes from a date, ${snippet(w.text)} (line ${w.line}). ${day.reason}`, where: w } }
   let parts = [node], wanted = [value]
   if (typeof node.v === 'string' && value !== undefined && !goal) {
     const text = String(value), d = diff(node.v, text), all = flat(node)
