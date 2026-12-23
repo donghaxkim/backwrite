@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backwrite for React: an experiment</title>
+<style>/*FONTS*/
+:root{--ui:"Familjen Grotesk Variable",ui-sans-serif,system-ui,sans-serif;--code:"Commit Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:#d9e0f0;color:#12173d;font:16px/1.4 var(--ui);min-height:100dvh;display:grid;grid-template-rows:auto 1fr}
+header{display:flex;gap:6px 18px;align-items:center;flex-wrap:wrap;padding:12px 20px}h1{font-size:23px;letter-spacing:-.02em;margin:0}h1 small{font-size:14px;font-weight:600;letter-spacing:0;background:#ffe45c;border-radius:4px;padding:3px 7px;margin-left:8px;vertical-align:3px}
+nav{margin-left:auto}button{font:inherit;color:inherit;border:0;background:none;padding:7px 11px;border-radius:7px;cursor:pointer}nav button[aria-pressed=true],.bar button[aria-pressed=true]{background:#20296b;color:#fff}:focus-visible{outline:3px solid #3546d6;outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:0 20px 20px;min-height:0}
+.src{display:grid;grid-template-rows:1fr auto;background:#20296b;border-radius:10px 0 0 10px;overflow:hidden}textarea{font:13.5px/1.6 var(--code);font-variant-ligatures:none;color:#eef0ff;background:none;border:0;padding:20px;resize:none;outline:none;white-space:pre;min-height:420px}textarea::selection{background:#ffe45c;color:#171e52}
+#said{margin:0;background:#171e52;color:#eef0ff;padding:14px 20px;min-height:74px}#said code{font:14px var(--code);background:#ffe45c;color:#171e52;border-radius:3px;padding:1px 5px}
+.out{background:#fff;border-radius:0 10px 10px 0;display:grid;grid-template-rows:1fr auto;overflow:hidden}#root{padding:26px}#root h2{font-size:32px;margin:0 0 18px;letter-spacing:-.02em}#root ul{list-style:none;padding:0;margin:0 0 20px;max-width:340px}#root li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #d9e0f0}#root button{background:#e4e9f6}#root svg{max-width:100%;height:auto}
+.bar{background:#edf1fa;padding:9px 14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:15px}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr);padding:0 10px 12px}.out{order:-1;border-radius:10px 10px 0 0}.src{border-radius:0 0 10px 10px}}
+</style></head><body>
+<header><h1>Backwrite for React<small>Experiment</small></h1><nav aria-label="Examples"></nav></header>
+<main><section class="src" aria-label="Source code"><textarea spellcheck="false" wrap="off" aria-label="React source"></textarea><p id="said" aria-live="polite"></p></section>
+<section class="out" aria-label="Output"><div id="root"></div><div class="bar"><button id="edit" aria-pressed="true">Edit</button><button id="use" aria-pressed="false">Use the page</button><label><input type="checkbox" id="strict"> StrictMode</label></div></section></main>
+<script>window.DEMOS=/*DEMOS*/</script><script>/*PAGE*/</script></body></html>

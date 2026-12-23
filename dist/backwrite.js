@@ -8599,7 +8599,7 @@ function live(source, opts = {}) {
   };
   const start = (src) => {
     program?.dispose();
-    program = run(src, runOpts);
+    program = (opts.run || run)(src, runOpts);
     offer = null;
     hide();
     return program;
