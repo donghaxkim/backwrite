@@ -1,4 +1,4 @@
-// node_modules/acorn/dist/acorn.mjs
+// ../../backwrite/node_modules/acorn/dist/acorn.mjs
 var astralIdentifierCodes = [509, 0, 227, 0, 150, 4, 294, 9, 1368, 2, 2, 1, 6, 3, 41, 2, 5, 0, 166, 1, 574, 3, 9, 9, 7, 9, 32, 4, 318, 1, 31, 4, 33, 15, 71, 10, 50, 3, 123, 2, 54, 14, 32, 10, 3, 1, 11, 3, 46, 10, 8, 0, 46, 9, 7, 2, 37, 13, 2, 9, 6, 1, 45, 0, 13, 2, 49, 13, 9, 3, 2, 11, 83, 11, 7, 0, 3, 0, 158, 11, 6, 9, 7, 3, 56, 1, 2, 6, 3, 1, 3, 2, 10, 0, 11, 1, 3, 6, 4, 4, 68, 8, 2, 0, 3, 0, 2, 3, 2, 4, 2, 0, 15, 1, 83, 17, 10, 9, 5, 0, 82, 19, 13, 9, 214, 6, 3, 8, 28, 1, 83, 16, 16, 9, 82, 12, 9, 9, 7, 19, 58, 14, 5, 9, 243, 14, 166, 9, 71, 5, 2, 1, 3, 3, 2, 0, 2, 1, 13, 9, 120, 6, 3, 6, 4, 0, 29, 9, 41, 6, 2, 3, 9, 0, 10, 10, 47, 15, 199, 7, 137, 9, 54, 7, 2, 7, 17, 9, 57, 21, 2, 13, 123, 5, 4, 0, 2, 1, 2, 6, 2, 0, 9, 9, 49, 4, 2, 1, 2, 4, 9, 9, 55, 9, 7, 0, 259, 3, 10, 1, 2, 0, 49, 6, 4, 4, 14, 10, 5350, 0, 7, 14, 11465, 27, 2343, 9, 87, 9, 39, 4, 60, 6, 26, 9, 535, 9, 470, 0, 2, 54, 8, 3, 82, 0, 12, 1, 19628, 1, 4178, 9, 519, 45, 3, 22, 481, 1, 61, 4, 4, 5, 9, 7, 3, 6, 31, 3, 149, 2, 12, 2, 9, 1, 3, 0, 33, 1, 1357, 49, 513, 54, 5, 49, 9, 0, 15, 0, 23, 4, 2, 14, 1361, 6, 2, 16, 3, 6, 2, 1, 2, 4, 101, 0, 161, 6, 10, 9, 357, 0, 62, 13, 499, 13, 245, 1, 2, 9, 233, 0, 3, 0, 8, 1, 6, 0, 475, 6, 110, 6, 6, 9, 4759, 9, 787719, 239];
 var astralIdentifierStartCodes = [0, 11, 2, 25, 2, 18, 2, 1, 2, 14, 3, 13, 35, 122, 70, 52, 268, 28, 4, 48, 48, 31, 14, 29, 6, 37, 11, 29, 3, 35, 5, 7, 2, 4, 43, 157, 19, 35, 5, 35, 5, 39, 9, 51, 13, 10, 2, 14, 2, 6, 2, 1, 2, 10, 2, 14, 2, 6, 2, 1, 4, 51, 13, 310, 10, 21, 11, 7, 25, 5, 2, 41, 2, 13, 65, 5, 3, 0, 2, 43, 2, 1, 4, 0, 3, 22, 11, 22, 10, 30, 66, 18, 2, 1, 11, 21, 11, 25, 7, 25, 39, 55, 7, 1, 65, 0, 16, 3, 2, 2, 2, 28, 43, 28, 4, 28, 36, 7, 2, 27, 28, 53, 11, 21, 11, 18, 14, 17, 111, 72, 56, 50, 14, 50, 14, 35, 39, 27, 10, 22, 251, 41, 7, 1, 17, 5, 18, 21, 18, 28, 11, 0, 9, 21, 43, 17, 47, 20, 28, 22, 13, 52, 58, 1, 3, 0, 14, 44, 33, 24, 27, 35, 30, 0, 3, 0, 9, 34, 4, 0, 13, 47, 15, 3, 22, 0, 2, 0, 36, 17, 2, 24, 20, 1, 64, 6, 2, 0, 2, 3, 2, 14, 2, 9, 8, 46, 39, 7, 3, 1, 3, 21, 2, 6, 2, 1, 2, 4, 4, 0, 19, 0, 13, 4, 31, 9, 2, 0, 3, 0, 2, 37, 2, 0, 26, 0, 2, 0, 45, 52, 19, 3, 21, 2, 31, 47, 21, 1, 2, 0, 185, 46, 42, 3, 37, 47, 21, 0, 60, 42, 14, 0, 72, 26, 38, 6, 186, 43, 117, 63, 32, 7, 3, 0, 3, 7, 2, 1, 2, 23, 16, 0, 2, 0, 95, 7, 3, 38, 17, 0, 2, 0, 29, 0, 11, 39, 8, 0, 22, 0, 12, 45, 20, 0, 19, 72, 18, 0, 182, 32, 32, 8, 2, 36, 18, 0, 50, 29, 113, 6, 2, 1, 2, 37, 22, 0, 26, 5, 2, 1, 2, 31, 15, 0, 24, 43, 22, 0, 239, 18, 16, 0, 2, 12, 2, 33, 125, 0, 80, 921, 103, 111, 6, 206, 13, 310, 2314, 96, 16, 1071, 18, 5, 26, 3994, 6, 582, 6842, 29, 1763, 568, 8, 30, 18, 78, 18, 29, 19, 47, 17, 3, 32, 20, 6, 18, 433, 44, 212, 63, 33, 24, 3, 24, 45, 74, 6, 0, 67, 12, 65, 1, 2, 0, 15, 4, 10, 7386, 37, 33, 96, 114, 14, 913, 15, 50, 7710, 3, 2, 6, 2, 1, 2, 296, 10, 0, 30, 2, 3, 0, 15, 4, 8, 395, 2309, 106, 6, 12, 4, 8, 8, 9, 5991, 84, 2, 70, 2, 1, 3, 0, 3, 1, 3, 3, 2, 11, 2, 0, 2, 6, 2, 64, 2, 3, 3, 7, 2, 6, 2, 27, 2, 3, 2, 4, 2, 0, 4, 6, 2, 340, 2, 24, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 7, 1845, 129, 15, 6, 55, 50, 49, 61, 147, 44, 11, 6, 17, 0, 322, 29, 19, 43, 485, 27, 229, 29, 3, 0, 208, 30, 2, 2, 2, 1, 2, 6, 3, 4, 10, 1, 225, 6, 2, 3, 2, 1, 2, 14, 2, 196, 60, 67, 8, 0, 1205, 3, 2, 26, 2, 1, 2, 0, 3, 0, 2, 9, 2, 3, 2, 0, 2, 0, 7, 0, 5, 0, 2, 0, 2, 0, 2, 2, 2, 1, 2, 0, 3, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 1, 2, 0, 3, 3, 2, 6, 2, 3, 2, 3, 2, 0, 2, 9, 2, 16, 6, 2, 2, 4, 2, 16, 4421, 42719, 33, 4382, 2, 5773, 3, 7472, 16, 621, 2467, 541, 1507, 4938, 6, 8489, 39815, 11327];
 var nonASCIIidentifierChars = "\u200C\u200D\xB7\u0300-\u036F\u0387\u0483-\u0487\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7-\u05C9\u0610-\u061A\u064B-\u0669\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED\u06F0-\u06F9\u0711\u0730-\u074A\u07A6-\u07B0\u07C0-\u07C9\u07EB-\u07F3\u07FD\u0816-\u0819\u081B-\u0823\u0825-\u0827\u0829-\u082D\u0859-\u085B\u0897-\u089F\u08CA-\u08E1\u08E3-\u0903\u093A-\u093C\u093E-\u094F\u0951-\u0957\u0962\u0963\u0966-\u096F\u0981-\u0983\u09BC\u09BE-\u09C4\u09C7\u09C8\u09CB-\u09CD\u09D7\u09E2\u09E3\u09E6-\u09EF\u09FE\u0A01-\u0A03\u0A3C\u0A3E-\u0A42\u0A47\u0A48\u0A4B-\u0A4D\u0A51\u0A66-\u0A71\u0A75\u0A81-\u0A83\u0ABC\u0ABE-\u0AC5\u0AC7-\u0AC9\u0ACB-\u0ACD\u0AE2\u0AE3\u0AE6-\u0AEF\u0AFA-\u0AFF\u0B01-\u0B03\u0B3C\u0B3E-\u0B44\u0B47\u0B48\u0B4B-\u0B4D\u0B53-\u0B57\u0B62\u0B63\u0B66-\u0B6F\u0B82\u0BBE-\u0BC2\u0BC6-\u0BC8\u0BCA-\u0BCD\u0BD7\u0BE6-\u0BEF\u0C00-\u0C04\u0C3C\u0C3E-\u0C44\u0C46-\u0C48\u0C4A-\u0C4D\u0C55\u0C56\u0C62\u0C63\u0C66-\u0C6F\u0C81-\u0C83\u0CBC\u0CBE-\u0CC4\u0CC6-\u0CC8\u0CCA-\u0CCD\u0CD5\u0CD6\u0CE2\u0CE3\u0CE6-\u0CEF\u0CF3\u0D00-\u0D03\u0D3B\u0D3C\u0D3E-\u0D44\u0D46-\u0D48\u0D4A-\u0D4D\u0D57\u0D62\u0D63\u0D66-\u0D6F\u0D81-\u0D83\u0DCA\u0DCF-\u0DD4\u0DD6\u0DD8-\u0DDF\u0DE6-\u0DEF\u0DF2\u0DF3\u0E31\u0E34-\u0E3A\u0E47-\u0E4E\u0E50-\u0E59\u0EB1\u0EB4-\u0EBC\u0EC8-\u0ECE\u0ED0-\u0ED9\u0F18\u0F19\u0F20-\u0F29\u0F35\u0F37\u0F39\u0F3E\u0F3F\u0F71-\u0F84\u0F86\u0F87\u0F8D-\u0F97\u0F99-\u0FBC\u0FC6\u102B-\u103E\u1040-\u1049\u1056-\u1059\u105E-\u1060\u1062-\u1064\u1067-\u106D\u1071-\u1074\u1082-\u108D\u108F-\u109D\u135D-\u135F\u1369-\u1371\u1712-\u1715\u1732-\u1734\u1752\u1753\u1772\u1773\u17B4-\u17D3\u17DD\u17E0-\u17E9\u180B-\u180D\u180F-\u1819\u18A9\u1920-\u192B\u1930-\u193B\u1946-\u194F\u19D0-\u19DA\u1A17-\u1A1B\u1A55-\u1A5E\u1A60-\u1A7C\u1A7F-\u1A89\u1A90-\u1A99\u1AB0-\u1ABD\u1ABF-\u1AF0\u1B00-\u1B04\u1B34-\u1B44\u1B50-\u1B59\u1B6B-\u1B73\u1B80-\u1B82\u1BA1-\u1BAD\u1BB0-\u1BB9\u1BE6-\u1BF3\u1C24-\u1C37\u1C40-\u1C49\u1C50-\u1C59\u1CD0-\u1CD2\u1CD4-\u1CE8\u1CED\u1CF4\u1CF7-\u1CF9\u1DC0-\u1DFF\u200C\u200D\u203F\u2040\u2054\u20D0-\u20DC\u20E1\u20E5-\u20F0\u2CEF-\u2CF1\u2D7F\u2DE0-\u2DFF\u302A-\u302F\u3099\u309A\u30FB\uA620-\uA629\uA66F\uA674-\uA67D\uA69E\uA69F\uA6F0\uA6F1\uA802\uA806\uA80B\uA823-\uA827\uA82C\uA880\uA881\uA8B4-\uA8C5\uA8D0-\uA8D9\uA8E0-\uA8F1\uA8FF-\uA909\uA926-\uA92D\uA947-\uA953\uA980-\uA983\uA9B3-\uA9C0\uA9D0-\uA9D9\uA9E5\uA9F0-\uA9F9\uAA29-\uAA36\uAA43\uAA4C\uAA4D\uAA50-\uAA59\uAA7B-\uAA7D\uAAB0\uAAB2-\uAAB4\uAAB7\uAAB8\uAABE\uAABF\uAAC1\uAAEB-\uAAEF\uAAF5\uAAF6\uABE3-\uABEA\uABEC\uABED\uABF0-\uABF9\uFB1E\uFE00-\uFE0F\uFE20-\uFE2F\uFE33\uFE34\uFE4D-\uFE4F\uFF10-\uFF19\uFF3F\uFF65";
@@ -4309,9 +4309,9 @@ pp$1.regexp_eatRegExpUnicodeEscapeSequence = function(state, forceU) {
           117
           /* u */
         ) && this.regexp_eatFixedHexDigits(state, 4)) {
-          var trail = state.lastIntValue;
-          if (trail >= 56320 && trail <= 57343) {
-            state.lastIntValue = (lead - 55296) * 1024 + (trail - 56320) + 65536;
+          var trail2 = state.lastIntValue;
+          if (trail2 >= 56320 && trail2 <= 57343) {
+            state.lastIntValue = (lead - 55296) * 1024 + (trail2 - 56320) + 65536;
             return true;
           }
         }
@@ -7084,6 +7084,7 @@ var Program = class {
     const c = compile(source);
     this.lits = c.lits;
     this.code = c.code;
+    this.ast = c.ast;
     opts.reset?.();
     const env = opts.globals || {};
     const r = createRuntime(c.lits, { source, sites: c.sites, maxLoops: opts.maxLoops, now: opts.now, window: opts.window, onLog: (k, a) => {
@@ -7259,6 +7260,648 @@ function run(source, opts = {}) {
   return p;
 }
 
+// src/structure.js
+var kids2 = (n) => n.args || n.parts || (n.num ? [n.num] : n.str ? [n.str] : n.src ? [n.src] : []);
+var memo = (f) => {
+  const m = /* @__PURE__ */ new WeakMap();
+  return (x) => {
+    if (!m.has(x)) m.set(x, f(x));
+    return m.get(x);
+  };
+};
+var within = (a, b) => a.start >= b.start && a.end <= b.end;
+var plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+var listsOf = memo((p) => {
+  const src = p.source, out = [];
+  const wide = ({ start, end }) => {
+    for (; ; ) {
+      let a = start - 1, b = end;
+      while (/\s/.test(src[a])) a--;
+      while (/\s/.test(src[b])) b++;
+      if (src[a] !== "(" || src[b] !== ")") return { start, end };
+      start = a;
+      end = b + 1;
+    }
+  };
+  const visit = (n, name, parent) => {
+    if (n.type === "VariableDeclarator") name = n.id.name || "";
+    if (n.type === "Property") name = n.key.name ?? String(n.key.value ?? "");
+    if (n.type === "ArrayExpression" && n.elements.length && n.elements.every(Boolean)) {
+      const same2 = parent?.type === "ArrayExpression" && parent.elements.length > 1 && n.elements.length > 1 && parent.elements.every((e) => e?.type === "ArrayExpression" && e.elements.length === n.elements.length);
+      out.push({ kind: "array", start: n.start, end: n.end, name, record: same2, els: n.elements.map(wide) });
+    }
+    for (const k in n) {
+      const v = n[k];
+      if (Array.isArray(v)) {
+        for (const x of v) if (x && typeof x.type === "string") visit(x, name, n);
+      } else if (v && typeof v.type === "string") visit(v, name, n);
+    }
+  };
+  visit(p.ast, "", null);
+  for (const l of p.lits) {
+    if (l.kind === "num" || !l.value?.includes("\n") || l.value.includes("<") || l.raw.includes("\\\\")) continue;
+    if (l.kind === "tpl" && (src[l.start - 1] !== "`" || src[l.end] !== "`")) continue;
+    const a = l.kind === "tpl" ? l.start : l.start + 1, b = l.kind === "tpl" ? l.end : l.end - 1;
+    const els = [], re = /\\n|\r?\n/g, raw = src.slice(a, b);
+    let at2 = 0, v = 0, m;
+    const values = l.value.split("\n"), add = (e) => {
+      const t = values[els.length] ?? "";
+      els.push({ start: a + at2, end: a + e, vs: v, ve: v + t.length });
+      v += t.length + 1;
+    };
+    while (m = re.exec(raw)) {
+      add(m.index);
+      at2 = re.lastIndex;
+    }
+    add(raw.length);
+    if (els.length === values.length) out.push({ kind: "lines", start: l.start, end: l.end, name: l.label || src.slice(0, a).match(/([\w$]+)\s*=\s*[`'"]$/)?.[1] || "", lit: l.id, els });
+  }
+  return out.sort((x, y) => x.end - x.start - (y.end - y.start));
+});
+var homes = memo((p) => {
+  const lists = listsOf(p), seen = /* @__PURE__ */ new Map();
+  return (pos) => {
+    if (!seen.has(pos)) seen.set(pos, lists.flatMap((l) => {
+      if (pos < l.start || pos >= l.end) return [];
+      const k = l.els.findIndex((e) => pos >= e.start && (pos < e.end || pos === e.start));
+      return k < 0 ? [] : [[l, k]];
+    }));
+    return seen.get(pos);
+  };
+});
+function trail(p, root) {
+  const order = [], seen = /* @__PURE__ */ new Set(), stack = [[root, 0]], count = /* @__PURE__ */ new Map([[root, 1]]), out = /* @__PURE__ */ new Map();
+  if (!(root instanceof N)) return out;
+  const lines = new Map(listsOf(p).filter((l) => l.kind === "lines").map((l) => [l.lit, l]));
+  while (stack.length) {
+    const top = stack[stack.length - 1], [n, i2] = top;
+    if (!i2 && seen.has(n)) {
+      stack.pop();
+      continue;
+    }
+    seen.add(n);
+    const ks = kids2(n);
+    if (i2 < ks.length) {
+      top[1]++;
+      if (!seen.has(ks[i2])) stack.push([ks[i2], 0]);
+    } else {
+      order.push(n);
+      stack.pop();
+    }
+  }
+  const add = (pos, c) => out.set(pos, Math.min((out.get(pos) || 0) + c, 1e9));
+  for (const n of order.reverse()) {
+    let from = n.t === "sub" ? n.src : null;
+    while (from?.t === "cat" && from.parts.length === 1) from = from.parts[0];
+    const c = count.get(n), table = from?.t === "lit" && lines.get(from.id);
+    if (!c) continue;
+    if (table) {
+      for (const e of table.els) if (e.vs < n.e && e.ve > n.s) add(e.start, c);
+      continue;
+    }
+    if (n.t === "lit") {
+      const l = lines.get(n.id);
+      if (l) l.els.forEach((e) => add(e.start, c));
+      else add(p.lits[n.id].start, c);
+    }
+    for (const k of kids2(n)) count.set(k, Math.min((count.get(k) || 0) + c, 1e9));
+  }
+  return out;
+}
+var mask = (s) => String(s).replace(/[-+]?\d[\d.,]*/g, "#").replace(/\s+/g, " ").trim();
+var rootOf = (p) => p.opts.root;
+var pathOf = (el, root) => {
+  const path = [];
+  for (; el !== root; el = el.parentNode) {
+    if (!el?.parentNode) return null;
+    path.unshift([...el.parentNode.children].indexOf(el));
+  }
+  return path;
+};
+var follow = (path, root) => path.reduce((e, i2) => e?.children[i2], root);
+var RULE = /^(br|hr|script|style)$/i;
+function look(p, where) {
+  const items = [];
+  const item = (tag, more) => {
+    const x = { tag, uses: /* @__PURE__ */ new Map(), text: /* @__PURE__ */ new Set(), free: "", ...more };
+    items.push(x);
+    return x;
+  };
+  const feed = (x, node, plain) => {
+    for (const [pos, c] of trail(p, node)) {
+      x.uses.set(pos, (x.uses.get(pos) || 0) + c);
+      if (!plain) x.text.add(pos);
+    }
+  };
+  if (where.kind === "log") for (const o of p.logged) {
+    const x = item("log " + o.site, { key: o.key });
+    if (o.node) feed(x, o.node);
+    else x.free = mask(o.value);
+  }
+  if (where.kind === "return") {
+    let v = p.traced;
+    for (const k of where.path) v = v?.[k];
+    if (!Array.isArray(v)) return null;
+    const base = ["return", ...where.path].join(".") + ".";
+    v.forEach((_, i2) => {
+      const x = item("row", { key: base + i2 });
+      for (const [k, o] of p.outputs) if (k === base + i2 || k.startsWith(base + i2 + ".")) feed(x, o.node);
+    });
+  }
+  if (where.kind === "page") {
+    const box = follow(where.path, rootOf(p));
+    if (!box) return null;
+    const byEl = /* @__PURE__ */ new Map(), latest = /* @__PURE__ */ new Map();
+    for (const el of box.children) if (!RULE.test(el.localName)) byEl.set(el, item(el.localName, { el }));
+    for (const o of p.outputs.values()) {
+      if (!o.el) continue;
+      let e = o.el;
+      while (e && e.parentNode !== box) e = e.parentNode;
+      if (!byEl.has(e)) continue;
+      if (!latest.has(o.el)) latest.set(o.el, /* @__PURE__ */ new Map());
+      latest.get(o.el).set(o.kind + o.name, [byEl.get(e), o]);
+    }
+    for (const m of latest.values()) for (const [x, o] of m.values()) if (o.node) feed(x, o.node, o.kind !== "text");
+    for (const x of items) {
+      const w = x.el.ownerDocument.createTreeWalker(x.el, 4);
+      let t;
+      while (t = w.nextNode()) if (!latest.get(t)?.has("textundefined") && !latest.get(t.parentNode)?.has("textundefined")) x.free += mask(t.data) + " ";
+    }
+  }
+  const home = homes(p), owners = /* @__PURE__ */ new Map(), litAt = new Map(p.lits.map((l) => [l.start, l]));
+  for (const x of items) {
+    x.by = /* @__PURE__ */ new Map();
+    x.shape = /* @__PURE__ */ new Set();
+    for (const [pos, c] of x.uses) {
+      const h = home(pos);
+      if (!h.length) x.shape.add(pos);
+      for (const [l, k] of h) {
+        if (!x.by.has(l)) x.by.set(l, []);
+        x.by.get(l).push([pos, k, c]);
+      }
+    }
+  }
+  const lists = listsOf(p).filter((l) => items.some((x) => x.by.has(l)));
+  const deco = memo((l) => l.kind === "array" && items.every((x) => (x.by.get(l) || []).every(([pos]) => {
+    const t = litAt.get(pos);
+    return t && t.kind === "str" && !(parseFloat(t.value) === +t.value) && !x.text.has(pos);
+  })));
+  const own = (l) => {
+    if (owners.has(l)) return owners.get(l);
+    const peers = /* @__PURE__ */ new Map();
+    for (const x of items) if (x.by.has(l)) {
+      if (!peers.has(x.tag)) peers.set(x.tag, []);
+      peers.get(x.tag).push(x);
+    }
+    const users = /* @__PURE__ */ new Map(), least = /* @__PURE__ */ new Map();
+    for (const [tag, list2] of peers) {
+      const n = /* @__PURE__ */ new Map();
+      for (const x of list2) for (const [pos] of x.by.get(l)) n.set(pos, (n.get(pos) || 0) + 1);
+      users.set(tag, n);
+      least.set(tag, (x, pos) => {
+        let m = Infinity;
+        for (const y of list2) if (y !== x) m = Math.min(m, y.uses.get(pos) || 0);
+        return m;
+      });
+    }
+    const r = items.map((x) => {
+      const use = x.by.get(l);
+      if (!use) return -1;
+      const one = (list2) => {
+        const s = new Set(list2.map((e) => e[1]));
+        return s.size === 1 ? [...s][0] : null;
+      };
+      if (one(use) !== null) return one(use);
+      const top = Math.max(...use.map((e) => e[2])), alone = peers.get(x.tag).length > 1;
+      return (alone ? one(use.filter(([pos]) => users.get(x.tag).get(pos) === 1)) : null) ?? one(use.filter((e) => e[2] === top)) ?? (alone ? one(use.filter(([pos, , c]) => c > least.get(x.tag)(x, pos))) : null) ?? -2;
+    });
+    owners.set(l, r);
+    return r;
+  };
+  return { items, lists, own, deco };
+}
+function levels(p, target) {
+  if (target?.nodeType) {
+    const root = rootOf(p), out2 = [];
+    let e = target.nodeType === 1 ? target : target.parentNode;
+    if (!root || !root.contains(e)) return null;
+    for (; e !== root; e = e.parentNode) if (!/^(td|th)$/.test(e.localName)) out2.push({ where: { kind: "page", path: pathOf(e.parentNode, root) }, el: e });
+    return out2.map((l) => ({ where: l.where, is: (x) => x.el === l.el }));
+  }
+  const o = p.find(target);
+  if (!o) return null;
+  if (o.el) return levels(p, o.el);
+  if (o.kind === "log") return [{ where: { kind: "log" }, is: (x) => x.key === o.key }];
+  const path = o.key.split(".").slice(1), out = [];
+  for (let i2 = path.length - 1; i2 >= 0; i2--) if (/^\d+$/.test(path[i2])) {
+    const key = ["return", ...path.slice(0, i2 + 1)].join(".");
+    out.push({ where: { kind: "return", path: path.slice(0, i2) }, is: (x) => x.key === key });
+  }
+  return out;
+}
+function candidates(p, target) {
+  const ls = levels(p, target), out = [];
+  let why = "This was not made from a row in a list, so there is no row to change. It may come from a counting loop, or be written directly in the code.";
+  if (!ls) return { out, why: "That is no longer on the page." };
+  for (const { where, is } of ls) {
+    const v = look(p, where), i2 = v ? v.items.findIndex(is) : -1;
+    if (i2 < 0) continue;
+    for (const list2 of v.lists) {
+      const own = v.own(list2), k = own[i2];
+      if (k === -2 && !out.length) why = `This depends on several rows${list2.name ? " of " + list2.name : ""}, so it is not clear which one you mean.`;
+      if (k < 0 || list2.record || v.deco(list2)) continue;
+      const apart = (l) => !within(l, list2) && !within(list2, l) && !v.deco(l);
+      let group = v.items.map((_, j) => j).filter((j) => own[j] === k);
+      if (v.lists.some((l) => apart(l) && new Set(group.map((j) => v.own(l)[j]).filter((x) => x >= 0)).size > 1)) {
+        if (!out.length) why = "This is made from two lists crossed with each other, so removing a row from either would change other items too.";
+        continue;
+      }
+      out.push({ where, i: i2, list: list2, k, group, with: [] });
+      const pals = v.lists.filter((l) => l !== list2 && l.kind === list2.kind && l.els.length === list2.els.length && !within(l, list2) && !within(list2, l) && inStep(v, list2, l));
+      for (const set of /* @__PURE__ */ new Set([pals.filter((l) => !v.deco(l)), pals])) if (set.length) out.push({ where, i: i2, list: list2, k, with: set, group: v.items.map((_, j) => j).filter((j) => [list2, ...set].some((l) => v.own(l)[j] === k)) });
+    }
+  }
+  return { out, why };
+}
+function inStep(v, a, b) {
+  const A = v.own(a), B = v.own(b), both = A.map((x, j) => [x, B[j]]).filter(([x, y]) => x >= 0 && y >= 0);
+  if (both.length) return both.every(([x, y]) => x === y);
+  const s = A.map((x, j) => x >= 0 ? x : B[j]).filter((x) => x >= 0);
+  return s.every((x, j) => !j || x >= s[j - 1]) || s.every((x, j) => !j || x <= s[j - 1]);
+}
+function comma(src, i2, end) {
+  while (i2 < end) {
+    if (src.startsWith("//", i2)) {
+      i2 = src.indexOf("\n", i2);
+      if (i2 < 0) return -1;
+    } else if (src.startsWith("/*", i2)) i2 = src.indexOf("*/", i2) + 2;
+    else if (src[i2] === ",") return i2;
+    else i2++;
+  }
+  return -1;
+}
+function place(src, l, k) {
+  const el = l.els[k], prev = l.els[k - 1], next = l.els[k + 1], close = l.end - 1;
+  const own = comma(src, el.end, next ? next.start : close), line = src.lastIndexOf("\n", el.start - 1) + 1;
+  let nl = src.indexOf("\n", own < 0 ? el.end : own + 1);
+  if (nl < 0) nl = src.length;
+  const alone = line > l.start && !src.slice(line, el.start).trim() && nl < close && /^\s*(\/\*((?!\*\/).)*\*\/\s*)*(\/\/.*)?$/.test(src.slice(own < 0 ? el.end : own + 1, nl));
+  return { el, prev, next, own, line, nl, alone, close };
+}
+function cuts(src, l, k) {
+  if (l.kind === "lines") return k + 1 < l.els.length ? [[l.els[k].start, l.els[k + 1].start]] : [[l.els[k - 1].end, l.els[k].end]];
+  const { el, prev, next, own, line, nl, alone, close } = place(src, l, k), stop = own < 0 ? el.end : own + 1;
+  if (!prev && !next && !(src.slice(l.start + 1, el.start) + src.slice(alone ? nl : stop, close)).trim()) return [[l.start + 1, close]];
+  if (alone) {
+    const above = (at2) => {
+      const s2 = src.lastIndexOf("\n", at2 - 2) + 1;
+      return s2 > l.start && s2 < at2 && /^\s*(\/\/.*|\/\*((?!\*\/).)*\*\/\s*)$/.test(src.slice(s2, at2 - 1)) ? s2 : at2;
+    };
+    let s = line;
+    while (above(s) !== s) s = above(s);
+    if (s !== line && next) {
+      const n = src.lastIndexOf("\n", next.start - 1) + 1;
+      if (n <= nl || above(n) === n) s = line;
+    }
+    const c = !next && own < 0 && prev ? comma(src, prev.end, el.start) : -1;
+    return [...c < 0 ? [] : [[c, c + 1]], [s, nl + 1]];
+  }
+  if (!next && prev) {
+    if (!/\/\//.test(src.slice(prev.end, el.start))) return [[prev.end, el.end]];
+    const c = comma(src, prev.end, el.start);
+    return [[c, c + 1], [el.start, el.end]];
+  }
+  let j = stop;
+  while (src[j] === " " || src[j] === "	") j++;
+  if (/[\r\n]/.test(src[j]) && prev && !src.slice(prev.end, el.start).includes("\n")) return [[comma(src, prev.end, el.start) + 1, stop]];
+  return [[el.start, j]];
+}
+function inserts(src, l, k) {
+  const el = l.els[k], copy = src.slice(el.start, el.end);
+  if (l.kind === "lines") {
+    const sep2 = k + 1 < l.els.length ? src.slice(el.end, l.els[k + 1].start) : src.slice(l.els[k - 1].end, el.start);
+    return { put: [[el.end, sep2 + copy]], skip: sep2.length };
+  }
+  const { own, line, nl, alone } = place(src, l, k);
+  if (alone) {
+    const crlf = src[nl - 1] === "\r", lead = (crlf ? "\r\n" : "\n") + src.slice(line, el.start), at2 = crlf ? nl - 1 : nl;
+    return { put: own < 0 ? [[el.end, ","], [at2, lead + copy]] : [[at2, lead + copy + ","]], skip: lead.length };
+  }
+  const gaps = l.els.slice(1).map((e, i2) => src.slice(l.els[i2].end, e.start)).filter((g) => /^,\s*$/.test(g));
+  const sep = gaps.length && (gaps.every((g) => g.includes("\n")) || !gaps[0].includes("\n")) ? gaps[0] : ", ";
+  return { put: [[el.end, sep + copy]], skip: sep.length };
+}
+function rewrite(src, c, act) {
+  const lists = [c.list, ...c.with], gone = /* @__PURE__ */ new Set(), spans = [];
+  let out = src;
+  if (act === "remove") {
+    for (const l of lists) {
+      gone.add(l.els[c.k].start);
+      spans.push(...cuts(src, l, c.k));
+    }
+    spans.sort((a, b) => a[0] - b[0]);
+    for (const [s, e] of [...spans].reverse()) out = out.slice(0, s) + out.slice(e);
+  } else {
+    const all = lists.flatMap((l) => {
+      const { put, skip } = inserts(src, l, c.k);
+      return put.map(([at2, text], i2) => ({ at: at2, text, skip: i2 === put.length - 1 ? skip : -1 }));
+    }).sort((a, b) => a.at - b.at);
+    let add = 0;
+    for (const { at: at2, text, skip } of all) {
+      spans.push([at2 + add, at2 + add + text.length]);
+      if (skip >= 0) gone.add(at2 + add + skip);
+      add += text.length;
+    }
+    for (const { at: at2, text } of [...all].reverse()) out = out.slice(0, at2) + text + out.slice(at2);
+  }
+  return { source: out, gone, toLong: (pos) => {
+    for (const [s, e] of spans) if (pos >= s) pos += e - s;
+    return pos;
+  } };
+}
+var visible = (p) => rootOf(p) ? rootOf(p).innerHTML : p.logs.join("\n") + [...p.outputs.values()].filter((o) => o.kind === "return").map((o) => o.value).join("\n");
+var broken = (p) => visible(p).match(/\b(undefined|NaN)\b|Infinity/g) || [];
+function compare(long, i2, group, gone, short, toLong, rows, primary) {
+  const ownersOf = (v, map) => v.items.map((_, j) => {
+    const m = /* @__PURE__ */ new Map();
+    for (const l of v.lists) if (!v.deco(l)) {
+      const k = v.own(l)[j];
+      if (k >= 0 && !gone.has(map(l.els[k].start))) m.set(map(l.start), map(l.els[k].start));
+    }
+    return m;
+  });
+  const id = (x) => x, A = ownersOf(long, id), B = ownersOf(short, toLong);
+  const shape = (x, map) => [...x.shape].map(map).sort((a, b) => a - b).join();
+  const sa = long.items.map((x) => shape(x, id)), sb = short.items.map((x) => shape(x, toLong));
+  const same2 = (a, b) => {
+    const x = long.items[a], y = short.items[b];
+    if (x.tag !== y.tag || x.free !== y.free) return false;
+    if (!A[a].size) return sa[a] === sb[b];
+    for (const [l, e] of A[a]) if (B[b].get(l) !== e) return false;
+    return true;
+  };
+  const loose = (a) => group.includes(a) || !A[a].size && !long.items[a].by.has(primary);
+  let at2 = /* @__PURE__ */ new Set([0]);
+  for (let a = 0; a < long.items.length; a++) {
+    const to = /* @__PURE__ */ new Set();
+    for (const b of at2) {
+      if (a === i2 || loose(a)) to.add(b);
+      if (a !== i2 && b < short.items.length && same2(a, b)) to.add(b + 1);
+    }
+    at2 = to;
+  }
+  const count = (v, f) => {
+    const m = /* @__PURE__ */ new Map();
+    v.items.forEach((x, j) => f(j) && m.set(x.tag, (m.get(x.tag) || 0) + 1));
+    return m;
+  };
+  const all = count(long, () => true), left = count(short, () => true), mine = count(long, (j) => group.includes(j)), idle = count(long, (j) => !group.includes(j) && loose(j));
+  const extra = rows === 1 && [...at2].some((b) => B.slice(b).every((m, j) => !m.size && !(short.items[b + j].tag === long.items[i2].tag && sb[b + j] === sa[i2])));
+  if (!at2.has(short.items.length) && !extra) return false;
+  for (const [tag, n] of all) if (n - (left.get(tag) || 0) > (mine.get(tag) || 0) + Math.ceil((idle.get(tag) || 0) / rows)) return false;
+  return true;
+}
+function offstage(p, source) {
+  const o = p.opts, quiet = { ...o, console: void 0 };
+  if (!o.root || !o.plainGlobals) return run(source, quiet);
+  const { __html, ...globals } = o.plainGlobals(), body = globals.document.body;
+  return run(source, { ...quiet, globals: { ...o.globals, ...globals }, reset: void 0, html: void 0, root: o.root === o.root.ownerDocument.body ? body : body.firstElementChild });
+}
+var verb = { remove: "Removing", duplicate: "Duplicating" };
+var snap = (p, c) => ({ view: look(p, c.where), bad: broken(p) });
+function judge(was, q, c, act, w) {
+  if (q.error) return `${verb[act]} this row stops the program with an error: ${q.error.message}`;
+  const bad = broken(q), had = was.bad;
+  if (bad.length > had.length) return `${verb[act]} this row makes the output show "${bad.find((x) => !had.includes(x)) || bad[0]}".`;
+  const before = was.view, after = look(q, c.where);
+  if (!after) return `${verb[act]} this row changes the layout of the page around it, so the result cannot be checked.`;
+  const rows = c.list.els.length;
+  if (act === "remove") {
+    if (compare(before, c.i, c.group, w.gone, after, w.toLong, rows, c.list)) return null;
+    const like = (v, map) => v.items.filter((x) => x.tag === before.items[c.i].tag && [...x.shape].map(map).sort().join() === [...before.items[c.i].shape].sort().join()).length;
+    return like(after, w.toLong) >= like(before, (x) => x) ? "Without that row this would still be there: something else takes its place." : "Removing that row would change other items too, not just this one." + (before.lists.length > 1 ? " They are made from more than one list." : "");
+  }
+  const twin = (l) => l.els.findIndex((e) => w.gone.has(e.start)), lists = after.lists.filter((l) => twin(l) >= 0);
+  const group = after.items.map((_, j) => j).filter((j) => lists.some((l) => after.own(l)[j] === twin(l)));
+  const chosen = before.items[c.i], shape = [...chosen.shape].map(w.toLong).sort().join();
+  const from = c.list.els[c.k].start, main = lists.find((l) => l.start === w.toLong(c.list.start));
+  const rel = (x, l, s) => (x.by.get(l) || []).map(([pos]) => pos - s).sort().join();
+  const i2 = main ? group.find((j) => {
+    const x = after.items[j];
+    return x.tag === chosen.tag && [...x.shape].sort().join() === shape && rel({ by: /* @__PURE__ */ new Map([[main, (x.by.get(main) || []).filter((e) => e[1] === twin(main))]]) }, main, main.els[twin(main)].start) === rel({ by: /* @__PURE__ */ new Map([[c.list, chosen.by.get(c.list).filter((e) => e[1] === c.k)]]) }, c.list, from);
+  }) : void 0;
+  if (i2 === void 0) return "The copy would not show up in the output.";
+  c.made = after.items[i2];
+  return compare(after, i2, group, w.gone, before, w.toLong, rows + 1, main) ? null : "Duplicating that row would change other items too, not just add one.";
+}
+function attempt(p, c, act) {
+  const lits = p.lits.filter((l) => [c.list, ...c.with].some((x) => within(l, x.els[c.k])));
+  if (act === "remove" && lits.some((l) => p.opts.locked?.(l))) return { why: "Something in this row is locked." };
+  const w = rewrite(p.source, c, act);
+  let q;
+  try {
+    q = offstage(p, w.source);
+  } catch (e) {
+    return { why: `${verb[act]} this row stops the program with an error: ${e.message}` };
+  }
+  const why = judge(snap(p, c), q, c, act, w);
+  q.dispose();
+  return why ? { why } : { w };
+}
+function around(p, c) {
+  const row = c.list.els[c.k], here = look(p, c.where), own = here.own(c.list), uses = (x) => [...x.keys()].some((pos) => pos >= row.start && pos < row.end);
+  const spots = new Set(outside(p, c.where).filter((o) => uses(trail(p, o.node))).map((o) => o.el || o.key));
+  const totals = here.items.filter((x, j) => !c.group.includes(j) && own[j] === -2 && uses(x.uses));
+  return spots.size + totals.length;
+}
+function outside(p, where) {
+  const box = where.kind === "page" && follow(where.path, rootOf(p));
+  return [...p.outputs.values()].filter((o) => o.node && (o.el ? o.el.isConnected && !(box && box !== o.el && box.contains(o.el)) : where.kind !== o.kind));
+}
+function shown(p, where, start, gone, map = (x) => x) {
+  return outside(p, where).filter((o) => o.kind === "text" || o.kind === "log").map((o) => {
+    const s = new Set([...trail(p, o.node).keys()].flatMap((pos) => homes(p)(pos).filter(([l]) => map(l.start) === start).map(([l, k]) => map(l.els[k].start))));
+    return s.size === 1 ? [...s][0] : null;
+  }).filter((x) => x !== null && !gone.has(x)).sort((a, b) => a - b).join();
+}
+var tell = (p, c) => {
+  const e = c.list.els[c.k], text = p.source.slice(e.start, e.end);
+  return { label: c.list.kind === "lines" ? "line " + (c.k + 1) + (c.list.name ? " of " + c.list.name : "") : `${c.list.name || "list"}[${c.k}]`, start: e.start, end: e.end, text, line: p.source.slice(0, e.start).split("\n").length };
+};
+var refuse = (p, reason, program = p) => ({ ok: false, reason, source: p.source, program });
+Program.prototype.item = function(target, act) {
+  const { out, why } = candidates(this, target);
+  let reason = null;
+  for (const a of act ? [act] : ["remove", "duplicate"]) for (const c of out.slice(0, 12)) {
+    const r = attempt(this, c, a);
+    if (r.w) return { ok: true, program: this, target, row: c, ...tell(this, c), els: c.group.map((j) => look(this, c.where).items[j].el).filter(Boolean) };
+    if (!reason || /other items/.test(r.why) && !/other items/.test(reason)) reason = r.why;
+  }
+  return refuse(this, reason || why);
+};
+function change(p, target, act) {
+  let it = target?.row && target.program === p ? target : null;
+  if (!it) {
+    it = p.item(target?.row ? target.target : target, act);
+    if (!it.ok) return it;
+  }
+  const c = it.row, r = attempt(p, c, act);
+  if (r.why) return refuse(p, r.why);
+  const { w } = r, info = [c.list, ...c.with].map((list2) => tell(p, { ...c, list: list2 }));
+  const was = snap(p, c), long = act === "remove" ? (x) => x : w.toLong, start = long(c.list.start), also = around(p, c), had = shown(p, c.where, start, w.gone, long);
+  const q = p.rerun(w.source), bad = judge(was, q, c, act, w) || ((m) => m && `Refused: tracing this program changes how it behaves (${m}).`)(q.mismatch());
+  if (bad) {
+    q.dispose();
+    return refuse(p, bad, p.rerun(p.source));
+  }
+  const moved = had !== shown(q, c.where, start, w.gone, act === "remove" ? w.toLong : (x) => x);
+  const note = [also && act === "remove" ? `It was also used in ${plural(also, "other place")}, which changed or went too.` : "", moved ? "Something else in the output now shows a different row." : ""].filter(Boolean).join(" ");
+  const at2 = new Map(q.lits.map((l) => [act === "remove" ? w.toLong(l.start) : l.start, l.id])), ids = p.lits.map((l) => at2.get(act === "remove" ? l.start : w.toLong(l.start)) ?? -1);
+  const rows = act === "remove" ? info : listsOf(q).flatMap((l) => l.els.flatMap((e, k) => w.gone.has(e.start) ? [tell(q, { list: l, k })] : []));
+  return { ok: true, source: q.source, program: q, structure: { act, rows, note, ids }, also, at: act === "duplicate" && c.made?.el ? pathOf(c.made.el, rootOf(q)) : void 0 };
+}
+Program.prototype.remove = function(target) {
+  return change(this, target, "remove");
+};
+Program.prototype.duplicate = function(target) {
+  return change(this, target, "duplicate");
+};
+
+// src/select.js
+function selection({ win, doc, root, opts, finish, typing, program }) {
+  let now = null, press = null, boxes = [];
+  const color = opts.color || "#e8590c";
+  const path = (el) => {
+    const p = [];
+    for (; el && el !== root; el = el.parentNode) p.unshift([...el.parentNode?.children || []].indexOf(el));
+    return el ? p : null;
+  };
+  const follow2 = (p) => p.reduce((e, i2) => e?.children[i2], root);
+  const middle = (r) => [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
+  function draw() {
+    let rects = now ? now.els.filter((e) => e.isConnected).map((e) => e.getBoundingClientRect()) : [];
+    if (rects.length > 1) {
+      const all = { left: Math.min(...rects.map((r) => r.left)), top: Math.min(...rects.map((r) => r.top)), right: Math.max(...rects.map((r) => r.right)), bottom: Math.max(...rects.map((r) => r.bottom)) };
+      const near = [...now.els[0].parentNode.children].filter((e) => !now.els.includes(e) && now.els.some((m) => m.localName === e.localName));
+      if (!near.some((e) => {
+        const [x, y] = middle(e.getBoundingClientRect());
+        return x > all.left && x < all.right && y > all.top && y < all.bottom;
+      })) rects = [all];
+    }
+    while (boxes.length > rects.length) boxes.pop().remove();
+    rects.forEach((r, i2) => {
+      let b = boxes[i2];
+      if (!b) {
+        b = boxes[i2] = doc.createElement("div");
+        b.setAttribute("data-backwrite", "selected");
+        doc.documentElement.append(b);
+      }
+      const m = 6;
+      b.style.cssText = `position:fixed;pointer-events:none;z-index:2147483645;box-sizing:border-box;border-radius:6px;border:2.5px ${now.item ? "solid" : "dashed"} ${color};background:color-mix(in srgb, ${color} 9%, transparent);opacity:${now.quiet ? 0.45 : 1};left:${r.left - m}px;top:${r.top - m}px;width:${r.right - r.left + 2 * m}px;height:${r.bottom - r.top + 2 * m}px`;
+    });
+  }
+  function tell2() {
+    const i2 = now?.item;
+    opts.onSelect?.(now && { ok: !!i2, typing: !!now.quiet, label: i2?.label, line: i2?.line, start: i2?.start, end: i2?.end, text: i2?.text, reason: now.reason });
+  }
+  function set(next2) {
+    if (!next2 && !now) return;
+    now = next2;
+    draw();
+    tell2();
+  }
+  const clear = () => set(null);
+  function select(el, quiet) {
+    if (!el || !root.contains(el) || el === root) {
+      clear();
+      return null;
+    }
+    const p = program(), item = p.item(el);
+    if (item.ok) set({ el, path: path(el), els: item.els, item, quiet });
+    else if (!quiet && [...p.outputs.values()].some((o) => o.el === el && o.kind !== "text")) set({ el, path: path(el), els: [el], item: null, reason: item.reason });
+    else clear();
+    return now && now.item;
+  }
+  function refresh() {
+    if (!now || now.el.isConnected) return;
+    const el = follow2(now.path), q = now.quiet;
+    now = null;
+    if (el) select(el, q);
+    if (!now) {
+      draw();
+      tell2();
+    }
+  }
+  function act(kind) {
+    if (!now) return null;
+    const from = program().source, r = now.item ? program()[kind](now.item) : { ok: false, reason: now.reason };
+    if (r.ok) set(null);
+    finish(r, { from, structure: r.structure, also: r.also || 0, changes: [] });
+    if (r.ok && kind === "duplicate" && r.at) select(follow2(r.at));
+    return r;
+  }
+  function next(step = 1) {
+    refresh();
+    const all = [...root.querySelectorAll("*")], mine = now ? now.els : [];
+    const inMine = (e) => mine.some((m) => m === e || m.contains(e) || e.contains(m));
+    let i2 = now ? step > 0 ? Math.max(...mine.map((m) => all.indexOf(m))) : Math.min(...mine.map((m) => all.indexOf(m))) : step > 0 ? -1 : all.length;
+    for (let n = 0; n < 400; n++) {
+      i2 += step;
+      if (i2 < 0 || i2 >= all.length) break;
+      if (inMine(all[i2])) continue;
+      const item = program().item(all[i2]);
+      if (item.ok && !item.els.some((e) => mine.includes(e))) {
+        set({ el: all[i2], path: path(all[i2]), els: item.els, item });
+        item.els[0]?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+        draw();
+        return item;
+      }
+    }
+    if (!now) opts.onSelect?.({ ok: false, reason: "There are no rows from a list on this page." });
+    return now && now.item;
+  }
+  const ours = (e) => e.target.closest?.("[data-backwrite]");
+  function down(e) {
+    if (e.button || ours(e)) return;
+    press = { x: e.clientX, y: e.clientY, el: e.target };
+    clear();
+  }
+  function up(e) {
+    const p = press;
+    press = null;
+    if (!p || e.type !== "pointerup" || Math.hypot(e.clientX - p.x, e.clientY - p.y) >= 4) return;
+    const el = p.el.isConnected ? p.el : doc.elementFromPoint(p.x, p.y);
+    if (typing()) select(el, true);
+    else {
+      select(el);
+      if (now) win.focus();
+    }
+  }
+  const field = (el) => el && (/^(input|textarea|select)$/i.test(el.localName) || el.isContentEditable);
+  function key(e) {
+    if (typing()) {
+      if (now && e.target === typing()) {
+        if (e.key === "Enter") clear();
+        if (e.key === "Escape") set({ ...now, quiet: false });
+      }
+      return;
+    }
+    if (!now || now.quiet || field(e.target)) return;
+    const mod = e.ctrlKey || e.metaKey, plain = !mod && !e.altKey;
+    const go = plain && e.key === "Escape" ? clear : plain && (e.key === "Delete" || e.key === "Backspace") ? () => act("remove") : mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "d" ? () => act("duplicate") : plain && /^Arrow(Right|Down)$/.test(e.key) ? () => next(1) : plain && /^Arrow(Left|Up)$/.test(e.key) ? () => next(-1) : null;
+    if (!go) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat || /^Arrow/.test(e.key)) go();
+  }
+  const on = [[doc, "pointerdown", down], [doc, "pointerup", up], [doc, "pointercancel", up], [doc, "keydown", key], [doc, "scroll", draw], [win, "resize", draw]];
+  for (const [t, k, f] of on) t.addEventListener(k, f, true);
+  return { select, next, clear, refresh, remove: () => act("remove"), duplicate: () => act("duplicate"), destroy() {
+    clear();
+    for (const [t, k, f] of on) t.removeEventListener(k, f, true);
+  } };
+}
+
 // src/live.js
 var SVG = "http://www.w3.org/2000/svg";
 var MEASURES = /getBoundingClientRect|getComputedStyle|(client|offset|scroll)(Width|Height|Left|Top)|innerWidth|innerHeight|getBBox|localStorage|measureText/;
@@ -7283,6 +7926,7 @@ function live(source, opts = {}) {
   const ids = (d) => Object.fromEntries([...d.querySelectorAll("[id]")].filter((e) => /^[a-zA-Z_$][\w$]*$/.test(e.id)).map((e) => [e.id, e]));
   const runOpts = {
     window: win,
+    root,
     choose: opts.choose,
     locked: opts.locked,
     maxLoops: opts.maxLoops,
@@ -7461,6 +8105,7 @@ function live(source, opts = {}) {
   const brief = (c) => ({ label: c.label, before: c.before, after: c.text ?? c.after, from: c.from, to: c.to, line: program.source.slice(0, c.start).split("\n").length });
   function finish(r, info) {
     if (r.program) program = r.program;
+    picker?.refresh();
     opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, source: program.source, changes: r.change ? [r.change] : [], choices: (r.choices || []).map(brief), chosen: r.chosen, close: r.close, also: (r.also || []).length, commit: true, ...info });
     return r;
   }
@@ -7471,16 +8116,16 @@ function live(source, opts = {}) {
   }
   function openText(o) {
     const r = rectOf(o), host = o.el.nodeType === 1 ? o.el : o.el.parentNode, cs = win.getComputedStyle(host), text = String(u(o.node));
-    const lead = text.match(/^\s*/)[0], tail = text.trim() ? text.match(/\s*$/)[0] : "", shown = text.trim();
+    const lead = text.match(/^\s*/)[0], tail = text.trim() ? text.match(/\s*$/)[0] : "", shown2 = text.trim();
     input = doc.createElement("input");
     input.setAttribute("data-backwrite", "");
     input.setAttribute("aria-label", "Edit this output");
-    input.value = shown;
+    input.value = shown2;
     const size = parseFloat(cs.fontSize) * (host.namespaceURI === SVG ? host.getScreenCTM?.()?.d || 1 : 1), left = r.left - 7;
     input.style.cssText = `position:fixed;z-index:2147483647;box-sizing:border-box;left:${left}px;top:${r.top - 4}px;height:${r.height + 8}px;width:${Math.min(Math.max(r.width + 40, 70), Math.max(win.innerWidth - left - 4, 70))}px;font:${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily};letter-spacing:${cs.letterSpacing};color:#111;background:#fff;border:2px solid ${opts.color || "#e8590c"};border-radius:5px;padding:0 5px;outline:none;margin:0`;
     doc.documentElement.append(input);
     input.focus();
-    const m = shown.match(/-?\d[\d,. ]*\d|\d/);
+    const m = shown2.match(/-?\d[\d,. ]*\d|\d/);
     if (m) input.setSelectionRange(m.index, m.index + m[0].length);
     else input.select();
     let done = false;
@@ -7490,7 +8135,7 @@ function live(source, opts = {}) {
       const v = input.value;
       input.remove();
       input = null;
-      if (save && v !== shown) edit(o.key, lead + v + tail);
+      if (save && v !== shown2) edit(o.key, lead + v + tail);
     };
     input.addEventListener("keydown", (e) => {
       e.stopPropagation();
@@ -7649,6 +8294,7 @@ function live(source, opts = {}) {
   start(source);
   for (const [k, f] of on) doc.addEventListener(k, f, { passive: false, capture: true });
   doc.documentElement.addEventListener("pointerleave", leave);
+  const picker = selection({ win, doc, root, opts, finish, typing: () => input, program: () => program });
   return {
     get program() {
       return program;
@@ -7657,12 +8303,18 @@ function live(source, opts = {}) {
       return program.source;
     },
     set(src) {
+      picker.clear();
       start(src);
       return program;
     },
     edit,
+    select: picker.select,
+    selectNext: picker.next,
+    remove: picker.remove,
+    duplicate: picker.duplicate,
     destroy() {
       dead = true;
+      picker.destroy();
       program.dispose();
       for (const [k, f] of on) doc.removeEventListener(k, f, { capture: true });
       doc.documentElement.removeEventListener("pointerleave", leave);
