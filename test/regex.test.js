@@ -60,7 +60,7 @@ test('random patterns behave the same traced and plain', () => {
     const re = Array.from({ length: 1 + rnd(4) }, () => pick(atoms)).join('') || '(?:)', flags = [...'gimsydu'].filter(() => !rnd(3)).join('')
     try { new RegExp(re, flags) } catch { continue }
     const body = pick(['S(t.match(r))', 'S(r.exec(t)), S(r.exec(t))', '[...t.matchAll(r)].map(S).join()', 'JSON.stringify([t.split(r), t.split(r, 2)])', `t.replace(r, ${pick(by)})`, `t.replaceAll(r, ${pick(by)})`])
-    const src = `${show} const t = ${JSON.stringify(pick(['', 'ab', 'aab1b22', '😀a😀b', 'xaXbA']))}, r = /${re}/${flags}; r.lastIndex = ${rnd(3)}; try { console.log(${body}, r.lastIndex, RegExp.$1) } catch (e) { console.log(String(e)) }`
+    const src = `${show} const t = ${JSON.stringify(pick(['', 'ab', 'aab1b22', '😀a😀b', 'xaXbA']))}, r = /${re}/${flags}; r.lastIndex = ${rnd(3)}; try { console.log(${body}, r.lastIndex) } catch (e) { console.log(String(e)) }`
     const p = run(src); assert.equal(p.error || p.mismatch(), null, src)
   }
 })

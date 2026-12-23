@@ -246,7 +246,6 @@ export function createRuntime(lits, opts = {}) {
   if (typeof console !== 'undefined') for (const k of ['log', 'info', 'warn', 'error', 'debug']) special.set(console[k], (self, a, s) => rt.callm(console, k, a, s ?? k))
   // An error keeps the trail of its message.
   const noted = (x, a) => { if (x instanceof Error) { const m = a.find(n => n instanceof N && String(n.v) === x.message); if (m) errors.set(x, str(m)) } return x }
-  for (const E of [Error, EvalError, RangeError, ReferenceError, SyntaxError, TypeError, URIError, globalThis.AggregateError]) if (E) special.set(E, (self, a) => noted(E(...a.map(x => deep(x))), a))
   const message = (o, v) => { const m = typeof v === 'string' && errors.get(o); return m && m.v === v ? m : v }
   def(Error.prototype, 'toString', (self, a, s, f) => {
     const m = isObj(self) && message(self, self.message); if (!(m instanceof N)) return f.call(self)
@@ -413,7 +412,7 @@ export function createRuntime(lits, opts = {}) {
       const v = o[k]
       if (edge.odd(o)) return v
       if (k === 'style' && o.nodeType === 1) owner.set(v, o)
-      if (k === 'message' && isObj(o)) return message(o, v)
+      if (k === 'message' && isObj(o)) { const m = message(o, v); if (m instanceof N) return m }
       if (typeof v === 'string' && (k === 'innerHTML' || k === 'textContent' || k === 'outerHTML')) { const l = last.get(o); if (l && l.k === k && l.now === v) return l.node; return reread(o, k, v) }
       return edge.got(o, k, v)
     },
@@ -438,7 +437,7 @@ export function createRuntime(lits, opts = {}) {
     call: (f, a, s) => invoke(f, undefined, a, s),
     tag: (f, ids, raws, xs, s) => rt.call(f, [edge.strings(ids, raws), ...xs], s),
     tagm: (o, k, ids, raws, xs, s) => rt.callm(o, k, [edge.strings(ids, raws), ...xs], s),
-    built: edge.built,
+    built: (x, a) => edge.built(noted(x, a), a),
     sup: (f, self, a, s) => invoke(f, self, a, s),
     callref: (r, a, s) => edge.odd(r.o) ? rt.sup(r.v, r.o, a, s) : rt.callm(r.o, r.k, a, s),
     callm(o, k, a, s) {
