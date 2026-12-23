@@ -1,6 +1,7 @@
 // Turns ordinary JavaScript into the same JavaScript with every operation
 // routed through a small runtime. Text is spliced, so lines stay where they were.
 import { parse } from 'acorn'
+import { scanStarts } from './faking.js'
 
 export const MARK = '/*backwrite*/'
 const T = '__t'
@@ -34,12 +35,13 @@ function annotate(ast, src) {
     children(n).forEach(scan)
   })(ast)
 
-  const path = []
+  const path = [], says = scanStarts(ast, src, children)
   function describe(node) {
-    let role = null, label = ''
+    let role = null, label = '', begins = false, turns = false, bare = false
     let child = node
     for (let i = path.length - 1; i >= 0; i--) {
-      const p = path[i]
+      const p = path[i], s = says(p, child === node)
+      begins ||= !!s.begins; turns ||= !!s.turns; bare ||= !!s.bare
       if (p.type === 'ArrayExpression') { role ??= 'data'; label = `[${p.elements.indexOf(child)}]` + label }
       else if (p.type === 'ObjectExpression') { /* key was added by Property */ }
       else if (p.type === 'Property' || p.type === 'PropertyDefinition') {
@@ -62,7 +64,7 @@ function annotate(ast, src) {
       else { role ??= 'formula'; if (label) break; else break }
       child = p
     }
-    return { role: role || 'formula', label: label.replace(/^\./, '') }
+    return { role: role || 'formula', label: label.replace(/^\./, ''), begins, turns, bare }
   }
   function add(node, kind, value, start, end) {
     const d = describe(node), parent = path[path.length - 1]
@@ -295,12 +297,12 @@ export function compile(src, explain = false) {
   function update(n, discard) {
     const d = n.operator === '++' ? 1 : -1, a = n.argument
     if (a.type === 'Identifier') {
-      if (n.prefix || discard) return `(${a.name}=${T}.inc(${a.name},${d}))`
+      if (n.prefix || discard) return `(${a.name}=${T}.inc(${a.name},${d}${mark(n)}))`
       const t = temp()
-      return `(${t}=${T}.num(${a.name}),${a.name}=${T}.inc(${t},${d}),${t})`
+      return `(${t}=${T}.num(${a.name}),${a.name}=${T}.inc(${t},${d}${mark(n)}),${t})`
     }
     if (native(a)) return splice(n, [rep(a, gen(a))])
-    return `${T}.upd(${gen(a.object)},${key(a)},${d},${n.prefix})`
+    return `${T}.upd(${gen(a.object)},${key(a)},${d},${n.prefix}${mark(n)})`
   }
 
   function assign(n) {

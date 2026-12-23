@@ -1,6 +1,7 @@
 import { compile } from './compile.js'
 import { createRuntime, deep, N, u } from './runtime.js'
 import { leaves, allLits, solveLeaf, textGoals, human, moves, depth, unwritten } from './solve.js'
+import { fakes } from './faking.js'
 import { rank } from './choose.js'
 import { addLabels, flipped, label, lockedReason, onlyLabels, why } from './explain.js'
 
@@ -156,10 +157,11 @@ export class Program {
     } else goals = textGoals(n, String(value))
     const found = this.solve(goals, n)
     if (found.counted) return { goals, out, list: [], reason: 'This number comes from a counting loop, so there is no single value to change.', kind: 'formula' }
-    // A count or a date feeds this and nothing else could change: rewriting the formula would only fake it.
-    if (found.list.length && found.list.every(c => c.kind === 'number' && (c.role === 'formula' || c.role === 'seed')) && goals.some(g => g.num && unwritten(g.num)))
-      return { goals, out, list: [], reason: 'This is worked out from a count or another value that is not written in your code. Only the formula could change, and that would make it wrong.', kind: 'formula' }
-    return { goals, out, ...found }
+    // A count, a date or something lost feeds this: a change that would only fake it is not offered (see faking.js).
+    const real = found.list.filter(c => !fakes(c, c.goal))
+    if (found.list.length && !real.length)
+      return { goals, out, list: [], reason: 'This is worked out from a count or another value that is not written in your code. The numbers left to change would only fake the answer.', kind: 'formula' }
+    return { goals, out, ...found, list: real }
   }
   /** Rank every literal change that meets one of these goals. */
   solve(goals, root) {
@@ -177,7 +179,7 @@ export class Program {
         const x = solveLeaf(g.num, leaf, g.target, g.accept)
         if (x === null || x === leaf.v) continue
         const e = editFor(leaf, x, this.lits)
-        if (e) { seen.add(id); list.push({ ...e, leaf }) }
+        if (e) { seen.add(id); list.push({ ...e, leaf, goal: g.num }) }
       }
     }
     const locked = this.opts.locked || (() => false)
@@ -217,14 +219,14 @@ export class Program {
   }
   /** Why this output can't become `value` (or can't change at all, without one). Null when the cause isn't known. */
   why(target, value) { return attempt(() => this.#why(target, value)) }
-  #why(target, value) {
+  #why(target, value, fake) {
     const p = this.#labelled(), out = this.find(target), key = out ? out.key : target, e = p?.find(key)
     if (!e || out && (e.kind !== out.kind || show(e.value) !== show(out.value))) return null
-    return why(this.source, e.node, value, { lits: this.lits, locked: this.opts.locked, dates: p.dates, raw: e.value })
+    return why(this.source, e.node, value, { lits: this.lits, locked: this.opts.locked, dates: p.dates, raw: e.value, fake })
   }
   #cause(kind, target, value) {
-    const because = this.why(target, value)
-    return kind !== 'formula' || ['count', 'date', 'random', 'lost', 'outside', 'comparison'].includes(because?.kind) ? because : null
+    const because = attempt(() => this.#why(target, value, kind === 'formula'))
+    return kind !== 'formula' || ['count', 'date', 'random', 'lost', 'outside', 'comparison', 'name'].includes(because?.kind) ? because : null
   }
   /** The same for a dragged shape: `build` finds the number to move in a program, `to` says where it should go, `lit` is the number being changed. */
   whyMove(build, to, tol, lit) { return attempt(() => this.#whyMove(build, to, tol, lit)) }
@@ -235,8 +237,8 @@ export class Program {
     if (!list.length && lockedOut) return lockedReason(this.source, lockedOut)
     const c = lit && list.find(c => c.lit.id === lit.id)
     if (c) return this.#flip(c, q => Math.abs(u(build(q)) - target) <= tol * 1.5)
-    const fake = list.length > 0 && list.every(c => c.role === 'formula' || c.role === 'seed') && unwritten(own)
-    if (fake) { const because = why(this.source, n, undefined, { lits: this.lits, locked: this.opts.locked, dates: p.dates, goal }); return because && because.kind !== 'none' && because.kind !== 'unknown' ? because : { kind: 'formula', reason: 'This is worked out from a count or another value that is not written in your code, so there is no number here to drag.' } }
+    const fake = list.length > 0 && unwritten(own) && list.every(c => fakes(c, own))
+    if (fake) { const because = why(this.source, n, undefined, { lits: this.lits, locked: this.opts.locked, dates: p.dates, goal, fake }); return because && because.kind !== 'none' && because.kind !== 'unknown' ? because : { kind: 'formula', reason: 'This is worked out from a count or another value that is not written in your code, so there is no number here to drag.' } }
     if (list.length && !lit) return null
     return why(this.source, n, undefined, { lits: this.lits, locked: this.opts.locked, dates: p.dates, goal, only: lit?.id })
   }
