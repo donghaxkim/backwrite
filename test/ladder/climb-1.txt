@@ -1,0 +1,591 @@
+# Each program, then its edits:  shown => wanted :: what the new code must contain (|| between alternatives, && for all), or REFUSE, or ANY
+# ANY means both answers are fair, but an accepted edit must still be right. Written before the first run.
+=== 1 tip
+const bill = 84.5;
+const tipPercent = 18;
+const people = 4;
+const tip = bill * (tipPercent / 100);
+const each = (bill + tip) / people;
+console.log("Tip: $" + tip.toFixed(2));
+console.log("Each pays $" + each.toFixed(2));
+---
+Tip: $15.21 => Tip: $16.90 :: tipPercent = 20
+Each pays $24.93 => Each pays $29.92 :: ANY
+=== 1 grades
+const scores = [72, 88, 95, 61];
+let total = 0;
+for (let i = 0; i < scores.length; i++) total += scores[i];
+const average = total / scores.length;
+let letter;
+if (average >= 90) letter = "A"; else if (average >= 75) letter = "B"; else letter = "C";
+console.log(`Average ${average}`);
+console.log(`Grade ${letter}`);
+---
+Average 79 => Average 80 :: 76, 88 || 92, 95 || 99, 61 || 65]
+Grade B => Grade B+ :: "B+"
+=== 1 countdown
+let n = 5, line = "";
+while (n > 0) { line += n + " "; n--; }
+line += "liftoff";
+console.log(line);
+console.log(line.length);
+---
+5 4 3 2 1 liftoff => 5 4 3 2 1 go :: "go"
+17 => 18 :: REFUSE
+=== 1 switchcase
+const day = 3;
+function name(d) {
+  switch (d) {
+    case 1: return "Monday";
+    case 2: return "Tuesday";
+    case 3: return "Wednesday";
+    default: return "Weekend";
+  }
+}
+console.log(name(day), day * 24);
+---
+Wednesday => Midweek :: "Midweek"
+72 => 48 :: day = 2
+=== 1 units
+const km = 42.195;
+const minutes = 225;
+const pace = minutes / km;
+const whole = Math.floor(pace), seconds = Math.round((pace - whole) * 60);
+console.log(whole + ":" + String(seconds).padStart(2, "0") + " per km");
+console.log((km / 1.609344).toFixed(1) + " miles");
+---
+26.2 miles => 13.1 miles :: ANY
+5:20 per km => 5:20 per kilometre :: " per kilometre"
+=== 2 closures
+function counter(start, step = 5) {
+  let value = start;
+  return { next: () => (value += step), peek: () => value };
+}
+const a = counter(10), b = counter(100, 25);
+a.next(); a.next(); b.next();
+console.log(a.peek());
+console.log(b.peek());
+---
+20 => 30 :: counter(20) || step = 10
+125 => 150 :: counter(125, 25) || counter(100, 50)
+=== 2 compose
+const pipe = (...fns) => x => fns.reduce((v, f) => f(v), x);
+const addTax = rate => price => price * (1 + rate);
+const discount = off => price => price - off;
+const round = p => Math.round(p * 100) / 100;
+const checkout = pipe(discount(15), addTax(0.25), round);
+console.log(checkout(100));
+console.log(checkout(55));
+---
+106.25 => 112.5 :: checkout(105) || discount(10)
+50 => 100 :: checkout(95)
+=== 2 recursion
+const tree = { name: "root", size: 1, kids: [{ name: "src", size: 40, kids: [{ name: "a.js", size: 12, kids: [] }] }, { name: "docs", size: 7, kids: [] }] };
+const total = t => t.size + t.kids.reduce((s, k) => s + total(k), 0);
+function print(t, depth = 0) {
+  console.log("  ".repeat(depth) + t.name + " " + total(t));
+  t.kids.forEach(k => print(k, depth + 1));
+}
+print(tree);
+---
+root 60 => root 70 :: ANY
+    a.js 12 => \_\_\_\_a.js 20 :: size: 20
+  docs 7 => \_\_notes 7 :: "notes"
+=== 2 destructure
+const order = { id: 17, customer: { name: "Mei", city: "Oslo" }, lines: [["pen", 3, 1.5], ["ink", 1, 9]] };
+const { id, customer: { name, city = "?" }, lines: [first, ...others] } = order;
+const [item, qty, unit] = first;
+console.log(`#${id} ${name} (${city})`);
+console.log(`${qty} x ${item} = ${qty * unit}`);
+console.log(others.length + " more");
+---
+#17 Mei (Oslo) => #17 Mei (Bergen) :: "Bergen"
+3 x pen = 4.5 => 3 x pen = 6 :: 3, 2] || 4, 1.5
+1 more => 2 more :: REFUSE
+=== 2 memo
+const memo = {};
+function fib(n) {
+  if (n <= 1) return n;
+  if (memo[n]) return memo[n];
+  return memo[n] = fib(n - 1) + fib(n - 2);
+}
+const which = 10;
+console.log(`fib(${which}) = ${fib(which)}`);
+---
+fib(10) = 55 => fib(12) = 144 :: which = 12
+fib(10) = 55 => F(10) = 55 :: `F(${
+=== 3 groupby
+const sales = [
+  { region: "North", rep: "Ada", amount: 1200 },
+  { region: "South", rep: "Bo", amount: 800 },
+  { region: "North", rep: "Cy", amount: 300 },
+];
+const byRegion = sales.reduce((acc, s) => {
+  acc[s.region] = acc[s.region] || { total: 0, reps: [] };
+  acc[s.region].total += s.amount;
+  acc[s.region].reps.push(s.rep);
+  return acc;
+}, {});
+for (const [region, { total, reps }] of Object.entries(byRegion)) console.log(`${region}: ${total} (${reps.join(", ")})`);
+---
+North: 1500 (Ada, Cy) => North: 2000 (Ada, Cy) :: amount: 1700 || amount: 800 }
+North: 1500 (Ada, Cy) => North: 1500 (Ada, Cyrus) :: "Cyrus"
+South: 800 (Bo) => East: 800 (Bo) :: "East"
+=== 3 mapset
+const stock = new Map([["apples", 5], ["pears", 0], ["figs", 12]]);
+stock.set("pears", 3);
+stock.set("apples", stock.get("apples") - 2);
+const seen = new Set(["figs", "figs", "kiwis"]);
+for (const [fruit, n] of stock) console.log(fruit, n);
+console.log([...seen].join("+"));
+console.log(stock.size + seen.size);
+---
+3 => 9 :: "apples", 11 || - -4 || "pears", 9
+12 => 20 :: "figs", 20
+figs+kiwis => figs+limes :: "limes"
+pears => plums :: "plums"
+=== 3 sorting
+const people = [{ n: "Zoe", age: 31 }, { n: "Ali", age: 45 }, { n: "Kim", age: 22 }];
+const byAge = [...people].sort((a, b) => b.age - a.age);
+const names = people.map(p => p.n).sort((a, b) => a.localeCompare(b));
+console.log(byAge.map((p, i) => `${i + 1}. ${p.n} is ${p.age}`).join("\n"));
+console.log(names[0]);
+console.log(people.find(p => p.age < 30).n);
+---
+Ali => Abe :: "Abe"
+Kim => Kit :: "Kit"
+=== 3 nested
+const menu = { mains: { pasta: { price: 14, kcal: 700 }, soup: { price: 9, kcal: 300 } }, drinks: { tea: { price: 3, kcal: 5 } } };
+const flat = Object.entries(menu).flatMap(([section, items]) => Object.entries(items).map(([name, d]) => ({ section, name, ...d })));
+const dearest = flat.reduce((a, b) => (b.price > a.price ? b : a));
+flat.forEach(f => console.log([f.section, f.name, f.price].join(" / ")));
+console.log(`${dearest.name} costs ${dearest.price}`);
+console.log(flat.filter(f => f.price < 10).map(f => f.price).reduce((a, b) => a + b, 0));
+---
+mains / soup / 9 => mains / soup / 8 :: price: 8, kcal: 300
+mains / pasta / 14 => mains / penne / 14 :: penne:
+pasta costs 14 => pasta costs 16 :: price: 16
+12 => 13 :: price: 10 || price: 4
+=== 3 pivot
+const rows = "Mon,Ann,3;Mon,Raj,5;Tue,Ann,4;Tue,Raj,1".split(";").map(r => r.split(","));
+const days = [...new Set(rows.map(r => r[0]))], who = [...new Set(rows.map(r => r[1]))];
+const cell = (d, w) => rows.filter(r => r[0] === d && r[1] === w).reduce((s, r) => s + Number(r[2]), 0);
+console.log(["", ...who].join("\t"));
+for (const d of days) console.log([d, ...who.map(w => cell(d, w))].join("\t"));
+console.log(who.map(w => days.reduce((s, d) => s + cell(d, w), 0)).join(" vs "));
+---
+Mon	3	5 => Mon	3	6 :: Mon,Raj,6
+7 vs 6 => 9 vs 6 :: Ann,5 || Ann,6
+=== 4 regexmatch
+const log = "2026-03-14 ERROR disk full (code 28)\n2026-03-15 WARN slow (code 7)";
+const re = /^(\S+) (\w+) (.+) \(code (\d+)\)$/;
+for (const row of log.split("\n")) {
+  const [, date, level, msg, code] = row.match(re);
+  console.log(`[${level}] ${msg} #${code}`);
+  console.log(date.split("-").reverse().join("/"));
+}
+---
+[ERROR] disk full #28 => [ERROR] disk full #30 :: (code 30)
+[WARN] slow #7 => [WARN] laggy #7 :: WARN laggy
+14/03/2026 => 16/03/2026 :: 2026-03-16
+=== 4 matchall
+const text = "Buy 3 apples, 12 eggs and 2 loaves";
+const found = [...text.matchAll(/(\d+) (\w+)/g)].map(m => ({ n: +m[1], what: m[2] }));
+for (const f of found) console.log(f.what + " x" + f.n);
+console.log(found.reduce((s, f) => s + f.n, 0));
+---
+eggs x12 => eggs x18 :: 18 eggs
+loaves x2 => rolls x2 :: 2 rolls
+17 => 20 :: 6 apples || 15 eggs || 5 loaves
+=== 4 jsondata
+const raw = '{"title":"Weather","days":[{"d":"Mon","hi":21},{"d":"Tue","hi":17.5}]}';
+const data = JSON.parse(raw);
+console.log(data.title.toUpperCase());
+data.days.forEach(x => console.log(`${x.d}: ${x.hi}°`));
+console.log(Math.max(...data.days.map(x => x.hi)) + "° max");
+---
+Mon: 21° => Mon: 25° :: "hi":25
+Tue: 17.5° => Wed: 17.5° :: "d":"Wed"
+WEATHER => FORECAST :: ANY
+21° max => 23° max :: "hi":23
+=== 4 money
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const salary = 72000, raise = 0.03;
+console.log(usd.format(salary * (1 + raise)));
+console.log((raise * 100).toFixed(1) + "%");
+console.log((salary / 12).toLocaleString("en-US"));
+---
+$74,160.00 => $79,200.00 :: raise = 0.1 || salary = 76893
+3.0% => 4.5% :: raise = 0.045
+6,000 => 7,000 :: salary = 84000
+=== 4 dates
+const start = new Date(2026, 0, 15);
+const days = 30;
+const due = new Date(start);
+due.setDate(due.getDate() + days);
+const pad = n => String(n).padStart(2, "0");
+console.log(`${due.getFullYear()}-${pad(due.getMonth() + 1)}-${pad(due.getDate())}`);
+console.log(Math.round((due - start) / 86400000) + " days");
+---
+2026-02-14 => 2026-02-15 :: days = 31 || 0, 16
+30 days => 45 days :: days = 45
+=== 4 slugs
+const titles = ["Hello, World!", "  Ten Ways to Cook  Rice "];
+const slug = s => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+titles.map(slug).forEach(s => console.log("/blog/" + s));
+const caps = titles[1].trim().split(/\s+/).map(w => w[0].toUpperCase() + w.slice(1)).join(" ");
+console.log(caps);
+---
+/blog/hello-world => /posts/hello-world :: "/posts/"
+/blog/hello-world => /blog/hello-earth :: ANY
+Ten Ways To Cook Rice => Ten Ways To Cook Beans :: Beans
+=== 5 classes
+class Account {
+  static count = 0;
+  #balance = 0;
+  constructor(owner, opening) { this.owner = owner; this.#balance = opening; Account.count++; }
+  get balance() { return this.#balance; }
+  deposit(x) { this.#balance += x; return this; }
+  toString() { return `${this.owner}: ${this.balance}`; }
+}
+class Savings extends Account {
+  constructor(owner, opening, rate) { super(owner, opening); this.rate = rate; }
+  addInterest() { return this.deposit(this.balance * this.rate); }
+}
+const s = new Savings("Ida", 1000, 0.05);
+s.deposit(500).addInterest();
+console.log(String(s));
+console.log(`${s}`.length, Account.count);
+---
+Ida: 1575 => Ida: 1650 :: 0.1) || Savings("Ida", 1071.42 || deposit(571.42
+Ida: 1575 => Eva: 1575 :: "Eva"
+1 => 2 :: REFUSE
+=== 5 generators
+function* naturals(from) { while (true) yield from++; }
+function* take(it, n) { for (const x of it) { if (n-- <= 0) return; yield x; } }
+const evens = { *[Symbol.iterator]() { yield* [2, 4, 6]; } };
+console.log([...take(naturals(5), 3)].join(","));
+console.log([...evens].map(x => x * 10).join(" "));
+const it = naturals(7); it.next();
+console.log(it.next().value);
+---
+5,6,7 => 8,9,10 :: ANY
+20 40 60 => 20 50 60 :: 2, 5, 6
+8 => 11 :: naturals(10)
+=== 5 tagged
+const fmt = (parts, ...vals) => parts.reduce((s, p, i) => s + p + (i < vals.length ? `[${vals[i]}]` : ""), "");
+const who = "Lin", hours = 6;
+console.log(fmt`${who} worked ${hours * 2} hours`);
+---
+[Lin] worked [12] hours => [Lin] worked [16] hours :: hours = 8
+[Lin] worked [12] hours => [Lin] slept [12] hours :: slept
+=== 5 getset
+const rect = {
+  w: 4, h: 5,
+  get area() { return this.w * this.h; },
+  set scale(k) { this.w *= k; this.h *= k; },
+};
+rect.scale = 3;
+console.log(rect.area);
+const copy = Object.assign(Object.create(rect), { h: 2 });
+console.log(copy.area, copy.w);
+---
+180 => 720 :: scale = 6 || w: 16 || h: 20
+24 => 36 :: h: 3 || w: 6
+12 => 15 :: w: 5
+=== 5 proxy
+const target = { hp: 80, mp: 30 };
+const log = [];
+const hero = new Proxy(target, {
+  get(t, k) { log.push(k); return k in t ? t[k] : 0; },
+  set(t, k, v) { t[k] = Math.max(0, Math.min(100, v)); return true; },
+});
+hero.hp -= 25;
+hero.mp += 200;
+console.log(hero.hp, hero.mp, hero.xp);
+console.log(log.join(" "));
+---
+55 => 60 :: hp: 85 || -= 20
+100 => 90 :: 100, v || min(90
+hp mp hp mp xp => hp mp hp mp exp :: .exp || REFUSE
+=== 6 interpreter
+const program = "3 4 + 2 * 7 -";
+const ops = { "+": (a, b) => a + b, "-": (a, b) => a - b, "*": (a, b) => a * b };
+const stack = [];
+for (const tok of program.split(" ")) {
+  if (tok in ops) { const b = stack.pop(), a = stack.pop(); stack.push(ops[tok](a, b)); }
+  else stack.push(parseFloat(tok));
+}
+console.log(program + " = " + stack[0]);
+console.log(stack[0]);
+---
+7 => 11 :: "5 4 + 2 * 7 -" || "3 6 + 2 * 7 -" || * 3 -"
+3 4 + 2 * 7 - = 7 => 3 4 + 2 * 7 - equals 7 :: " equals "
+=== 6 parser
+const src = "2 * (3 + 4) - 10 / 5";
+let pos = 0;
+const tokens = src.match(/\d+(\.\d+)?|[-+*\/()]/g);
+const peek = () => tokens[pos], eat = () => tokens[pos++];
+function factor() { const t = eat(); if (t === "(") { const v = expr(); eat(); return v; } return Number(t); }
+function term() { let v = factor(); while (peek() === "*" || peek() === "/") v = eat() === "*" ? v * factor() : v / factor(); return v; }
+function expr() { let v = term(); while (peek() === "+" || peek() === "-") v = eat() === "+" ? v + term() : v - term(); return v; }
+console.log(expr());
+---
+12 => 16 :: (5 + 4) || (3 + 6)
+12 => 24 :: ANY
+=== 6 dijkstra
+const graph = { A: { B: 7, C: 3 }, B: { D: 2 }, C: { B: 1, D: 8 }, D: {} };
+function shortest(from, to) {
+  const dist = { [from]: 0 }, prev = {}, todo = new Set(Object.keys(graph));
+  while (todo.size) {
+    const u = [...todo].reduce((a, b) => ((dist[a] ?? Infinity) <= (dist[b] ?? Infinity) ? a : b));
+    todo.delete(u);
+    for (const [v, w] of Object.entries(graph[u])) if (dist[u] + w < (dist[v] ?? Infinity)) { dist[v] = dist[u] + w; prev[v] = u; }
+  }
+  const path = [to]; while (prev[path[0]]) path.unshift(prev[path[0]]);
+  return { cost: dist[to], path: path.join(" > ") };
+}
+const best = shortest("A", "D");
+console.log(best.path);
+console.log(best.cost);
+---
+6 => 5 :: C: 2 || B: 0 || D: 1
+A > C > B > D => A -> C -> B -> D :: " -> "
+=== 6 loan
+const principal = 12000, annual = 6, months = 24;
+const r = annual / 100 / 12;
+const payment = principal * r / (1 - (1 + r) ** -months);
+let balance = principal, interest = 0;
+for (let m = 1; m <= months; m++) { const i = balance * r; interest += i; balance += i - payment; }
+console.log("Monthly " + payment.toFixed(2));
+console.log("Interest " + interest.toFixed(2));
+console.log("Left " + Math.abs(balance).toFixed(2));
+---
+Monthly 531.85 => Monthly 600.00 :: principal = 13537
+Interest 764.34 => Interest 900.00 :: annual = 7. || principal = 14
+Left 0.00 => Left 5.00 :: ANY
+=== 6 matrix
+const A = [[1, 2], [3, 4]], B = [[0, 1], [1, 0]];
+const mul = (X, Y) => X.map(row => Y[0].map((_, j) => row.reduce((s, x, k) => s + x * Y[k][j], 0)));
+const C = mul(A, B);
+console.log(C.map(r => r.join(" ")).join("\n"));
+console.log(C[1][0] + C[0][1]);
+const T = A[0].map((_, i) => A.map(r => r[i]));
+console.log(T.toString());
+---
+5 => 9 :: 3, 8] || [5, 2]
+1,3,2,4 => 1,3,6,4 :: [1, 6]
+=== 6 simulation
+let x = 0, v = 20, t = 0;
+const g = 9.8, dt = 0.1;
+let peak = 0;
+do { x += v * dt; v -= g * dt; t += dt; peak = Math.max(peak, x); } while (x > 0);
+console.log("Peak " + peak.toFixed(1) + " m");
+console.log("Air time " + t.toFixed(1) + " s");
+---
+Peak 21.4 m => Peak 30.0 m :: v = 2 || g = 
+Air time 4.2 s => Air time 4.2 seconds :: " seconds"
+=== 7 promises
+const fetchUser = id => Promise.resolve({ id, name: "Noor", points: 40 });
+const fetchBonus = async user => { await null; return user.points * 1.5; };
+async function main() {
+  const user = await fetchUser(7);
+  const bonus = await fetchBonus(user);
+  console.log(`${user.name} gets ${bonus}`);
+}
+main();
+console.log("loading");
+---
+Noor gets 60 => Noor gets 90 :: points: 60 || * 2.25
+Noor gets 60 => Nour gets 60 :: "Nour"
+loading => please wait :: "please wait"
+=== 7 timers
+const steps = ["ready", "set", "go"];
+steps.forEach((s, i) => setTimeout(() => console.log(`${i + 1} ${s}`), i * 5));
+---
+2 set => 2 steady :: "steady"
+3 go => 3 GO! :: "GO!"
+=== 7 emitter
+class Emitter {
+  constructor() { this.map = {}; }
+  on(e, f) { (this.map[e] ??= []).push(f); return this; }
+  emit(e, ...a) { this.map[e]?.forEach(f => f(...a)); }
+}
+const cart = { items: [], total: 0 };
+const bus = new Emitter();
+bus.on("add", (name, price) => { cart.items.push(name); cart.total += price; })
+   .on("add", () => console.log(`${cart.items.at(-1)}: ${cart.total}`));
+bus.emit("add", "lamp", 30);
+bus.emit("add", "desk", 120);
+---
+desk: 150 => desk: 200 :: "desk", 170 || "lamp", 80
+lamp: 30 => light: 30 :: "light"
+=== 7 reducer
+const initial = { count: 0, history: [] };
+const reducer = (state, action) => {
+  switch (action.type) {
+    case "add": return { ...state, count: state.count + action.by, history: [...state.history, action.by] };
+    case "double": return { ...state, count: state.count * 2 };
+    default: return state;
+  }
+};
+const store = (r, s) => ({ get: () => s, send(a) { s = r(s, a); return this; } });
+const st = store(reducer, initial).send({ type: "add", by: 5 }).send({ type: "double" }).send({ type: "add", by: 3 });
+console.log(st.get().count);
+console.log(st.get().history.join(" then "));
+---
+13 => 17 :: by: 7 || state.count * 2.8
+5 then 3 => 5 then 4 :: by: 4
+=== 7 asyncall
+const delay = (ms, v) => new Promise(done => setTimeout(done, ms, v));
+(async () => {
+  const parts = await Promise.all([delay(8, 10), delay(2, 20), 30]);
+  let sum = 0;
+  for await (const p of parts) sum += p;
+  console.log("sum", sum);
+  try { await Promise.reject(new Error("late")); } catch (e) { console.log(`caught ${e.message}`); }
+})();
+---
+60 => 75 :: 25 || 35 || 45
+caught late => caught early :: "early"
+=== 8 modern
+const cfg = { retries: 0, label: null, nested: { on: true } };
+cfg.retries ||= 3; cfg.label ??= "none"; cfg.nested.on &&= "yes";
+const pick = cfg?.missing?.deep ?? cfg.retries * 4;
+outer: for (const a of [1, 2, 3]) for (const b of [4, 5]) { if (a * b === 10) { console.log("hit", a, b); break outer; } }
+console.log(pick, cfg.label, cfg.nested.on);
+console.log(Array.from({ length: 4 }, (_, i) => (i + 1) ** 2).join("-"));
+console.log([3, 1, 2].toSorted((a, b) => a - b).with(1, 9).join());
+---
+12 => 20 :: ||= 5
+none => empty :: "empty"
+1-4-9-16 => 1/4/9/16 :: "/"
+1,9,3 => 1,8,3 :: with(1, 8)
+=== 8 bigbits
+const big = 2n ** 64n, flags = 0b1010;
+console.log(big.toString());
+console.log(flags & 0b0010 ? "write" : "read", flags | 1);
+const bytes = new Uint8Array([72, 105, 33]);
+console.log(String.fromCharCode(...bytes));
+console.log(bytes.reduce((a, b) => a + b));
+---
+18446744073709551616 => 5 :: REFUSE
+write => WRITE :: "WRITE"
+210 => 211 :: 73, 105 || 106, 33 || 105, 34
+Hi! => Ho! :: ANY
+=== 8 clone
+const base = { name: "v1", tags: ["a", "b"], limits: { cpu: 2 } };
+const next = structuredClone(base);
+next.limits.cpu *= 4; next.tags.push("c");
+console.log(JSON.stringify(next));
+console.log(`${base.limits.cpu} -> ${next.limits.cpu}`);
+const again = JSON.parse(JSON.stringify(next));
+console.log(again.limits.cpu + 1, again.tags[2]);
+---
+2 -> 8 => 2 -> 10 :: *= 5
+9 => 13 :: cpu: 3 || *= 6
+c => z :: "z"
+{"name":"v1","tags":["a","b","c"],"limits":{"cpu":8}} => {"name":"v2","tags":["a","b","c"],"limits":{"cpu":8}} :: "v2"
+=== 8 query
+const q = new URLSearchParams("page=2&size=25&sort=price");
+const page = Number(q.get("page")), size = Number(q.get("size"));
+console.log(`Showing ${(page - 1) * size + 1} to ${page * size}`);
+console.log(q.get("sort"));
+const url = new URL("https://shop.test/list?max=40");
+console.log(url.searchParams.get("max") * 2);
+---
+Showing 26 to 50 => Showing 26 to 60 :: ANY
+price => name :: sort=name
+80 => 100 :: max=50
+=== 8 template
+const tpl = "Dear {{name}}, you owe {{amount}} by {{when}}.";
+const vars = { name: "Sam", amount: 42, when: "Friday" };
+const out = tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k]);
+console.log(out);
+const md = "# Title\nSome *bold* move".split("\n").map(l => l.startsWith("# ") ? `<h1>${l.slice(2)}</h1>` : `<p>${l.replace(/\*(.+?)\*/g, "<b>$1</b>")}</p>`).join("");
+console.log(md);
+---
+Dear Sam, you owe 42 by Friday. => Dear Sam, you owe 50 by Friday. :: amount: 50
+Dear Sam, you owe 42 by Friday. => Dear Sam, you owe 42 by Monday. :: "Monday"
+<h1>Title</h1><p>Some <b>bold</b> move</p> => <h1>Title</h1><p>Some <b>brave</b> move</p> :: *brave*
+=== 9 dom-h dom
+const h = (tag, props, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) k.startsWith("on") ? el.addEventListener(k.slice(2), v) : k === "style" ? Object.assign(el.style, v) : el.setAttribute(k, v);
+  kids.flat().forEach(c => el.append(c));
+  return el;
+};
+const state = { title: "Team", people: [{ n: "Ada", h: 32 }, { n: "Lin", h: 40 }] };
+const App = s => h("main", { class: "app" }, h("h1", null, s.title), h("ul", null, s.people.map(p => h("li", { style: { width: p.h * 2 + "px" } }, `${p.n}: ${p.h}h`))), h("footer", null, "Total ", s.people.reduce((a, p) => a + p.h, 0)));
+document.body.append(App(state));
+---
+Team => Crew :: "Crew"
+Ada: 32h => Ada: 36h :: h: 36
+72 => 80 :: h: 40 }, || h: 48
+=== 9 dom-class dom
+class Card extends Object {
+  constructor(root, data) { super(); this.root = root; this.data = data; this.render(); }
+  get price() { const { base, off = 0 } = this.data; return (base * (100 - off) / 100).toFixed(2); }
+  render() { this.root.insertAdjacentHTML("beforeend", `<article><h2>${this.data.name}</h2><p class="price">$${this.price}</p></article>`); }
+}
+const list = [{ name: "Mug", base: 12, off: 25 }, { name: "Pot", base: 40 }];
+list.forEach(d => new Card(document.body, d));
+---
+Mug => Cup :: "Cup"
+$9.00 => $6.00 :: base: 8 || off: 50
+$40.00 => $45.00 :: base: 45
+=== 9 dom-svg dom
+const data = [4, 9, 6], W = 300, H = 120, pad = 10;
+const max = Math.max(...data), sx = i => pad + i * ((W - 2 * pad) / data.length), sy = v => H - pad - (v / max) * (H - 2 * pad);
+const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+data.forEach((v, i) => {
+  const r = document.createElementNS(NS, "rect"), t = document.createElementNS(NS, "text");
+  for (const [k, val] of Object.entries({ x: sx(i), y: sy(v), width: 60, height: H - pad - sy(v) })) r.setAttribute(k, val);
+  t.setAttribute("x", sx(i)); t.setAttribute("y", sy(v) - 2); t.textContent = v;
+  svg.append(r, t);
+});
+document.body.append(svg);
+---
+4 => 7 :: [7, 9, 6]
+9 => 12 :: [4, 12, 6]
+=== 9 dom-table dom
+const csv = `item,qty,price
+Desk,2,150
+Chair,8,45`;
+const [head, ...rows] = csv.trim().split("\n").map(l => l.split(","));
+const table = document.createElement("table");
+const tr = table.insertRow(); head.concat("total").forEach(t => { const th = document.createElement("th"); th.innerText = t; tr.appendChild(th); });
+for (const [item, qty, price] of rows) { const r = table.insertRow(); for (const v of [item, qty, price, qty * price]) r.insertCell().textContent = v; }
+document.body.appendChild(table);
+const sum = rows.reduce((s, [, q, p]) => s + q * p, 0);
+document.body.insertAdjacentHTML("beforeend", `<p>Sum <b>${sum.toLocaleString("en-US")}</b></p>`);
+---
+300 => 450 :: Desk,3,150 || Desk,2,225
+Chair => Stool :: Stool,8
+660 => 750 :: ANY
+item => thing :: thing,qty
+=== 9 dom-async dom
+document.body.innerHTML = "<ul id='list'></ul><p id='status'>...</p>";
+const load = () => new Promise(r => setTimeout(() => r([{ t: "Milk", c: 3 }, { t: "Bread", c: 4.5 }]), 10));
+load().then(items => {
+  document.querySelector("#list").innerHTML = items.map(({ t, c }) => `<li>${t} <em>${c.toFixed(2)}</em></li>`).join("");
+  document.getElementById("status").textContent = `${items.length} items, ${items.reduce((s, i) => s + i.c, 0).toFixed(2)} total`;
+});
+---
+Milk => Oats :: "Oats"
+4.50 => 5.25 :: c: 5.25
+2 items, 7.50 total => 2 items, 9.00 total :: c: 4.5 }, || c: 6
+=== 9 dom-store dom
+function createStore(state) { const subs = []; return { get: () => state, set(p) { state = { ...state, ...p }; subs.forEach(f => f(state)); }, sub(f) { subs.push(f); f(state); } }; }
+const store = createStore({ celsius: 20, place: "Lima" });
+document.body.innerHTML = `<h1></h1><output></output>`;
+store.sub(({ celsius, place }) => {
+  document.querySelector("h1").textContent = place;
+  document.querySelector("output").textContent = `${celsius}C is ${celsius * 1.8 + 32}F`;
+});
+store.set({ celsius: store.get().celsius + 5 });
+---
+Lima => Cusco :: "Cusco"
+25C is 77F => 25C is 86F :: ANY
+25C is 77F => 30C is 86F :: celsius: 25, || + 10
