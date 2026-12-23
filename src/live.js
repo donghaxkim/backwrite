@@ -195,7 +195,7 @@ export function live(source, opts = {}) {
     if (r.program) program = r.program
     hide(); lastHover = null
     picker?.refresh()
-    opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, where: r.where, kind: r.kind, source: program.source, changes: r.change ? [r.change] : [], choices: (r.choices || []).map(c => brief(c)), chosen: r.chosen, close: r.close, also: (r.also || []).length, moved: !!r.moved, commit: true, ...info })
+    opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, where: r.where, kind: r.kind, source: program.source, changes: r.change ? [r.change, ...(r.change.more || [])] : [], choices: (r.choices || []).map(c => brief(c)), chosen: r.chosen, close: r.close, also: (r.also || []).length, moved: !!r.moved, commit: true, ...info })
     return r
   }
   function edit(key, value, o) { hide(); offer = null; const from = program.source
@@ -437,7 +437,7 @@ export function live(source, opts = {}) {
     doc.documentElement.style.cursor = t ? 'text' : s ? (s.g.x && s.g.y && s.g.x.clear && s.g.y.clear ? 'move' : s.g.y && (!s.g.x || s.g.y.score <= s.g.x.score) ? 'ns-resize' : 'ew-resize') : ''
     if (!el) { hide(); opts.onHover?.([]); return }
     outline(t ? rectOf(t) : el.getBoundingClientRect())
-    const lits = t ? [...allLits(t.node)].map(i => program.lits[i]).filter(l => l.kind === 'num' || l.kind === 'str') : [s.g.x, s.g.y].filter(g => g && g.clear).map(g => g.lit)
+    const lits = t ? [...allLits(t.node)].map(i => program.lits[i]).filter(l => l.kind !== 'tpl') : [s.g.x, s.g.y].filter(g => g && g.clear).map(g => g.lit)
     opts.onHover?.((lits.length ? lits : [s?.g.x || s?.g.y].filter(Boolean).map(g => g.lit)).map(range))
   }
   const leave = () => { if (!drag) { hide(); lastHover = null; opts.onHover?.([]) } }

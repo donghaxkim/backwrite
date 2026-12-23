@@ -21,7 +21,7 @@ export function allLits(root) {
   while (stack.length) { const n = stack.pop(); if (seen.has(n)) continue; seen.add(n); if (n.t === 'lit') ids.add(n.id); stack.push(...kids(n)) }
   return ids
 }
-function textSource(n) { const p = flat(n); if (p.length !== 1) return null; n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' ? textSource(n.src) : null }
+function textSource(n) { const p = flat(n); if (p.length !== 1) return null; n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' || n.t === 'key' ? textSource(n.src) : null }
 
 /** The part of the trail that depends on one leaf, ready to replay with other values. */
 function plan(root, leaf) {
@@ -148,7 +148,8 @@ export function textGoals(n, text) {
   if (n.v === text) return []
   switch (n.t) {
     case 'lit': return typeof n.v === 'string' ? [{ lit: n, text }] : []
-    case 'sub': return textGoals(n.src, n.src.v.slice(0, n.s) + text + n.src.v.slice(n.e))
+    case 'sub': { const g = textGoals(n.src, n.src.v.slice(0, n.s) + text + n.src.v.slice(n.e)); if (g[0] && n.src.t === 'lit') g[0].at = [n.s, n.e, text]; return g }
+    case 'key': return textGoals(n.src, text).map(g => ({ ...g, key: n, name: text }))
     case 'case': { const d = diff(n.v, text), s = n.src.v; return textGoals(n.src, s.slice(0, d.s) + d.mid + s.slice(d.e)) }
     case 'pad': { const x = n.side === 'padStart' && text.startsWith(n.pad[0]) ? text.replace(new RegExp('^' + n.pad[0].replace(/\W/g, '\\$&') + '+(?=.)'), '') : n.side === 'padEnd' ? text.slice(0, text.length - n.pad.length) : text; return textGoals(n.src, x) }
     case 'fmt': {

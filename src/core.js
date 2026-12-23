@@ -2,7 +2,8 @@ import { compile } from './compile.js'
 import { createRuntime, deep, N, u } from './runtime.js'
 import { leaves, allLits, solveLeaf, textGoals, human, moves, depth, unwritten } from './solve.js'
 import { rank } from './choose.js'
-import { addLabels, flipped, label, lockedReason, onlyLabels, why } from './explain.js'
+import { keysFrom, onlyRenamed, taken, together, writeName, written } from './names.js'
+import { addLabels, flipped, label, lockedReason, onlyLabels, place, why } from './explain.js'
 
 const same = (a, b) => Object.is(a, b) || a === b
 const show = v => typeof v === 'string' ? v : typeof v === 'object' && v !== null ? safeJson(v) : String(v)
@@ -41,7 +42,19 @@ function writeText(text, lit) {
   const q = lit.raw[0]
   return q + text.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029').replaceAll(q, '\\' + q) + q
 }
-const splice = (src, e) => src.slice(0, e.start) + e.text + src.slice(e.end)
+const splice = (src, e) => e.more?.length ? [e, ...e.more].sort((a, b) => b.start - a.start).reduce((s, x) => s.slice(0, x.start) + x.text + s.slice(x.end), src) : src.slice(0, e.start) + e.text + src.slice(e.end)
+const textFor = (text, lit) => lit.kind === 'key' ? writeName(text, lit, t => writeText(t, { ...lit, raw: /^["']/.test(lit.raw) ? lit.raw : '"' }))
+  : lit.kind !== 'tpl' && lit.raw.slice(1, -1) === lit.value && !/[\\\n\r"'`]/.test(text) ? lit.raw[0] + text + lit.raw[0] : writeText(text, lit)
+
+/** A change to something that is also a name: every place that spells the same name changes with it. Null when that can't be done. */
+function spread(e, key, text, first, lits) {
+  const all = together(key, text, first, lits)
+  if (!all) return null
+  const made = [...all].map(([id, to]) => { const lit = lits[id]; return { lit, start: lit.start, end: lit.end, from: lit.value, to, before: lit.raw, text: typeof to === 'number' ? writeNumber(to, lit) : textFor(to, lit) } })
+  if (made.some(m => m.text === null)) return null
+  const own = made.find(m => m.lit === e.lit)
+  return { ...e, text: own.text, to: e.kind === 'text' ? own.to : e.to, more: made.filter(m => m !== own), name: { key, from: String(key.v), to: text } }
+}
 
 /** Turn "this leaf becomes x" into a source edit. */
 function editFor(leaf, x, lits) {
@@ -51,8 +64,8 @@ function editFor(leaf, x, lits) {
   }
   const goal = textGoals(leaf.str, leaf.str.v.replace(/[-+]?(\d[\d.]*|\.\d+)(e[-+]?\d+)?/i, () => String(x)))[0]
   if (!goal || !goal.lit) return null
-  const lit = lits[goal.lit.id]
-  return { lit, start: lit.start, end: lit.end, text: writeText(goal.text, lit), from: leaf.v, to: x, kind: 'number', inText: true }
+  const lit = lits[goal.lit.id], e = { lit, start: lit.start, end: lit.end, text: writeText(goal.text, lit), from: leaf.v, to: x, kind: 'number', inText: true }
+  return goal.key ? spread(e, goal.key, goal.name, { id: lit.id, at: goal.at, to: goal.text }, lits) : e
 }
 
 // ---- running ----
@@ -167,8 +180,9 @@ export class Program {
     for (const g of goals) {
       if (g.lit) {
         const lit = this.lits[g.lit.id]
-        const text = lit.kind !== 'tpl' && lit.raw.slice(1, -1) === lit.value && !/[\\\n\r"'`]/.test(g.text) ? lit.raw[0] + g.text + lit.raw[0] : writeText(g.text, lit)
-        list.push({ lit, start: lit.start, end: lit.end, text, from: lit.value, to: g.text, kind: 'text' })
+        let c = { lit, start: lit.start, end: lit.end, text: g.key ? '' : textFor(g.text, lit), from: lit.value, to: g.text, kind: 'text' }
+        if (g.key) c = spread(c, g.key, g.name, { id: lit.id, at: g.at, to: g.text }, this.lits)
+        if (c) list.push(c)
         continue
       }
       for (const leaf of leaves(g.num)) {
@@ -176,16 +190,18 @@ export class Program {
         if (seen.has(id)) continue
         const x = solveLeaf(g.num, leaf, g.target, g.accept)
         if (x === null || x === leaf.v) continue
-        const e = editFor(leaf, x, this.lits)
+        let e = editFor(leaf, x, this.lits)
+        const key = e && leaf.t === 'lit' && (g.key || keysFrom(g.num, leaf)[0])
+        if (key) e = spread(e, key, String(x), { id: leaf.id, to: x }, this.lits)
         if (e) { seen.add(id); list.push({ ...e, leaf }) }
       }
     }
     const locked = this.opts.locked || (() => false)
     const counted = list.length > 0 && list.every(c => c.lit.role === 'loop')
     for (let i = list.length; i--;) if (list[i].lit.role === 'loop') list.splice(i, 1)
-    const free = list.filter(c => !locked(c.lit))
+    const held = c => [c, ...(c.more || [])].filter(e => locked(e.lit)), free = list.filter(c => !held(c).length)
     for (const c of free) Object.assign(c, { role: c.inText ? (/[<>{:=]/.test(c.lit.value) && c.lit.kind === 'tpl' ? 'formula' : 'data') : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf ? depth(root, c.leaf) : 0, before: c.lit.raw })
-    return { list: [...rank(free.filter(c => c.kind === 'number')), ...free.filter(c => c.kind === 'text')], counted, lockedOut: list.length > free.length ? list.filter(c => locked(c.lit)).map(c => c.lit) : null }
+    return { list: [...rank(free.filter(c => c.kind === 'number')), ...free.filter(c => c.kind === 'text')], counted, lockedOut: list.length > free.length ? list.flatMap(held).map(c => c.lit) : null }
   }
   /** What was asked for, as it will be displayed. */
   #matches(out, value) {
@@ -244,6 +260,17 @@ export class Program {
     const src = splice(this.source, c), a = this.#labelled(), b = a && this.#labelled(src)
     return b ? flipped(this.source, c.lit, a, b, force => this.#labelled(src, force), q => !!q && !q.error && works(q)) : null
   }
+  /** Would changing this name hurt? It must not swallow another one, or leave behind code that still uses the old one. */
+  #misnamed(c, p, key, before, after) {
+    const { from, to } = c.name, no = (reason, at) => ({ kind: 'name', reason, ...(at ? { where: place(this.source, at) } : {}) })
+    if (taken(c.name.key, to)) return no(`There is already a “${to}” here, so this would make two into one.`)
+    const same = p && before.size === after.size && [...before.keys()].every(k => after.has(k))
+    if (same) { const [a, b] = [new Map(before), new Map(after)]; a.delete(key.was); b.delete(key.now); if (onlyRenamed(a, b, from, to)) return null }
+    const spots = written(this, [from, to], new Set([c, ...c.more].map(e => e.lit.id))).filter(w => this.source.slice(w.start, w.end).includes(w.name))
+    const w = spots.find(w => w.name === from) || p && spots[0]
+    if (w) { const at = place(this.source, w); return w.name === from ? no(`“${from}” is also used by name in \`${at.text.replace(/`/g, "'").slice(0, 60)}\` (line ${at.line}), so changing it here would break that.`, w) : no(`“${to}” already means something in \`${at.text.replace(/`/g, "'").slice(0, 60)}\` (line ${at.line}), so using it here would change other things.`, w) }
+    return !p || same ? null : no(`Changing “${from}” would also change how many things are shown.`)
+  }
   rerun(source) { this.dispose(); return run(source, this.opts) }
 
   /**
@@ -262,7 +289,7 @@ export class Program {
     if (mode === 'ask' && pick === undefined && list.length > 1) return { ok: false, ask: true, reason: 'More than one change would work. Pick one.', choices: list, source: this.source, program: this }
     const tries = pick !== undefined ? [list[pick]] : typeof mode === 'function' ? [mode(list)].filter(Boolean) : list.slice(0, 8)
     const before = this.#snapshot()
-    let why = ''
+    let why = '', because = null
     for (const c of tries) {
       let edit = c, p, ok = false, key = out.key
       for (let round = 0; round < 4 && edit; round++) {
@@ -277,16 +304,16 @@ export class Program {
         // A maximum, a branch or a loop moved. Solve again on what really happened.
         edit = now?.node && c.leaf?.t === 'lit' ? p.options(out.key, value).list.find(o => o.lit.id === c.lit.id) : null
       }
-      if (!ok) continue
+      if (!ok) { if (c.name) because ||= this.#misnamed(c, null); continue }
       const bad = p.mismatch()
       if (bad) { why = 'Refused: tracing this program changes how it behaves (' + bad + ').'; continue }
-      const lit = p.lits[c.lit.id], after = p.#snapshot()
+      const lit = p.lits[c.lit.id], after = p.#snapshot(), no = c.name && this.#misnamed(c, p, { was: out.key, now: key }, before, after)
+      if (no) { because ||= no; continue }
       const also = [...after].filter(([k, v]) => k !== key && before.has(k) && before.get(k) !== v).map(([k, v]) => ({ key: k, from: before.get(k), to: v }))
       const close = list.filter(o => o !== c && o.score !== undefined && c.score !== undefined && Math.abs(o.score - c.score) < 0.5).length > 0
-      return { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw }, choices: list, chosen: list.indexOf(c), close, also, key, moved: key !== out.key }
+      return { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw, ...(c.more?.length ? { more: c.more.map(e => { const l = p.lits[e.lit.id]; return { id: l.id, label: l.label, start: l.start, end: l.end, before: e.before, after: l.raw } }) } : {}) }, choices: list, chosen: list.indexOf(c), close, also, key, moved: key !== out.key }
     }
-    let because = null
-    for (const c of why ? [] : tries.slice(0, 3)) if ((because = attempt(() => this.#flip(c, q => this.#matches(q.find(out.key), value))))) break
+    for (const c of why || because ? [] : tries.slice(0, 3)) if ((because = attempt(() => this.#flip(c, q => this.#matches(q.find(out.key), value))))) break
     const back = this.rerun(this.source)
     if (because) return { ok: false, ...because, source: this.source, program: back }
     return { ok: false, kind: why ? 'unsafe' : 'moved', reason: why || 'Changing the code to do that would also move something this output depends on, so it cannot reach that value.', source: this.source, program: back }

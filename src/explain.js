@@ -65,7 +65,7 @@ export function addLabels({ rt, ours, special }, { sites, marks, force }) {
   }
   function* marked(x, at) {
     const tag = Object.prototype.toString.call(x), set = tag.includes('Set'), o = { kind: 'lost', at, via: set ? 'set' : 'map' }
-    for (const e of x) {
+    for (const e of base.it(x)) {
       if (loose(e)) yield origin(e, o)
       else if (!set && Array.isArray(e) && loose(e[0])) yield [origin(e[0], o), ...e.slice(1)]
       else yield e
@@ -82,7 +82,7 @@ export function addLabels({ rt, ours, special }, { sites, marks, force }) {
     t(x, m) { const v = !!u(x); return m === undefined ? v : decide('m' + m, marks[m], v) },
     not: (x, m) => origin(!u(x), { kind: 'comparison', at: marks[m] }),
     fixed: (v, m, c, was) => origin(v, c === undefined ? { kind: 'fixed', at: marks[m] } : { kind: 'branch', at: marks[c], was }),
-    name: (v, m) => origin(v, { kind: 'name', at: marks[m] }),
+    name: (v, m) => v instanceof N ? v : origin(v, { kind: 'name', at: marks[m] }),
     B(o, a, b, m) {
       if (m === undefined) { const h = o === '+' ? 'string' : 'number'; return base.B(o, dated(a, h), dated(b, h)) }
       return origin(decide('m' + m, marks[m], base.B(o, a, b)), { kind: 'comparison', at: marks[m] })
@@ -173,7 +173,7 @@ function sayOrigin(source, o, direct) {
     case 'fixed': reason = /^(true|false)$/.test(w.text) ? `${is} the word ${code}${on}. Backwrite changes numbers and text, not true or false.` : `${is} ${code}${on}, which is always the same.`; break
     case 'date': reason = o.now ? `This comes from the current date and time, ${code}${on}, not from a number in your code.` : `This comes from a date, ${code}${on}. Backwrite can't work backwards through dates.`; break
     case 'random': reason = `This comes from a random number, ${code}${on}, so there is nothing in your code to change.`; break
-    case 'name': reason = `This is a name inside an object, read by ${code}${on}. Backwrite changes values, not names.`; break
+    case 'name': reason = `This is a name inside an object, read by ${code}${on}. Backwrite can't tell where that name was written.`; break
     case 'outside': reason = `This comes from ${code}${on}, which gets it from outside your code.`; break
     case 'lost': reason = o.via ? `This comes out of ${code}${on}, which is a ${o.via === 'set' ? 'Set' : 'Map'}. Backwrite can't work backwards through ${o.via === 'set' ? 'a Set' : 'the keys of a Map'}.` : `This comes out of ${code}${on}. Backwrite can't work backwards through that.`; break
   }

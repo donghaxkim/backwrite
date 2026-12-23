@@ -1,5 +1,6 @@
 // Values that came from the source carry a trail back to it.
 import { MARK } from './compile.js'
+import { createNames } from './names.js'
 
 /** A traced value: `v` is the plain value; the rest says how it was made. */
 export class N {
@@ -132,6 +133,7 @@ export function createRuntime(lits, opts = {}) {
     if (!(node instanceof N) && !info.always) { if (info.kind === 'text' || typeof node === 'number' || typeof node === 'string' && /^\s*[-.\d]/.test(node)) blind.set(key, { key, site, ...info, node: K(typeof node === 'number' ? node : String(node)), blind: true, get value() { return node } }); return }
     outputs.set(key, { key, site, ...info, node: node instanceof N ? node : null, get value() { return u(node) } })
   }
+  const names = createNames(lits, id => rt.L(id))
   const ours = f => {
     let r = mine.get(f)
     if (r === undefined) mine.set(f, r = Function.prototype.toString.call(f).includes(MARK))
@@ -176,7 +178,7 @@ export function createRuntime(lits, opts = {}) {
   def(Object, 'values entries fromEntries keys freeze create defineProperty groupBy isFrozen getPrototypeOf', (self, a, s, f) => f.apply(self, a.map((x, i) => cb(i ? x : u(x)))))
   def(Object, 'defineProperty', (self, a, s, f) => f.call(self, a[0], u(a[1]), Object.fromEntries(Object.entries(a[2]).map(([k, v]) => [k, k === 'value' ? v : u(v)]))))
   def(JSON, 'stringify', (self, a) => { const r = a[1]; return JSON.stringify(u(a[0]), typeof r === 'function' ? function (k, v) { return u(invoke(r, this, [k, v])) } : Array.isArray(r) ? (deep(r).includes ? function (k, v) { v = u(v); return k === '' || Array.isArray(this) || deep(r).map(String).includes(k) ? v : undefined } : r) : (k, v) => u(v), u(a[2])) })
-  def(Object, 'assign', (self, a) => { const t = a[0]; for (const o of a.slice(1)) if (o) for (const k of Object.keys(o)) rt.set(t, k, o[k], 'assign'); return t })
+  def(Object, 'assign', (self, a) => { const t = a[0]; for (const o of a.slice(1)) if (o) for (const k of Object.keys(o)) rt.set(t, names.name(o, k), o[k], 'assign'); return t })
   def(Map.prototype, 'get has delete', (self, a, s, f) => f.call(self, u(a[0])))
   def(Map.prototype, 'set', (self, a, s, f) => f.call(self, u(a[0]), a[1]))
   def(Map.prototype, 'forEach', raw)
@@ -211,6 +213,7 @@ export function createRuntime(lits, opts = {}) {
     const f = G[k]
     if (f) special.set(f, (self, a) => { const id = f.call(G, a[0], ...a.slice(1).map(u)); cleanup.push(() => G[clear]?.(id)); return id })
   }
+  names.builtins(special, cb)
   if (G.EventTarget) special.set(G.EventTarget.prototype.addEventListener, (self, a) => {
     self ??= G
     const when = String(u(a[0]))
@@ -333,6 +336,7 @@ export function createRuntime(lits, opts = {}) {
       const c = COMPARE[o]
       if (c) {
         const x = u(a), y = u(b)
+        if (o === 'in') names.see(y, a)
         if (o === '===' || o === '!==' || o === 'in' || o === 'instanceof') return c(x, y)
         const ox = isObj(x), oy = isObj(y)
         if (!ox && !oy) return c(x, y)
@@ -358,7 +362,7 @@ export function createRuntime(lits, opts = {}) {
     upd(o, k, d, prefix) { const old = numeric(rt.get(o, k)), next = rt.inc(old, d); rt.set(o, k, next); return prefix ? next : old },
     opset: (r, o, x, s) => rt.set(r.o, r.k, rt.B(o, r.v, x), s),
     get(o, k) {
-      k = u(k)
+      if (k instanceof N) { if (!(o instanceof N)) names.see(o, k); k = k.v }
       if (o instanceof N) { const i = typeof k === 'number' ? k : /^\d+$/.test(String(k)) ? +k : -1; return typeof o.v === 'string' && i >= 0 && i < o.v.length ? slice(o, i, i + 1) : o.v[k] }
       const v = o[k]
       if (k === 'style' && o.nodeType === 1) owner.set(v, o)
@@ -366,9 +370,9 @@ export function createRuntime(lits, opts = {}) {
       return v
     },
     set(o, k, v, site) {
-      k = u(k)
+      const key = k; k = u(k)
       if (o instanceof N) return v
-      if (!hostSetter(o, k)) { o[k] = v; return v }
+      if (!hostSetter(o, k)) { o[k] = v; if (key instanceof N) names.keep(o, key); return v }
       o[k] = v instanceof N ? v.v : deep(v)
       const s = str(v)
       if (o.nodeType === undefined && typeof o.cssText === 'string') { const el = owner.get(o); if (k === 'cssText') attr(el, 'style', s, site); else record(site, { kind: 'style', el, name: String(k).replace(/[A-Z]/g, c => '-' + c.toLowerCase()) }, s) }
@@ -402,13 +406,13 @@ export function createRuntime(lits, opts = {}) {
       if (typeof C !== 'function') throw new TypeError('Not a constructor')
       if (ours(C)) return Reflect.construct(C, a)
       if (C === Array) return a.length === 1 ? new Array(typeof u(a[0]) === 'number' ? u(a[0]) : a[0]) : Array.of(...a)
-      if (C === Map) return new Map(a[0] ? Array.from(a[0], e => [u(e[0]), e[1]]) : undefined)
-      if (C === Set) return new Set(a[0] ? Array.from(rt.it(a[0]), u) : undefined)
+      if (C === Map) return names.newMap(a[0])
+      if (C === Set) return names.newSet(a[0])
       if (C === Promise || C === Proxy) return new C(...a)
       if (C === Date && !a.length) return new Date(clock)
       return new C(...a.map(x => deep(x)))
     },
-    it: x => x,
+    it: names.it, O: names.made, nm: names.name, gone: names.gone,
   }
 
   /** HTML read back from the page: put the traced pieces back where they are. */
