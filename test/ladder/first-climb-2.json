@@ -1,0 +1,626 @@
+[
+ {
+  "level": 5,
+  "name": "ini",
+  "from": "example.test:8080",
+  "to": "example.test:9090",
+  "want": "port = 9090",
+  "change": ": [server]\nhost = example.test\nport = 8080\n[client]\nretries = 3 -> [server]\nhost = example.test\nport = 9090\n[client]\nretries = 3",
+  "verdict": "right"
+ },
+ {
+  "level": 5,
+  "name": "ini",
+  "from": "example.test:8080",
+  "to": "sample.test:8080",
+  "want": "host = sample.test",
+  "change": ": [server]\nhost = example.test\nport = 8080\n[client]\nretries = 3 -> [server]\nhost = sample.test\nport = 8080\n[client]\nretries = 3",
+  "verdict": "right"
+ },
+ {
+  "level": 5,
+  "name": "ini",
+  "from": "server & client",
+  "to": "backend & client",
+  "want": "ANY",
+  "said": "“server” is also used by name in `conf.server` (line 13), so changing it here would break that.",
+  "verdict": "fair refusal"
+ },
+ {
+  "level": 5,
+  "name": "ini",
+  "from": "30",
+  "to": "50",
+  "want": "retries = 5",
+  "change": ": [server]\nhost = example.test\nport = 8080\n[client]\nretries = 3 -> [server]\nhost = example.test\nport = 8080\n[client]\nretries = 5",
+  "verdict": "right"
+ },
+ {
+  "level": 5,
+  "name": "wordcount",
+  "from": "the 3",
+  "to": "the 4",
+  "want": "REFUSE",
+  "change": ": 0 -> 1",
+  "verdict": "SILLY"
+ },
+ {
+  "level": 5,
+  "name": "wordcount",
+  "from": "5 different words",
+  "to": "6 different words",
+  "want": "REFUSE",
+  "said": "This is a count of `Object.keys(counts)` (line 6). It changes when there are more or fewer of them.",
+  "verdict": "fair refusal"
+ },
+ {
+  "level": 5,
+  "name": "wordcount",
+  "from": "5 different words",
+  "to": "5 distinct words",
+  "want": "\" distinct words\"",
+  "change": ": \" different words\" -> \" distinct words\"",
+  "verdict": "right"
+ },
+ {
+  "level": 5,
+  "name": "range-class",
+  "from": "4 36 100",
+  "to": "9 49 121",
+  "want": "Range(3",
+  "said": "Changing the code to do that would also move something this output depends on, so it cannot reach that value.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 5,
+  "name": "range-class",
+  "from": "60",
+  "to": "24",
+  "want": "ANY",
+  "change": ": 1 -> 0.39999999999999997",
+  "verdict": "right"
+ },
+ {
+  "level": 6,
+  "name": "invoice-lines",
+  "from": "Design.. £1,140.00",
+  "to": "Design.. £1,200.00",
+  "want": "rate: 100 || hours: 12.6",
+  "change": "lines[0].rate: 95 -> 100",
+  "verdict": "right"
+ },
+ {
+  "level": 6,
+  "name": "invoice-lines",
+  "from": "Build... £3,355.00",
+  "to": "Making.. £3,355.00",
+  "want": "\"Making\"",
+  "said": "Changing the code to do that would also move something this output depends on, so it cannot reach that value.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 6,
+  "name": "invoice-lines",
+  "from": "VAT £899.00",
+  "to": "VAT £449.50",
+  "want": "vat = 0.1",
+  "change": "vat: 0.2 -> 0.1",
+  "verdict": "right"
+ },
+ {
+  "level": 6,
+  "name": "invoice-lines",
+  "from": "Total £5,394.00",
+  "to": "Total £6,000.00",
+  "want": "ANY",
+  "change": "vat: 0.2 -> 0.334816",
+  "verdict": "right"
+ },
+ {
+  "level": 6,
+  "name": "linear",
+  "from": "19.6",
+  "to": "25.0",
+  "want": "* 13 || 10. || [4, || [1, || [3,",
+  "change": "pts[3][1]: 7.8 -> 9.98",
+  "verdict": "right"
+ },
+ {
+  "level": 6,
+  "name": "linear",
+  "from": "y = 1.94x + 0.15",
+  "to": "y = 2.20x + 0.15",
+  "want": "ANY",
+  "change": "pts[2][1]: 6.2 -> 8.8",
+  "verdict": "right"
+ },
+ {
+  "level": 6,
+  "name": "life",
+  "from": "4",
+  "to": "5",
+  "want": "REFUSE",
+  "said": "This is a count of `grid.flat().filter(x => x === \"#\")` (line 6). It changes when there are more or fewer of them.",
+  "verdict": "fair refusal"
+ },
+ {
+  "level": 6,
+  "name": "roman",
+  "from": "1994 is MCMXCIV",
+  "to": "2024 is MMXXIV",
+  "want": "ANY",
+  "said": "That changes more than one part of this at once: `year` (line 3) and `Object.entries(…).XC` (line 1). Try changing one part at a time.",
+  "verdict": "fair refusal"
+ },
+ {
+  "level": 6,
+  "name": "roman",
+  "from": "1994 is MCMXCIV",
+  "to": "1994 = MCMXCIV",
+  "want": "` = $ || } = ${",
+  "change": ":  is  ->  = ",
+  "verdict": "right"
+ },
+ {
+  "level": 6,
+  "name": "scheduler",
+  "from": "9:30",
+  "to": "9:40",
+  "want": "wash: { mins: 40",
+  "change": "tasks.wash.mins: 30 -> 40",
+  "verdict": "right"
+ },
+ {
+  "level": 6,
+  "name": "scheduler",
+  "from": "10:15",
+  "to": "10:20",
+  "want": "mins: 50, needs: [\"wash\"] || mins: 35",
+  "change": "tasks.dry.mins: 45 -> 50",
+  "verdict": "right"
+ },
+ {
+  "level": 6,
+  "name": "scheduler",
+  "from": "All done by 10:35",
+  "to": "All done by 10:45",
+  "want": "ANY",
+  "change": "tasks.iron.mins: 20 -> 30",
+  "verdict": "right"
+ },
+ {
+  "level": 6,
+  "name": "scheduler",
+  "from": "cook",
+  "to": "bake",
+  "want": "bake:",
+  "change": "tasks.cook: cook -> bake",
+  "verdict": "right"
+ },
+ {
+  "level": 7,
+  "name": "retry",
+  "from": "fail 1",
+  "to": "failed 1",
+  "want": "`failed ${",
+  "change": ": fail  -> failed ",
+  "verdict": "right"
+ },
+ {
+  "level": 7,
+  "name": "retry",
+  "from": "ok on try 3, 7 left",
+  "to": "ok on try 3, 17 left",
+  "want": "20 - attempts",
+  "change": ": ,  -> , 1",
+  "verdict": "SILLY"
+ },
+ {
+  "level": 7,
+  "name": "debounce",
+  "from": "saved \"draft\" v2",
+  "to": "saved \"final\" v2",
+  "want": "\"final\"",
+  "change": ": \"draft\" -> \"final\"",
+  "verdict": "right"
+ },
+ {
+  "level": 7,
+  "name": "debounce",
+  "from": "saved \"draft\" v2",
+  "to": "saved \"draft\" v7",
+  "want": "\"draft\", 7",
+  "change": ": 2 -> 7",
+  "verdict": "right"
+ },
+ {
+  "level": 7,
+  "name": "debounce",
+  "from": "typing...",
+  "to": "writing...",
+  "want": "\"writing...\"",
+  "change": ": \"typing...\" -> \"writing...\"",
+  "verdict": "right"
+ },
+ {
+  "level": 7,
+  "name": "pipeline",
+  "from": "EU = 42",
+  "to": "EU = 50",
+  "want": "[12, 38] || [20, 30]",
+  "change": "sources.eu[1]: 30 -> 38",
+  "verdict": "right"
+ },
+ {
+  "level": 7,
+  "name": "pipeline",
+  "from": "US = 25",
+  "to": "US = 33",
+  "want": "[33]",
+  "change": "sources.us[0]: 25 -> 33",
+  "verdict": "right"
+ },
+ {
+  "level": 7,
+  "name": "pipeline",
+  "from": "end",
+  "to": "done",
+  "want": "\"done\"",
+  "change": ": \"end\" -> \"done\"",
+  "verdict": "right"
+ },
+ {
+  "level": 7,
+  "name": "machine",
+  "from": "ready with 75c",
+  "to": "ready with 150c",
+  "want": "+= 50",
+  "change": "coins: 25 -> 50",
+  "verdict": "right"
+ },
+ {
+  "level": 7,
+  "name": "machine",
+  "from": "idle -> ready -> ready -> idle -> ready",
+  "to": "idle, ready, ready, idle, ready",
+  "want": "\", \"",
+  "change": ": \" -> \" -> \", \"",
+  "verdict": "right"
+ },
+ {
+  "level": 7,
+  "name": "machine",
+  "from": "ready with 75c",
+  "to": "ready holding 75c",
+  "want": "holding",
+  "change": ":  with  ->  holding ",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "dates2",
+  "from": "Rome: 2 May to 6 May",
+  "to": "Rome: 2 May to 9 May",
+  "want": "nights: 7",
+  "change": "trips[0].nights: 4 -> 7",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "dates2",
+  "from": "Oslo: 20 Jun to 30 Jun",
+  "to": "Oslo: 22 Jun to 2 Jul",
+  "want": "ANY",
+  "change": "trips[1].from: \"2026-06-20\" -> \"2026-06-22\"",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "dates2",
+  "from": "Rome: 2 May to 6 May",
+  "to": "Paris: 2 May to 6 May",
+  "want": "\"Paris\"",
+  "change": "trips[0].to: \"Rome\" -> \"Paris\"",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "dates2",
+  "from": "2026-12-25",
+  "to": "2026-12-31",
+  "want": "11, 31",
+  "change": ": 25 -> 31",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "intl",
+  "from": "9.8M",
+  "to": "12M",
+  "want": "jpy: 12000 || * 12",
+  "said": "Changing the code to do that would also move something this output depends on, so it cannot reach that value.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 8,
+  "name": "intl",
+  "from": "a, b, and c",
+  "to": "a, b, and d",
+  "want": "\"d\"",
+  "change": "new Intl.ListFormat(\"en\"(…)[2]: \"c\" -> \"d\"",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "schema",
+  "from": "name is over 5 letters",
+  "to": "name is over 8 letters",
+  "want": "max: 8",
+  "change": "schema.name.max: 5 -> 8",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "schema",
+  "from": "age is under 18",
+  "to": "age is under 21",
+  "want": "min: 21",
+  "change": "schema.age.min: 18 -> 21",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "schema",
+  "from": "age is under 18",
+  "to": "age is below 18",
+  "want": "`is below ${",
+  "change": ": is under  -> is below ",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "schema",
+  "from": "invalid",
+  "to": "rejected",
+  "want": "\"rejected\"",
+  "change": ": \"invalid\" -> \"rejected\"",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "lisp",
+  "from": "16",
+  "to": "21",
+  "want": "ANY",
+  "change": "code: \"(+ 1 (* 2 5) (- 9 4))\" -> \"(+ 1 (* 2 5) (- 14 4))\"",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "lisp",
+  "from": "16",
+  "to": "20",
+  "want": "ANY",
+  "change": "code: \"(+ 1 (* 2 5) (- 9 4))\" -> \"(+ 1 (* 2 5) (- 13 4))\"",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "lisp",
+  "from": "[\"+\",1,[\"*\",2,5],[\"-\",9,4]]",
+  "to": "[\"+\",1,[\"*\",2,6],[\"-\",9,4]]",
+  "want": "(* 2 6)",
+  "change": "code: \"(+ 1 (* 2 5) (- 9 4))\" -> \"(+ 1 (* 2 6) (- 9 4))\"",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "inventory",
+  "from": "bolt:60 nut:80",
+  "to": "bolt:70 nut:80",
+  "want": "\"bolt\", 110 || \"bolt\", 30",
+  "change": ": 100 -> 110",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "inventory",
+  "from": "bolt:60 nut:80",
+  "to": "bolt:60 nut:95",
+  "want": "\"nut\", 95",
+  "change": ": 80 -> 95",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "inventory",
+  "from": "23",
+  "to": "31",
+  "want": "ANY",
+  "change": ": 0.1 -> 0.2",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "inventory",
+  "from": "RangeError: not enough nut",
+  "to": "RangeError: too few nut",
+  "want": "`too few ${",
+  "change": ": not enough  -> too few ",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "typed",
+  "from": "3|4.5|6",
+  "to": "3|5|6",
+  "want": "2.5",
+  "change": "Float32Array.from(…)[1]: 2.25 -> 2.5",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "typed",
+  "from": "rgb(51, 102, 255)",
+  "to": "rgb(51, 102, 0)",
+  "want": "#336600",
+  "verdict": "CRASH",
+  "said": "TypeError: Cannot read properties of undefined (reading 'slice')     at Object.run (file://./src/solve.js:54:43)     at works (file://./src/together.js:79:26)"
+ },
+ {
+  "level": 8,
+  "name": "typed",
+  "from": "#ff8000",
+  "to": "#ff4000",
+  "want": "255, 64, 0",
+  "change": "[1]: 128 -> 40",
+  "verdict": "WRONG"
+ },
+ {
+  "level": 9,
+  "name": "page-form",
+  "from": "4 guests cost $140",
+  "to": "4 guests cost $160",
+  "want": "PER = 40",
+  "change": "PER: 35 -> 40",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "page-form",
+  "from": "4 guests cost $140",
+  "to": "6 guests cost $210",
+  "want": "value=\"6\"",
+  "change": ": <label>Guests <input id=\"g\" type=\"number\" value=\"4\"></label><p id=\"out\"></p><button>+1</button> -> <label>Guests <input id=\"g\" type=\"number\" value=\"6\"></label><p id=\"out\"></p><button>+1</button>",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "page-component",
+  "from": "Socks",
+  "to": "Boots",
+  "want": "\"Boots\"",
+  "change": "[0][0]: \"Socks\" -> \"Boots\"",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "page-component",
+  "from": "9 left",
+  "to": "12 left",
+  "want": "\"Socks\", 12",
+  "change": "[0][1]: 9 -> 12",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "page-component",
+  "from": "5 left",
+  "to": "8 left",
+  "want": "\"Hats\", 5 || + 6",
+  "change": "[1][1]: 2 -> 5",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "page-template",
+  "from": "Fern",
+  "to": "Ivy",
+  "want": "\"Ivy\"",
+  "change": "[0].name: \"Fern\" -> \"Ivy\"",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "page-template",
+  "from": "$12.50",
+  "to": "$13.75",
+  "want": "price: 13.75",
+  "change": "[0].price: 12.5 -> 13.75",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "page-axis",
+  "from": "Peak 9",
+  "to": "Peak 10",
+  "want": "[6, 2, 10]",
+  "change": "series.b[2]: 9 -> 10",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "page-axis",
+  "from": "a: 8",
+  "to": "a: 7",
+  "want": "[3, 7, 5]",
+  "change": "series.a[1]: 8 -> 7",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "page-axis",
+  "from": "10",
+  "to": "20",
+  "want": "ANY",
+  "said": "Changing `t` (line 5) would get there, but then `t <= top` (line 5) turns false and different code runs.",
+  "change": "",
+  "verdict": "fair refusal"
+ },
+ {
+  "level": 9,
+  "name": "page-todo",
+  "from": "Water plants",
+  "to": "Feed cat",
+  "want": "\"Feed cat\"",
+  "change": "state.todos[0].text: \"Water plants\" -> \"Feed cat\"",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "page-todo",
+  "from": "Buy tape",
+  "to": "Buy glue & tape",
+  "want": "\"Buy glue & tape\"",
+  "said": "Changing the code to do that would also move something this output depends on, so it cannot reach that value.",
+  "change": "",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 9,
+  "name": "page-todo",
+  "from": "2 of 3 shown",
+  "to": "3 of 3 shown",
+  "want": "REFUSE",
+  "said": "This is a count of `visible(state)` (line 5). It changes when there are more or fewer of them.",
+  "change": "",
+  "verdict": "fair refusal"
+ },
+ {
+  "level": 9,
+  "name": "page-todo",
+  "from": "2 of 3 shown",
+  "to": "2 of 3 visible",
+  "want": "visible</small>",
+  "change": ":  shown</small> ->  visible</small>",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "page-late",
+  "from": "Priya (pro)",
+  "to": "Priyanka (pro)",
+  "want": "\"Priyanka\"",
+  "change": "api./user.name: \"Priya\" -> \"Priyanka\"",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "page-late",
+  "from": "75% used",
+  "to": "90% used",
+  "want": "used: 900 || cap: 83",
+  "change": "api./usage.used: 750 -> 900",
+  "verdict": "right"
+ }
+]
