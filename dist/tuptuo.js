@@ -7184,7 +7184,7 @@ var Program = class {
     return { list: [...rank(free.filter((c) => c.kind === "number")), ...free.filter((c) => c.kind === "text")], lockedOut: list2.length > free.length };
   }
   /** What was asked for, as it will be displayed. */
-  #matches(out, value, goals) {
+  #matches(out, value) {
     if (!out) return false;
     const v = out.value;
     if (typeof v === "number") {
@@ -7192,8 +7192,8 @@ var Program = class {
       return Math.abs(v - t) <= 1e-12 * Math.max(1, Math.abs(t));
     }
     if (v === String(value)) return true;
-    const g = goals.find((g2) => g2.num), n = human(value);
-    return !!g && !Number.isNaN(n) && human(v) === n || !!g && out.node && textGoals(out.node, String(value)).every((g2) => g2.num && g2.accept(g2.num.v));
+    const left = out.node ? textGoals(out.node, String(value)) : [];
+    return left.length > 0 && left.every((g) => g.num && g.accept(g.num.v));
   }
   rerun(source) {
     this.dispose();
@@ -7208,7 +7208,7 @@ var Program = class {
     if (!out) return this.#no("That output no longer exists.");
     if (same(out.value, value) || show(out.value) === String(value)) return { ok: true, unchanged: true, source: this.source, program: this, choices: [], also: [] };
     if (!out.node) return this.#no(typeof out.value === "boolean" ? "This is a yes/no result of a comparison, so there is no single number to change." : "This value did not come from a number or text in your code. Counts, lengths and outside data have no trail back.");
-    const { list: list2, goals, reason, lockedOut } = this.options(target, value);
+    const { list: list2, reason, lockedOut } = this.options(target, value);
     if (!list2.length) return this.#no(reason || (lockedOut ? "Everything that could change this is locked." : "No single number or text in your code can make this say that."));
     const mode = this.opts.choose;
     if (mode === "ask" && pick === void 0 && list2.length > 1) return { ok: false, ask: true, reason: "More than one change would work. Pick one.", choices: list2, source: this.source, program: this };
@@ -7226,7 +7226,7 @@ var Program = class {
         }
         if (p.error) break;
         const now = p.find(out.key);
-        if (this.#matches(now, value, goals)) {
+        if (this.#matches(now, value)) {
           ok = true;
           break;
         }

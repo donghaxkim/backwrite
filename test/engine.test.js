@@ -1,11 +1,17 @@
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { run } from '../src/index.js'
 import { gate } from './gate.js'
+import { corpus as holdout } from './holdout.js'
 
 const plain = src => { const out = []; new Function('console', src)({ log: (...a) => out.push(...a) }); return out }
 
 test('frozen corpus: 13 programs, 65 edits', () => { for (const r of gate()) assert.ok(r.pass, `${r.name} ${r.o} ${r.v}: ${r.bad}`) })
 
+test('second exam: every accepted edit shows what was asked', () => { const rows = gate(holdout); for (const r of rows) assert.ok(!r.bad.some(b => /SHOWS|threw/.test(b)), r.bad.join()); assert.ok(rows.filter(r => r.pass).length >= 30) })
+test('an edit that moves the line elsewhere is not accepted', () => {
+  const r = run('const p = [["A", 9], ["B", 5]];\np.sort((a, b) => b[1] - a[1]).forEach((x, i) => console.log((i + 1) + ". " + x[0] + " " + x[1]));').edit(1, '2. B 50')
+  if (r.ok) assert.equal(r.program.logged[1].value, '2. B 50'); else assert.match(r.reason, /cannot reach/)
+})
 test('random formulas: every accepted edit is right in the plain program', () => {
   let s = 7; const R = n => (s = (s * 48271) % 2147483647) % n
   let ok = 0, refused = 0

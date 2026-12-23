@@ -1,0 +1,32 @@
+ok   H1 payslip 0 "Hours: 40" | hours[1]: 7.5 → 10 
+ok   H1 payslip 1 "Gross: 937.50" | hourly: 24.5 → 25 
+ok   H1 payslip 2 "Tax: 229.69" | taxRate: 0.2 → 0.25 
+ok   H1 payslip 3 "Net: 825.00" | hourly: 24.5 → 27.5 
+ok   H2 temperature 0 "morning: 59°F" | readings.morning: 12 → 15 
+ok   H2 temperature 1 "noon: 77°F" | readings.noon: 21 → 25 
+ok   H2 temperature 2 "night: 32°F" | readings.night: 9 → 0 
+ok   H2 temperature 1 "noon: 70°C" | No single number or text in your code can make this say that. 
+ok   H3 scoreboard 0 "1. Cy 18" | players[2].wins: 5 → 6 
+ok   H3 scoreboard 1 "2. Anna 14" | players[0].name: "Ana" → "Anna" 
+ok   H3 scoreboard 2 "3. Bo 13" | players[1].draws: 3 → 4 
+ok   H3 scoreboard 2 "3. Bo 99" | players[1].wins: 3 → 32 
+ok   H4 recipe 0 "flour   360" | recipe.flour: 200 → 240 
+ok   H4 recipe 2 "eggs    6" | recipe.eggs: 2 → 4 
+FAIL H4 recipe 1 "milk    0.6" | base: 4 → 3 want milk: 0.4
+ok   H5 clock angle 0 180 | time.m: 15 → 30 
+ok   H5 clock angle 1 97.5 | time.h: 10 → 3 
+ok   H5 clock angle 2 "10:45" | time.m: 15 → 45 
+ok   H5 clock angle 2 "09:15" | time.h: 10 → 9 
+ok   H6 distance 0 10 | : 4 → 9.539392014169456 
+ok   H6 distance 1 "13.0" | : 4 → 12.6 
+ok   H6 distance 0 -1 | No single number or text in your code can make this say that. 
+ok   H7 greeting 0 "Hello, Grace Jones!" | user.last: "Hopper" → "Jones" 
+ok   H7 greeting 0 "Hi, Grace Hopper!" | : Hello,  → Hi,  
+ok   H7 greeting 1 "GK" | user.last: "Hopper" → "Kopper" 
+ok   H7 greeting 2 "grown-up" | : "adult" → "grown-up" 
+ok   H7 greeting 3 "HOPPER, Ada" | user.first: "Grace" → "Ada" 
+ok   H8 budget split 1 1920 | split[0]: 50 → 60 
+ok   H8 budget split 3 960 | same 
+ok   H8 budget split 5 800 | split[2]: 20 → 25 
+ok   H8 budget split 0 "rent" | names[0]: "needs" → "rent" 
+30/31

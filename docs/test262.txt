@@ -1,0 +1,7 @@
+test262: pass 1304, fail 9, skipped 1275
+   3 statements/class/subclass | derived-class-return-override-catch.js | Expected a TypeError to be thrown but no exception was thrown at all
+   2 statements/function | 13.2-30-s.js | Functions created using Function.prototype.bind() do not have own property "caller" Expected SameValue(«true», «false») to be true
+   1 expressions/bitwise-and | order-of-evaluation.js | ?ToNumeric(lhs) throws. Expected a TypeError but got a Test262Error
+   1 expressions/object | computed-property-name-topropertykey-before-value-evaluation.js | Cannot convert object to primitive value
+   1 expressions/unsigned-right-shift | order-of-evaluation.js | ?ToNumeric(lhs) throws. Expected a TypeError but got a Test262Error
+   1 statements/class/subclass/builtin-objects/GeneratorFunction | instance-name.js | name descriptor value should be anonymous

@@ -165,13 +165,14 @@ export class Program {
     return { list: [...rank(free.filter(c => c.kind === 'number')), ...free.filter(c => c.kind === 'text')], lockedOut: list.length > free.length }
   }
   /** What was asked for, as it will be displayed. */
-  #matches(out, value, goals) {
+  #matches(out, value) {
     if (!out) return false
     const v = out.value
     if (typeof v === 'number') { const t = typeof value === 'number' ? value : human(value); return Math.abs(v - t) <= 1e-12 * Math.max(1, Math.abs(t)) }
     if (v === String(value)) return true
-    const g = goals.find(g => g.num), n = human(value)
-    return !!g && !Number.isNaN(n) && human(v) === n || !!g && out.node && textGoals(out.node, String(value)).every(g => g.num && g.accept(g.num.v))
+    // "$600" is fine where the program prints "$600.00", but nothing looser than that.
+    const left = out.node ? textGoals(out.node, String(value)) : []
+    return left.length > 0 && left.every(g => g.num && g.accept(g.num.v))
   }
   rerun(source) { this.dispose(); return run(source, this.opts) }
 
@@ -184,7 +185,7 @@ export class Program {
     if (!out) return this.#no('That output no longer exists.')
     if (same(out.value, value) || show(out.value) === String(value)) return { ok: true, unchanged: true, source: this.source, program: this, choices: [], also: [] }
     if (!out.node) return this.#no(typeof out.value === 'boolean' ? 'This is a yes/no result of a comparison, so there is no single number to change.' : 'This value did not come from a number or text in your code. Counts, lengths and outside data have no trail back.')
-    const { list, goals, reason, lockedOut } = this.options(target, value)
+    const { list, reason, lockedOut } = this.options(target, value)
     if (!list.length) return this.#no(reason || (lockedOut ? 'Everything that could change this is locked.' : 'No single number or text in your code can make this say that.'))
     const mode = this.opts.choose
     if (mode === 'ask' && pick === undefined && list.length > 1) return { ok: false, ask: true, reason: 'More than one change would work. Pick one.', choices: list, source: this.source, program: this }
@@ -198,7 +199,7 @@ export class Program {
         try { p = (round ? p : this).rerun(source) } catch { break }
         if (p.error) break
         const now = p.find(out.key)
-        if (this.#matches(now, value, goals)) { ok = true; break }
+        if (this.#matches(now, value)) { ok = true; break }
         // A maximum, a branch or a loop moved. Solve again on what really happened.
         edit = now?.node && c.leaf?.t === 'lit' ? p.options(out.key, value).list.find(o => o.lit.id === c.lit.id) : null
       }
