@@ -77,6 +77,7 @@ function editFor(leaf, x, lits) {
   let goal = write()
   if (!goal || !goal.lit) return null
   if (/^\d{4}-\d\d\b/.test(lits[goal.lit.id].value)) goal = write(true)
+  if (!goal?.lit) return null
   const lit = lits[goal.lit.id], e = { lit, start: lit.start, end: lit.end, text: writeText(goal.text, lit), from: leaf.v, to: x, kind: 'number', inText: true }
   return goal.key ? spread(e, goal.key, goal.name, { id: lit.id, at: goal.at, to: goal.text }, lits) : e
 }
@@ -87,6 +88,9 @@ function execute(source, code, names, values, rt) {
   const f = new Function(...(rt ? ['__t'] : []), ...names, 'return (function () {' + code + '\n}).call(this)')
   return f.call(undefined, ...(rt ? [rt] : []), ...values)
 }
+
+/** `throw 0` is a failure as well. */
+const failure = e => { e = u(e); return e !== null && typeof e === 'object' && 'message' in e ? e : Object.assign(new Error('Uncaught ' + show(e)), { thrown: e }) }
 
 /** Run the untouched program, to check that tracing changed nothing. With a `clock`, it can also be followed after the first run. */
 function plainRun(source, opts, clock) {
@@ -114,18 +118,18 @@ function plainRun(source, opts, clock) {
       ready.sort((a, b) => (a[0] !== 'DOMContentLoaded') - (b[0] !== 'DOMContentLoaded'))
       for (const [type, f] of ready) { const e = new G.Event(type === 'onload' ? 'load' : type); if (typeof f === 'function') f.call(G, e); else f?.handleEvent?.(e) }
     }
-  } catch (e) { error = e } finally { if (G) { if (own) Object.defineProperty(G, 'addEventListener', own); else delete G.addEventListener; G.onload = onload } }
+  } catch (e) { error = failure(e) } finally { if (G) { if (own) Object.defineProperty(G, 'addEventListener', own); else delete G.addEventListener; G.onload = onload } }
   return { value: show(value), logs, error: error && String(error.message), html: env.__html?.(), page: () => env.__html?.() }
 }
 
 export class Program {
-  constructor(source, opts, clock) {
+  constructor(source, opts, clock, most) {
     this.source = source; this.opts = opts; this.clock = clock; this.error = null; this.logs = []
     const x = opts.explain, c = compile(source, !!x)
     this.lits = c.lits; this.code = c.code; this.ast = c.ast
     opts.reset?.()
     const env = x ? x.globals(c.ast) : opts.globals || {}
-    const r = createRuntime(c.lits, { carries: x && (n => n instanceof N && !onlyLabels(n)), source, sites: c.sites, clock, maxLoops: opts.maxLoops, now: opts.now, window: opts.window, onLog: (k, a) => { if (r.phase.done) r.phase.late = true; this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
+    const r = createRuntime(c.lits, { carries: x && (n => n instanceof N && !onlyLabels(n)), source, sites: c.sites, clock, maxLoops: most?.loops ?? opts.maxLoops, maxCalls: most?.calls, now: opts.now, window: opts.window, onLog: (k, a) => { if (r.phase.done) r.phase.late = true; this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
     this.outputs = r.outputs; this.blind = r.blind; this.phase = r.phase; this.dispose = r.dispose
     if (x) Object.assign(this, addLabels(r, { sites: c.sites, marks: c.marks, force: x.force }))
     const G = opts.window, onload = G?.onload
@@ -136,7 +140,7 @@ export class Program {
       this.traced = v
       this.value = deep(v)
       this.#returned(v, 'return', r.record)
-    } catch (e) { this.error = e } finally { if (G) G.onload = onload }
+    } catch (e) { this.error = failure(e) } finally { if (G) G.onload = onload }
     this.syncHtml = opts.html?.()
     r.phase.done = true
   }
@@ -182,7 +186,7 @@ export class Program {
     const clock = this.opts.now ?? 1767225600000
     if (typeof n.v === 'number') {
       const t = typeof value === 'number' ? value : human(value)
-      if (Number.isNaN(t)) return { goals: [], list: [], out, reason: 'This output is a number, so it needs a number.', kind: 'number' }
+      if (Number.isNaN(t) || typeof value !== 'number' && (extra(value, n.v) || !Number.isFinite(n.v) && /\d/.test(value) && /[a-z]/i.test(value))) return { goals: [], list: [], out, reason: 'This output is a number, so it needs a number.', kind: 'number' }
       goals = dateGoals(n, t, clock) || [{ num: n, target: t, accept: x => x === t }, { num: n, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }]
     } else goals = dateGoals(n, String(value), clock) || textGoals(n, String(value), together)
     const found = this.solve([...goals, ...measured(goals.filter(g => g.num && g.accept && !g.test && !clocked(g.num, clock)))], n)
@@ -234,7 +238,7 @@ export class Program {
   #matches(out, value) {
     if (!out) return false
     const v = out.value
-    if (typeof v === 'number') { const t = typeof value === 'number' ? value : human(value); return Math.abs(v - t) <= 1e-12 * Math.max(1, Math.abs(t)) }
+    if (typeof v === 'number') { return v === (typeof value === 'number' ? value : extra(value, v) ? NaN : human(value)) }
     if (v === String(value)) return true
     // "$600" is fine where the program prints "$600.00", but nothing looser than that.
     if (extra(String(value), v)) return false
@@ -255,7 +259,7 @@ export class Program {
       return env
     }
     let p = null
-    try { p = new Program(source, { ...o, explain: { force, globals }, reset: undefined, html: undefined, console: undefined }, clock); if (!clock) p.dispose() } catch {}
+    try { p = new Program(source, { ...o, explain: { force, globals }, reset: undefined, html: undefined, console: undefined }, clock, this.#most(source)); if (!clock) p.dispose() } catch {}
     if (!force && source === this.source) this.explained = p
     return p
   }
@@ -300,7 +304,12 @@ export class Program {
     if (w) { const at = place(this.source, w); return w.name === from ? no(`“${from}” is also used by name in \`${at.text.replace(/`/g, "'").slice(0, 60)}\` (line ${at.line}), so changing it here would break that.`, w) : no(`“${to}” already means something in \`${at.text.replace(/`/g, "'").slice(0, 60)}\` (line ${at.line}), so using it here would change other things.`, w) }
     return !p || same ? null : no(`Changing “${from}” would also change how many things are shown.`)
   }
-  rerun(source, clock) { this.dispose(); return run(source, this.opts, clock) }
+  rerun(source, clock) {
+    this.dispose()
+    return run(source, this.opts, clock, this.#most(source))
+  }
+  /** A try that makes a loop endless should not cost seconds: allow far more turns and calls than today's, and no more. */
+  #most(source) { return source === this.source ? undefined : { loops: Math.min(this.opts.maxLoops ?? 2e6, Math.max(1e5, this.phase.ticks * 20)), calls: Math.max(1e5, this.phase.calls * 20) } }
 
   /**
    * Make an output read `value` by rewriting the source.
@@ -411,16 +420,18 @@ export class Program {
     const tries = pick !== undefined ? [list[pick]] : typeof mode === 'function' ? [mode(list)].filter(Boolean) : list.slice(0, 8)
     const before = this.#snapshot()
     let why = '', because = null
+    const until = Date.now() + 2500
     for (const c of tries) {
+      if (Date.now() > until) { yield { from: this, source: this.source }; return this.#no({ kind: 'slow', reason: SAYS.slow }) }
       let edit = c, p, ok = false, key = out.key
-      for (let round = 0; round < 4 && edit; round++) {
+      for (let round = 0; round < 4 && edit && (!round || Date.now() < until); round++) {
         const source = splice(round ? p.source : this.source, edit)
         try { p = yield { from: round ? p : this, source } } catch { break }
         if (p.error) break
         const now = p.find(out.key)
         if (this.#matches(now, value)) { ok = true; break }
         // Sorted by the value that changed: what was asked for is on the page, in a different place.
-        const elsewhere = [...p.outputs.values()].find(o => o.site === out.site && o.kind === out.kind && o.key !== key && this.#matches(o, value) && allLits(o.node).has(c.lit.id))
+        const elsewhere = [...p.outputs.values()].find(o => o.site === out.site && o.kind === out.kind && o.key !== key && o.node && this.#matches(o, value) && allLits(o.node).has(c.lit.id))
         if (elsewhere) { ok = true; key = elsewhere.key; break }
         // A maximum, a branch or a loop moved. Solve again on what really happened.
         edit = now?.node && c.leaf?.t === 'lit' ? p.options(out.key, value).list.find(o => o.lit.id === c.lit.id) : null
@@ -434,7 +445,7 @@ export class Program {
       const close = list.filter(o => o !== c && o.score !== undefined && c.score !== undefined && Math.abs(o.score - c.score) < 0.5).length > 0
       return { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw, ...(c.more?.length ? { more: c.more.map(e => { const l = p.lits[e.lit.id]; return { id: l.id, label: l.label, start: l.start, end: l.end, before: e.before, after: l.raw } }) } : {}) }, choices: list, chosen: list.indexOf(c), close, also, key, moved: key !== out.key }
     }
-    for (const c of why || because ? [] : tries.slice(0, 3)) if ((because = attempt(() => this.#flip(c, q => this.#matches(q.find(out.key), value))))) break
+    for (const c of why || because ? [] : tries.slice(0, 3)) if (Date.now() < until && (because = attempt(() => this.#flip(c, q => this.#matches(q.find(out.key), value))))) break
     const back = yield { from: this, source: this.source }
     // No one change explained every piece, so say that and not that one of the guesses failed.
     if (!because && !why && tries.every(c => c.guess)) because = this.why(target, value)
@@ -459,8 +470,8 @@ function firstUse(ast, name) {
 }
 
 /** Run a program and remember where its output came from. */
-export function run(source, opts = {}, clock) {
-  const p = new Program(source, opts, clock)
+export function run(source, opts = {}, clock, most) {
+  const p = new Program(source, opts, clock, most)
   p.syncLogs = p.logs.slice()
   return p
 }

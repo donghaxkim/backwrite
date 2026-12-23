@@ -94,6 +94,10 @@ export function createNames(lits, L) {
   const newMap = x => { const keys = [], m = new Map(pairs(x, keys)); keys.forEach(k => keep(m, k)); return m }
   const newSet = x => { const keys = [], s = new Set(tap(x, k => (keys.push(k), u(k)))); keys.forEach(k => keep(s, k)); return s }
 
+  /** The same, for a class that extends Map or Set: the parent gets plain names, and `gave` remembers them afterwards. */
+  const bare2 = (P, a) => { const keys = [], x = a[0]; return Object.assign([x == null ? x : P === Map ? pairs(x, keys) : tap(x, k => (keys.push(k), u(k)))], { names: keys }) }
+  const gave = (o, a) => { a.names.forEach(k => keep(o, k)); return o }
+
   /** Teach the built-ins that write or read names. */
   function builtins(special, cb) {
     const after = (o, names, g) => { for (const k of names.split(' ')) { const f = o?.[k], old = special.get(f) || ((self, a) => f.apply(self, a.map(u))); if (f) special.set(f, (self, a, s) => g(old(self, a, s, f), self, a)) } }
@@ -123,7 +127,7 @@ export function createNames(lits, L) {
     for (const [P, k, pair] of [[MP, 'keys', 0], [MP, 'entries', 1], [SP, 'values', 0], [SP, 'entries', 2]]) after(P, k, (r, self) => (iters.set(r, { o: self, pair }), r))
     for (const C of [Map, Set]) after(Object.getPrototypeOf(new C().values()), 'next', (r, self) => { const x = iters.get(self); if (x && !r.done) r.value = fix(x, r.value); return r })
   }
-  return { keep, see, gone, name, made, it, newMap, newSet, builtins }
+  return { bare: bare2, gave, keep, see, gone, name, made, it, newMap, newSet, builtins }
 }
 
 // ---- changing a name ----
