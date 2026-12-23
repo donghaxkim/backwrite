@@ -1,6 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { run } from '../src/index.js'
-import { gate } from './gate.js'
+import { gate, printed } from './gate.js'
+import { corpus } from './corpus.js'
 import { corpus as holdout } from './holdout.js'
 
 const plain = src => { const out = []; new Function('console', src)({ log: (...a) => out.push(...a) }); return out }

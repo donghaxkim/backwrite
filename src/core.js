@@ -1,5 +1,5 @@
 import { compile } from './compile.js'
-import { createRuntime, deep, N, u } from './runtime.js'
+import { createRuntime, deep, flat, N, u } from './runtime.js'
 import { leaves, allLits, solveLeaf, textGoals, human, moves, depth, unwritten } from './solve.js'
 import { together } from './together.js'
 import { fakes } from './faking.js'
@@ -206,7 +206,12 @@ export class Program {
         if (c) list.push(c)
         continue
       }
-      if (g.leaf) { list.push({ ...editFor(g.leaf, g.to, this.lits), leaf: g.leaf, guess: g.guess }); continue }
+      if (g.leaf) {
+        // Judge it by the pieces it feeds, as if each had been edited alone.
+        const e = editFor(g.leaf, g.to, this.lits), c = e && { ...e, leaf: g.leaf, guess: g.guess, role: e.lit.role }, fed = c ? flat(root).filter(p => g.leaf.t === 'lit' ? allLits(p).has(g.leaf.id) : leaves(p).includes(g.leaf)) : []
+        if (c) list.push({ ...c, goal: fed.find(p => fakes(c, p)) })
+        continue
+      }
       for (const leaf of leaves(g.num)) {
         const id = leaf.t === 'lit' ? leaf.id : leaf
         if (seen.has(id)) continue
