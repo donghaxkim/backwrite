@@ -106,7 +106,7 @@ It works on lists written as `[...]` and on the lines of a text table. It refuse
 
 ## Limits
 
-- Plain scripts only. No `import`, TypeScript, React or other frameworks.
+- Plain scripts only. No `import`, TypeScript or frameworks. React support is an experiment (`src/react.js`).
 - It changes one number or piece of text at a time, or removes or duplicates one row of a list. It adds no other code.
 - Selecting a row in a very long list can be slow: about 2 seconds for 1,000 bars scaled to the tallest one.
 - Counts and lengths (`list.length`), yes/no results and data from outside have no trail back.
@@ -134,6 +134,8 @@ Results on 23 December 2026:
 | Random formulas, checked without backwrite | 1,341 accepted, all correct; 156 refused |
 | Same behaviour as plain code: tutorial snippets from 30 Seconds of Code | 223 of 224 (the other prints a random ID) |
 | Same behaviour: test262 language tests | 10,452 pass, 74 fail (99.3%). A further 10,172 were not run: they need modules, async, `eval` or other things outside version 1, or don't run in this setup |
+| 30 strangers' programs, before the fixes: 99 edits | 41 correct, 12 silly, 11 fairly refused, 25 should have worked, 4 wrong, 6 crashed |
+| 15 more strangers' programs, after the fixes: 51 edits | 25 correct, 2 silly, 19 fairly refused, 5 should have worked, 0 wrong, 0 crashed. Two wrong drags turned up in 7 extra pulls and were fixed afterwards |
 | Browser tests in Chrome | 24 of 24, and 7 for selecting rows |
 
 ## Credit

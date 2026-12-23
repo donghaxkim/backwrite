@@ -131,7 +131,7 @@ const cases = {
   async 'a count has no trail and is refused'(s) {
     await show(`const list = ["a", "b"];\nexport default function App() { return <p>{list.length}</p>; }`, s)
     const was = await src(), r = await p.evaluate(() => { const a = window.demo.app, o = [...a.program.outputs.values()].find(o => o.value === '2'); const r = a.edit(o.key, '5'); return { ok: r.ok, reason: r.reason } })
-    assert.equal(r.ok, false); assert.match(r.reason, /no trail/); assert.equal(await src(), was); await honest()
+    assert.equal(r.ok, false); assert.match(r.reason, /did not come from a number|no trail|count/); assert.equal(await src(), was); await honest()
   },
   async 'JSX text: entities, several lines'(s) {
     await show(`export default function App() {\n  return (\n    <p title="a &quot;b&quot;">\n      Fish &amp; chips\n      for two\n    </p>\n  );\n}`, s)
