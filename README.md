@@ -63,7 +63,7 @@ The reason names the cause and its line, such as "This is a count of `list` (lin
 | `comparison` | A yes/no answer |
 | `branch` | A check decided this, or the edit would make it go the other way |
 | `date`, `random` | Dates, the clock, random numbers |
-| `lost` | It passed through something Backwrite can't work backwards through, such as `JSON.parse` |
+| `lost` | It passed through something Backwrite can't work backwards through, such as `normalize` |
 | `name` | The name of a property, not its value |
 | `outside` | It came from outside the code |
 | `fixed` | `true`, `false`, or a constant such as `Math.PI` |

@@ -1,22 +1,25 @@
 // Values that came from the source carry a trail back to it.
 import { MARK } from './compile.js'
 import { builtin, exec, splitAt, trace, traceAll, traceEach, traceResult, template } from './regex.js'
+import { keepJson } from './json.js'
 
 /** A traced value: `v` is the plain value; the rest says how it was made. */
 export class N {
   constructor(t, v) { this.t = t; this.v = v }
   valueOf() { return this.v }
   toString() { return String(this.v) }
-  toJSON() { return this.v }
+  toJSON() { return N.hold ? N.hold(this) : this.v }
   [Symbol.toPrimitive]() { return this.v }
   get length() { return typeof this.v === 'string' ? this.v.length : undefined }
   [Symbol.iterator]() { if (typeof this.v !== 'string') throw new TypeError(this.v + ' is not iterable'); return chars(this)[Symbol.iterator]() }
 }
 const chars = x => { let at = 0; return Array.from(x.v, c => slice(x, at, at += c.length)) }
 export const u = x => x instanceof N ? x.v : x
-const mk = (t, v, props) => Object.assign(new N(t, v), props)
-const K = v => mk('k', v)
+export const mk = (t, v, props) => Object.assign(new N(t, v), props)
+export const K = v => mk('k', v)
 const isObj = x => x !== null && (typeof x === 'object' || typeof x === 'function') && !(x instanceof N)
+/** Proxies made by the program: they look like what they wrap, but can't be cloned. */
+export const wraps = new WeakSet()
 const wrap = x => x instanceof N ? x : K(x)
 
 export const OPS = {
@@ -72,7 +75,7 @@ export function slice(n, s, e) {
 }
 export const parseNode = (n, f) => {
   const p = flat(n)
-  if (p.length === 1 && p[0].t === 'fmt' && p[0].plain) return p[0].num
+  if (p.length === 1 && p[0].t === 'fmt' && p[0].plain && !Object.is(p[0].num.v, -0)) return p[0].num
   return mk('parse', f(n.v), { str: n, f })
 }
 export const num = x => x instanceof N ? (typeof x.v === 'string' ? parseNode(x, Number) : x) : x
@@ -88,7 +91,7 @@ export function deep(x, seen = new Map()) {
   const copy = arr ? [] : Object.create(proto)
   seen.set(x, copy)
   let changed = false
-  for (const k of Object.keys(x)) { const d = Object.getOwnPropertyDescriptor(x, k); if (d.get) return seen.set(x, x), x; const v = deep(x[k], seen); if (v !== x[k]) changed = true; copy[k] = v }
+  for (const k of Object.keys(x)) { const d = Object.getOwnPropertyDescriptor(x, k); if (d.get) return seen.set(x, x), x; const v = deep(x[k], seen); if (v !== x[k]) changed = true; if (k === '__proto__') Object.defineProperty(copy, k, { ...d, value: v }); else copy[k] = v }
   if (arr) copy.length = x.length
   if (!changed) seen.set(x, x)
   return changed ? copy : x
@@ -180,7 +183,7 @@ export function createRuntime(lits, opts = {}) {
   def(WeakMap.prototype, 'get has delete', plainArgs)
   def(Object, 'values entries fromEntries keys freeze create defineProperty groupBy isFrozen getPrototypeOf', (self, a, s, f) => f.apply(self, a.map((x, i) => cb(i ? x : u(x)))))
   def(Object, 'defineProperty', (self, a, s, f) => f.call(self, a[0], u(a[1]), Object.fromEntries(Object.entries(a[2]).map(([k, v]) => [k, k === 'value' ? v : u(v)]))))
-  def(JSON, 'stringify', (self, a) => { const r = a[1]; return JSON.stringify(u(a[0]), typeof r === 'function' ? function (k, v) { return u(invoke(r, this, [k, v])) } : Array.isArray(r) ? (deep(r).includes ? function (k, v) { v = u(v); return k === '' || Array.isArray(this) || deep(r).map(String).includes(k) ? v : undefined } : r) : (k, v) => u(v), u(a[2])) })
+  keepJson(special, { invoke, text, window: opts.window })
   def(Object, 'assign', (self, a) => { const t = a[0]; for (const o of a.slice(1)) if (o) for (const k of Object.keys(o)) rt.set(t, k, o[k], 'assign'); return t })
   def(Map.prototype, 'get has delete', (self, a, s, f) => f.call(self, u(a[0])))
   def(Map.prototype, 'set', (self, a, s, f) => f.call(self, u(a[0]), a[1]))
@@ -446,7 +449,7 @@ export function createRuntime(lits, opts = {}) {
       if (C === Map) return new Map(a[0] ? Array.from(a[0], e => [u(e[0]), e[1]]) : undefined)
       if (C === Set) return new Set(a[0] ? Array.from(rt.it(a[0]), u) : undefined)
       if (C === Promise && typeof a[0] === 'function') { const f = a[0]; return new Promise((yes, no) => { takes.add(yes).add(no); invoke(f, undefined, [yes, no]) }) }
-      if (C === Promise || C === Proxy) return new C(...a)
+      if (C === Promise || C === Proxy) { const x = new C(...a); if (C === Proxy) wraps.add(x); return x }
       if (C === Date && !a.length) return new Date(today())
       return noted(new C(...a.map(x => deep(x))), a)
     },
