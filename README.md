@@ -23,6 +23,8 @@ live(source, {
 });
 ```
 
+After a drag, `r.choices` lists the other changes that would have put the shape in the same place. Call `pick(i)` on what `live` returned to use one instead. With `choose: "ask"`, a drag previews as you move, then puts the code back and reports `r.ask` until you pick. If the shape moved in two directions, each choice has an `axis`, and you are asked about one direction at a time.
+
 Without a page:
 
 ```js
@@ -80,7 +82,7 @@ Results on 23 December 2026:
 | Random formulas, checked without backwrite | 1,341 accepted, all correct; 156 refused |
 | Same behaviour as plain code: tutorial snippets from 30 Seconds of Code | 223 of 224 (the other prints a random ID) |
 | Same behaviour: test262 language tests | 10,452 pass, 74 fail (99.3%). A further 10,172 were not run: they need modules, async, `eval` or other things outside version 1, or don't run in this setup |
-| Browser tests in Chrome | 15 of 15 |
+| Browser tests in Chrome | 23 of 23 |
 
 ## Credit
 

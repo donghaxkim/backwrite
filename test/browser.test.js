@@ -40,7 +40,7 @@ test('chart: retype the sum, a label and a value', async () => {
   await retype('text', 'Sun', 1); assert.match(await code(), /"Sun"/); await retype('text', '800', 0); assert.match(await code(), /"Sun", n: 800/); await honest()
 })
 test('savings: last bar moves the rate, first bar moves the start', async () => {
-  await demo('Savings'); await drag('rect', 0, -50, [0.5, 0.2], 29); assert.match(await code(), /start = 1000/); assert.doesNotMatch(await code(), /rate = 0\.05;/); assert.doesNotMatch(await said(), /10/); await honest()
+  await demo('Savings'); await drag('rect', 0, -50, [0.5, 0.2], 29); assert.match(await code(), /start = 1000/); assert.doesNotMatch(await code(), /rate = 0\.05;/); assert.doesNotMatch(await p.innerText('.receipt p'), /10/); await honest()
   await demo('Savings'); await drag('rect', 0, -20, [0.5, 0.2], 0); assert.doesNotMatch(await code(), /start = 1000;/); assert.match(await code(), /rate = 0\.05;/); await honest()
 })
 test('csv: drag and retype inside a string', async () => {
@@ -80,6 +80,63 @@ test('always ask, and run without backwrite', async () => {
   await demo('Invoice'); await p.check('#ask'); await retype('h2', '$720'); assert.match(await said(), /Which one/); assert.match(await code(), /price = 180/)
   await p.click('.receipt >> text=qty: 3 to 4'); await p.waitForTimeout(200); assert.match(await code(), /qty = 4/); await p.uncheck('#ask')
   await demo('Invoice'); await p.check('#plain'); await p.waitForTimeout(150); assert.equal(await f.innerText('h2'), '$540'); await f.click('h2'); assert.equal(await f.locator('input').count(), 0); await p.uncheck('#plain')
+})
+const pickable = () => p.locator('.receipt [data-pick]').allInnerTexts()
+test('drag: the other changes are offered, picked, and undone in one step', async () => {
+  await demo('Chart'); const start = await code(), r = await drag('rect', 0, -60, [0.5, 0.1], 0)
+  const offered = await pickable(); assert.equal(offered.length, 1, offered.join()); assert.match(offered[0], /^scale: 0\.16 to 0\.2/)
+  await p.click('.receipt >> text=/^scale: /'); await p.waitForTimeout(150)
+  assert.match(await code(), /"Mon", n: 700 /); assert.match(await code(), /scale = 0\.2/); await honest()
+  assert.ok(Math.abs(r.before.y - 60 - (await f.locator('rect').nth(0).boundingBox()).y) < 2)
+  const back = await pickable(); assert.equal(back.length, 1); assert.match(back[0], /^visits\[0\]\.n: 700 to 9/)
+  await p.click('.receipt [data-pick]'); await p.waitForTimeout(150); assert.match(await code(), /"Mon", n: 9\d\d /); assert.match(await code(), /scale = 0\.16/); await honest()
+  await p.click('#undo'); await p.waitForTimeout(150); assert.equal(await code(), start); assert.ok(await p.isDisabled('#undo'))
+})
+test('drag: poor changes are not offered', async () => {
+  await demo('Savings'); await drag('rect', 0, -50, [0.5, 0.2], 29); assert.deepEqual((await pickable()).map(s => s.split(':')[0]), ['start', 'line 11'])
+  await demo('CSV'); await drag('b', 48, 0, [0.8, 0.5], 0); const o = await pickable(); assert.equal(o.length, 1); assert.match(o[0], /^line 14: 2\.4 to/)
+})
+test('drag: a change that moves the tallest bar is solved again when picked', async () => {
+  await own(`const data = [40, 80, 100];\nconst max = Math.max(...data);\ndocument.body.innerHTML = '<div style="display:flex;align-items:flex-end;gap:8px;height:300px">' + data.map(v => \`<div class="bar" style="width:50px;background:teal;height:\${v / max * 200}px"></div>\`).join("") + "</div>";`)
+  const r = await drag('.bar', 0, 40, [0.5, 0.2], 0); await p.click('.receipt >> text=/^data\\[2\\]: /'); await p.waitForTimeout(150)
+  assert.match(await code(), /\[40, 80, 200\]/); assert.ok(Math.abs(r.before.height - 40 - (await f.locator('.bar').nth(0).boundingBox()).height) < 2); await honest()
+})
+test('drag: two directions each have their own choices, and changing one keeps the other', async () => {
+  await demo('Face'); const start = await code(), r = await drag('circle', 20, 30, [0.15, 0.5], 2); assert.match(await said(), /Or, sideways, change/); assert.deepEqual((await pickable()).map(s => s.split(':')[0]), ['middle']); assert.match(await code(), /middle = 200/)
+  const y = (await code()).match(/y: (\d+), size: 34/)[1]; assert.notEqual(y, '130')
+  await p.click('.receipt >> text=/^middle: /'); await p.waitForTimeout(150)
+  assert.match(await code(), new RegExp(`x: 70, y: ${y}, size: 34`)); assert.doesNotMatch(await code(), /middle = 200/); await honest()
+  const now = await f.locator('circle').nth(2).boundingBox(); assert.ok(Math.abs(now.x - r.before.x - 20) < 2 && Math.abs(now.y - r.before.y - 30) < 2)
+  await p.click('#undo'); await p.waitForTimeout(150); assert.equal(await code(), start)
+})
+test('drag: always ask leaves the code alone until answered', async () => {
+  await demo('Chart'); await p.check('#ask'); await p.waitForTimeout(150); const start = await code(), box = await f.locator('rect').nth(0).boundingBox()
+  await p.mouse.move(box.x + 20, box.y + 8); await p.mouse.down(); await p.mouse.move(box.x + 20, box.y - 30, { steps: 5 }); await p.waitForTimeout(60)
+  assert.notEqual(await code(), start, 'previews while dragging'); await p.mouse.up(); await p.waitForTimeout(100)
+  assert.equal(await code(), start); assert.ok(await p.isDisabled('#undo')); assert.match(await said(), /Which one/); assert.equal((await pickable()).length, 2); await honest()
+  await p.click('.receipt >> text=/^scale: /'); await p.waitForTimeout(150); assert.doesNotMatch(await code(), /scale = 0\.16/); assert.match(await code(), /"Mon", n: 700 /); await honest()
+  await p.click('#undo'); await p.waitForTimeout(150); assert.equal(await code(), start)
+  await drag('text', 0, 0); await p.keyboard.press('Escape') // a click still opens the text
+  await p.uncheck('#ask')
+})
+test('drag: always ask, one direction at a time', async () => {
+  const src = `const pad = 40, gap = 30, top = 20, drop = 50;\ndocument.body.innerHTML = \`<svg width="400" height="300"><circle cx="\${pad + gap}" cy="\${top + drop}" r="20" /></svg>\`;`
+  await own(src); await p.check('#ask'); await p.waitForTimeout(150); await drag('circle', 40, 24)
+  assert.equal(await code(), src); assert.match(await said(), /sideways\. Which one/); await p.click('.receipt >> text=/^gap: /'); await p.waitForTimeout(100)
+  assert.equal(await code(), src); assert.match(await said(), /up and down\. Which one/); await p.click('.receipt >> text=/^top: /'); await p.waitForTimeout(150)
+  assert.match(await code(), /pad = 40, gap = 70, top = 44, drop = 50/); await honest()
+  await p.click('#undo'); await p.waitForTimeout(150); assert.equal(await code(), src); await p.uncheck('#ask')
+})
+test('drag: a locked number is never offered', async () => {
+  await demo('Chart'); await drag('rect', 0, -30, [0.5, 0.1], 0); await p.click('.receipt >> text=/^scale: /'); await p.waitForTimeout(150)
+  await p.click('.receipt >> text=Lock scale'); await p.click('#undo'); await p.waitForTimeout(150)
+  await drag('rect', 0, -30, [0.5, 0.1], 0); assert.match(await code(), /"Mon", n: 8\d\d /); assert.equal((await pickable()).length, 0)
+  await p.check('#ask'); await p.waitForTimeout(150); await drag('rect', 0, -30, [0.5, 0.1], 1); assert.doesNotMatch(await code(), /n: 1250/); await p.uncheck('#ask') // only one left, so nothing to ask
+})
+test('drag: dropped where it started changes nothing', async () => {
+  await demo('Chart'); const start = await code(), b = await f.locator('rect').nth(0).boundingBox()
+  await p.mouse.move(b.x + 20, b.y + 8); await p.mouse.down(); await p.mouse.move(b.x + 20, b.y - 30, { steps: 4 }); await p.waitForTimeout(40); await p.mouse.move(b.x + 20, b.y + 8, { steps: 4 }); await p.waitForTimeout(40); await p.mouse.up(); await p.waitForTimeout(80)
+  assert.equal(await code(), start); assert.ok(await p.isDisabled('#undo'))
 })
 test('no page errors', () => assert.deepEqual(p.errs, []))
 test('a shared link opens the same code, and that code cannot reach the network or the page around it', async () => {

@@ -173,6 +173,8 @@ export function textGoals(n, text) {
   return []
 }
 
+/** What `root` would be if `leaf` became x. */
+export function replay(root, leaf, x) { const p = plan(root, leaf); return root === leaf ? x : p.isDep(root) ? p.run(x) : root.v }
 /** Would this output change if `leaf` became x? */
 export function moves(root, leaf, x) { const p = plan(root, leaf); return p.isDep(root) && p.run(x) !== root.v || root === leaf }
 /** Fewest steps between an output and a leaf. */

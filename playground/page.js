@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s)
 const ta = $('textarea'), pre = $('.editor pre'), frame = $('iframe'), rec = $('.receipt'), log = $('.log'), nav = $('nav')
-let source = '', original = '', marks = [], hits = [], undo = [], locked = [], ready = false, timer, current = null, dragFrom = null, last = null
+let source = '', original = '', marks = [], hits = [], undo = [], locked = [], ready = false, timer, current = null, last = null
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 const TOK = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`)|\b(const|let|var|function|return|for|of|in|if|else|while|do|new|class|extends|this|async|await|try|catch|finally|throw|switch|case|break|continue|typeof|null|undefined|true|false)\b|(\b\d[\d_.]*(?:e[+-]?\d+)?\b)/g
 
@@ -29,22 +29,25 @@ function pair(a, b) { if (a.length <= 26 && b.length <= 26) return [a, b]; let s
 const line = (l, a, b) => { [a, b] = pair(String(a), String(b)); return `${l ? `<code>${esc(l)}</code> ` : ''}<code class="was">${esc(val(a))}</code> is now <code class="now">${esc(val(b))}</code>` }
 function result(r) {
   if (r.unchanged) return
-  if (r.ask) { last = r; rec.innerHTML = '<p>More than one change would work. Which one?</p><div class="row">' + choices(r, -1) + '</div>'; return }
+  if (r.ask) { last = r; hits = marks = []; show(r.source); rec.innerHTML = `<p>More than one change would work${r.choices[0].axis ? ' ' + WAY[r.choices[0].axis] : ''}. Which one?</p><div class="row">${choices(r, -1)}</div>`; return }
   if (!r.ok) { hits = []; paint(); rec.innerHTML = `<p>${esc(r.reason)}</p>`; return }
-  const before = source
-  if (r.drag && dragFrom === null) dragFrom = before
   // Highlight only what differs inside a long piece of text.
   hits = r.changes.map(c => { if (c.end - c.start < 30) return c; const a = c.before, b = c.after; let s = 0; while (s < a.length && a[s] === b[s]) s++; let e = 0; while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++; const w = /[\w.-]/; while (s > 0 && w.test(b[s - 1])) s--; while (e > 0 && w.test(b[b.length - e])) e--; return { start: c.start + s, end: c.end - e } })
   marks = []; show(r.source)
-  if (r.commit) { undo.push(r.drag ? dragFrom ?? r.from : r.from); dragFrom = null; $('#undo').disabled = false; last = r; pre.querySelector('.hit')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
+  if (!r.changes.length && !r.commit) return hint(current)
+  // Picking another change after a drag replaces that drag, so it is still one step to undo.
+  if (r.commit) { if (undo[undo.length - 1] !== r.from) undo.push(r.from); $('#undo').disabled = false; last = r; pre.querySelector('.hit')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
   let h = '<p>' + r.changes.map(c => line(c.label, c.before, c.after)).join(', ') + (r.stuck ? '. That is as far as this number can take it' : '') + '.' + (r.also ? ` ${r.also} other output${r.also > 1 ? 's' : ''} changed too.` : '') + '</p>'
-  if (r.commit && r.changes.length) h += '<div class="row">' + (r.choices.length > 1 ? 'Or change: ' + choices(r, r.chosen) : '') + r.changes.map(c => `<button data-lock="${c.id}">Lock ${esc(c.label && c.label.length < 20 ? c.label : 'this number')}</button>`).join('') + (locked.length ? `<button data-unlock>Unlock ${locked.length}</button>` : '') + '</div>'
+  if (r.commit && r.changes.length) h += '<div class="row">' + others(r) + r.changes.map(c => `<button data-lock="${c.id}">Lock ${esc(c.label && c.label.length < 20 ? c.label : 'this number')}</button>`).join('') + (locked.length ? `<button data-unlock>Unlock ${locked.length}</button>` : '') + '</div>'
   rec.innerHTML = h
 }
-const choices = (r, not) => r.choices.map((c, i) => i === not || i > 5 ? '' : (() => { const [a, b] = pair(c.before, c.after); return `<button data-pick="${i}">${esc(c.label || 'line ' + c.line)}: ${esc(val(a))} to ${esc(val(b))}</button>` })()).join('')
+const WAY = { x: 'sideways', y: 'up and down' }
+/** After dragging in two directions, each direction has its own list. */
+const others = r => [...new Set(r.choices.map(c => c.axis))].map(a => { const h = choices(r, r.chosen, a); return h && (a ? `Or, ${WAY[a]}, change: ` : 'Or change: ') + h }).join('')
+const choices = (r, not, axis = r.choices[0]?.axis) => r.choices.map((c, i) => i === not || i > 5 || c.axis !== axis ? '' : (() => { const [a, b] = pair(c.before, c.after); return `<button data-pick="${i}">${esc(c.label || 'line ' + c.line)}: ${esc(val(a))} to ${esc(val(b))}</button>` })()).join('')
 rec.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return
-  if (b.dataset.pick !== undefined) { const r = last; if (!r.ask) undo.pop(); show(r.from); push(); post({ type: 'edit', key: r.key, value: r.value, pick: +b.dataset.pick }) }
+  if (b.dataset.pick !== undefined) { const r = last; if (r.drag) return post({ type: 'edit', drag: true, pick: +b.dataset.pick }); if (!r.ask) undo.pop(); show(r.from); push(); post({ type: 'edit', key: r.key, value: r.value, pick: +b.dataset.pick }) }
   if (b.dataset.lock !== undefined) { locked.push(+b.dataset.lock); push(); rec.innerHTML = '<p>Locked. Edits will leave it alone until you change the code.</p><div class="row"><button data-unlock>Unlock</button></div>' }
   if (b.dataset.unlock !== undefined) { locked = []; push(); hint(current) }
 })
