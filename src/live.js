@@ -7,6 +7,9 @@ import { editFor, applyEdit } from './core.js'
 const SVG = 'http://www.w3.org/2000/svg'
 const MEASURES = /getBoundingClientRect|getComputedStyle|(client|offset|scroll)(Width|Height|Left|Top)|innerWidth|innerHeight|getBBox|localStorage|measureText/
 
+// Running these a second time to explain a refusal could change the real page or saved data.
+const OUTSIDE = /localStorage|sessionStorage|indexedDB|\.cookie|\b(window|self|globalThis|parent|top|frames|defaultView)\s*(\?\.|\.|\[)\s*['"`]?document/
+
 /** The number inside a traced string such as "120px", as something we can solve for. */
 function numberIn(n) {
   if (!(n instanceof N)) return null
@@ -39,6 +42,7 @@ export function live(source, opts = {}) {
     },
     html: () => root.innerHTML,
     skipCheck: s => MEASURES.test(s),
+    noExplain: s => OUTSIDE.test(s),
     plainGlobals() {
       const d = doc.implementation.createHTMLDocument('')
       let r = d.body
@@ -54,18 +58,19 @@ export function live(source, opts = {}) {
   const rectOf = o => { if (o.el.nodeType === 1) return o.el.getBoundingClientRect(); const r = doc.createRange(); r.selectNodeContents(o.el); return r.getBoundingClientRect() }
   const edges = r => ({ top: r.top, bottom: r.bottom })
   const inside = (r, x, y, m = 2) => x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m
-  function textAt(el, x, y) {
-    const c = outs().filter(o => o.kind === 'text' && (o.el === el || o.el.parentNode === el))
+  const blind = () => [...program.blind.values()].filter(o => o.el?.isConnected)
+  function textAt(el, x, y, from = outs()) {
+    const c = from.filter(o => o.kind === 'text' && (o.el === el || o.el.parentNode === el))
     return c.find(o => inside(rectOf(o), x, y)) || (c.length === 1 && inside({ ...edges(rectOf(c[0])), left: -1e9, right: 1e9 }, x, y) && !outs().some(o => o.el === el && o.kind !== 'text') ? c[0] : null)
   }
 
   /** All the ways this element can be pulled, each tied to a traced number. */
-  function handles(el, x, y) {
-    const mine = outs().filter(o => o.el === el && (o.kind === 'attr' || o.kind === 'style'))
+  function handles(el, x, y, from = outs()) {
+    const mine = from.filter(o => o.el === el && (o.kind === 'attr' || o.kind === 'style'))
     if (!mine.length) return []
     const list = [], svg = el.namespaceURI === SVG && el.localName !== 'svg'
     const get = (name, kind) => mine.filter(o => o.name === name && o.kind === kind).pop()
-    const latest = (p, key) => p.outputs.get(key)?.node
+    const latest = (p, key) => (p.outputs.get(key) || p.blind.get(key))?.node
     if (svg) {
       const m = (el.parentNode.getScreenCTM?.() || { a: 1, b: 0, c: 0, d: 1 }), det = m.a * m.d - m.b * m.c || 1
       const toLocal = (dx, dy) => ({ x: (m.d * dx - m.c * dy) / det, y: (m.a * dy - m.b * dx) / det })
@@ -132,6 +137,14 @@ export function live(source, opts = {}) {
     }
     return best
   }
+  /** A shape with a size or place we know of, but no number that can move it. */
+  function stuckAt(el, x, y) {
+    const all = [...outs(), ...blind()]
+    for (let e = el, i = 0; e && e.nodeType === 1 && e !== root && i < 6; e = e.parentNode, i++) { const hs = all.some(o => o.el === e && o.kind !== 'text') ? handles(e, x, y, all) : []; if (hs.length) return hs }
+    return null
+  }
+  /** Say why, but only when the cause is known. */
+  function explain(because) { if (because) opts.onEdit?.({ ok: false, ...because, source: program.source, changes: [], choices: [], also: 0, commit: true }) }
   function shapeAt(el, x, y) {
     for (let e = el, i = 0; e && e.nodeType === 1 && e !== root && i < 6; e = e.parentNode, i++) { if (outs().some(o => o.el === e && o.kind !== 'text')) { const g = grips(e, x, y); if (g.x || g.y) return { el: e, g } } }
     return null
@@ -154,7 +167,7 @@ export function live(source, opts = {}) {
   const brief = c => ({ label: c.label, before: c.before, after: c.text ?? c.after, from: c.from, to: c.to, line: program.source.slice(0, c.start).split('\n').length })
   function finish(r, info) {
     if (r.program) program = r.program
-    opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, source: program.source, changes: r.change ? [r.change] : [], choices: (r.choices || []).map(brief), chosen: r.chosen, close: r.close, also: (r.also || []).length, commit: true, ...info })
+    opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, where: r.where, kind: r.kind, source: program.source, changes: r.change ? [r.change] : [], choices: (r.choices || []).map(brief), chosen: r.chosen, close: r.close, also: (r.also || []).length, commit: true, ...info })
     return r
   }
   function edit(key, value, o) { hide(); const from = program.source; return finish(program.edit(key, value, o), { key, value, from }) }
@@ -183,12 +196,16 @@ export function live(source, opts = {}) {
     if (e.button || dead || ours(e)) return
     if (input) input.blur()
     const text = textAt(e.target, e.clientX, e.clientY), shape = shapeAt(e.target, e.clientX, e.clientY)
-    if (!text && !shape) return
+    if (!text && !shape) {
+      const flat = textAt(e.target, e.clientX, e.clientY, blind()), hs = stuckAt(e.target, e.clientX, e.clientY)
+      if (flat || hs) drag = { x: e.clientX, y: e.clientY, flat, hs }
+      return
+    }
     drag = { x: e.clientX, y: e.clientY, text, shape, base: program, on: null, from: program.source, id: e.pointerId }
     if (shape) { e.preventDefault(); try { doc.documentElement.setPointerCapture(e.pointerId) } catch {} }
   }
   function move(e) {
-    if (!drag) return hover(e)
+    if (!drag || drag.flat || drag.hs) return hover(e)
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y
     if (!drag.on) {
       if (Math.hypot(dx, dy) < 4 || !drag.shape) return
@@ -203,16 +220,18 @@ export function live(source, opts = {}) {
   }
   function pull(dx, dy) {
     const { base, on } = drag
-    let edits = []
+    let edits = [], cant = null
+    drag.stuck = false
     const goals = on.map(h => ({ h, target: h.v0 + h.sign * h.toLocal(dx, dy)[h.axis] }))
     for (const { h, target } of goals) {
       if (Math.abs(target - h.v0) < 1e-9) continue
       const x = solveLeaf(h.node, h.leaf, target, v => Math.abs(v - target) <= h.tol)
-      if (x === null) continue
+      if (x === null) { cant ||= { h, target }; continue }
       const e = x === h.leaf.v ? null : editFor(h.leaf, x, base.lits)
       if (e) edits.push(e)
     }
     if (edits.length === 2 && edits[0].lit === edits[1].lit) edits = mergeText(edits)
+    if (cant && !edits.length) { drag.stuck = cant; return }
     let src = base.source
     for (const e of [...edits].sort((a, b) => b.start - a.start)) src = applyEdit(src, e)
     if (src === program.source) return
@@ -229,7 +248,7 @@ export function live(source, opts = {}) {
       if (!e) { p = null; break }
       p = p.rerun(applyEdit(p.source, e))
     }
-    if (!p || p.error) { program = keep.rerun(keep.source); drag.stuck = true; return }
+    if (!p || p.error) { program = keep.rerun(keep.source); drag.stuck = goals.find(g => g.h.leaf.t === 'lit') || goals[0]; return }
     program = p; drag.moved = true; drag.stuck = false
     report(false)
   }
@@ -237,20 +256,37 @@ export function live(source, opts = {}) {
     const [p, q] = [d(base, a.text), d(base, b.text)].sort((m, n) => n[0] - m[0]); let t = base; for (const [s, e, m] of [p, q]) t = t.slice(0, s) + m + t.slice(e); return [{ ...a, text: t }] }
   function report(commit, extra) {
     const changes = [...new Map(drag.on.map(h => [h.lit.id, h.lit])).values()].map(l => { const now = program.lits[l.id]; return { id: l.id, label: l.label, start: now.start, end: now.end, before: l.raw, after: now.raw } }).filter(c => c.before !== c.after)
-    opts.onEdit?.({ ok: true, source: program.source, changes, choices: [], also: 0, commit, drag: true, from: drag.from, stuck: drag.stuck, ...extra })
+    opts.onEdit?.({ ok: true, source: program.source, changes, choices: [], also: 0, commit, drag: true, from: drag.from, stuck: !!drag.stuck, ...extra })
   }
   function up(e) {
     if (!drag) return
+    if (drag.flat || drag.hs) {
+      const { flat, hs } = drag, dx = e.clientX - drag.x, dy = e.clientY - drag.y, far = Math.hypot(dx, dy)
+      drag = null
+      if (e.type !== 'pointerup') return
+      if (flat && far < 4) return explain(program.why(flat.key))
+      return hs && far >= 6 && explain(whyStill(hs, dx, dy))
+    }
     if (drag.frame) { win.cancelAnimationFrame(drag.frame); if (e.type === 'pointerup') pull(...drag.next) }
     if (drag.moved) {
       const bad = program.mismatch()
       if (bad) { program = program.rerun(drag.from); opts.onEdit?.({ ok: false, reason: 'Refused: tracing this program changes how it behaves (' + bad + ').', source: program.source, changes: [], choices: [], also: 0, commit: true }) }
-      else report(true)
-    } else if (drag.on && drag.stuck) opts.onEdit?.({ ok: false, reason: 'That number alone cannot move it there.', source: program.source, changes: [], choices: [], also: 0, commit: true })
+      else report(true, drag.stuck && stuckWhy(drag))
+    } else if (drag.on && drag.stuck) explain(stuckWhy(drag) || { kind: 'none', reason: 'That number alone cannot move it there.' })
+    else if (drag.on && e.type === 'pointerup') {
+      // It can be pulled one way, but this was the other way.
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y
+      if (!drag.shape.g[Math.abs(dx) > Math.abs(dy) ? 'x' : 'y']) explain(whyStill(stuckAt(drag.shape.el, drag.x, drag.y) || [], dx, dy))
+    }
     const text = !drag.on && e.type === 'pointerup' && drag.text
     drag = null
     if (text && text.el.isConnected) openText(text)
   }
+  function whyStill(hs, dx, dy) {
+    const axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y', h = hs.find(h => h.axis === axis)
+    return h && program.whyMove(h.build, v => v + h.sign * h.toLocal(dx, dy)[axis], h.tol)
+  }
+  const stuckWhy = ({ stuck: { h, target } }) => program.whyMove(h.build, () => target, h.tol, h.leaf.t === 'lit' ? program.lits[h.lit.id] : undefined)
   let lastHover = null
   function hover(e) {
     if (input || ours(e)) return

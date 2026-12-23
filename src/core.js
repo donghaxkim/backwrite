@@ -2,6 +2,7 @@ import { compile } from './compile.js'
 import { createRuntime, deep, N, u } from './runtime.js'
 import { leaves, allLits, solveLeaf, textGoals, human, moves, depth } from './solve.js'
 import { rank } from './choose.js'
+import { addLabels, flipped, label, lockedReason, onlyLabels, why } from './explain.js'
 
 const same = (a, b) => Object.is(a, b) || a === b
 const show = v => typeof v === 'string' ? v : typeof v === 'object' && v !== null ? safeJson(v) : String(v)
@@ -81,12 +82,13 @@ function plainRun(source, opts) {
 export class Program {
   constructor(source, opts) {
     this.source = source; this.opts = opts; this.error = null; this.logs = []
-    const c = compile(source)
+    const x = opts.explain, c = compile(source, !!x)
     this.lits = c.lits; this.code = c.code
     opts.reset?.()
-    const env = opts.globals || {}
-    const r = createRuntime(c.lits, { source, sites: c.sites, maxLoops: opts.maxLoops, now: opts.now, window: opts.window, onLog: (k, a) => { this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
-    this.outputs = r.outputs; this.dispose = r.dispose
+    const env = x ? x.globals(c.ast) : opts.globals || {}
+    const r = createRuntime(c.lits, { carries: x && (n => n instanceof N && !onlyLabels(n)), source, sites: c.sites, maxLoops: opts.maxLoops, now: opts.now, window: opts.window, onLog: (k, a) => { this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
+    this.outputs = r.outputs; this.blind = r.blind; this.dispose = r.dispose
+    if (x) Object.assign(this, addLabels(r, { sites: c.sites, marks: c.marks, force: x.force }))
     try {
       const v = execute(source, c.code, Object.keys(env), Object.values(env), r.rt)
       this.traced = v
@@ -115,9 +117,9 @@ export class Program {
     return null
   }
   find(target) {
-    if (typeof target === 'string') return this.outputs.get(target)
+    if (typeof target === 'string') return this.outputs.get(target) || this.blind.get(target)
     if (typeof target === 'number') return this.logged[target]
-    return target && this.outputs.get(target.key)
+    return target && this.find(target.key)
   }
   /** How many outputs really move if this number changes. */
   #reach(c) {
@@ -134,11 +136,10 @@ export class Program {
     let goals
     if (typeof n.v === 'number') {
       const t = typeof value === 'number' ? value : human(value)
-      if (Number.isNaN(t)) return { goals: [], list: [], out, reason: 'This output is a number, so it needs a number.' }
+      if (Number.isNaN(t)) return { goals: [], list: [], out, reason: 'This output is a number, so it needs a number.', kind: 'number' }
       goals = [{ num: n, target: t, accept: x => x === t }, { num: n, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }]
     } else goals = textGoals(n, String(value))
-    const { list, lockedOut } = this.solve(goals, n)
-    return { goals, list, out, lockedOut }
+    return { goals, out, ...this.solve(goals, n) }
   }
   /** Rank every literal change that meets one of these goals. */
   solve(goals, root) {
@@ -162,7 +163,7 @@ export class Program {
     const locked = this.opts.locked || (() => false)
     const free = list.filter(c => !locked(c.lit))
     for (const c of free) Object.assign(c, { role: c.inText ? (/[<>{:=]/.test(c.lit.value) && c.lit.kind === 'tpl' ? 'formula' : 'data') : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf ? depth(root, c.leaf) : 0, before: c.lit.raw })
-    return { list: [...rank(free.filter(c => c.kind === 'number')), ...free.filter(c => c.kind === 'text')], lockedOut: list.length > free.length }
+    return { list: [...rank(free.filter(c => c.kind === 'number')), ...free.filter(c => c.kind === 'text')], lockedOut: list.length > free.length ? list.filter(c => locked(c.lit)).map(c => c.lit) : null }
   }
   /** What was asked for, as it will be displayed. */
   #matches(out, value) {
@@ -174,6 +175,47 @@ export class Program {
     const left = out.node ? textGoals(out.node, String(value)) : []
     return left.length > 0 && left.every(g => g.num && g.accept(g.num.v))
   }
+  // ---- saying why not ----
+  /** The same program run off to one side with labels on. Null when that isn't safe or doesn't work. */
+  #labelled(source = this.source, force) {
+    const o = this.opts
+    if (o.verify === false || o.noExplain?.(source)) return null
+    if (!force && source === this.source && this.explained !== undefined) return this.explained
+    const quiet = () => 0
+    const globals = ast => {
+      const env = { setTimeout: quiet, setInterval: quiet, requestAnimationFrame: quiet, ...(o.plainGlobals ? o.plainGlobals() : {}) }
+      delete env.__html
+      if (!o.plainGlobals) for (const [k, v] of Object.entries(o.globals || {})) { const at = firstUse(ast, k); env[k] = at ? label(v, { kind: 'outside', at }) : v }
+      return env
+    }
+    let p = null
+    try { p = new Program(source, { ...o, explain: { force, globals }, reset: undefined, html: undefined, console: undefined }); p.dispose() } catch {}
+    if (!force && source === this.source) this.explained = p
+    return p
+  }
+  /** Why this output can't become `value` (or can't change at all, without one). Null when the cause isn't known. */
+  why(target, value) { return attempt(() => this.#why(target, value)) }
+  #why(target, value) {
+    const p = this.#labelled(), out = this.find(target), key = out ? out.key : target, e = p?.find(key)
+    if (!e || out && (e.kind !== out.kind || show(e.value) !== show(out.value))) return null
+    return why(this.source, e.node, value, { lits: this.lits, locked: this.opts.locked, dates: p.dates, raw: e.value })
+  }
+  /** The same for a dragged shape: `build` finds the number to move in a program, `to` says where it should go, `lit` is the number being changed. */
+  whyMove(build, to, tol, lit) { return attempt(() => this.#whyMove(build, to, tol, lit)) }
+  #whyMove(build, to, tol, lit) {
+    const p = this.#labelled(), n = p && build(p), own = build(this)
+    if (!(n instanceof N) || typeof n.v !== 'number' || u(own) !== n.v) return null
+    const target = to(n.v), goal = { num: n, target, accept: x => Math.abs(x - target) <= tol }, { list, lockedOut } = this.solve([goal], n)
+    if (!list.length && lockedOut) return lockedReason(this.source, lockedOut)
+    const c = lit && list.find(c => c.lit.id === lit.id)
+    if (c) return this.#flip(c, q => Math.abs(u(build(q)) - target) <= tol * 1.5)
+    if (list.length && !lit) return null
+    return why(this.source, n, undefined, { lits: this.lits, locked: this.opts.locked, dates: p.dates, goal, only: lit?.id })
+  }
+  #flip(c, works) {
+    const src = splice(this.source, c), a = this.#labelled(), b = a && this.#labelled(src)
+    return b ? flipped(this.source, c.lit, a, b, force => this.#labelled(src, force), q => !!q && !q.error && works(q)) : null
+  }
   rerun(source) { this.dispose(); return run(source, this.opts) }
 
   /**
@@ -182,11 +224,12 @@ export class Program {
    */
   edit(target, value, { pick } = {}) {
     const out = this.find(target)
-    if (!out) return this.#no('That output no longer exists.')
+    if (!out) return this.#no(this.why(target, value) || { kind: 'gone', reason: 'That output no longer exists.' })
     if (same(out.value, value) || show(out.value) === String(value)) return { ok: true, unchanged: true, source: this.source, program: this, choices: [], also: [] }
-    if (!out.node) return this.#no(typeof out.value === 'boolean' ? 'This is a yes/no result of a comparison, so there is no single number to change.' : 'This value did not come from a number or text in your code. Counts, lengths and outside data have no trail back.')
-    const { list, reason, lockedOut } = this.options(target, value)
-    if (!list.length) return this.#no(reason || (lockedOut ? 'Everything that could change this is locked.' : 'No single number or text in your code can make this say that.'))
+    const unknown = { kind: 'unknown', reason: typeof out.value === 'boolean' ? 'This is a yes/no answer, so there is no single number to change.' : "This did not come from a number or text in your code that Backwrite can find." }
+    if (!out.node) return this.#no(this.why(target, value) || unknown)
+    const { list, reason, kind, lockedOut } = this.options(target, value)
+    if (!list.length) return this.#no(lockedOut ? lockedReason(this.source, lockedOut) : this.why(target, value) || (reason ? { reason, kind } : out.blind ? unknown : { kind: 'none', reason: 'No single number or text in your code can make this say that.' }))
     const mode = this.opts.choose
     if (mode === 'ask' && pick === undefined && list.length > 1) return { ok: false, ask: true, reason: 'More than one change would work. Pick one.', choices: list, source: this.source, program: this }
     const tries = pick !== undefined ? [list[pick]] : typeof mode === 'function' ? [mode(list)].filter(Boolean) : list.slice(0, 8)
@@ -211,11 +254,27 @@ export class Program {
       const close = list.filter(o => o !== c && o.score !== undefined && c.score !== undefined && Math.abs(o.score - c.score) < 0.5).length > 0
       return { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw }, choices: list, chosen: list.indexOf(c), close, also }
     }
+    let because = null
+    for (const c of why ? [] : tries.slice(0, 3)) if ((because = attempt(() => this.#flip(c, q => this.#matches(q.find(out.key), value))))) break
     const back = this.rerun(this.source)
-    return { ok: false, reason: why || 'Changing the code to do that would also move something this output depends on, so it cannot reach that value.', source: this.source, program: back }
+    if (because) return { ok: false, ...because, source: this.source, program: back }
+    return { ok: false, kind: why ? 'unsafe' : 'moved', reason: why || 'Changing the code to do that would also move something this output depends on, so it cannot reach that value.', source: this.source, program: back }
   }
-  #no(reason) { return { ok: false, reason, source: this.source, program: this } }
+  #no(because) { return { ok: false, ...because, source: this.source, program: this } }
   #snapshot() { return new Map([...this.outputs].map(([k, o]) => [k, show(o.value)])) }
+}
+
+/** Failing to find a reason must never turn a refusal into a crash. */
+const attempt = f => { try { return f() } catch { return null } }
+
+/** Where the code first uses a name that was handed to it from outside. */
+function firstUse(ast, name) {
+  let at = null
+  ;(function walk(n) {
+    if (n.type === 'Identifier' && n.name === name && (!at || n.start < at.start)) at = { start: n.start, end: n.end }
+    for (const k in n) { if (k === 'property' && !n.computed || k === 'key' && !n.computed && !n.shorthand) continue; const v = n[k]; for (const c of Array.isArray(v) ? v : [v]) if (c && typeof c.type === 'string') walk(c) }
+  })(ast)
+  return at
 }
 
 /** Run a program and remember where its output came from. */

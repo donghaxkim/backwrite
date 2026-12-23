@@ -71,10 +71,22 @@ test('own code: resize a box from its edge, keeping the unit', async () => {
   await drag('#d', 0, 30); assert.match(await code(), /left: "90px", top: "150px"/)
 })
 test('refusals explain themselves', async () => {
-  await own('const list = ["a", "b"];\ndocument.body.innerHTML = "<h2>" + list.length + " items</h2>";'); await retype('h2', '5 items'); assert.match(await said(), /No single number/); await honest()
+  await own('const list = ["a", "b"];\ndocument.body.innerHTML = "<h2>" + list.length + " items</h2>";'); await retype('h2', '5 items'); assert.match(await said(), /count of list \(line 2\)/); assert.equal(await p.innerText('.editor .cause'), 'list.length'); await honest()
+  // A refusal is cleared by the next change to the code.
+  await p.fill('textarea', 'const x = 1;'); assert.equal(await p.locator('.editor .cause').count(), 0)
   await own('const x = 1;\nthrow new Error("boom");'); assert.match(await said(), /boom/)
   await own('const = 5'); assert.match(await said(), /Unexpected token/)
   await own('let i = 0; while (true) { i++ }'); await p.waitForFunction(() => /Stopped/.test(document.querySelector('.receipt').innerText), null, { timeout: 15000 })
+})
+test('drags and clicks that cannot work say why, and where', async () => {
+  const cause = async () => (await p.locator('.editor .cause').allInnerTexts()).join('')
+  const bar = h => `const list = ["a", "b", "c"];\nconst scores = [40, 60];\nconst top = Math.max(...scores);\ndocument.body.innerHTML = \`<div class="bar" style="width:60px;background:teal;height:\${${h}}px"></div>\`;`
+  await own(bar('list.length')); await drag('.bar', 0, 40, [0.5, 0.5]); assert.match(await said(), /count of list \(line 4\)/); assert.equal(await cause(), 'list.length'); await honest()
+  await own(bar('Math.min(80, scores[1])')); await drag('.bar', 0, 90, [0.5, 0.5]); assert.match(await said(), /never goes above 80/); assert.equal(await cause(), ''); await honest()
+  await own(`const list = ["a", "b"];\nconst h = document.createElement("h2");\nh.textContent = list.length;\ndocument.body.append(h);`)
+  await f.click('h2'); await p.waitForTimeout(150); assert.equal(await f.locator('input').count(), 0); assert.match(await said(), /count of list \(line 3\)/); assert.equal(await cause(), 'list.length'); await honest()
+  await own('const n = 80;\ndocument.body.innerHTML = `<div class="bar" style="background:teal;height:20px;width:${n}px"></div>`;'); await drag('.bar', 40, 0); assert.match(await code(), /n = 120/)
+  await p.click('.receipt >> text=Lock n'); await p.waitForTimeout(200); await drag('.bar', 40, 0); assert.match(await said(), /locked: n \(line 1\)/); assert.equal(await cause(), '120'); await honest()
 })
 test('always ask, and run without backwrite', async () => {
   await demo('Invoice'); await p.check('#ask'); await retype('h2', '$720'); assert.match(await said(), /Which one/); assert.match(await code(), /price = 180/)
