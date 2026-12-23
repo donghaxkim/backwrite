@@ -1,0 +1,1167 @@
+[
+ {
+  "level": 1,
+  "name": "tip",
+  "from": "Tip: $15.21",
+  "to": "Tip: $16.90",
+  "want": "tipPercent = 20",
+  "change": "bill: 84.5 -> 93.9",
+  "verdict": "SILLY"
+ },
+ {
+  "level": 1,
+  "name": "tip",
+  "from": "Each pays $24.93",
+  "to": "Each pays $29.92",
+  "want": "ANY",
+  "change": "bill: 84.5 -> 101.42",
+  "verdict": "right"
+ },
+ {
+  "level": 1,
+  "name": "grades",
+  "from": "Average 79",
+  "to": "Average 80",
+  "want": "76, 88 || 92, 95 || 99, 61 || 65]",
+  "change": "scores[3]: 61 -> 65",
+  "verdict": "right"
+ },
+ {
+  "level": 1,
+  "name": "grades",
+  "from": "Grade B",
+  "to": "Grade B+",
+  "want": "\"B+\"",
+  "change": "letter: \"B\" -> \"B+\"",
+  "verdict": "right"
+ },
+ {
+  "level": 1,
+  "name": "countdown",
+  "from": "5 4 3 2 1 liftoff",
+  "to": "5 4 3 2 1 go",
+  "want": "\"go\"",
+  "change": "line: \"liftoff\" -> \"go\"",
+  "verdict": "right"
+ },
+ {
+  "level": 1,
+  "name": "countdown",
+  "from": "17",
+  "to": "18",
+  "want": "REFUSE",
+  "said": "This is the number of letters in `line` (line 5). To change it, change that text.",
+  "verdict": "fair refusal"
+ },
+ {
+  "level": 1,
+  "name": "switchcase",
+  "from": "Wednesday",
+  "to": "Midweek",
+  "want": "\"Midweek\"",
+  "change": ": \"Wednesday\" -> \"Midweek\"",
+  "verdict": "right"
+ },
+ {
+  "level": 1,
+  "name": "switchcase",
+  "from": "72",
+  "to": "48",
+  "want": "day = 2",
+  "change": "day: 3 -> 2",
+  "verdict": "right"
+ },
+ {
+  "level": 1,
+  "name": "units",
+  "from": "26.2 miles",
+  "to": "13.1 miles",
+  "want": "ANY",
+  "change": "km: 42.195 -> 21.1",
+  "verdict": "right"
+ },
+ {
+  "level": 1,
+  "name": "units",
+  "from": "5:20 per km",
+  "to": "5:20 per kilometre",
+  "want": "\" per kilometre\"",
+  "change": ": \" per km\" -> \" per kilometre\"",
+  "verdict": "right"
+ },
+ {
+  "level": 2,
+  "name": "closures",
+  "from": "20",
+  "to": "30",
+  "want": "counter(20) || step = 10",
+  "change": "step: 5 -> 10",
+  "verdict": "right"
+ },
+ {
+  "level": 2,
+  "name": "closures",
+  "from": "125",
+  "to": "150",
+  "want": "counter(125, 25) || counter(100, 50)",
+  "change": ": 100 -> 125",
+  "verdict": "right"
+ },
+ {
+  "level": 2,
+  "name": "compose",
+  "from": "106.25",
+  "to": "112.5",
+  "want": "checkout(105) || discount(10)",
+  "change": ": 100 -> 105",
+  "verdict": "right"
+ },
+ {
+  "level": 2,
+  "name": "compose",
+  "from": "50",
+  "to": "100",
+  "want": "checkout(95)",
+  "change": ": 55 -> 95",
+  "verdict": "right"
+ },
+ {
+  "level": 2,
+  "name": "recursion",
+  "from": "root 60",
+  "to": "root 70",
+  "want": "ANY",
+  "change": "tree.kids[0].size: 40 -> 50",
+  "verdict": "right"
+ },
+ {
+  "level": 2,
+  "name": "recursion",
+  "from": "    a.js 12",
+  "to": "    a.js 20",
+  "want": "size: 20",
+  "change": "tree.kids[0].kids[0].size: 12 -> 20",
+  "verdict": "right"
+ },
+ {
+  "level": 2,
+  "name": "recursion",
+  "from": "  docs 7",
+  "to": "  notes 7",
+  "want": "\"notes\"",
+  "change": "tree.kids[1].name: \"docs\" -> \"notes\"",
+  "verdict": "right"
+ },
+ {
+  "level": 2,
+  "name": "destructure",
+  "from": "#17 Mei (Oslo)",
+  "to": "#17 Mei (Bergen)",
+  "want": "\"Bergen\"",
+  "change": "order.customer.city: \"Oslo\" -> \"Bergen\"",
+  "verdict": "right"
+ },
+ {
+  "level": 2,
+  "name": "destructure",
+  "from": "3 x pen = 4.5",
+  "to": "3 x pen = 6",
+  "want": "3, 2] || 4, 1.5",
+  "change": "order.lines[0][2]: 1.5 -> 2",
+  "verdict": "right"
+ },
+ {
+  "level": 2,
+  "name": "destructure",
+  "from": "1 more",
+  "to": "2 more",
+  "want": "REFUSE",
+  "said": "This is a count of `others` (line 6). It changes when there are more or fewer of them.",
+  "verdict": "fair refusal"
+ },
+ {
+  "level": 2,
+  "name": "memo",
+  "from": "fib(10) = 55",
+  "to": "fib(12) = 144",
+  "want": "which = 12",
+  "said": "That changes more than one part of this at once. Try changing one part at a time.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 2,
+  "name": "memo",
+  "from": "fib(10) = 55",
+  "to": "F(10) = 55",
+  "want": "`F(${",
+  "change": ": fib( -> F(",
+  "verdict": "right"
+ },
+ {
+  "level": 3,
+  "name": "groupby",
+  "from": "North: 1500 (Ada, Cy)",
+  "to": "North: 2000 (Ada, Cy)",
+  "want": "amount: 1700 || amount: 800 }",
+  "change": "sales[0].amount: 1200 -> 1700",
+  "verdict": "right"
+ },
+ {
+  "level": 3,
+  "name": "groupby",
+  "from": "North: 1500 (Ada, Cy)",
+  "to": "North: 1500 (Ada, Cyrus)",
+  "want": "\"Cyrus\"",
+  "change": "sales[2].rep: \"Cy\" -> \"Cyrus\"",
+  "verdict": "right"
+ },
+ {
+  "level": 3,
+  "name": "groupby",
+  "from": "South: 800 (Bo)",
+  "to": "East: 800 (Bo)",
+  "want": "\"East\"",
+  "said": "This is a name inside an object, read by `Object.entries(byRegion)` (line 12). Backwrite changes values, not names.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 3,
+  "name": "mapset",
+  "from": "3",
+  "to": "9",
+  "want": "\"apples\", 11 || - -4 || \"pears\", 9",
+  "change": ": 3 -> 9",
+  "verdict": "right"
+ },
+ {
+  "level": 3,
+  "name": "mapset",
+  "from": "12",
+  "to": "20",
+  "want": "\"figs\", 20",
+  "change": "Map(…)[2][1]: 12 -> 20",
+  "verdict": "right"
+ },
+ {
+  "level": 3,
+  "name": "mapset",
+  "from": "figs+kiwis",
+  "to": "figs+limes",
+  "want": "\"limes\"",
+  "said": "This comes out of `seen` (line 6), which is a Set. Backwrite can't work backwards through a Set.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 3,
+  "name": "mapset",
+  "from": "pears",
+  "to": "plums",
+  "want": "\"plums\"",
+  "said": "This comes out of `stock` (line 5), which is a Map. Backwrite can't work backwards through the keys of a Map.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 3,
+  "name": "sorting",
+  "from": "Ali",
+  "to": "Abe",
+  "want": "\"Abe\"",
+  "change": "people[1].n: \"Ali\" -> \"Abe\"",
+  "verdict": "right"
+ },
+ {
+  "level": 3,
+  "name": "sorting",
+  "from": "Kim",
+  "to": "Kit",
+  "want": "\"Kit\"",
+  "change": "people[2].n: \"Kim\" -> \"Kit\"",
+  "verdict": "right"
+ },
+ {
+  "level": 3,
+  "name": "nested",
+  "from": "mains / soup / 9",
+  "to": "mains / soup / 8",
+  "want": "price: 8, kcal: 300",
+  "change": "menu.mains.soup.price: 9 -> 8",
+  "verdict": "right"
+ },
+ {
+  "level": 3,
+  "name": "nested",
+  "from": "mains / pasta / 14",
+  "to": "mains / penne / 14",
+  "want": "penne:",
+  "said": "This is a name inside an object, read by `Object.entries(items)` (line 2). Backwrite changes values, not names.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 3,
+  "name": "nested",
+  "from": "pasta costs 14",
+  "to": "pasta costs 16",
+  "want": "price: 16",
+  "change": "menu.mains.pasta.price: 14 -> 16",
+  "verdict": "right"
+ },
+ {
+  "level": 3,
+  "name": "nested",
+  "from": "12",
+  "to": "13",
+  "want": "price: 10 || price: 4",
+  "change": "menu.drinks.tea.price: 3 -> 4",
+  "verdict": "right"
+ },
+ {
+  "level": 3,
+  "name": "pivot",
+  "from": "Mon\t3\t5",
+  "to": "Mon\t3\t6",
+  "want": "Mon,Raj,6",
+  "change": ": \"Mon,Ann,3;Mon,Raj,5;Tue,Ann,4;Tue,Raj,1\" -> \"Mon,Ann,3;Mon,Raj,6;Tue,Ann,4;Tue,Raj,1\"",
+  "verdict": "right"
+ },
+ {
+  "level": 3,
+  "name": "pivot",
+  "from": "7 vs 6",
+  "to": "9 vs 6",
+  "want": "Ann,5 || Ann,6",
+  "change": ": \"Mon,Ann,3;Mon,Raj,5;Tue,Ann,4;Tue,Raj,1\" -> \"Mon,Ann,3;Mon,Raj,5;Tue,Ann,6;Tue,Raj,1\"",
+  "verdict": "right"
+ },
+ {
+  "level": 4,
+  "name": "regexmatch",
+  "from": "[ERROR] disk full #28",
+  "to": "[ERROR] disk full #30",
+  "want": "(code 30)",
+  "said": "This comes out of `row.match(re)` (line 4). Backwrite can't work backwards through that.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 4,
+  "name": "regexmatch",
+  "from": "[WARN] slow #7",
+  "to": "[WARN] laggy #7",
+  "want": "WARN laggy",
+  "said": "This comes out of `row.match(re)` (line 4). Backwrite can't work backwards through that.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 4,
+  "name": "regexmatch",
+  "from": "14/03/2026",
+  "to": "16/03/2026",
+  "want": "2026-03-16",
+  "said": "This comes out of `row.match(re)` (line 4). Backwrite can't work backwards through that.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 4,
+  "name": "matchall",
+  "from": "eggs x12",
+  "to": "eggs x18",
+  "want": "18 eggs",
+  "said": "No single number or text in your code can make this say that.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 4,
+  "name": "matchall",
+  "from": "loaves x2",
+  "to": "rolls x2",
+  "want": "2 rolls",
+  "said": "No single number or text in your code can make this say that.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 4,
+  "name": "matchall",
+  "from": "17",
+  "to": "20",
+  "want": "6 apples || 15 eggs || 5 loaves",
+  "change": ": 0 -> 3",
+  "verdict": "SILLY"
+ },
+ {
+  "level": 4,
+  "name": "jsondata",
+  "from": "Mon: 21°",
+  "to": "Mon: 25°",
+  "want": "\"hi\":25",
+  "said": "This comes out of `JSON.parse(raw)` (line 2). Backwrite can't work backwards through that.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 4,
+  "name": "jsondata",
+  "from": "Tue: 17.5°",
+  "to": "Wed: 17.5°",
+  "want": "\"d\":\"Wed\"",
+  "said": "This comes out of `JSON.parse(raw)` (line 2). Backwrite can't work backwards through that.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 4,
+  "name": "jsondata",
+  "from": "WEATHER",
+  "to": "FORECAST",
+  "want": "ANY",
+  "said": "This comes out of `JSON.parse(raw)` (line 2). Backwrite can't work backwards through that.",
+  "verdict": "fair refusal"
+ },
+ {
+  "level": 4,
+  "name": "jsondata",
+  "from": "21° max",
+  "to": "23° max",
+  "want": "\"hi\":23",
+  "said": "This comes out of `JSON.parse(raw)` (line 2). Backwrite can't work backwards through that.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 4,
+  "name": "money",
+  "from": "$74,160.00",
+  "to": "$79,200.00",
+  "want": "raise = 0.1 || salary = 76893",
+  "change": "raise: 0.03 -> 0.1",
+  "verdict": "right"
+ },
+ {
+  "level": 4,
+  "name": "money",
+  "from": "3.0%",
+  "to": "4.5%",
+  "want": "raise = 0.045",
+  "change": "raise: 0.03 -> 0.045",
+  "verdict": "right"
+ },
+ {
+  "level": 4,
+  "name": "money",
+  "from": "6,000",
+  "to": "7,000",
+  "want": "salary = 84000",
+  "change": "salary: 72000 -> 84000",
+  "verdict": "right"
+ },
+ {
+  "level": 4,
+  "name": "dates",
+  "from": "2026-02-14",
+  "to": "2026-02-15",
+  "want": "days = 31 || 0, 16",
+  "said": "This comes from a date, `new Date(start)` (line 3). Backwrite can't work backwards through dates.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 4,
+  "name": "dates",
+  "from": "30 days",
+  "to": "45 days",
+  "want": "days = 45",
+  "said": "This is worked out from a count or another value that is not written in your code. Only the formula could change, and that would make it wrong.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 4,
+  "name": "slugs",
+  "from": "/blog/hello-world",
+  "to": "/posts/hello-world",
+  "want": "\"/posts/\"",
+  "change": ": \"/blog/\" -> \"/posts/\"",
+  "verdict": "right"
+ },
+ {
+  "level": 4,
+  "name": "slugs",
+  "from": "/blog/hello-world",
+  "to": "/blog/hello-earth",
+  "want": "ANY",
+  "change": "titles[0]: \"Hello, World!\" -> \"Hello, earth!\"",
+  "verdict": "right"
+ },
+ {
+  "level": 4,
+  "name": "slugs",
+  "from": "Ten Ways To Cook Rice",
+  "to": "Ten Ways To Cook Beans",
+  "want": "Beans",
+  "change": "titles[1]: \"  Ten Ways to Cook  Rice \" -> \"  Ten Ways to Cook  Beans \"",
+  "verdict": "right"
+ },
+ {
+  "level": 5,
+  "name": "classes",
+  "from": "Ida: 1575",
+  "to": "Ida: 1650",
+  "want": "0.1) || Savings(\"Ida\", 1071.42 || deposit(571.42",
+  "change": ": 0.05 -> 0.1",
+  "verdict": "right"
+ },
+ {
+  "level": 5,
+  "name": "classes",
+  "from": "Ida: 1575",
+  "to": "Eva: 1575",
+  "want": "\"Eva\"",
+  "change": ": \"Ida\" -> \"Eva\"",
+  "verdict": "right"
+ },
+ {
+  "level": 5,
+  "name": "classes",
+  "from": "1",
+  "to": "2",
+  "want": "REFUSE",
+  "change": "count: 0 -> 1",
+  "verdict": "SILLY"
+ },
+ {
+  "level": 5,
+  "name": "generators",
+  "from": "5,6,7",
+  "to": "8,9,10",
+  "want": "ANY",
+  "said": "That changes more than one part of this at once. Try changing one part at a time.",
+  "verdict": "fair refusal"
+ },
+ {
+  "level": 5,
+  "name": "generators",
+  "from": "20 40 60",
+  "to": "20 50 60",
+  "want": "2, 5, 6",
+  "change": "[1]: 4 -> 5",
+  "verdict": "right"
+ },
+ {
+  "level": 5,
+  "name": "generators",
+  "from": "8",
+  "to": "11",
+  "want": "naturals(10)",
+  "change": ": 7 -> 10",
+  "verdict": "right"
+ },
+ {
+  "level": 5,
+  "name": "tagged",
+  "from": "[Lin] worked [12] hours",
+  "to": "[Lin] worked [16] hours",
+  "want": "hours = 8",
+  "said": "No single number or text in your code can make this say that.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 5,
+  "name": "tagged",
+  "from": "[Lin] worked [12] hours",
+  "to": "[Lin] slept [12] hours",
+  "want": "slept",
+  "said": "No single number or text in your code can make this say that.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 5,
+  "name": "getset",
+  "from": "180",
+  "to": "720",
+  "want": "scale = 6 || w: 16 || h: 20",
+  "change": "rect.h: 5 -> 20",
+  "verdict": "right"
+ },
+ {
+  "level": 5,
+  "name": "getset",
+  "from": "24",
+  "to": "36",
+  "want": "h: 3 || w: 6",
+  "change": "Object.assign(…).h: 2 -> 3",
+  "verdict": "right"
+ },
+ {
+  "level": 5,
+  "name": "getset",
+  "from": "12",
+  "to": "15",
+  "want": "w: 5",
+  "change": "rect.w: 4 -> 5",
+  "verdict": "right"
+ },
+ {
+  "level": 5,
+  "name": "proxy",
+  "from": "55",
+  "to": "60",
+  "want": "hp: 85 || -= 20",
+  "verdict": "LOAD",
+  "said": "its printed output differs"
+ },
+ {
+  "level": 5,
+  "name": "proxy",
+  "from": "100",
+  "to": "90",
+  "want": "100, v || min(90",
+  "verdict": "LOAD",
+  "said": "its printed output differs"
+ },
+ {
+  "level": 5,
+  "name": "proxy",
+  "from": "hp mp hp mp xp",
+  "to": "hp mp hp mp exp",
+  "want": ".exp || REFUSE",
+  "verdict": "LOAD",
+  "said": "its printed output differs"
+ },
+ {
+  "level": 6,
+  "name": "interpreter",
+  "from": "7",
+  "to": "11",
+  "want": "\"5 4 + 2 * 7 -\" || \"3 6 + 2 * 7 -\" || * 3 -\"",
+  "change": "program: \"3 4 + 2 * 7 -\" -> \"3 6 + 2 * 7 -\"",
+  "verdict": "right"
+ },
+ {
+  "level": 6,
+  "name": "interpreter",
+  "from": "3 4 + 2 * 7 - = 7",
+  "to": "3 4 + 2 * 7 - equals 7",
+  "want": "\" equals \"",
+  "change": ": \" = \" -> \" equals \"",
+  "verdict": "right"
+ },
+ {
+  "level": 6,
+  "name": "parser",
+  "from": "12",
+  "to": "16",
+  "want": "(5 + 4) || (3 + 6)",
+  "said": "This comes out of `src.match(…)` (line 3). Backwrite can't work backwards through that.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 6,
+  "name": "parser",
+  "from": "12",
+  "to": "24",
+  "want": "ANY",
+  "said": "This comes out of `src.match(…)` (line 3). Backwrite can't work backwards through that.",
+  "verdict": "fair refusal"
+ },
+ {
+  "level": 6,
+  "name": "dijkstra",
+  "from": "6",
+  "to": "5",
+  "want": "C: 2 || B: 0 || D: 1",
+  "change": "graph.B.D: 2 -> 1",
+  "verdict": "right"
+ },
+ {
+  "level": 6,
+  "name": "dijkstra",
+  "from": "A > C > B > D",
+  "to": "A -> C -> B -> D",
+  "want": "\" -> \"",
+  "said": "That changes more than one part of this at once. Try changing one part at a time.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 6,
+  "name": "loan",
+  "from": "Monthly 531.85",
+  "to": "Monthly 600.00",
+  "want": "principal = 13537",
+  "change": "principal: 12000 -> 13537.7",
+  "verdict": "right"
+ },
+ {
+  "level": 6,
+  "name": "loan",
+  "from": "Interest 764.34",
+  "to": "Interest 900.00",
+  "want": "annual = 7. || principal = 14",
+  "change": "annual: 6 -> 7.0421",
+  "verdict": "right"
+ },
+ {
+  "level": 6,
+  "name": "loan",
+  "from": "Left 0.00",
+  "to": "Left 5.00",
+  "want": "ANY",
+  "change": "months: 24 -> 24.00943",
+  "verdict": "right"
+ },
+ {
+  "level": 6,
+  "name": "matrix",
+  "from": "5",
+  "to": "9",
+  "want": "3, 8] || [5, 2]",
+  "change": "B[1][1]: 0 -> 2",
+  "verdict": "SILLY"
+ },
+ {
+  "level": 6,
+  "name": "matrix",
+  "from": "1,3,2,4",
+  "to": "1,3,6,4",
+  "want": "[1, 6]",
+  "said": "This comes out of `T.toString()` (line 7). Backwrite can't work backwards through that.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 6,
+  "name": "simulation",
+  "from": "Peak 21.4 m",
+  "to": "Peak 30.0 m",
+  "want": "v = 2 || g = ",
+  "change": "g: 9.8 -> 6.9",
+  "verdict": "right"
+ },
+ {
+  "level": 6,
+  "name": "simulation",
+  "from": "Air time 4.2 s",
+  "to": "Air time 4.2 seconds",
+  "want": "\" seconds\"",
+  "change": ": \" s\" -> \" seconds\"",
+  "verdict": "right"
+ },
+ {
+  "level": 7,
+  "name": "promises",
+  "from": "Noor gets 60",
+  "to": "Noor gets 90",
+  "want": "points: 60 || * 2.25",
+  "said": "Changing the code to do that would also move something this output depends on, so it cannot reach that value.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 7,
+  "name": "promises",
+  "from": "Noor gets 60",
+  "to": "Nour gets 60",
+  "want": "\"Nour\"",
+  "said": "Changing the code to do that would also move something this output depends on, so it cannot reach that value.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 7,
+  "name": "promises",
+  "from": "loading",
+  "to": "please wait",
+  "want": "\"please wait\"",
+  "change": ": \"loading\" -> \"please wait\"",
+  "verdict": "right"
+ },
+ {
+  "level": 7,
+  "name": "timers",
+  "from": "2 set",
+  "to": "2 steady",
+  "want": "\"steady\"",
+  "said": "Changing the code to do that would also move something this output depends on, so it cannot reach that value.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 7,
+  "name": "timers",
+  "from": "3 go",
+  "to": "3 GO!",
+  "want": "\"GO!\"",
+  "said": "Changing the code to do that would also move something this output depends on, so it cannot reach that value.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 7,
+  "name": "emitter",
+  "from": "desk: 150",
+  "to": "desk: 200",
+  "want": "\"desk\", 170 || \"lamp\", 80",
+  "change": ": 120 -> 170",
+  "verdict": "right"
+ },
+ {
+  "level": 7,
+  "name": "emitter",
+  "from": "lamp: 30",
+  "to": "light: 30",
+  "want": "\"light\"",
+  "change": ": \"lamp\" -> \"light\"",
+  "verdict": "right"
+ },
+ {
+  "level": 7,
+  "name": "reducer",
+  "from": "13",
+  "to": "17",
+  "want": "by: 7 || state.count * 2.8",
+  "change": "store(reducer, initial).(…).by: 5 -> 7",
+  "verdict": "right"
+ },
+ {
+  "level": 7,
+  "name": "reducer",
+  "from": "5 then 3",
+  "to": "5 then 4",
+  "want": "by: 4",
+  "change": "store(reducer, initial).(…).by: 3 -> 4",
+  "verdict": "right"
+ },
+ {
+  "level": 7,
+  "name": "asyncall",
+  "from": "60",
+  "to": "75",
+  "want": "25 || 35 || 45",
+  "said": "Changing the code to do that would also move something this output depends on, so it cannot reach that value.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 7,
+  "name": "asyncall",
+  "from": "caught late",
+  "to": "caught early",
+  "want": "\"early\"",
+  "said": "No single number or text in your code can make this say that.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 8,
+  "name": "modern",
+  "from": "12",
+  "to": "20",
+  "want": "||= 5",
+  "change": "cfg.retries: 3 -> 5",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "modern",
+  "from": "none",
+  "to": "empty",
+  "want": "\"empty\"",
+  "change": "cfg.label: \"none\" -> \"empty\"",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "modern",
+  "from": "1-4-9-16",
+  "to": "1/4/9/16",
+  "want": "\"/\"",
+  "said": "That changes more than one part of this at once. Try changing one part at a time.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 8,
+  "name": "modern",
+  "from": "1,9,3",
+  "to": "1,8,3",
+  "want": "with(1, 8)",
+  "change": ": 9 -> 8",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "bigbits",
+  "from": "18446744073709551616",
+  "to": "5",
+  "want": "REFUSE",
+  "said": "This did not come from a number or text in your code that Backwrite can find.",
+  "verdict": "fair refusal"
+ },
+ {
+  "level": 8,
+  "name": "bigbits",
+  "from": "write",
+  "to": "WRITE",
+  "want": "\"WRITE\"",
+  "change": ": \"write\" -> \"WRITE\"",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "bigbits",
+  "from": "210",
+  "to": "211",
+  "want": "73, 105 || 106, 33 || 105, 34",
+  "said": "This did not come from a number or text in your code that Backwrite can find.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 8,
+  "name": "bigbits",
+  "from": "Hi!",
+  "to": "Ho!",
+  "want": "ANY",
+  "said": "This did not come from a number or text in your code that Backwrite can find.",
+  "verdict": "fair refusal"
+ },
+ {
+  "level": 8,
+  "name": "clone",
+  "from": "2 -> 8",
+  "to": "2 -> 10",
+  "want": "*= 5",
+  "change": "next.limits.cpu: 4 -> 5",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "clone",
+  "from": "9",
+  "to": "13",
+  "want": "cpu: 3 || *= 6",
+  "said": "This is worked out from a count or another value that is not written in your code. Only the formula could change, and that would make it wrong.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 8,
+  "name": "clone",
+  "from": "c",
+  "to": "z",
+  "want": "\"z\"",
+  "said": "This comes out of `JSON.parse(JSON.stringify(next))` (line 6). Backwrite can't work backwards through that.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 8,
+  "name": "clone",
+  "from": "{\"name\":\"v1\",\"tags\":[\"a\",\"b\",\"c\"],\"limits\":{\"cpu\":8}}",
+  "to": "{\"name\":\"v2\",\"tags\":[\"a\",\"b\",\"c\"],\"limits\":{\"cpu\":8}}",
+  "want": "\"v2\"",
+  "said": "This comes out of `JSON.stringify(next)` (line 4). Backwrite can't work backwards through that.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 8,
+  "name": "query",
+  "from": "Showing 26 to 50",
+  "to": "Showing 26 to 60",
+  "want": "ANY",
+  "said": "This comes from `q.get(\"page\")` (line 2), which gets it from outside your code.",
+  "verdict": "fair refusal"
+ },
+ {
+  "level": 8,
+  "name": "query",
+  "from": "price",
+  "to": "name",
+  "want": "sort=name",
+  "said": "This comes from `q.get(\"sort\")` (line 4), which gets it from outside your code.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 8,
+  "name": "query",
+  "from": "80",
+  "to": "100",
+  "want": "max=50",
+  "change": ": 2 -> 2.5",
+  "verdict": "SILLY"
+ },
+ {
+  "level": 8,
+  "name": "template",
+  "from": "Dear Sam, you owe 42 by Friday.",
+  "to": "Dear Sam, you owe 50 by Friday.",
+  "want": "amount: 50",
+  "change": "vars.amount: 42 -> 50",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "template",
+  "from": "Dear Sam, you owe 42 by Friday.",
+  "to": "Dear Sam, you owe 42 by Monday.",
+  "want": "\"Monday\"",
+  "change": "vars.when: \"Friday\" -> \"Monday\"",
+  "verdict": "right"
+ },
+ {
+  "level": 8,
+  "name": "template",
+  "from": "<h1>Title</h1><p>Some <b>bold</b> move</p>",
+  "to": "<h1>Title</h1><p>Some <b>brave</b> move</p>",
+  "want": "*brave*",
+  "said": "No single number or text in your code can make this say that.",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 9,
+  "name": "dom-h",
+  "from": "Team",
+  "to": "Crew",
+  "want": "\"Crew\"",
+  "change": "state.title: \"Team\" -> \"Crew\"",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "dom-h",
+  "from": "Ada: 32h",
+  "to": "Ada: 36h",
+  "want": "h: 36",
+  "change": "state.people[0].h: 32 -> 36",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "dom-h",
+  "from": "72",
+  "to": "80",
+  "want": "h: 40 }, || h: 48",
+  "change": "state.people[1].h: 40 -> 48",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "dom-class",
+  "from": "Mug",
+  "to": "Cup",
+  "want": "\"Cup\"",
+  "said": "NO TRAIL: []",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 9,
+  "name": "dom-class",
+  "from": "$9.00",
+  "to": "$6.00",
+  "want": "base: 8 || off: 50",
+  "said": "NO TRAIL: []",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 9,
+  "name": "dom-class",
+  "from": "$40.00",
+  "to": "$45.00",
+  "want": "base: 45",
+  "said": "NO TRAIL: []",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 9,
+  "name": "dom-svg",
+  "from": "4",
+  "to": "7",
+  "want": "[7, 9, 6]",
+  "change": "data[0]: 4 -> 7",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "dom-svg",
+  "from": "9",
+  "to": "12",
+  "want": "[4, 12, 6]",
+  "change": "data[1]: 9 -> 12",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "dom-table",
+  "from": "300",
+  "to": "450",
+  "want": "Desk,3,150 || Desk,2,225",
+  "change": ": item,qty,price\nDesk,2,150\nChair,8,45 -> item,qty,price\nDesk,3,150\nChair,8,45",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "dom-table",
+  "from": "Chair",
+  "to": "Stool",
+  "want": "Stool,8",
+  "change": ": item,qty,price\nDesk,2,150\nChair,8,45 -> item,qty,price\nDesk,2,150\nStool,8,45",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "dom-table",
+  "from": "660",
+  "to": "750",
+  "want": "ANY",
+  "said": "NO TRAIL: [\"text item\",\"text qty\",\"text price\",\"text total\",\"text Desk\",\"text 2\",\"text 150\",\"text 300\",\"text Chair\",\"text 8\",\"text 45\",\"text 360\"]",
+  "verdict": "fair refusal"
+ },
+ {
+  "level": 9,
+  "name": "dom-table",
+  "from": "item",
+  "to": "thing",
+  "want": "thing,qty",
+  "change": ": item,qty,price\nDesk,2,150\nChair,8,45 -> thing,qty,price\nDesk,2,150\nChair,8,45",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "dom-async",
+  "from": "Milk",
+  "to": "Oats",
+  "want": "\"Oats\"",
+  "said": "No single number or text in your code can make this say that.",
+  "change": "",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 9,
+  "name": "dom-async",
+  "from": "4.50",
+  "to": "5.25",
+  "want": "c: 5.25",
+  "said": "No single number or text in your code can make this say that.",
+  "change": "",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 9,
+  "name": "dom-async",
+  "from": "2 items, 7.50 total",
+  "to": "2 items, 9.00 total",
+  "want": "c: 4.5 }, || c: 6",
+  "said": "Changing the code to do that would also move something this output depends on, so it cannot reach that value.",
+  "change": "",
+  "verdict": "REFUSED"
+ },
+ {
+  "level": 9,
+  "name": "dom-store",
+  "from": "Lima",
+  "to": "Cusco",
+  "want": "\"Cusco\"",
+  "change": "createStore(…).place: \"Lima\" -> \"Cusco\"",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "dom-store",
+  "from": "25C is 77F",
+  "to": "25C is 86F",
+  "want": "ANY",
+  "change": ": 32 -> 41",
+  "verdict": "right"
+ },
+ {
+  "level": 9,
+  "name": "dom-store",
+  "from": "25C is 77F",
+  "to": "30C is 86F",
+  "want": "celsius: 25, || + 10",
+  "said": "That changes more than one part of this at once. Try changing one part at a time.",
+  "change": "",
+  "verdict": "REFUSED"
+ }
+]
