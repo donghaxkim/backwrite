@@ -1,5 +1,6 @@
 // Values that came from the source carry a trail back to it.
 import { MARK } from './compile.js'
+import { createEdge, shy, twins } from './edge.js'
 
 /** A traced value: `v` is the plain value; the rest says how it was made. */
 export class N {
@@ -81,6 +82,8 @@ export function deep(x, seen = new Map()) {
   if (x instanceof N) return x.v
   if (typeof x !== 'object' || x === null) return x
   if (seen.has(x)) return seen.get(x)
+  if (shy.has(x)) return x
+  if (twins.has(x)) return twins.get(x)
   const arr = Array.isArray(x), proto = Object.getPrototypeOf(x)
   if (x instanceof Map) { const m = new Map(); seen.set(x, m); for (const [k, v] of x) m.set(k, deep(v, seen)); return m }
   if (!arr && proto !== Object.prototype && proto !== null) return x
@@ -163,7 +166,7 @@ export function createRuntime(lits, opts = {}) {
   def(AP, 'includes indexOf lastIndexOf', (self, a, s, f) => f.apply(AP.map.call(self, u), a.map(u)))
   def(AP, 'join', (self, a) => {
     const sep = a.length && a[0] !== undefined ? a[0] : ',', parts = []
-    AP.forEach.call(AP.slice.call(self), (x, i) => { if (i) parts.push(sep); parts.push(x == null ? '' : text(x)) })
+    Array.from({ length: u(self.length) }, (_, i) => self[i]).forEach((x, i) => { if (i) parts.push(sep); parts.push(x == null ? '' : text(x)) })
     return parts.some(p => p instanceof N) ? cat(parts) : parts.join('')
   })
   def(Array, 'from of', (self, a, s, f, k) => k === 'from' ? Array.from(rt.it(a[0]), ...a.slice(1).map(cb)) : raw(self, a, s, f))
@@ -200,7 +203,7 @@ export function createRuntime(lits, opts = {}) {
   const numeric = x => { x = prim(x, 'number'); return x instanceof N ? num(x) : typeof x === 'bigint' ? x : Number(x) }
   const FP = Function.prototype
   special.set(FP.call, (self, a, s) => invoke(self, a[0], a.slice(1), s))
-  special.set(FP.apply, (self, a, s) => invoke(self, a[0], Array.from(a[1] || []), s))
+  special.set(FP.apply, (self, a, s) => invoke(self, a[0], Array.from(edge.it(a[1] || [])), s))
   special.set(FP.bind, (self, a) => {
     if (!ours(self) && !special.has(self)) return FP.bind.apply(self, a)
     const b = function (...r) { return new.target ? Reflect.construct(self, [...a.slice(1), ...r]) : invoke(self, a[0], [...a.slice(1), ...r]) }
@@ -224,11 +227,13 @@ export function createRuntime(lits, opts = {}) {
         const nodesIn = (self, a, s, f) => f.apply(self, a.map(x => { if (!(x instanceof N) && typeof x !== 'string' && typeof x !== 'number') return x; const t = G.document.createTextNode(u(x)); record(s, { kind: 'text', el: t }, str(x)); return t }))
     def(E, 'append prepend replaceChildren before after replaceWith', nodesIn)
     def(G.DocumentFragment?.prototype, 'append prepend replaceChildren', nodesIn)
+    def(G.CharacterData?.prototype, 'before after replaceWith', nodesIn)
     def(G.Document.prototype, 'createTextNode', (self, a, s, f) => { const t = f.call(self, u(a[0])); record(s, { kind: 'text', el: t }, str(a[0])); return t })
     def(E, 'setAttribute', (self, a, s, f) => { f.call(self, u(a[0]), u(a[1])); attr(self, String(u(a[0])), str(a[1]), s) })
     def(E, 'setAttributeNS', (self, a, s, f) => { f.call(self, u(a[0]), u(a[1]), u(a[2])); attr(self, String(u(a[1])), str(a[2]), s) })
     def(G.CSSStyleDeclaration.prototype, 'setProperty', (self, a, s, f) => { f.apply(self, a.map(u)); record(s, { kind: 'style', el: owner.get(self), name: String(u(a[0])) }, str(a[1])) })
   }
+  const edge = createEdge({ G, def, special, invoke, text, truthy, ours, mine, record, written, outputs, blind, owner, html, get rt() { return rt } })
   function attr(el, name, node, site) {
     if (name === 'style' && carries(node)) { for (const d of styles(node.v)) record(site, { kind: 'style', el, name: d.name }, slice(node, d.s, d.e)) }
     else record(site, { kind: 'attr', el, name }, node)
@@ -236,10 +241,10 @@ export function createRuntime(lits, opts = {}) {
 
   function invoke(f, self, a, site) {
     if (typeof f !== 'function') throw new TypeError(where(site) + ' is not a function')
-    if (ours(f)) return f.apply(self, a)
+    if (ours(f)) return Reflect.apply(f, self, a)
     const s = special.get(f)
     if (s) return s(self, a, site, f)
-    return f.apply(u(self), a.map(x => typeof x === 'function' ? x : deep(x)))
+    return edge.call(f, self, a)
   }
   const where = s => { const x = opts.sites?.[s]; return x ? opts.source.slice(x.start, x.end).replace(/\((?:.|\n)*$/, '') || 'That value' : 'That value' }
 
@@ -272,7 +277,7 @@ export function createRuntime(lits, opts = {}) {
             return parts.map(x => { const i = v.indexOf(x, at); at = i + x.length; if (typeof p[0] === 'string') at += p[0].length; else { const m = v.slice(at).match(p[0]); if (m && m.index === 0) at += m[0].length } return slice(n, i, i + x.length) })
           }
           break
-        case 'toUpperCase': case 'toLowerCase': { const r = v[k](); return r.length === L ? mk('case', r, { src: n, f: x => x[k]() }) : r }
+        case 'toUpperCase': case 'toLowerCase': { const r = v[k](); if (r.length === L) return mk('case', r, { src: n, f: x => x[k]() }); break }
         case 'toString': case 'valueOf': return o
       }
       if (a.some(x => x instanceof N) || o instanceof N) switch (k) {
@@ -314,7 +319,8 @@ export function createRuntime(lits, opts = {}) {
     const f = v[k]
     if (typeof f !== 'function') throw new TypeError(where(site) + ' is not a function')
     if (ours(f)) return f.apply(v, a)
-    return f.apply(v, a.map(x => typeof x === 'function' ? (...y) => u(invoke(x, undefined, y)) : deep(x)))
+    const r = f.apply(v, a.map(x => typeof x === 'function' ? (...y) => u(invoke(x, undefined, y)) : deep(x)))
+    return t === 'string' && edge.word(o, k, a, r) || r
   }
 
   // Counting up in a loop is one addition, not a chain of thousands.
@@ -333,7 +339,8 @@ export function createRuntime(lits, opts = {}) {
       const c = COMPARE[o]
       if (c) {
         const x = u(a), y = u(b)
-        if (o === '===' || o === '!==' || o === 'in' || o === 'instanceof') return c(x, y)
+        if (o === 'instanceof') return edge.lineage(() => c(x, y))
+        if (o === '===' || o === '!==' || o === 'in') return c(x, y)
         const ox = isObj(x), oy = isObj(y)
         if (!ox && !oy) return c(x, y)
         if (o === '==' || o === '!=') return ox && oy || x == null || y == null ? c(x, y) : c(u(prim(x)), u(prim(y)))
@@ -361,29 +368,35 @@ export function createRuntime(lits, opts = {}) {
       k = u(k)
       if (o instanceof N) { const i = typeof k === 'number' ? k : /^\d+$/.test(String(k)) ? +k : -1; return typeof o.v === 'string' && i >= 0 && i < o.v.length ? slice(o, i, i + 1) : o.v[k] }
       const v = o[k]
+      if (edge.odd(o)) return v
       if (k === 'style' && o.nodeType === 1) owner.set(v, o)
-      if (typeof v === 'string' && (k === 'innerHTML' || k === 'textContent')) { const l = last.get(o); if (l && l.k === k && l.now === v) return l.node; return reread(o, k, v) }
-      return v
+      if (typeof v === 'string' && (k === 'innerHTML' || k === 'textContent' || k === 'outerHTML')) { const l = last.get(o); if (l && l.k === k && l.now === v) return l.node; return reread(o, k, v) }
+      return edge.got(o, k, v)
     },
     set(o, k, v, site) {
       k = u(k)
       if (o instanceof N) return v
-      if (!hostSetter(o, k)) { o[k] = v; return v }
+      if (edge.odd(o)) { o[k] = v; return v }
+      if (!hostSetter(o, k)) { o[k] = v; if (ArrayBuffer.isView(o) || edge.rebuilds(o)) edge.set(o, k, v); return v }
+      if (k === 'outerHTML' && o.nodeType === 1) { const s = str(v), near = o.parentNode && [o.previousSibling, o.nextSibling, o.parentNode], now = []; o[k] = u(s); if (near) for (let x = near[0] ? near[0].nextSibling : near[2].firstChild; x && x !== near[1]; x = x.nextSibling) now.push(x); html(now, s, site); return v }
       o[k] = v instanceof N ? v.v : deep(v)
       const s = str(v)
       if (o.nodeType === undefined && typeof o.cssText === 'string') { const el = owner.get(o); if (k === 'cssText') attr(el, 'style', s, site); else record(site, { kind: 'style', el, name: String(k).replace(/[A-Z]/g, c => '-' + c.toLowerCase()) }, s) }
       else if (o.nodeType) {
-        if (k === 'innerHTML') html(o, s, site)
+        if (k === 'innerHTML') html(edge.inside(o), s, site)
         else if (k === 'style') attr(o, 'style', s, site)
         else if (k === 'textContent' || k === 'innerText' || k === 'data' || k === 'nodeValue') record(site, { kind: 'text', el: o }, s)
         else record(site, { kind: 'attr', el: o, name: String(k) }, s)
         if (s instanceof N && (k === 'innerHTML' || k === 'textContent')) last.set(o, { k, now: o[k], node: s })
-      }
+      } else edge.set(o, k, v)
       return v
     },
     call: (f, a, s) => invoke(f, undefined, a, s),
+    tag: (f, ids, raws, xs, s) => rt.call(f, [edge.strings(ids, raws), ...xs], s),
+    tagm: (o, k, ids, raws, xs, s) => rt.callm(o, k, [edge.strings(ids, raws), ...xs], s),
+    built: edge.built,
     sup: (f, self, a, s) => invoke(f, self, a, s),
-    callref: (r, a, s) => rt.callm(r.o, r.k, a, s),
+    callref: (r, a, s) => edge.odd(r.o) ? rt.sup(r.v, r.o, a, s) : rt.callm(r.o, r.k, a, s),
     callm(o, k, a, s) {
       k = u(k)
       const v = u(o)
@@ -404,11 +417,11 @@ export function createRuntime(lits, opts = {}) {
       if (C === Array) return a.length === 1 ? new Array(typeof u(a[0]) === 'number' ? u(a[0]) : a[0]) : Array.of(...a)
       if (C === Map) return new Map(a[0] ? Array.from(a[0], e => [u(e[0]), e[1]]) : undefined)
       if (C === Set) return new Set(a[0] ? Array.from(rt.it(a[0]), u) : undefined)
-      if (C === Promise || C === Proxy) return new C(...a)
+      if (C === Promise) return new C(...a)
       if (C === Date && !a.length) return new Date(clock)
-      return new C(...a.map(x => deep(x)))
+      return edge.build(C, a)
     },
-    it: x => x,
+    it: x => edge.it(x),
   }
 
   /** HTML read back from the page: put the traced pieces back where they are. */
@@ -416,7 +429,7 @@ export function createRuntime(lits, opts = {}) {
     if (!v || !el.ownerDocument || !outputs.size) return v
     const node = (x, slot) => { const key = written.get(x)?.get(slot); return key === undefined ? null : outputs.get(key)?.node }
     const textOf = x => node(x, 'text ') || (x.parentNode.childNodes.length === 1 ? node(x.parentNode, 'text ') : null)
-    const walker = el.ownerDocument.createTreeWalker(el, k === 'textContent' ? 4 : 5), parts = []
+    const list = edge.order(k === 'outerHTML' ? [el] : el.childNodes).filter(x => x.nodeType === 3 || x.nodeType === 1 && k !== 'textContent')[Symbol.iterator](), walker = { nextNode: () => list.next().value }, parts = []
     let x, at = 0, i = 0, any = false
     const put = (s, e, n) => { if (n && n.v === v.slice(s, e)) { parts.push(v.slice(at, s), n); at = e; any = true } }
     if (k === 'textContent') { let p = 0; while ((x = walker.nextNode())) { put(p, p + x.data.length, textOf(x)); p += x.data.length } }
@@ -442,11 +455,12 @@ export function createRuntime(lits, opts = {}) {
   }
 
   /** Match the pieces of an HTML string to the page nodes the browser made from it. */
-  function html(el, s, site) {
+  function html(roots, s, site) {
     if (!carries(s)) return
-    const toks = tokenize(s.v), walker = el.ownerDocument.createTreeWalker(el, 5)
-    let at = 0, x
-    while ((x = walker.nextNode())) {
+    const toks = tokenize(s.v)
+    let at = 0
+    for (const x of edge.order(roots)) {
+      if (x.nodeType !== 1 && x.nodeType !== 3) continue
       const text = x.nodeType === 3
       if (text && !x.data.trim()) continue
       let i = at
