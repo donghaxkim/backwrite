@@ -8,7 +8,8 @@
 import { Program, run } from './core.js'
 import { N } from './runtime.js'
 
-const kids = n => n.args || n.parts || (n.num ? [n.num] : n.str ? [n.str] : n.src ? [n.src] : [])
+// A name read back from an object or a Set can stand for several rows, so it does not count as belonging to one.
+const kids = n => n.t === 'key' ? [] : n.args || n.parts || (n.num ? [n.num] : n.str ? [n.str] : n.src ? [n.src] : [])
 const memo = f => { const m = new WeakMap(); return x => { if (!m.has(x)) m.set(x, f(x)); return m.get(x) } }
 const within = (a, b) => a.start >= b.start && a.end <= b.end
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
@@ -31,7 +32,7 @@ const listsOf = memo(p => {
   }
   visit(p.ast, '', null)
   for (const l of p.lits) {
-    if (l.kind === 'num' || !l.value?.includes('\n') || l.value.includes('<') || l.raw.includes('\\\\')) continue
+    if (l.kind === 'num' || l.kind === 'key' || !l.value?.includes('\n') || l.value.includes('<') || l.raw.includes('\\\\')) continue
     if (l.kind === 'tpl' && (src[l.start - 1] !== '`' || src[l.end] !== '`')) continue
     const a = l.kind === 'tpl' ? l.start : l.start + 1, b = l.kind === 'tpl' ? l.end : l.end - 1
     const els = [], re = /\\n|\r?\n/g, raw = src.slice(a, b); let at = 0, v = 0, m
@@ -87,8 +88,9 @@ const RULE = /^(br|hr|script|style)$/i
 function look(p, where) {
   const items = []
   const item = (tag, more) => { const x = { tag, uses: new Map(), text: new Set(), free: '', ...more }; items.push(x); return x }
+  const rooted = n => trail(p, n).size > 0
   const feed = (x, node, plain) => { for (const [pos, c] of trail(p, node)) { x.uses.set(pos, (x.uses.get(pos) || 0) + c); if (!plain) x.text.add(pos) } }
-  if (where.kind === 'log') for (const o of p.logged) { const x = item('log ' + o.site, { key: o.key }); if (o.node) feed(x, o.node); else x.free = mask(o.value) }
+  if (where.kind === 'log') for (const o of p.logged) { const x = item('log ' + o.site, { key: o.key }); if (o.node && rooted(o.node)) feed(x, o.node); else x.free = mask(o.value) }
   if (where.kind === 'return') {
     let v = p.traced; for (const k of where.path) v = v?.[k]
     if (!Array.isArray(v)) return null
@@ -100,7 +102,7 @@ function look(p, where) {
     const byEl = new Map(), latest = new Map()
     for (const el of box.children) if (!RULE.test(el.localName)) byEl.set(el, item(el.localName, { el }))
     for (const o of p.outputs.values()) {
-      if (!o.el) continue
+      if (!o.el || o.node && !rooted(o.node)) continue
       let e = o.el; while (e && e.parentNode !== box) e = e.parentNode
       if (!byEl.has(e)) continue
       if (!latest.has(o.el)) latest.set(o.el, new Map())

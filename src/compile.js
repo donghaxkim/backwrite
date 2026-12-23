@@ -27,7 +27,7 @@ const isNeg = n => n.type === 'UnaryExpression' && n.operator === '-' && isNum(n
 
 /** Find every editable literal, with a role (how likely a person means it) and a label. */
 function annotate(ast, src) {
-  const lits = [], byNode = new Map(), reassigned = new Set()
+  const lits = [], byNode = new Map(), reassigned = new Set(), names = []
   ;(function scan(n) {
     if (n.type === 'AssignmentExpression' && n.left.type === 'Identifier') reassigned.add(n.left.name)
     if (n.type === 'UpdateExpression' && n.argument.type === 'Identifier') reassigned.add(n.argument.name)
@@ -77,13 +77,17 @@ function annotate(ast, src) {
     if (n.type === 'TemplateElement') return add(n, 'tpl', n.value.cooked, n.start, n.end)
     path.push(n)
     for (const c of children(n)) {
+      // Names written in { } can be read back as text. `__proto__: x` is not a name.
+      if (n.type === 'Property' && parent.type === 'ObjectExpression' && c === n.key && !n.computed && (n.shorthand || n.method || (c.name ?? c.value) !== '__proto__')) names.push([c, { kind: 'key', value: String(c.name ?? c.value), start: c.start, end: c.end, raw: src.slice(c.start, c.end), short: n.shorthand, ...describe(c) }])
       if ((n.type === 'Property' || n.type === 'PropertyDefinition' || n.type === 'MethodDefinition') && c === n.key && !n.computed) continue
       if (n.type === 'Property' && n.shorthand && c === n.key) continue
       walk(c, n)
     }
     path.pop()
   })(ast, null)
-  return { lits, byNode }
+  // Last, so that every other literal keeps its number.
+  const nameIds = new Map(names.map(([node, l]) => [node, lits.push({ id: lits.length, ...l }) - 1]))
+  return { lits, byNode, nameIds }
 }
 
 /** `explain` adds the places of checks, counts and so on; see explain.js. Without it nothing extra is written. */
@@ -95,7 +99,9 @@ export function compile(src, explain = false) {
     if (/'import' and 'export'/.test(e.message)) e.message = 'import and export are not supported yet. Paste a plain script.'
     throw e
   }
-  const { lits, byNode } = annotate(ast, src)
+  const { lits, byNode, nameIds } = annotate(ast, src)
+  // Most programs never read names back, and then nothing has to be remembered about each object.
+  const named = /\b(?:keys|entries|ownKeys|getOwnPropertyNames|in)\b/.test(src)
   const sites = [], marks = []
   let temps = [], tempN = 0
   const temp = () => { const t = T + ++tempN; temps.push(t); return t }
@@ -224,6 +230,15 @@ export function compile(src, explain = false) {
         if (n.shorthand) return src.slice(n.start, n.end)
         return splice(n, [...(n.computed ? [rep(n.key, `${T}.u(${gen(n.key)})`)] : []), rep(n.value, !n.computed && !n.method && (n.key.name ?? n.key.value) === '__proto__' ? `${T}.u(${gen(n.value)})` : gen(n.value))])
       }
+      case 'ObjectExpression': {
+        const ids = [], more = [], from = text => { if (!named) return text; const t = temp(); more.push(t); return `${t}=${text}` }
+        const text = splice(n, n.properties.map(p => {
+          if (p.type === 'SpreadElement') return rep(p, `...${T}.u(${from(gen(p.argument))})`)
+          if (nameIds.has(p.key)) ids.push(nameIds.get(p.key))
+          return rep(p, p.computed ? splice(p, [rep(p.key, `${T}.u(${from(gen(p.key))})`), rep(p.value, gen(p.value))]) : gen(p))
+        }))
+        return named && (ids.length || more.length) ? `${T}.O(${text},[${ids}],[${more}])` : text
+      }
       case 'SequenceExpression': return `(${generic(n)})`
       case 'TemplateLiteral': return `${T}.T([${n.quasis.map(q => byNode.get(q).id)}],[${n.expressions.map(gen).join(',')}])`
       case 'TaggedTemplateExpression': if (n.tag.type !== 'MemberExpression' || !native(n.tag)) {
@@ -246,6 +261,7 @@ export function compile(src, explain = false) {
         if (n.operator === '!') return `(!${test(n.argument)})`
         if (n.operator === 'delete') {
           const a = n.argument
+          if (named && a.type === 'MemberExpression' && !native(a)) { const t = temp(); return `delete (${t}=${gen(a.object)})[${T}.gone(${t},${key(a)})]` }
           return a.type === 'MemberExpression' ? splice(n, [rep(a, pattern(a))]) : src.slice(n.start, n.end)
         }
         if (n.operator === 'void') return `(void ${gen(n.argument)})`
@@ -266,6 +282,7 @@ export function compile(src, explain = false) {
         return `${T}.call(${gen(c)},${args(n.arguments)},${site(n)})`
       }
       case 'NewExpression': return `${T}.new(${gen(n.callee)},${args(n.arguments)}${mark(n)})`
+      case 'YieldExpression': return n.delegate ? splice(n, [rep(n.argument, `${T}.it(${gen(n.argument)}${mark(n.argument)})`)]) : generic(n)
       case 'SpreadElement': return `...${T}.it(${gen(n.argument)}${mark(n.argument)})`
       case 'IfStatement': return splice(n, [rep(n.test, test(n.test)), rep(n.consequent, gen(n.consequent)), ...(n.alternate ? [rep(n.alternate, gen(n.alternate))] : [])])
       case 'WhileStatement': case 'DoWhileStatement': return loop(n, [rep(n.test, test(n.test))])
@@ -277,9 +294,10 @@ export function compile(src, explain = false) {
         return loop(n, r)
       }
       case 'ForOfStatement': case 'ForInStatement': {
-        if (explain && n.type === 'ForInStatement' && n.left.type === 'VariableDeclaration' && n.left.kind !== 'var' && n.left.declarations[0].id.type === 'Identifier') {
-          const k = T + 'k' + ++tempN
-          return `for(const ${k} in ${T}.u(${gen(n.right)})){${T}.tick();${n.left.kind} ${n.left.declarations[0].id.name}=${T}.name(${k}${mark(n.right)});${gen(n.body)}}`
+        const v = n.left.type === 'VariableDeclaration' ? n.left.declarations[0] : null, id = v ? v.id : n.left
+        if (n.type === 'ForInStatement' && id.type === 'Identifier' && !v?.init) {
+          const k = T + 'k' + ++tempN, o = temp(), name = `${T}.nm(${o},${k})`
+          return splice(n, [rep(n.left, `const ${k}`), rep(n.right, `${o}=${T}.u(${gen(n.right)})`), rep(n.body, `{${T}.tick();${v ? n.left.kind + ' ' : ''}${id.name}=${explain ? `${T}.name(${name}${mark(n.right)})` : name};${gen(n.body)}}`)])
         }
         const left = n.left.type === 'VariableDeclaration' ? splice(n.left, n.left.declarations.map(d => rep(d.id, pattern(d.id)))) : pattern(n.left)
         return loop(n, [rep(n.left, left), rep(n.right, `${T}.${n.type === 'ForOfStatement' ? 'it' : 'u'}(${gen(n.right)}${n.type === 'ForOfStatement' ? mark(n.right) : ''})`)])

@@ -25,7 +25,7 @@ export function allLits(root) {
   return ids
 }
 // "1,200" with its comma taken out is in pieces, but still one number written in one text.
-export function textSource(n) { const p = flat(n); if (p.length !== 1) { const l = p.map(textSource); return l[0] && l.every(x => x === l[0]) ? l[0] : null } n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' || n.t === 'map' ? textSource(n.src) : n.t === 'fn' && n.args.length === 1 && typeof n.args[0].v === 'string' ? textSource(n.args[0]) : null }
+export function textSource(n) { const p = flat(n); if (p.length !== 1) { const l = p.map(textSource); return l[0] && l.every(x => x === l[0]) ? l[0] : null } n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' || n.t === 'map' || n.t === 'key' ? textSource(n.src) : n.t === 'fn' && n.args.length === 1 && typeof n.args[0].v === 'string' ? textSource(n.args[0]) : null }
 
 /** The part of the trail that depends on one leaf, ready to replay with other values. */
 export function plan(root, leaf) {
@@ -154,7 +154,8 @@ export function textGoals(n, text, many) {
   if (n.v === text) return []
   switch (n.t) {
     case 'lit': return typeof n.v === 'string' ? [{ lit: n, text }] : []
-    case 'sub': return textGoals(n.src, n.src.v.slice(0, n.s) + text + n.src.v.slice(n.e), many)
+    case 'sub': { const g = textGoals(n.src, n.src.v.slice(0, n.s) + text + n.src.v.slice(n.e), many); if (g[0] && n.src.t === 'lit') g[0].at = [n.s, n.e, text]; return g }
+    case 'key': return textGoals(n.src, text, many).map(g => ({ ...g, key: n, name: text }))
     case 'case': { const d = diff(n.v, text), s = n.src.v; return textGoals(n.src, s.slice(0, d.s) + d.mid + s.slice(d.e), many) }
     case 'fn': return guesses(n, text).flatMap(([a, to]) => typeof to === 'string' ? textGoals(a, to, many) : [{ num: a, target: to, accept: x => n.f(...n.args.map(b => b === a ? x : b.v)) === text }])
     case 'pick': return n.list.includes(text) ? [] : textGoals(n.args[1], text, many)
