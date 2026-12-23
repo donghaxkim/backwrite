@@ -1,0 +1,259 @@
+[
+ {
+  "id": "histogram",
+  "group": "drag",
+  "repo": "francisngo/build-histogram",
+  "author": "francisngo",
+  "licence": "none stated",
+  "commit": "8f6526a09b5922ae0789de97dc747b3eb6925888",
+  "page": "https://github.com/francisngo/build-histogram/blob/8f6526a09b5922ae0789de97dc747b3eb6925888/index.html",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "histogram.css"
+  ],
+  "lines": 40,
+  "why": "Histogram from a list, heights in %",
+  "query": "histogram javascript html css",
+  "sha256": "6429a96643a702d93b8c128710fae50979c9ed5588d29345a0fe4a9443456de0"
+ },
+ {
+  "id": "property-plan",
+  "group": "drag",
+  "repo": "fea17e86/property-plan",
+  "author": "fea17e86",
+  "licence": "MIT",
+  "commit": "98ff5cad7fd5aa1b343b6e03348e072f9eb60590",
+  "page": "https://github.com/fea17e86/property-plan/blob/98ff5cad7fd5aa1b343b6e03348e072f9eb60590/index.html",
+  "html": "index.html",
+  "scripts": [
+   "plan-creator.js",
+   "example-property-source.js",
+   "(inline)",
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 338,
+  "why": "House plan drawn in SVG from a list of parts",
+  "query": "floor plan svg javascript",
+  "sha256": "bf78d7fd614a6c294730ab5cf8a8255d5ae59d1e9020d4b3d96082ab0fa81eb6"
+ },
+ {
+  "id": "css-datavis",
+  "group": "drag",
+  "repo": "severalprojects/CSS_DataVis",
+  "author": "severalprojects",
+  "licence": "none stated",
+  "commit": "b752b57a1e988db870eebe435e071148f651c286",
+  "page": "https://github.com/severalprojects/CSS_DataVis/blob/b752b57a1e988db870eebe435e071148f651c286/jw_css_dataVis.html",
+  "html": "jw_css_dataVis.html",
+  "scripts": [
+   "jw_css_dataVis.js"
+  ],
+  "css": [
+   "jw_css_dataVis.css"
+  ],
+  "lines": 218,
+  "why": "Scatter plot, line graph and bars from HTML boxes",
+  "query": "data visualization vanilla javascript",
+  "sha256": "700b96747bd28bd225ba394b9df012e3598d78934f5525dec99fcb7f65ee0241"
+ },
+ {
+  "id": "cve-hosts",
+  "group": "drag",
+  "repo": "michaelpgalen/CVE-DataVis-Prototype-JS",
+  "author": "michaelpgalen",
+  "licence": "none stated",
+  "commit": "07b8eecc4bd19bba0b20b174904464d493ebeb46",
+  "page": "https://github.com/michaelpgalen/CVE-DataVis-Prototype-JS/blob/07b8eecc4bd19bba0b20b174904464d493ebeb46/prototype01.html",
+  "html": "prototype01.html",
+  "scripts": [
+   "scripts01.js"
+  ],
+  "css": [
+   "styles.css"
+  ],
+  "lines": 195,
+  "why": "Security report with bars, from JSON text",
+  "query": "data visualization vanilla javascript",
+  "sha256": "6ed5758a8777c3381cba63d8c0e6fa4a823b5d6be1583a5d7c7930820d6d9217"
+ },
+ {
+  "id": "forest",
+  "group": "drag",
+  "repo": "alleycaaat/vanilla-JS-projects",
+  "author": "alleycaaat",
+  "licence": "none stated",
+  "commit": "b5bf8c9d506d2a4a466fc04e34a686126b9252b4",
+  "page": "https://github.com/alleycaaat/vanilla-JS-projects/blob/b5bf8c9d506d2a4a466fc04e34a686126b9252b4/earth-day-countdown/index.html",
+  "html": "earth-day-countdown/index.html",
+  "scripts": [
+   "earth-day-countdown/scripts.js"
+  ],
+  "css": [],
+  "lines": 121,
+  "why": "Countdown with trees of random height",
+  "query": "vanilla javascript projects collection",
+  "sha256": "00b65527e65ecc053cbe094bd713d012ac2dfd50093c7fcba37b0df57ae1e817"
+ },
+ {
+  "id": "month-bars",
+  "group": "drag",
+  "repo": "shoheb07/Bar-chart",
+  "author": "shoheb07",
+  "licence": "MIT",
+  "commit": "3e8b50fe242386485ebc50e8084c72311a6d5e78",
+  "page": "https://github.com/shoheb07/Bar-chart/blob/3e8b50fe242386485ebc50e8084c72311a6d5e78/index.html",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 15,
+  "why": "Bar chart from an array, heights in px",
+  "query": "javascript bar chart without library",
+  "sha256": "13eee988a24b6e131a82daea8e935272e2bee3d267971e850da304e8cf4b6abc"
+ },
+ {
+  "id": "click-grid",
+  "group": "drag",
+  "repo": "JLFoo/JavascriptSVG",
+  "author": "JLFoo",
+  "licence": "none stated",
+  "commit": "6a367c0637449148626665d500551db56092e3fd",
+  "page": "https://github.com/JLFoo/JavascriptSVG/blob/6a367c0637449148626665d500551db56092e3fd/clickme.html",
+  "html": "clickme.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [
+   "JLstyle.css"
+  ],
+  "lines": 115,
+  "why": "Ten by ten SVG grid for a game",
+  "query": "learning svg javascript",
+  "sha256": "edaf1acfbace71489ed75ce680743ac3f9cd9a548c9699114200370f3e6d3a63"
+ },
+ {
+  "id": "svg-pie",
+  "group": "drag",
+  "repo": "zemlyansky/simple-svg-pie",
+  "author": "zemlyansky",
+  "licence": "none stated",
+  "commit": "5d60fd5d65a3f951846164df3794c49ce072d752",
+  "page": "https://github.com/zemlyansky/simple-svg-pie/blob/5d60fd5d65a3f951846164df3794c49ce072d752/test.html",
+  "html": "test.html",
+  "scripts": [
+   "simple-svg-pie.js",
+   "(inline)",
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 233,
+  "why": "Pie charts from arrays, SVG paths",
+  "query": "svg charts no dependencies",
+  "sha256": "7d440ec5608de7f90a19312283bb82b1b31b628564ee312bcaa9920ea9606a8d"
+ },
+ {
+  "id": "grid-layout",
+  "group": "drag",
+  "repo": "cunzaizhuyi/gridLayout",
+  "author": "cunzaizhuyi",
+  "licence": "none stated",
+  "commit": "9b6ddbcaab9953c9a2af12c2df0e20a96d661572",
+  "page": "https://github.com/cunzaizhuyi/gridLayout/blob/9b6ddbcaab9953c9a2af12c2df0e20a96d661572/grid44.html",
+  "html": "grid44.html",
+  "scripts": [
+   "Grid.js",
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 134,
+  "why": "Grid of boxes from settings",
+  "query": "css grid javascript generated",
+  "sha256": "e08f5125c15e9f35d968ff7fd48375ba05ae78983a2adad4579684cc3e8e82b7"
+ },
+ {
+  "id": "week-spend",
+  "group": "drag",
+  "repo": "JonathanP4/Expenses-Chart",
+  "author": "JonathanP4",
+  "licence": "none stated",
+  "commit": "a2e5d257329f6a5c272b974d3ae8bb30a9387492",
+  "page": "https://github.com/JonathanP4/Expenses-Chart/blob/a2e5d257329f6a5c272b974d3ae8bb30a9387492/index.html",
+  "html": "index.html",
+  "scripts": [
+   "script/script.js"
+  ],
+  "css": [
+   "style/style.css"
+  ],
+  "lines": 70,
+  "why": "Weekly spending bars from an array",
+  "query": "frontend mentor expenses chart",
+  "sha256": "835f35d12df4f628ec615a20a2c8447ed2ac0f6d3b23692ccc0667d83a463fa7"
+ },
+ {
+  "id": "animated-bars",
+  "group": "drag",
+  "repo": "olihawkins/animated-bars",
+  "author": "olihawkins",
+  "licence": "BSD-3-Clause",
+  "commit": "620de58cd9c14967dfca41ce677557ed04916b51",
+  "page": "https://github.com/olihawkins/animated-bars/blob/620de58cd9c14967dfca41ce677557ed04916b51/example/2-generators/index.html",
+  "html": "example/2-generators/index.html",
+  "scripts": [
+   "dist/animated-bars.min.js",
+   "example/2-generators/generators.js"
+  ],
+  "css": [],
+  "lines": 73,
+  "why": "Animated bar chart library with example data",
+  "query": "animated bars javascript",
+  "sha256": "7ecd94fee877dd9f7aa7353b6f42a0db5d0b99ce7a3b9ecc5f0ad629b052b22f"
+ },
+ {
+  "id": "solar-system",
+  "group": "drag",
+  "repo": "Hugopvigo/SolarSystem",
+  "author": "Hugopvigo",
+  "licence": "NOASSERTION",
+  "commit": "bdf77d1296cdd27d2c465f4ed033e3302d12cd52",
+  "page": "https://github.com/Hugopvigo/SolarSystem/blob/bdf77d1296cdd27d2c465f4ed033e3302d12cd52/index.html",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 168,
+  "why": "Eight planets from a table, moving",
+  "query": "solar system svg javascript",
+  "sha256": "0fa5421e96e8e0932513428aadf3f7ebc1e785e8b8f3930301d412905b3e7517"
+ },
+ {
+  "id": "hanoi",
+  "group": "drag",
+  "repo": "CanParlayan/ProcatHanoiGameProject",
+  "author": "CanParlayan",
+  "licence": "none stated",
+  "commit": "014fe33ecf1554fef9f8e05fb4b9336e9374e288",
+  "page": "https://github.com/CanParlayan/ProcatHanoiGameProject/blob/014fe33ecf1554fef9f8e05fb4b9336e9374e288/singleplayer.html",
+  "html": "singleplayer.html",
+  "scripts": [
+   "src/index.js",
+   "(inline)",
+   "(inline)"
+  ],
+  "css": [
+   "src/singleplayer.css"
+  ],
+  "lines": 117,
+  "why": "Tower of Hanoi game, disks sized by a loop",
+  "query": "tower of hanoi javascript",
+  "sha256": "d74bdc08a7c2b2894ca7fcd57da5269ab5f429f192ca35b015c09109751ced8c"
+ }
+]

@@ -42,6 +42,13 @@ export const FRESH = {
 }
 // The shape searches above gave too few, so more of them (added before running anything). ROUND=4.
 export const FRESH2 = { shapes: { quota: 5, q: ['expenses chart component javascript', 'bar graph html css javascript', 'svg donut chart vanilla', 'sparkline svg javascript', 'sorting visualizer vanilla javascript', 'svg line graph vanilla javascript', 'bar chart javascript array div height', 'chart from scratch javascript no libraries', 'svg radar chart javascript', 'solar system javascript css array', 'seat map javascript svg', 'treemap vanilla javascript'] } }
+// The drag exam. Same filters. ROUND=5. No author from either earlier exam. Written before searching.
+//   Keep a program only if its script sets the size or place of a shape at load, from data or settings in its own code.
+export const DRAG = { drag: { quota: 6, q: ['bar chart vanilla js', 'svg chart vanilla js', 'histogram javascript html css', 'survey results bars javascript', 'budget bars javascript html', 'range chart javascript svg', 'bubble chart svg javascript', 'stacked bar chart javascript css', 'floor plan svg javascript', 'timeline bars javascript array', 'population chart javascript html', 'weather chart javascript svg', 'thermometer javascript css', 'color blocks javascript array style', 'pyramid javascript div width', 'stats bars game javascript html', 'planets javascript array css', 'data visualization vanilla javascript', 'progress bar array vanilla js', 'dom chart javascript'] } }
+// Too few again, so ROUND=6 (added before running anything) looks at up to 25 pages of a repository, shallowest first,
+// and takes the first page that passes the filters and whose script matches SIZES.
+export const SIZES = /\.style\.(width|height|left|top|bottom|transform)\s*=|style=["'][^"']*(width|height|left|top)\s*:\s*\$\{|<(rect|circle|line|ellipse)[^>]*\$\{|createElementNS/
+export const DRAG2 = { drag: { quota: 8, q: ['vanilla javascript projects collection', '30 days vanilla javascript projects', '50 projects 50 days html css javascript', 'javascript exercises dom solutions', 'javascript30 solutions', 'vanilla js experiments', 'svg experiments javascript', 'javascript bar chart without library', 'codepen javascript collection', 'javascript dom practice projects', 'mini projects html css js', 'learning svg javascript', 'dataviz from scratch javascript', 'svg charts no dependencies', 'css grid javascript generated', 'frontend mentor expenses chart', 'frontend mentor results summary vanilla', 'freecodecamp javascript projects vanilla', 'javascript shapes div position', 'animated bars javascript', 'solar system svg javascript', 'chess board javascript div', 'tower of hanoi javascript', 'svg map javascript data', 'org chart vanilla javascript', 'calendar heatmap vanilla javascript', 'contribution graph javascript', 'box plot javascript svg', 'equalizer bars javascript', 'candlestick chart svg javascript'] } }
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const gh = (...a) => { try { return JSON.parse(execFileSync('gh', ['api', ...a], { encoding: 'utf8', maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'ignore'] })) } catch { return null } }
 const raw = (r, sha, p) => { try { return execFileSync('curl', ['-sfL', '--max-time', '20', '--max-filesize', '400000', `https://raw.githubusercontent.com/${r}/${sha}/${p.split('/').map(encodeURIComponent).join('/')}`], { encoding: 'utf8', maxBuffer: 1e7 }) } catch { return null } }
@@ -54,8 +61,13 @@ function look(repo) {
   let sha, names
   try { git('clone', '-q', '--depth', '1', '--filter=blob:none', '--no-checkout', `https://github.com/${repo.full_name}`, tmp); sha = git('-C', tmp, 'rev-parse', 'HEAD').trim(); names = git('-C', tmp, '-c', 'core.quotePath=false', 'ls-tree', '-r', '--name-only', 'HEAD').split('\n').filter(Boolean) } catch { return { no: 'could not clone' } }
   const files = new Set(names)
-  const page = [...files].filter(f => /\.html?$/i.test(f) && !/node_modules|dist\/|build\/|docs\//.test(f)).sort((a, b) => a.split('/').length - b.split('/').length || /index\.html?$/i.test(b) - /index\.html?$/i.test(a) || (a < b ? -1 : 1))[0]
-  if (!page) return { sha, no: 'no html page' }
+  const pages = [...files].filter(f => /\.html?$/i.test(f) && !/node_modules|dist\/|build\/|docs\//.test(f)).sort((a, b) => a.split('/').length - b.split('/').length || /index\.html?$/i.test(b) - /index\.html?$/i.test(a) || (a < b ? -1 : 1))
+  if (!pages.length) return { sha, no: 'no html page' }
+  if (process.env.ROUND !== '6') return lookPage(repo, sha, files, pages[0])
+  let first; for (const q of pages.slice(0, 25)) { const r = lookPage(repo, sha, files, q); if (r.js && !SIZES.test(r.js)) { delete r.js; r.no = 'script sizes no shape' } if (r.js) return r; first ||= r }
+  return first
+}
+function lookPage(repo, sha, files, page) {
   const html = raw(repo.full_name, sha, page); if (!html) return { sha, page, no: 'page not readable' }
   const scripts = [], parts = []
   for (const m of html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
@@ -80,9 +92,9 @@ function look(repo) {
   return { ...info, js, html }
 }
 if (process.argv[1]?.endsWith('select.mjs')) {
-  const four = process.env.ROUND === '4', three = process.env.ROUND === '3' || four, two = process.env.ROUND === '2' || three
+  const six = process.env.ROUND === '6', five = process.env.ROUND === '5' || six, four = process.env.ROUND === '4' || five, three = process.env.ROUND === '3' || four, two = process.env.ROUND === '2' || three
   const log = two ? JSON.parse(fs.readFileSync(`${DIR}/pool.json`, 'utf8')) : [], seen = new Set(log.map(r => r.repo))
-  for (const [group, { q, quota }] of Object.entries(four ? FRESH2 : three ? FRESH : two ? MORE : GROUPS)) for (const query of q) {
+  for (const [group, { q, quota }] of Object.entries(six ? DRAG2 : five ? DRAG : four ? FRESH2 : three ? FRESH : two ? MORE : GROUPS)) for (const query of q.slice(+process.env.FROM || 0)) {
     const res = gh('-X', 'GET', 'search/repositories', '-f', `q=${query}`, '-F', 'per_page=25'); await sleep(2200)
     let passed = 0
     for (const repo of res?.items || []) {
