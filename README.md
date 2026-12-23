@@ -62,8 +62,8 @@ The reason names the cause and its line, such as "This is a count of `list` (lin
 | `count` | A length or size |
 | `comparison` | A yes/no answer |
 | `branch` | A check decided this, or the edit would make it go the other way |
-| `date`, `random` | Dates, the clock, random numbers |
-| `lost` | It passed through something Backwrite can't work backwards through, such as `normalize` |
+| `date`, `random` | The current date and time, a date that can't read that way, random numbers |
+| `lost` | It passed through something Backwrite can't work backwards through, such as `crypto` |
 | `name` | The name of a property, not its value |
 | `outside` | It came from outside the code |
 | `fixed` | `true`, `false`, or a constant such as `Math.PI` |

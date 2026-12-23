@@ -3,6 +3,9 @@ import { N, OPS, flat } from './runtime.js'
 import { guesses } from './edge.js'
 
 export const kids = n => n.t === 'op' || n.t === 'fn' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
+import { misplaced } from './dates.js'
+
+const kids = n => n.t === 'op' || n.t === 'pick' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
 
 /** Every literal (and every number written inside a string) that feeds a value. */
 export function leaves(root) {
@@ -48,6 +51,7 @@ export function plan(root, leaf) {
       else if (n.t === 'cat') v = n.parts.map(g).join('')
       else if (n.t === 'fmt') v = n.f(g(n.num))
       else if (n.t === 'parse') v = n.f(g(n.str))
+      else if (n.t === 'pick') { const i = g(n.args[0]); v = i === n.args[0].v ? g(n.args[1]) : n.list[i] }
       else if (n.t === 'sub') v = g(n.src).slice(n.s, n.e)
       else v = n.f(g(n.src))
       val.set(n, v)
@@ -55,7 +59,7 @@ export function plan(root, leaf) {
     const r = g(root)
     return r
   }
-  return { run, dep, isDep: n => dep.get(n) === true }
+  return { run, dep, isDep: n => dep.get(n) === true, odd: x => order.some(n => misplaced(n, a => a === leaf || a.t === 'lit' && leaf.t === 'lit' && a.id === leaf.id, x)) }
 }
 
 const INV = {
@@ -63,7 +67,7 @@ const INV = {
   '**': (t, i, o, c) => i ? Math.log(t) / Math.log(o) : (c < 0 && o % 2 === 0 ? -1 : 1) * (t < 0 && Math.abs(o % 2) === 1 ? -((-t) ** (1 / o)) : t ** (1 / o)),
   '%': (t, i, o, c) => i ? NaN : Math.trunc(c / o) * o + t, '|': (t, i, o) => o === 0 ? t : NaN,
   neg: t => -t, abs: (t, i, o, c) => c < 0 ? -t : t, round: t => t, floor: t => t, ceil: t => t, trunc: t => t, fround: t => t,
-  sqrt: t => t * t, cbrt: t => t ** 3, exp: t => Math.log(t), log: t => Math.exp(t), log2: t => 2 ** t, log10: t => 10 ** t, max: t => t, min: t => t,
+  sqrt: t => t * t, 'Date.at': t => t, cbrt: t => t ** 3, exp: t => Math.log(t), log: t => Math.exp(t), log2: t => 2 ** t, log10: t => 10 ** t, max: t => t, min: t => t,
 }
 
 function algebra(root, leaf, p, target) {
@@ -219,6 +223,7 @@ export function unwritten(root) {
   const seen = new Set(), stack = [root]
   while (stack.length) {
     const n = stack.pop(); if (seen.has(n)) continue; seen.add(n)
+    if (n.now) return true
     if (n.t === 'op' && n.args.some(a => a.t === 'k' && typeof a.v === 'number' && !KNOWN.has(a.v))) return true
     stack.push(...kids(n))
   }

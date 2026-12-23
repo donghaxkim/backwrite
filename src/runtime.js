@@ -3,6 +3,7 @@ import { MARK } from './compile.js'
 import { builtin, exec, splitAt, trace, traceAll, traceEach, traceResult, template } from './regex.js'
 import { keepJson } from './json.js'
 import { createEdge, shy, twins } from './edge.js'
+import { dateOps, trackDates } from './dates.js'
 
 /** A traced value: `v` is the plain value; the rest says how it was made. */
 export class N {
@@ -34,6 +35,7 @@ const COMPARE = {
   in: (a, b) => a in b, instanceof: (a, b) => a instanceof b,
 }
 for (const k of ['abs', 'round', 'floor', 'ceil', 'trunc', 'sqrt', 'cbrt', 'exp', 'expm1', 'log', 'log2', 'log10', 'log1p', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sinh', 'cosh', 'tanh', 'hypot', 'sign', 'fround']) OPS[k] = Math[k]
+Object.assign(OPS, dateOps())
 
 export const op = (name, ...args) => args.some(a => a instanceof N) ? mk('op', OPS[name](...args.map(u)), { op: name, args: args.map(wrap) }) : OPS[name](...args)
 
@@ -166,7 +168,7 @@ export function createRuntime(lits, opts = {}) {
 
   // ---- built-ins that keep the trail ----
   const special = new Map()
-  const def = (o, names, f) => { for (const k of names.split(' ')) if (o && o[k]) special.set(o[k], typeof f === 'function' ? (self, a, s) => f(self, a, s, o[k], k) : f) }
+  const def = (o, names, f) => { for (const k of names.split(' ')) { const g = o && o[k]; if (g) special.set(g, typeof f === 'function' ? (self, a, s) => f(self, a, s, g, k) : f) } }
   const raw = (self, a, s, f) => f.apply(self, a.map(cb))
   const AP = Array.prototype
   def(AP, 'push unshift splice concat slice map forEach reduce reduceRight flat flatMap reverse fill pop shift entries values at sort toSorted toReversed toSpliced with copyWithin', raw)
@@ -195,11 +197,8 @@ export function createRuntime(lits, opts = {}) {
   def(Set.prototype, 'forEach', raw)
   def(WeakMap.prototype, 'set', raw)
   def(Promise.prototype, 'then catch finally', raw)
-  def(Promise, 'resolve reject all allSettled race any try', raw)
-  def(Promise, 'withResolvers', (self, a, s, f) => { const r = f.call(self); takes.add(r.resolve).add(r.reject); return r })
-  def(Array, 'fromAsync', (self, a, s, f) => f.call(self, a[0], ...a.slice(1).map(cb)))
-  def(Object.getPrototypeOf(async function* () {}).prototype, 'next return throw', raw)
-  def(Math, Object.getOwnPropertyNames(Math).filter(k => OPS[k]).join(' '), (self, a, s, f, k) => op(k, ...a.map(num)))
+  def(Promise, 'resolve reject all allSettled race any', raw)
+  def(Math, Object.getOwnPropertyNames(Math).filter(k => OPS[k]).join(' '), (self, a, s, f, k) => op(k, ...a.map(x => num(x instanceof Date ? prim(x, 'number') : x))))
   def(Math, 'pow', (self, a) => rt.B('**', num(a[0]), num(a[1])))
   def(Math, 'random', () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 })
   def(Date, 'now', today)
@@ -218,6 +217,7 @@ export function createRuntime(lits, opts = {}) {
   const numText = (x, f) => x instanceof N ? (typeof x.v === 'number' ? x : parseNode(x, f)) : f(x)
   const number = x => { x = prim(x, 'number'); return x instanceof N ? num(x) : Number(x) }
   const numeric = x => { x = prim(x, 'number'); return x instanceof N ? num(x) : typeof x === 'bigint' ? x : Number(x) }
+  const dates = trackDates({ N, mk, op, u, deep, numeric, prim, def, special, invoke, clock })
   const FP = Function.prototype
   special.set(FP.call, (self, a, s) => invoke(self, a[0], a.slice(1), s))
   special.set(FP.apply, (self, a, s) => invoke(self, a[0], Array.from(edge.it(a[1] || [])), s))
@@ -326,7 +326,7 @@ export function createRuntime(lits, opts = {}) {
       if (a.some(x => x instanceof N) || o instanceof N || typeof a[1] === 'function' && /^replace/.test(k)) switch (k) {
         case 'concat': return cat([o, ...a])
         case 'padStart': case 'padEnd': {
-          const r = v[k](...p); if (!(o instanceof N) || r.length === L) return o instanceof N ? o : r
+          const r = v[k](...p); if (!(o instanceof N) || r.length === L && !flat(o).some(p => dates.reads(p.t === 'fmt' ? p.num : p))) return o instanceof N ? o : r
           const pad = K(k === 'padStart' ? r.slice(0, r.length - L) : r.slice(L))
           return mk('pad', r, { src: n, f: x => x[k](...p), pad: pad.v, side: k })
         }
@@ -407,10 +407,11 @@ export function createRuntime(lits, opts = {}) {
     upd(o, k, d, prefix) { const old = numeric(rt.get(o, k)), next = rt.inc(old, d); rt.set(o, k, next); return prefix ? next : old },
     opset: (r, o, x, s) => rt.set(r.o, r.k, rt.B(o, r.v, x), s),
     get(o, k) {
-      k = u(k)
+      const i = k; k = u(k)
       if (o instanceof N) { const i = typeof k === 'number' ? k : /^\d+$/.test(String(k)) ? +k : -1; return typeof o.v === 'string' && i >= 0 && i < o.v.length ? slice(o, i, i + 1) : o.v[k] }
       const v = o[k]
       if (edge.odd(o)) return v
+      const v = i instanceof N ? dates.pick(o, i, o[k]) : o[k]
       if (k === 'style' && o.nodeType === 1) owner.set(v, o)
       if (k === 'message' && isObj(o)) { const m = message(o, v); if (m instanceof N) return m }
       if (typeof v === 'string' && (k === 'innerHTML' || k === 'textContent' || k === 'outerHTML')) { const l = last.get(o); if (l && l.k === k && l.now === v) return l.node; return reread(o, k, v) }
@@ -450,6 +451,7 @@ export function createRuntime(lits, opts = {}) {
         return
       }
       if (k === 'format' && v instanceof Intl.NumberFormat) return a[0] instanceof N ? fmt(num(a[0]), x => v.format(x)) : v.format(a[0])
+      if ((k === 'format' || k === 'formatToParts') && v instanceof Intl.DateTimeFormat) return dates.format(v, k, a)
       const f = v[k]
       if (k === 'writeText' || typeof f !== 'function') { if (typeof f !== 'function') throw new TypeError(where(s) + ' is not a function') }
       return invoke(f, v, a, s)

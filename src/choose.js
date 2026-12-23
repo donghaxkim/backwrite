@@ -11,6 +11,7 @@ export const spread = c => 0.4 * Math.log2(Math.max(c.reach, 1))
 export const rough = c => Math.abs(c.from) < 10 ? 0 : (Number.isInteger(c.from) && !Number.isInteger(c.to) ? 1.5 : 0) + 0.3 * Math.min(Math.max(digits(c.to) - Math.max(digits(c.from), 2), 0), 5)
 
 export function score(c) {
+  if (c.date) return c.cost + (ROLE[c.role] ?? 1) + spread(c) + 0.35 * Math.log2(1 + (c.depth || 0))
   if (c.kind === 'text') return 0
   const { from, to, role } = c
   let s = ROLE[role] ?? 1
