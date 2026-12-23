@@ -5,6 +5,7 @@ import { keepJson } from './json.js'
 import { createEdge, shy, twins } from './edge.js'
 import { dateOps, trackDates } from './dates.js'
 import { createNames } from './names.js'
+import { cutOf, note, rejoined, shownText, unpadded } from './whole.js'
 
 /** A traced value: `v` is the plain value; the rest says how it was made. */
 export class N {
@@ -45,7 +46,8 @@ const fmt = (num, f, plain) => mk('fmt', f(num.v), { num, f, plain: !!plain })
 export const str = x => !(x instanceof N) ? x : typeof x.v === 'number' ? fmt(x, String, true) : typeof x.v === 'string' ? x : mk(x.t, String(x.v), { o: x.o })
 export function cat(parts) {
   const ps = parts.map(p => p instanceof N ? str(p) : K(String(p)))
-  return mk('cat', ps.map(p => p.v).join(''), { parts: ps })
+  const n = mk('cat', ps.map(p => p.v).join(''), { parts: ps }); if (ps.some(p => p.holds)) n.holds = true
+  return n
 }
 /** All leaf pieces of a joined string, in order. */
 export function flat(n) {
@@ -72,6 +74,7 @@ export function slice(n, s, e) {
       const p = ps[lo], at = n.starts[lo], a = Math.max(s - at, 0), b = Math.min(e - at, p.v.length)
       if (a < b) got.push(slice(p, a, b))
     }
+    if (n.holds) return cutOf(n, s, mk('cat', n.v.slice(s, e), { parts: got }))
     return got.length === 1 ? got[0] : mk('cat', n.v.slice(s, e), { parts: got })
   }
   if (n.t === 'sub') return mk('sub', n.v.slice(s, e), { src: n.src, s: n.s + s, e: n.s + e })
@@ -179,7 +182,7 @@ export function createRuntime(lits, opts = {}) {
   def(AP, 'join', (self, a) => {
     const sep = a.length && a[0] !== undefined ? a[0] : ',', parts = []
     Array.from({ length: u(self.length) }, (_, i) => self[i]).forEach((x, i) => { if (i) parts.push(sep); parts.push(x == null ? '' : text(x)) })
-    return parts.some(p => p instanceof N) ? cat(parts) : parts.join('')
+    return parts.some(p => p instanceof N) ? rejoined(cat(parts), parts.filter((x, i) => i % 2 === 0), u(sep)) : parts.join('')
   })
   def(Array, 'from of', (self, a, s, f, k) => k === 'from' ? Array.from(rt.it(a[0]), ...a.slice(1).map(cb)) : raw(self, a, s, f))
   const plainArgs = (self, a, s, f) => f.apply(self, a.map(x => x instanceof N ? x.v : cb(x)))
@@ -332,14 +335,14 @@ export function createRuntime(lits, opts = {}) {
       if (a.some(x => x instanceof N) || o instanceof N || typeof a[1] === 'function' && /^replace/.test(k)) switch (k) {
         case 'concat': return cat([o, ...a])
         case 'padStart': case 'padEnd': {
-          const r = v[k](...p); if (!(o instanceof N) || r.length === L && !flat(o).some(p => dates.reads(p.t === 'fmt' ? p.num : p))) return o instanceof N ? o : r
+          const r = v[k](...p); if (!(o instanceof N) || r.length === L && !flat(o).some(p => dates.reads(p.t === 'fmt' ? p.num : p))) return o instanceof N ? unpadded(n, x => x[k](...p), k) : r
           const pad = K(k === 'padStart' ? r.slice(0, r.length - L) : r.slice(L))
           return mk('pad', r, { src: n, f: x => x[k](...p), pad: pad.v, side: k })
         }
         case 'replace': case 'replaceAll': {
           const by = p[1]
           if (!builtin(k, p[0]) || typeof by === 'object' || typeof by === 'symbol') break
-          const out = [], hits = [], as = a[1] instanceof N ? str(a[1]) : K(String(by)), marks = typeof by === 'function' ? null : template(as.v); let at = 0
+          const out = [], hits = [], made = [], as = a[1] instanceof N ? str(a[1]) : K(String(by)), marks = typeof by === 'function' ? null : template(as.v); let at = 0
           // The language finds every match before it asks for the first replacement, so the order is the same.
           v[k](p[0], (...m) => {
             const named = typeof m[m.length - 1] === 'object' ? m.pop() : null, i = m[m.length - 2]
@@ -348,8 +351,8 @@ export function createRuntime(lits, opts = {}) {
           })
           for (const [i, len, [, ...groups], named] of hits) {
             out.push(slice(n, at, i)); at = i + len
-            const here = slice(n, i, at); let from = 0
-            if (!marks) { out.push(text(invoke(by, undefined, [here, ...groups, i, o, ...(named ? [named] : [])]))); continue }
+            const here = slice(n, i, at), first = out.length; let from = 0
+            if (!marks) { out.push(text(invoke(by, undefined, [here, ...groups, i, o, ...(named ? [named] : [])]))); made.push(u(out[out.length - 1])); continue }
             for (const { s, e, c, d, name } of marks) {
               let r, rest = ''
               if (c) r = c === '$' ? '$' : c === '&' ? here : c === '`' ? slice(n, 0, i) : slice(n, at, L)
@@ -357,10 +360,12 @@ export function createRuntime(lits, opts = {}) {
               else if (named) r = named[name] ?? ''; else continue
               out.push(slice(as, from, s), r, rest); from = e
             }
-            out.push(slice(as, from, as.v.length))
+            out.push(slice(as, from, as.v.length)); made.push(out.slice(first).map(u).join(''))
           }
           out.push(slice(n, at, L))
-          return o instanceof N || out.some(x => x instanceof N && x.t !== 'k') ? cat(out) : out.map(u).join('')
+          if (!(o instanceof N)) return out.some(x => x instanceof N && x.t !== 'k') ? cat(out) : out.map(u).join('')
+          const f = marks && (x => x[k](typeof p[0] === 'string' ? p[0] : new RegExp(p[0]), as.v))
+          return note(cat(out), { src: n, f, hits: hits.map(([i, len], j) => [i, len, made[j]]) })
         }
       }
     }
@@ -510,6 +515,10 @@ export function createRuntime(lits, opts = {}) {
     if (typeof onload === 'function') onload.call(G, new E('load'))
   }
 
+  /** What the browser shows for "&amp;" and the like, asked in a document of its own. */
+  const codes = new Map(); let inert
+  const decode = c => { if (!codes.has(c)) { inert ||= G.document.implementation.createHTMLDocument('').createElement('textarea'); inert.innerHTML = c; codes.set(c, inert.value) } return codes.get(c) }
+
   /** Match the pieces of an HTML string to the page nodes the browser made from it. */
   function html(roots, s, site) {
     if (!carries(s)) return
@@ -519,11 +528,12 @@ export function createRuntime(lits, opts = {}) {
       if (x.nodeType !== 1 && x.nodeType !== 3) continue
       const text = x.nodeType === 3
       if (text && !x.data.trim()) continue
-      let i = at
-      while (i < toks.length && !(text ? toks[i].text && s.v.slice(toks[i].s, toks[i].e) === x.data : toks[i].tag === x.localName.toLowerCase())) i++
+      let i = at, said = null
+      const says = t => { const raw = s.v.slice(t.s, t.e); return raw === x.data ? said = slice(s, t.s, t.e) : raw.length > x.data.length && raw.includes('&') && (said = shownText(slice(s, t.s, t.e), x.data, decode)) }
+      while (i < toks.length && !(text ? toks[i].text && says(toks[i]) : toks[i].tag === x.localName.toLowerCase())) i++
       if (i === toks.length) continue
       at = i + 1
-      if (text) record(site, { kind: 'text', el: x }, slice(s, toks[i].s, toks[i].e))
+      if (text) record(site, { kind: 'text', el: x }, said)
       else for (const a of toks[i].attrs) attr(x, a.name, slice(s, a.s, a.e), site)
     }
   }
