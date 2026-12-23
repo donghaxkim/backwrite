@@ -70,7 +70,7 @@ function look(repo) {
   if (lits < 5) return { ...info, no: 'too few literals' }
   return { ...info, js, html }
 }
-if (process.argv[1].endsWith('select.mjs')) {
+if (process.argv[1]?.endsWith('select.mjs')) {
   const two = process.env.ROUND === '2'
   const log = two ? JSON.parse(fs.readFileSync(`${DIR}/pool.json`, 'utf8')) : [], seen = new Set(log.map(r => r.repo))
   for (const [group, { q, quota }] of Object.entries(two ? MORE : GROUPS)) for (const query of q) {

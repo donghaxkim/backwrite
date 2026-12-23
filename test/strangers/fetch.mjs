@@ -5,7 +5,7 @@ import { execFileSync } from 'child_process'
 export const DIR = (process.env.STRANGERS || '/tmp/backwrite-strangers') + '/programs'
 export const list = JSON.parse(fs.readFileSync(new URL('./list.json', import.meta.url)))
 const get = (r, p) => execFileSync('curl', ['-sfL', '--max-time', '30', `https://raw.githubusercontent.com/${r.repo}/${r.commit}/${p.split('/').map(encodeURIComponent).join('/')}`], { encoding: 'utf8', maxBuffer: 1e7 })
-if (process.argv[1].endsWith('fetch.mjs')) for (const r of list) {
+if (process.argv[1]?.endsWith('fetch.mjs')) for (const r of list) {
   const d = `${DIR}/${r.id}`; fs.mkdirSync(d, { recursive: true })
   const html = get(r, r.html), clean = html.replace(/<!--[\s\S]*?-->/g, '')
   const inline = [...clean.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m => !/\bsrc\s*=/i.test(m[1]) && m[2].trim()).map(m => m[2])
