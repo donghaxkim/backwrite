@@ -50,7 +50,7 @@ refuses('two numbers that happen to be the same', 'const a = 4, b = 4;\nconsole.
 refuses('one number, but the pieces disagree', 'const n = 4;\nconsole.log(`${n} and ${n + 1}`);', '5 and 7', 'several')
 refuses('some separators but not all', 'console.log(["a", "b", "c", "d"].join(" "));', 'a/b c/d', 'several')
 refuses('a word between that would turn', 'const n = 3;\nconsole.log(`${n} ${n > 4 ? "big" : "small"} ${n * 2}`);', '6 small 12', 'branch', /`n > 4`/)
-refuses('counts are not faked by changing the formula', 'let n = 0;\nfor (const x of [1, 2, 3]) n++;\nconsole.log(`${n} of ${n}`);', '4 of 4', 'count')
+refuses('counts are not faked by changing the formula', 'let n = 0;\nfor (const x of [1, 2, 3]) n++;\nconsole.log(`${n} of ${n}`);', '4 of 4', 'formula')
 refuses('a counting loop is left alone', 'let s = "";\nfor (let i = 1; i <= 3; i++) s += `${i} `;\nconsole.log(s);', '2 3 4 ', 'formula')
 refuses('a locked number stays', 'const c = 25;\nconsole.log(`${c}C is ${c * 2}F`);', '30C is 60F', 'locked', /`c`/, { locked: () => true })
 test('an extra mark is not waved through as a number', () => {
