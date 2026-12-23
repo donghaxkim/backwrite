@@ -8361,7 +8361,7 @@ function translateIn(n) {
 function live(source, opts = {}) {
   const win = opts.window || window, doc = win.document, root = opts.root || doc.body;
   const first = root.innerHTML, headCount = doc.head.childNodes.length, bodyAttrs = [...doc.body.attributes].map((a) => [a.name, a.value]);
-  let program = null, drag = null, offer = null, box, input = null, dead = false;
+  let lastHover = null, program = null, drag = null, offer = null, box, input = null, dead = false;
   const ids = (d) => Object.fromEntries([...d.querySelectorAll("[id]")].filter((e) => /^[a-zA-Z_$][\w$]*$/.test(e.id)).map((e) => [e.id, e]));
   const runOpts = {
     window: win,
@@ -8558,6 +8558,8 @@ function live(source, opts = {}) {
   const brief = (c, src = program.source) => ({ label: c.label, before: c.before, after: c.text ?? c.after, from: c.from, to: c.to, line: src.slice(0, c.start).split("\n").length });
   function finish(r, info) {
     if (r.program) program = r.program;
+    hide();
+    lastHover = null;
     picker?.refresh();
     opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, where: r.where, kind: r.kind, source: program.source, changes: r.change ? [r.change] : [], choices: (r.choices || []).map((c) => brief(c)), chosen: r.chosen, close: r.close, also: (r.also || []).length, commit: true, ...info });
     return r;
@@ -8815,7 +8817,6 @@ function live(source, opts = {}) {
     return h && program.whyMove(h.build, (v) => v + h.sign * h.toLocal(dx, dy)[axis], h.tol);
   }
   const stuckWhy = ({ stuck: { h, target } }) => program.whyMove(h.build, () => target, h.tol, h.leaf.t === "lit" ? program.lits[h.lit.id] : void 0);
-  let lastHover = null;
   function hover(e) {
     if (input || ours(e)) return;
     const t = textAt(e.target, e.clientX, e.clientY), s = t ? null : shapeAt(e.target, e.clientX, e.clientY), el = t ? t.el : s?.el || null;

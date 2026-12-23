@@ -150,6 +150,11 @@ test('drag: dropped where it started changes nothing', async () => {
   await p.mouse.move(b.x + 20, b.y + 8); await p.mouse.down(); await p.mouse.move(b.x + 20, b.y - 30, { steps: 4 }); await p.waitForTimeout(40); await p.mouse.move(b.x + 20, b.y + 8, { steps: 4 }); await p.waitForTimeout(40); await p.mouse.up(); await p.waitForTimeout(80)
   assert.equal(await code(), start); assert.ok(await p.isDisabled('#undo'))
 })
+test('removing a bar leaves no old outline behind', async () => {
+  await demo('Chart'); const r = await f.locator('rect').nth(1).boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await p.keyboard.press('Delete'); await p.waitForTimeout(250)
+  assert.equal(await f.locator('rect').count(), 4)
+  assert.equal(await f.evaluate(() => [...document.querySelectorAll('html > [data-backwrite]')].filter(e => e.offsetWidth && getComputedStyle(e).display !== 'none').length), 0)
+})
 test('no page errors', () => assert.deepEqual(p.errs, []))
 test('a shared link opens the same code, and that code cannot reach the network or the page around it', async () => {
   await own('const n = 7;\ndocument.body.innerHTML = `<h2>${n}</h2>`;'); await p.click('#share'); await p.waitForTimeout(200)
