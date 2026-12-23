@@ -19,7 +19,7 @@ export function reads(root) {
 /** Is this a date in the code measured against the current time? That is different every time it runs. */
 export function clocked(root, clock) {
   let now = false, date = false
-  walk(root, n => { if (n.now || n.o?.now || n.t === 'k' && n.v === clock) now = true; if (isDateOp(n)) date = true })
+  walk(root, n => { if (n.now || n.o?.now || n.t === 'k' && n.v >= clock && n.v < clock + 6e4) now = true; if (isDateOp(n)) date = true })
   return now && date
 }
 /** The pieces of a text that an edit changes. */

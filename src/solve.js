@@ -2,10 +2,9 @@
 import { N, OPS, flat } from './runtime.js'
 import { guesses } from './edge.js'
 
-export const kids = n => n.t === 'op' || n.t === 'fn' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
+export const kids = n => n.t === 'op' || n.t === 'fn' || n.t === 'pick' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
 import { misplaced } from './dates.js'
 
-const kids = n => n.t === 'op' || n.t === 'pick' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
 
 /** Every literal (and every number written inside a string) that feeds a value. */
 export function leaves(root) {
@@ -130,7 +129,7 @@ export function shortest(x, accept) {
 export function solveLeaf(root, leaf, target, accept, also) {
   const p = plan(root, leaf)
   if (!p.isDep(root) && root !== leaf) return null
-  const ok = x => { const v = p.run(x); return (typeof v === 'number' ? Number.isFinite(v) && accept(v) : accept(v)) && (!also || also(x)) }
+  const ok = x => { if (p.odd(x)) return false; const v = p.run(x); return (typeof v === 'number' ? Number.isFinite(v) && accept(v) : accept(v)) && (!also || also(x)) }
   for (const get of [() => algebra(root, leaf, p, target), () => search(p.run, leaf.v, target)]) {
     const x = get(), y = shortest(x, ok)
     if (y !== null) return y
@@ -158,6 +157,7 @@ export function textGoals(n, text, many) {
     case 'sub': return textGoals(n.src, n.src.v.slice(0, n.s) + text + n.src.v.slice(n.e), many)
     case 'case': { const d = diff(n.v, text), s = n.src.v; return textGoals(n.src, s.slice(0, d.s) + d.mid + s.slice(d.e), many) }
     case 'fn': return guesses(n, text).flatMap(([a, to]) => typeof to === 'string' ? textGoals(a, to, many) : [{ num: a, target: to, accept: x => n.f(...n.args.map(b => b === a ? x : b.v)) === text }])
+    case 'pick': return n.list.includes(text) ? [] : textGoals(n.args[1], text, many)
     case 'map': { const s = n.back(n, text); return s === null ? [] : textGoals(n.src, s, many) }
     case 'pad': { const x = n.side === 'padStart' && text.startsWith(n.pad[0]) ? text.replace(new RegExp('^' + n.pad[0].replace(/\W/g, '\\$&') + '+(?=.)'), '') : n.side === 'padEnd' ? text.slice(0, text.length - n.pad.length) : text; return textGoals(n.src, x, many) }
     case 'fmt': {

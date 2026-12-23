@@ -26,16 +26,18 @@ export function misplaced(n, isLeaf, x) {
 }
 
 export function trackDates({ N, mk, op, u, deep, numeric, prim: plainly, def, special, invoke, clock }) {
+  // While late output is followed, the clock moves on a little.
+  const isNow = t => typeof t === 'number' && t >= clock() - 6e4 && t <= clock()
   const times = new WeakMap(), clean = new WeakSet(), time = P.getTime
   const isDate = x => { try { time.call(x); return true } catch { return false } }
   const now = (v, from) => mk(from?.o ? 'origin' : 'k', v, { now: true, ...(from?.o && { o: from.o }) })
   /** The piece of a trail that is the current time, if there is one. */
   function current(root) {
-    if (!(root instanceof N)) return root === clock ? now(root) : null
+    if (!(root instanceof N)) return isNow(root) ? now(root) : null
     const stack = [root], seen = []
     while (stack.length) {
       const n = stack.pop(); if (clean.has(n)) continue
-      if (n.now || n.o?.now || n.t === 'k' && n.v === clock) { for (const x of seen) clean.delete(x); return n }
+      if (n.now || n.o?.now || n.t === 'k' && isNow(n.v)) { for (const x of seen) clean.delete(x); return n }
       clean.add(n); seen.push(n)
       stack.push(...(n.args || n.parts || [n.num, n.str, n.src].filter(Boolean)))
     }
@@ -84,7 +86,7 @@ export function trackDates({ N, mk, op, u, deep, numeric, prim: plainly, def, sp
   return {
     timeOf, reads,
     make(a) {
-      if (!a.length) return keep(new D(clock), now(clock), [])
+      if (!a.length) return (t => keep(new D(t), now(t), []))(clock())
       if (a.length > 1) { const p = a.slice(0, 7).map(numeric); return keep(new D(...p.map(u)), op('Date.local', ...p), p) }
       if (isDate(a[0])) { const n = timeOf(a[0]), d = new D(time.call(a[0])); return n ? keep(d, n, [n]) : d }
       const x = plainly(a[0]), v = u(x), d = new D(v)
@@ -92,8 +94,8 @@ export function trackDates({ N, mk, op, u, deep, numeric, prim: plainly, def, sp
     },
     /** What an Intl.DateTimeFormat makes of a date. */
     format(v, k, a) {
-      const x = a[0], n = x === undefined ? now(clock) : x instanceof N ? x : typeof x === 'object' && x !== null && isDate(x) ? timeOf(x) : undefined
-      const plain = x === undefined ? clock : u(x), r = v[k](plain)
+      const x = a[0], n = x === undefined ? now(clock()) : x instanceof N ? x : typeof x === 'object' && x !== null && isDate(x) ? timeOf(x) : undefined
+      const plain = x === undefined ? clock() : u(x), r = v[k](plain)
       if (!n || typeof n.v !== 'number') return r
       return k === 'format' ? read(n, t => v.format(t), r) : r.map((p, i) => ({ ...p, value: read(n, t => v.formatToParts(t)[i]?.value, p.value) }))
     },

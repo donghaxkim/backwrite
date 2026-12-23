@@ -197,7 +197,10 @@ export function createRuntime(lits, opts = {}) {
   def(Set.prototype, 'forEach', raw)
   def(WeakMap.prototype, 'set', raw)
   def(Promise.prototype, 'then catch finally', raw)
-  def(Promise, 'resolve reject all allSettled race any', raw)
+  def(Promise, 'resolve reject all allSettled race any try', raw)
+  def(Promise, 'withResolvers', (self, a, s, f) => { const r = f.call(self); takes.add(r.resolve).add(r.reject); return r })
+  def(Array, 'fromAsync', (self, a, s, f) => f.call(self, a[0], ...a.slice(1).map(cb)))
+  def(Object.getPrototypeOf(async function* () {}).prototype, 'next return throw', raw)
   def(Math, Object.getOwnPropertyNames(Math).filter(k => OPS[k]).join(' '), (self, a, s, f, k) => op(k, ...a.map(x => num(x instanceof Date ? prim(x, 'number') : x))))
   def(Math, 'pow', (self, a) => rt.B('**', num(a[0]), num(a[1])))
   def(Math, 'random', () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 })
@@ -217,7 +220,7 @@ export function createRuntime(lits, opts = {}) {
   const numText = (x, f) => x instanceof N ? (typeof x.v === 'number' ? x : parseNode(x, f)) : f(x)
   const number = x => { x = prim(x, 'number'); return x instanceof N ? num(x) : Number(x) }
   const numeric = x => { x = prim(x, 'number'); return x instanceof N ? num(x) : typeof x === 'bigint' ? x : Number(x) }
-  const dates = trackDates({ N, mk, op, u, deep, numeric, prim, def, special, invoke, clock })
+  const dates = trackDates({ N, mk, op, u, deep, numeric, prim, def, special, invoke, clock: today })
   const FP = Function.prototype
   special.set(FP.call, (self, a, s) => invoke(self, a[0], a.slice(1), s))
   special.set(FP.apply, (self, a, s) => invoke(self, a[0], Array.from(edge.it(a[1] || [])), s))
@@ -409,8 +412,7 @@ export function createRuntime(lits, opts = {}) {
     get(o, k) {
       const i = k; k = u(k)
       if (o instanceof N) { const i = typeof k === 'number' ? k : /^\d+$/.test(String(k)) ? +k : -1; return typeof o.v === 'string' && i >= 0 && i < o.v.length ? slice(o, i, i + 1) : o.v[k] }
-      const v = o[k]
-      if (edge.odd(o)) return v
+      if (edge.odd(o)) return o[k]
       const v = i instanceof N ? dates.pick(o, i, o[k]) : o[k]
       if (k === 'style' && o.nodeType === 1) owner.set(v, o)
       if (k === 'message' && isObj(o)) { const m = message(o, v); if (m instanceof N) return m }
@@ -465,7 +467,7 @@ export function createRuntime(lits, opts = {}) {
       if (C === Promise && typeof a[0] === 'function') { const f = a[0]; return new Promise((yes, no) => { takes.add(yes).add(no); invoke(f, undefined, [yes, no]) }) }
       if (C === Promise) return new C(...a)
       if (C === Proxy) { const x = edge.build(C, a); wraps.add(x); return x }
-      if (C === Date && !a.length) return new Date(today())
+      if (C === Date) return dates.make(a)
       return noted(edge.build(C, a), a)
     },
     /** What is passed to a parent constructor, seen so that an error of your own kind keeps its message. */
@@ -520,7 +522,7 @@ export function createRuntime(lits, opts = {}) {
       else for (const a of toks[i].attrs) attr(x, a.name, slice(s, a.s, a.e), site)
     }
   }
-  return { rt, start, phase, outputs, blind, ours, special, record, dispose: () => { while (cleanup.length) cleanup.pop()() } }
+  return { rt, start, phase, outputs, blind, ours, special, record, timeOf: dates.timeOf, dispose: () => { while (cleanup.length) cleanup.pop()() } }
 }
 
 const styles = text => { const out = [], re = /([\w-]+)\s*:\s*([^;]*?)\s*(?:;|$)/g; let m; while ((m = re.exec(text)) && m[0]) { const s = m.index + m[0].indexOf(m[2], m[1].length + 1); out.push({ name: m[1].toLowerCase(), s, e: s + m[2].length }) } return out }
