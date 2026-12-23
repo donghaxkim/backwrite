@@ -45,7 +45,7 @@ refuses('where a match is', 'console.log("abc abd".search(/abd/))', 0, 3)
 refuses('a subclass that rewrites its matches', 'class R extends RegExp { exec(s) { const m = super.exec(s); if (m) m[0] += "!"; return m } } console.log("abc".match(new R("b"))[0])', 0, 'z!')
 
 const show = 'const S = m => m && JSON.stringify([m, m.index, m.input, m.groups, m.indices, Object.keys(m), m.length]);'
-agrees('result shape, lastIndex, flags and RegExp.$1', `${show} const r = /(?<x>a)(b)?/dg, t = "ab a"; console.log(S(r.exec(t)), r.lastIndex, r.flags, RegExp.$1, Object.keys(r).length); console.log(S(t.match(/(z)?a/)), S(t.match(r)), r.lastIndex); console.log(t.replace(/(a)/g, () => RegExp.lastMatch + RegExp.$1), RegExp.$1)`)
+agrees('result shape, lastIndex, flags and RegExp.$1', `${show} const r = /(?<x>a)(b)?/dg, t = "ab a"; r.exec(t); console.log(RegExp.$1); r.lastIndex = 0; console.log(S(r.exec(t)), r.lastIndex, r.flags, Object.keys(r).length); console.log(S(t.match(/(z)?a/)), S(t.match(r)), r.lastIndex); console.log(t.replace(/(a)/g, () => RegExp.lastMatch + RegExp.$1), RegExp.$1)`)
 agrees('matchAll finds nothing until asked', 'let n = 0; class R extends RegExp { exec(s) { n++; return super.exec(s) } } const it = "aaa".matchAll(new R("a", "g")); console.log(n); it.next(); console.log(n, Object.prototype.toString.call(it), Object.keys(it).length, it[Symbol.iterator]() === it)')
 agrees('split leaves lastIndex alone', 'const r = /,/y; r.lastIndex = 2; console.log("a,b,c".split(r).join("|"), r.lastIndex)')
 agrees('split with a named group that is missing', 'console.log(JSON.stringify("a-bzc".split(/(?<s>-)|z/)))')
