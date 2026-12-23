@@ -14,10 +14,10 @@
 //     code when it loads. Each skip gets a written reason. Whether Backwrite would cope is NOT a reason.
 //  5. Fill each group's quota with the first that pass. One program per author.
 //  6. The list is committed before any program is run. Nothing is swapped out afterwards.
-import fs from 'fs'
+import fs from 'fs'; import os from 'os'
 import { execFileSync } from 'child_process'
 import { parse } from 'acorn'
-const DIR = process.env.STRANGERS || '/tmp/backwrite-strangers'
+const DIR = process.env.STRANGERS || os.tmpdir() + '/backwrite-strangers'
 export const GROUPS = {
   charts: { quota: 7, q: ['vanilla javascript bar chart', 'svg pie chart vanilla javascript', 'line chart svg javascript no library', 'bar chart from scratch html css javascript'] },
   tables: { quota: 4, q: ['javascript dynamic table from array', 'render table from json vanilla javascript', 'sortable table vanilla javascript'] },
