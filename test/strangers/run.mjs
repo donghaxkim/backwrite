@@ -1,4 +1,4 @@
-// Runs the 30 programs with and without Backwrite and tries the edits described in README.md.
+// Runs the 30 programs with and without Backwrite and tries the edits described in docs/testing.md.
 import fs from 'fs'
 import { chromium } from 'playwright-core'; import { build } from 'esbuild'
 import { DIR, list } from './fetch.mjs'

@@ -1,1 +1,6 @@
 node_modules
+.DS_Store
+# Exam results are written here
+test/strangers/results*.json
+# Built by `npm run build:react`
+dist/react-demo.html
