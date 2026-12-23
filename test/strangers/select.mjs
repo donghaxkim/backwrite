@@ -27,6 +27,12 @@ export const GROUPS = {
   lists: { quota: 4, q: ['product list render array javascript', 'javascript cards from array of objects', 'leaderboard vanilla javascript', 'menu render javascript array'] },
   tools: { quota: 3, q: ['calendar vanilla javascript', 'loan calculator vanilla javascript', 'timeline vanilla javascript'] },
 }
+// Round two, for groups the first searches could not fill. Same rules, same order. Run with ROUND=2.
+export const MORE = {
+  charts: { quota: 7, q: ['svg bar chart javascript', 'donut chart javascript svg', 'css bar chart javascript array'] },
+  tables: { quota: 4, q: ['javascript array of objects html table', 'student marks table javascript', 'price table javascript'] },
+  money: { quota: 5, q: ['shopping cart javascript products array', 'restaurant bill javascript', 'budget app javascript', 'product cart total javascript array', 'online store javascript products'] },
+}
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const gh = (...a) => { try { return JSON.parse(execFileSync('gh', ['api', ...a], { encoding: 'utf8', maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'ignore'] })) } catch { return null } }
 const raw = (r, sha, p) => { try { return execFileSync('curl', ['-sfL', '--max-time', '20', '--max-filesize', '400000', `https://raw.githubusercontent.com/${r}/${sha}/${p.split('/').map(encodeURIComponent).join('/')}`], { encoding: 'utf8', maxBuffer: 1e7 }) } catch { return null } }
@@ -65,8 +71,9 @@ function look(repo) {
   return { ...info, js, html }
 }
 if (process.argv[1].endsWith('select.mjs')) {
-  const log = [], seen = new Set()
-  for (const [group, { q, quota }] of Object.entries(GROUPS)) for (const query of q) {
+  const two = process.env.ROUND === '2'
+  const log = two ? JSON.parse(fs.readFileSync(`${DIR}/pool.json`, 'utf8')) : [], seen = new Set(log.map(r => r.repo))
+  for (const [group, { q, quota }] of Object.entries(two ? MORE : GROUPS)) for (const query of q) {
     const res = gh('-X', 'GET', 'search/repositories', '-f', `q=${query}`, '-F', 'per_page=25'); await sleep(2200)
     let passed = 0
     for (const repo of res?.items || []) {
