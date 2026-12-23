@@ -40,7 +40,7 @@ test('chart: retype the sum, a label and a value', async () => {
   await retype('text', 'Sun', 1); assert.match(await code(), /"Sun"/); await retype('text', '800', 0); assert.match(await code(), /"Sun", n: 800/); await honest()
 })
 test('savings: last bar moves the rate, first bar moves the start', async () => {
-  await demo('Savings'); await drag('rect', 0, -50, [0.5, 0.2], 29); assert.match(await code(), /start = 1000/); assert.doesNotMatch(await code(), /rate = 0\.05;/); await honest()
+  await demo('Savings'); await drag('rect', 0, -50, [0.5, 0.2], 29); assert.match(await code(), /start = 1000/); assert.doesNotMatch(await code(), /rate = 0\.05;/); assert.doesNotMatch(await said(), /10/); await honest()
   await demo('Savings'); await drag('rect', 0, -20, [0.5, 0.2], 0); assert.doesNotMatch(await code(), /start = 1000;/); assert.match(await code(), /rate = 0\.05;/); await honest()
 })
 test('csv: drag and retype inside a string', async () => {
@@ -82,3 +82,9 @@ test('always ask, and run without tuptuo', async () => {
   await demo('Invoice'); await p.check('#plain'); await p.waitForTimeout(150); assert.equal(await f.innerText('h2'), '$540'); await f.click('h2'); assert.equal(await f.locator('input').count(), 0); await p.uncheck('#plain')
 })
 test('no page errors', () => assert.deepEqual(p.errs, []))
+test('a shared link opens the same code, and that code cannot reach the network or the page around it', async () => {
+  await own('const n = 7;\ndocument.body.innerHTML = `<h2>${n}</h2>`;'); await p.click('#share'); await p.waitForTimeout(200)
+  const url = p.url(); assert.match(url, /#code=/)
+  const q = await p.context().newPage(); await q.goto(url); await q.waitForTimeout(500); assert.match(await q.inputValue('textarea'), /const n = 7/); assert.equal(await q.frames()[1].innerText('h2'), '7')
+  const out = await q.frames()[1].evaluate(async () => { const r = []; try { await fetch('https://example.com'); r.push('fetched') } catch { r.push('blocked') } try { parent.document.title; r.push('read parent') } catch { r.push('blocked') } return r }); assert.deepEqual(out, ['blocked', 'blocked']); await q.close()
+})

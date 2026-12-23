@@ -5,3 +5,37 @@ test262: pass 1304, fail 9, skipped 1275
    1 expressions/object | computed-property-name-topropertykey-before-value-evaluation.js | Cannot convert object to primitive value
    1 expressions/unsigned-right-shift | order-of-evaluation.js | ?ToNumeric(lhs) throws. Expected a TypeError but got a Test262Error
    1 statements/class/subclass/builtin-objects/GeneratorFunction | instance-name.js | name descriptor value should be anonymous
+test262: pass 1292, fail 9, skipped 1287
+   2 expressions/object | __proto__-permitted-dup.js | Unexpected token '.'
+   2 statements/class/subclass | builtins.js | 10 is not iterable
+   1 expressions/in | private-field-rhs-non-object.js | Expected SameValue(«null», «null») to be false
+   1 expressions/subtraction | order-of-evaluation.js | ?ToNumeric(lhs) throws. Expected a TypeError but got a Test262Error
+   1 expressions/super | call-proto-not-ctor.js | Expected SameValue(«"undefined"», «"object"») to be true
+   1 statements/class/elements | computed-name-toprimitive.js | Cannot convert object to primitive value
+   1 statements/function | S13.2.2_A3_T2.js | #2: Object.prototype.isPrototypeOf(__device) === true
+test262: pass 1298, fail 10, skipped 1279
+   2 expressions/instanceof | primitive-prototype-with-object.js | Expected a TypeError to be thrown but no exception was thrown at all
+   2 statements/class/subclass | derived-class-return-override-with-string.js | Expected a TypeError to be thrown but no exception was thrown at all
+   1 expressions/object | object-spread-proxy-no-excluded-keys.js | [object Object] is not a valid property name
+   1 expressions/optional-chaining | call-expression.js | 'super' keyword unexpected here
+   1 statements/class/definition | constructable-but-no-prototype.js | Expected a TypeError to be thrown but no exception was thrown at all
+   1 statements/class/subclass/builtin-objects/Boolean | regular-subclassing.js | Expected SameValue(«true», «false») to be true
+   1 statements/for-of/dstr | obj-rest-str-val.js | Expected SameValue(«undefined», «"f"») to be true
+   1 statements/for-of | iterator-close-non-object.js | Expected a TypeError to be thrown but no exception was thrown at all
+test262: pass 1299, fail 5, skipped 1283
+   1 expressions/object | object-spread-proxy-ownkeys-returned-keys-order.js | [object Object] is not a valid property name
+   1 expressions/typeof | get-value.js | Expected SameValue(«2», «1») to be true
+   1 statements/class/subclass/builtin-objects/Function | instance-length.js | length descriptor value should be 2
+   1 statements/class/subclass/builtin-objects/Object | constructor-returns-non-object.js | Expected a TypeError to be thrown but no exception was thrown at all
+   1 statements/class/subclass | superclass-generator-function.js | Cannot redefine property: prototype
+test262: pass 1322, fail 11, skipped 1254
+   2 expressions/yield | star-rhs-iter-rtrn-rtrn-call-non-obj.js | Expected SameValue(«undefined», «true») to be true
+   1 expressions/assignment | S11.13.1_A7_T4.js | Cannot convert object to primitive value
+   1 expressions/assignment/destructuring | iterator-destructuring-property-reference-target-evaluation-order.js | Cannot convert object to primitive value
+   1 expressions/bitwise-xor | order-of-evaluation.js | ?ToNumeric(lhs) throws. Expected a TypeError but got a Test262Error
+   1 expressions/modulus | order-of-evaluation.js | ?ToNumeric(lhs) throws. Expected a TypeError but got a Test262Error
+   1 expressions/optional-chaining | super-property-optional-call.js | 'super' keyword unexpected here
+   1 expressions/tagged-template | member-expression-context.js | Expected SameValue(«[object Object]», «[object Object]») to be true
+   1 statements/class/definition | prototype-getter.js | Cannot redefine property: prototype
+   1 statements/class/subclass/builtin-objects/Array | contructor-calls-super-single-argument.js | Expected SameValue(«1», «42») to be true
+   1 statements/class/subclass/builtin-objects/Function | instance-name.js | name descriptor value should be anonymous

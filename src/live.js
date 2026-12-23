@@ -76,8 +76,8 @@ export function live(source, opts = {}) {
         const v = parseFloat(el.getAttribute(name)); return () => Number.isFinite(v) ? v : 0
       }
       const has = n => !!(get(n, 'attr') || get(n, 'style'))
-      const add = (axis, build) => list.push({ axis, build, sign: 1, toLocal, tol: 0.5 / px })
-      const pair = (n, a, b) => { if (has(a) || has(b)) { const A = attr(a), B = attr(b); add(n, p => { const x = A(p), y = B(p); return x === undefined || y === undefined ? undefined : op('+', x, y) }) } }
+      const add = (axis, build, far) => list.push({ axis, build, far, sign: 1, toLocal, tol: 0.5 / px })
+      const pair = (n, a, b) => { if (has(a) || has(b)) { const A = attr(a), B = attr(b); add(n, p => { const x = A(p), y = B(p); return x === undefined || y === undefined ? undefined : op('+', x, y) }, true) } }
       const tag = el.localName
       if (tag === 'circle' || tag === 'ellipse') { if (has('cx')) add('x', attr('cx')); if (has('cy')) add('y', attr('cy')) }
       else if (tag === 'line') {
@@ -127,7 +127,7 @@ export function live(source, opts = {}) {
         const target = n.v + d * tol * 2
         const c = program.solve([{ num: n, target, accept: x => Math.abs(x - target) <= tol }], n).list.filter(c => c.leaf)[0]
         if (!c || c.score >= 5.5) continue
-        if (!best[h.axis] || c.score < best[h.axis].score - 1e-9) best[h.axis] = { ...h, node: n, v0: n.v, leaf: c.leaf, lit: c.lit, score: c.score, clear: c.role !== 'formula' && c.role !== 'seed' }
+        if (!best[h.axis] || c.score < best[h.axis].score - 1e-9) best[h.axis] = { ...h, node: n, v0: n.v, leaf: c.leaf, lit: c.lit, score: c.score, clear: !h.far && c.role !== 'formula' && c.role !== 'seed' }
       }
     }
     return best
@@ -197,7 +197,7 @@ export function live(source, opts = {}) {
       // One number cannot follow two directions at once.
       if (drag.on.length === 2 && drag.on[0].lit.id === drag.on[1].lit.id && drag.on[0].leaf === drag.on[1].leaf) drag.on = [Math.abs(dx) > Math.abs(dy) ? x : y]
     }
-    e.preventDefault()
+    e.preventDefault(); hide()
     drag.next = [dx, dy]
     if (!drag.frame) drag.frame = win.requestAnimationFrame(() => { if (drag) { drag.frame = 0; pull(...drag.next) } })
   }
@@ -236,7 +236,7 @@ export function live(source, opts = {}) {
   function mergeText([a, b]) { const base = a.lit.raw, d = (x, y) => { let s = 0; while (x[s] === y[s] && s < x.length) s++; let e = 0; while (e < x.length - s && e < y.length - s && x[x.length - 1 - e] === y[y.length - 1 - e]) e++; return [s, x.length - e, y.slice(s, y.length - e)] }
     const [p, q] = [d(base, a.text), d(base, b.text)].sort((m, n) => n[0] - m[0]); let t = base; for (const [s, e, m] of [p, q]) t = t.slice(0, s) + m + t.slice(e); return [{ ...a, text: t }] }
   function report(commit, extra) {
-    const changes = [...new Map(drag.on.map(h => [h.lit.id, h.lit])).values()].map(l => { const now = program.lits[l.id]; return { id: l.id, label: l.label, start: now.start, end: now.end, before: l.raw, after: now.raw } })
+    const changes = [...new Map(drag.on.map(h => [h.lit.id, h.lit])).values()].map(l => { const now = program.lits[l.id]; return { id: l.id, label: l.label, start: now.start, end: now.end, before: l.raw, after: now.raw } }).filter(c => c.before !== c.after)
     opts.onEdit?.({ ok: true, source: program.source, changes, choices: [], also: 0, commit, drag: true, from: drag.from, stuck: drag.stuck, ...extra })
   }
   function up(e) {

@@ -23,7 +23,7 @@ function load(src, name) { clearTimeout(timer); original = src; undo = []; locke
 const HINT = { Invoice: 'Click the big total, type a new amount, and press Enter.', Chart: 'Drag a bar up or down. Click any number or word to retype it.', Savings: 'Drag the last bar to change the rate. Drag the first to change the starting amount.', CSV: 'Drag a bar. The number changes inside the text.', Face: 'Drag an eye, a pupil or the nose.' }
 const hint = n => { rec.innerHTML = `<p>${esc(HINT[n] || 'Click text in the output to retype it, or drag a shape.')}</p>` }
 
-const val = s => { s = String(s); return s.length > 26 ? s.slice(0, 25) + '…' : s }
+const val = s => { s = String(s); if (/^-?\d+\.\d{7,}$/.test(s)) return s.slice(0, s.indexOf('.') + 5) + '…'; return s.length > 26 ? s.slice(0, 25) + '…' : s }
 /** For long text, show only the part that differs. */
 function pair(a, b) { if (a.length <= 26 && b.length <= 26) return [a, b]; let s = 0; while (s < a.length && a[s] === b[s]) s++; let e = 0; while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++; const word = /[\w.-]/; while (s > 0 && word.test(a[s - 1])) s--; while (e > 0 && word.test(a[a.length - e])) e--; return [a.slice(s, a.length - e), b.slice(s, b.length - e)] }
 const line = (l, a, b) => { [a, b] = pair(String(a), String(b)); return `${l ? `<code>${esc(l)}</code> ` : ''}<code class="was">${esc(val(a))}</code> is now <code class="now">${esc(val(b))}</code>` }

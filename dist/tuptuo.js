@@ -7343,14 +7343,14 @@ function live(source, opts = {}) {
         return () => Number.isFinite(v) ? v : 0;
       };
       const has = (n) => !!(get(n, "attr") || get(n, "style"));
-      const add = (axis, build) => list2.push({ axis, build, sign: 1, toLocal, tol: 0.5 / px });
+      const add = (axis, build, far) => list2.push({ axis, build, far, sign: 1, toLocal, tol: 0.5 / px });
       const pair = (n, a, b) => {
         if (has(a) || has(b)) {
           const A = attr(a), B = attr(b);
           add(n, (p) => {
             const x2 = A(p), y2 = B(p);
             return x2 === void 0 || y2 === void 0 ? void 0 : op("+", x2, y2);
-          });
+          }, true);
         }
       };
       const tag = el.localName;
@@ -7424,7 +7424,7 @@ function live(source, opts = {}) {
         const target = n.v + d * tol * 2;
         const c = program.solve([{ num: n, target, accept: (x2) => Math.abs(x2 - target) <= tol }], n).list.filter((c2) => c2.leaf)[0];
         if (!c || c.score >= 5.5) continue;
-        if (!best[h.axis] || c.score < best[h.axis].score - 1e-9) best[h.axis] = { ...h, node: n, v0: n.v, leaf: c.leaf, lit: c.lit, score: c.score, clear: c.role !== "formula" && c.role !== "seed" };
+        if (!best[h.axis] || c.score < best[h.axis].score - 1e-9) best[h.axis] = { ...h, node: n, v0: n.v, leaf: c.leaf, lit: c.lit, score: c.score, clear: !h.far && c.role !== "formula" && c.role !== "seed" };
       }
     }
     return best;
@@ -7525,6 +7525,7 @@ function live(source, opts = {}) {
       if (drag.on.length === 2 && drag.on[0].lit.id === drag.on[1].lit.id && drag.on[0].leaf === drag.on[1].leaf) drag.on = [Math.abs(dx) > Math.abs(dy) ? x : y];
     }
     e.preventDefault();
+    hide();
     drag.next = [dx, dy];
     if (!drag.frame) drag.frame = win.requestAnimationFrame(() => {
       if (drag) {
@@ -7598,7 +7599,7 @@ function live(source, opts = {}) {
     const changes = [...new Map(drag.on.map((h) => [h.lit.id, h.lit])).values()].map((l) => {
       const now = program.lits[l.id];
       return { id: l.id, label: l.label, start: now.start, end: now.end, before: l.raw, after: now.raw };
-    });
+    }).filter((c) => c.before !== c.after);
     opts.onEdit?.({ ok: true, source: program.source, changes, choices: [], also: 0, commit, drag: true, from: drag.from, stuck: drag.stuck, ...extra });
   }
   function up(e) {
