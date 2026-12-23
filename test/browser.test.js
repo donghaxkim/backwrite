@@ -2,9 +2,9 @@ import test, { after, before } from 'node:test'; import assert from 'node:assert
 import { open } from './shot.mjs'
 let b, p, f
 before(async () => { ({ b, p, f } = await open()) }); after(() => b?.close())
-const code = () => p.inputValue('textarea'), said = () => p.innerText('.receipt')
+const code = () => p.inputValue('.editor textarea'), said = () => p.innerText('.receipt')
 const demo = async n => { await p.click(`nav >> text=${n}`); await p.waitForTimeout(200) }
-const own = async src => { await p.click('nav >> text=Paste your own'); await p.fill('textarea', src); await p.waitForTimeout(350) }
+const own = async src => { await p.click('nav >> text=Paste your own'); await p.fill('.editor textarea', src); await p.waitForTimeout(350) }
 async function drag(sel, dx, dy, at = [0.5, 0.5], i = 0) {
   const r = await f.locator(sel).nth(i).boundingBox(), x = r.x + r.width * at[0], y = r.y + r.height * at[1]
   await p.mouse.move(x, y); await p.mouse.down(); for (let k = 1; k <= 8; k++) { await p.mouse.move(x + dx * k / 8, y + dy * k / 8); await p.waitForTimeout(20) }
@@ -21,7 +21,7 @@ async function honest() {
 
 test('invoice: the clip, start to finish', async () => {
   await demo('Invoice'); await retype('h2', '$600'); assert.match(await code(), /price = 200/); await honest()
-  await p.fill('textarea', (await code()).replace('qty * price', 'qty * price * 0.9')); await p.waitForTimeout(350)
+  await p.fill('.editor textarea', (await code()).replace('qty * price', 'qty * price * 0.9')); await p.waitForTimeout(350)
   assert.equal(await f.innerText('h2'), '$540')
   await retype('h2', '$810'); assert.match(await code(), /price = 300;/); assert.match(await code(), /\* 0\.9/); assert.equal(await f.innerText('h2'), '$810'); await honest()
 })
@@ -73,7 +73,7 @@ test('own code: resize a box from its edge, keeping the unit', async () => {
 test('refusals explain themselves', async () => {
   await own('const list = ["a", "b"];\ndocument.body.innerHTML = "<h2>" + list.length + " items</h2>";'); await retype('h2', '5 items'); assert.match(await said(), /count of list \(line 2\)/); assert.equal(await p.innerText('.editor .cause'), 'list.length'); await honest()
   // A refusal is cleared by the next change to the code.
-  await p.fill('textarea', 'const x = 1;'); assert.equal(await p.locator('.editor .cause').count(), 0)
+  await p.fill('.editor textarea', 'const x = 1;'); assert.equal(await p.locator('.editor .cause').count(), 0)
   await own('const x = 1;\nthrow new Error("boom");'); assert.match(await said(), /boom/)
   await own('const = 5'); assert.match(await said(), /Unexpected token/)
   await own('let i = 0; while (true) { i++ }'); await p.waitForFunction(() => /Stopped/.test(document.querySelector('.receipt').innerText), null, { timeout: 15000 })
@@ -155,10 +155,19 @@ test('removing a bar leaves no old outline behind', async () => {
   assert.equal(await f.locator('rect').count(), 4)
   assert.equal(await f.evaluate(() => [...document.querySelectorAll('html > [data-backwrite]')].filter(e => e.offsetWidth && getComputedStyle(e).display !== 'none').length), 0)
 })
+test('a whole pasted page: its HTML, styles, start-up events and ids', async () => {
+  await p.click('nav >> text=Paste your own')
+  await p.fill('.editor textarea', `<!DOCTYPE html><html><head><style>.bar{width:50px;background:teal}</style><script src="https://x.test/lib.js"></script></head><body class="app"><h2 id="total"></h2><div id="bars" style="display:flex;align-items:flex-end;height:260px"></div>\n<script>\n  const total = 540;\n  document.addEventListener("DOMContentLoaded", () => {\n    document.getElementById("total").textContent = "$" + total;\n    for (const v of [80, 120]) { const b = document.createElement("div"); b.className = "bar"; b.style.height = v + "px"; document.getElementById("bars").append(b); }\n    localStorage.setItem("seen", 1);\n  });\n</script></body></html>`)
+  await p.waitForTimeout(400); assert.match(await said(), /Split your page.*lib\.js/s); assert.match(await code(), /^const total = 540;/)
+  assert.equal(await f.evaluate(() => getComputedStyle(document.querySelector('.bar')).backgroundColor), 'rgb(0, 128, 128)')
+  await retype('h2', '$600'); assert.match(await code(), /total = 600/)
+  const r = await drag('.bar', 0, -30, [0.5, 0.2], 0); assert.ok(Math.abs(r.before.y - 30 - r.after.y) < 2); assert.match(await code(), /\[110, 120\]/)
+  await p.click('#share'); await p.waitForTimeout(250); const q = await p.context().newPage(); await q.goto(p.url()); await q.waitForTimeout(600); assert.equal(await q.frames()[1].innerText('h2'), '$600'); assert.equal(await q.frames()[1].locator('.bar').count(), 2); await q.close()
+})
 test('no page errors', () => assert.deepEqual(p.errs, []))
 test('a shared link opens the same code, and that code cannot reach the network or the page around it', async () => {
   await own('const n = 7;\ndocument.body.innerHTML = `<h2>${n}</h2>`;'); await p.click('#share'); await p.waitForTimeout(200)
   const url = p.url(); assert.match(url, /#code=/)
-  const q = await p.context().newPage(); await q.route('https://example.com/**', r => r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>' })); await q.goto(url); await q.waitForTimeout(500); assert.match(await q.inputValue('textarea'), /const n = 7/); assert.equal(await q.frames()[1].innerText('h2'), '7')
+  const q = await p.context().newPage(); await q.route('https://example.com/**', r => r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>' })); await q.goto(url); await q.waitForTimeout(500); assert.match(await q.inputValue('.editor textarea'), /const n = 7/); assert.equal(await q.frames()[1].innerText('h2'), '7')
   const out = await q.frames()[1].evaluate(async () => { const r = []; try { await fetch('https://example.com'); r.push('fetched') } catch { r.push('blocked') } try { parent.document.title; r.push('read parent') } catch { r.push('blocked') } await new Promise(d => { const i = new Image(); i.onload = () => { r.push('loaded'); d() }; i.onerror = () => { r.push('blocked'); d() }; i.src = 'https://example.com/x.png' }); return r }); assert.deepEqual(out, ['blocked', 'blocked', 'blocked']); await q.close()
 })

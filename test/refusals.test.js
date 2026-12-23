@@ -46,7 +46,7 @@ refuses('random', 'const r = Math.random();\nconsole.log(`got ${r}`);', 0, 'got 
 const json = 'const text = \'{"price": 5, "rows": [{"n": 1}]}\';\nconst o = JSON.parse(text);\n'
 refuses('lost: JSON.parse', json + 'console.log(o.price);', 0, 6, { kind: 'lost', line: 2, text: 'JSON.parse(text)', says: /comes out of `JSON\.parse\(text\)`/ })
 refuses('lost: JSON.parse, deep inside', json + 'console.log("n: " + o.rows.map(r => r.n)[0]);', 0, 'n: 6', { kind: 'lost', line: 2, text: 'JSON.parse(text)', says: /comes out of/ })
-refuses('lost: replacing with a pattern', 'const s = "a-b";\nconst t = s.replace(/-/g, "+");\nconsole.log("Hi " + t);', 0, 'Hi a*b', { kind: 'lost', line: 2, text: 's.replace(/-/g, "+")', says: /comes out of/ })
+refuses('lost: normalising text', 'const s = "a-b";\nconst t = s.normalize("NFD");\nconsole.log("Hi " + t);', 0, 'Hi a*b', { kind: 'lost', line: 2, text: 's.normalize("NFD")', says: /comes out of/ })
 refuses('lost: a Set', 'const q = [...new Set(["a", "b"])];\nconsole.log(q[0]);', 0, 'x', { kind: 'lost', line: 1, text: 'new Set(["a", "b"])', says: /which is a Set/ })
 refuses('lost: the keys of a Map', 'const m = new Map();\nm.set("East", 1);\nfor (const [k, v] of m) console.log(k + ": " + v);', 0, 'North: 1', { kind: 'lost', line: 3, text: 'm', says: /keys of a Map/ })
 refuses('name: Object.keys', 'const o = { a: 1 };\nconsole.log(Object.keys(o)[0]);', 0, 'x', { kind: 'name', line: 2, text: 'Object.keys(o)', says: /name inside an object/ })

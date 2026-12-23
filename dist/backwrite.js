@@ -5794,7 +5794,7 @@ function annotate(ast, src) {
         label2 = `[${p.elements.indexOf(child)}]` + label2;
       } else if (p.type === "ObjectExpression") {
       } else if (p.type === "Property" || p.type === "PropertyDefinition") {
-        role ??= "data";
+        role ??= path.some((q) => q.type === "ArrayExpression") || path.filter((q) => q.type === "ObjectExpression").length > 1 ? "data" : "setting";
         const k = p.key.name ?? p.key.value;
         label2 = "." + k + label2;
       } else if (p.type === "VariableDeclarator") {
@@ -5879,7 +5879,9 @@ function compile(src, explain = false) {
     reps.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     let out = "", at2 = from;
     for (const [s, e, text] of reps) {
-      out += src.slice(at2, s) + text;
+      out += src.slice(at2, s);
+      if (/[\w$]$/.test(out) && /^[\w$]/.test(text) && !/[\w$]/.test(src[s] || "")) out += " ";
+      out += text;
       at2 = e;
     }
     return out + src.slice(at2, to);
@@ -6213,26 +6215,38 @@ function cat(parts) {
 }
 function flat(n) {
   if (n.t !== "cat") return [n];
+  if (n.pieces) return n.pieces;
   const out = [], stack = [n];
   while (stack.length) {
     const x = stack.pop();
     if (x.t === "cat") for (let i2 = x.parts.length - 1; i2 >= 0; i2--) stack.push(x.parts[i2]);
     else if (x.v !== "") out.push(x);
   }
-  return out;
+  return n.pieces = out;
 }
 function slice(n, s, e) {
   if (s <= 0 && e >= n.v.length) return n;
   if (s >= e) return K("");
   if (n.t === "k") return K(n.v.slice(s, e));
   if (n.t === "cat") {
-    const got = [];
-    let at2 = 0;
-    for (const p of flat(n)) {
-      const a = Math.max(s - at2, 0), b = Math.min(e - at2, p.v.length);
+    const ps = flat(n), got = [];
+    if (!n.starts) {
+      let at2 = 0;
+      n.starts = ps.map((p) => {
+        const x = at2;
+        at2 += p.v.length;
+        return x;
+      });
+    }
+    let lo = 0, hi = ps.length - 1;
+    while (lo < hi) {
+      const m = lo + hi + 1 >> 1;
+      if (n.starts[m] <= s) lo = m;
+      else hi = m - 1;
+    }
+    for (; lo < ps.length && n.starts[lo] < e; lo++) {
+      const p = ps[lo], at2 = n.starts[lo], a = Math.max(s - at2, 0), b = Math.min(e - at2, p.v.length);
       if (a < b) got.push(slice(p, a, b));
-      at2 += p.v.length;
-      if (at2 >= e) break;
     }
     return got.length === 1 ? got[0] : mk("cat", n.v.slice(s, e), { parts: got });
   }
@@ -6292,6 +6306,7 @@ function hostSetter(o, k) {
   return r;
 }
 function createRuntime(lits, opts = {}) {
+  const written = /* @__PURE__ */ new WeakMap(), ready = [];
   const blind = /* @__PURE__ */ new Map(), carries = opts.carries || ((x) => x instanceof N);
   const outputs = /* @__PURE__ */ new Map(), counts = /* @__PURE__ */ new Map(), owner = /* @__PURE__ */ new WeakMap(), last = /* @__PURE__ */ new WeakMap(), cleanup = [];
   const mine = /* @__PURE__ */ new WeakMap(), nodes = new Array(lits.length);
@@ -6301,6 +6316,16 @@ function createRuntime(lits, opts = {}) {
     const n = counts.get(site) || 0;
     counts.set(site, n + 1);
     const key = site + ":" + n;
+    if (info.el) {
+      let was = written.get(info.el);
+      if (!was) written.set(info.el, was = /* @__PURE__ */ new Map());
+      const slot = info.kind + " " + (info.name || ""), old = was.get(slot);
+      if (old !== void 0) {
+        outputs.delete(old);
+        blind.delete(old);
+      }
+      was.set(slot, key);
+    }
     if (!(node instanceof N) && !info.always) {
       if (info.kind === "text" || typeof node === "number" || typeof node === "string" && /^\s*[-.\d]/.test(node)) blind.set(key, { key, site, ...info, node: K(typeof node === "number" ? node : String(node)), blind: true, get value() {
         return node;
@@ -6436,7 +6461,12 @@ function createRuntime(lits, opts = {}) {
   }
   if (G.EventTarget) special.set(G.EventTarget.prototype.addEventListener, (self, a) => {
     self ??= G;
-    const args = a.map(deep);
+    const when = String(u(a[0]));
+    if ((self === G || self.nodeType === 9) && /^(DOMContentLoaded|load|pageshow)$/.test(when)) {
+      ready.push([when, a[1]]);
+      return;
+    }
+    const args = a.map((x) => deep(x));
     self.addEventListener(...args);
     cleanup.push(() => self.removeEventListener(...args));
   });
@@ -6488,7 +6518,7 @@ function createRuntime(lits, opts = {}) {
     const v = u(o), t = typeof v;
     if (t === "number") {
       if (["toFixed", "toString", "toLocaleString", "toPrecision", "toExponential"].includes(k)) {
-        const pa = a.map(deep);
+        const pa = a.map((x) => deep(x));
         return o instanceof N ? fmt(o, (x) => x[k](...pa), k === "toString" && !pa.length) : v[k](...pa);
       }
       if (k === "valueOf") return o;
@@ -6555,18 +6585,41 @@ function createRuntime(lits, opts = {}) {
           return mk("pad", r, { src: n, f: (x) => x[k](...p), pad: pad.v, side: k });
         }
         case "replace":
-        case "replaceAll":
-          if (typeof p[0] === "string" && p[0] && (typeof p[1] === "string" && !p[1].includes("$") || typeof p[1] === "number")) {
-            const out = [];
-            let at2 = 0, i2;
-            while ((i2 = v.indexOf(p[0], at2)) >= 0) {
-              out.push(slice(n, at2, i2), a[1]);
-              at2 = i2 + p[0].length;
-              if (k === "replace") break;
+        case "replaceAll": {
+          const by = p[1];
+          if (!(p[0] instanceof RegExp) && typeof p[0] !== "string" || typeof by === "object") break;
+          const out = [];
+          let at2 = 0;
+          v[k](p[0], (...m) => {
+            const named = typeof m[m.length - 1] === "object" ? m.pop() : null, i2 = m[m.length - 2], hit = m[0], groups = m.slice(1, -2);
+            out.push(slice(n, at2, i2));
+            at2 = i2 + hit.length;
+            const here = slice(n, i2, at2);
+            if (typeof by === "function") out.push(text(invoke(by, void 0, [here, ...groups, i2, o, ...named ? [named] : []])));
+            else {
+              const s = String(by);
+              let from = 0;
+              s.replace(/\$(?:([$&])|(\d\d?)|<([^>]*)>|([`']))/g, (all, c, d, name, side, j) => {
+                let r;
+                if (c) r = c === "$" ? "$" : here;
+                else if (side) r = side === "`" ? slice(n, 0, i2) : slice(n, at2, L);
+                else if (d) {
+                  const g = +d <= groups.length && +d ? +d : +d[0] && +d[0] <= groups.length ? +d[0] : 0;
+                  if (!g) return "";
+                  r = (groups[g - 1] ?? "") + (String(g) === d || "0" + g === d ? "" : d.slice(1));
+                } else if (named) r = named[name] ?? "";
+                else return "";
+                out.push(s.slice(from, j), r);
+                from = j + all.length;
+                return "";
+              });
+              out.push(from ? s.slice(from) : typeof a[1] === "object" && a[1] instanceof N ? a[1] : s);
             }
-            out.push(slice(n, at2, L));
-            return cat(out);
-          }
+            return "";
+          });
+          out.push(slice(n, at2, L));
+          return cat(out);
+        }
       }
     }
     const f = v[k];
@@ -6645,6 +6698,7 @@ function createRuntime(lits, opts = {}) {
       if (typeof v === "string" && (k === "innerHTML" || k === "textContent")) {
         const l = last.get(o);
         if (l && l.k === k && l.now === v) return l.node;
+        return reread(o, k, v);
       }
       return v;
     },
@@ -6700,6 +6754,56 @@ function createRuntime(lits, opts = {}) {
     },
     it: (x) => x
   };
+  function reread(el, k, v) {
+    if (!v || !el.ownerDocument || !outputs.size) return v;
+    const node = (x2, slot) => {
+      const key = written.get(x2)?.get(slot);
+      return key === void 0 ? null : outputs.get(key)?.node;
+    };
+    const textOf = (x2) => node(x2, "text ") || (x2.parentNode.childNodes.length === 1 ? node(x2.parentNode, "text ") : null);
+    const walker = el.ownerDocument.createTreeWalker(el, k === "textContent" ? 4 : 5), parts = [];
+    let x, at2 = 0, i2 = 0, any = false;
+    const put = (s, e, n) => {
+      if (n && n.v === v.slice(s, e)) {
+        parts.push(v.slice(at2, s), n);
+        at2 = e;
+        any = true;
+      }
+    };
+    if (k === "textContent") {
+      let p = 0;
+      while (x = walker.nextNode()) {
+        put(p, p + x.data.length, textOf(x));
+        p += x.data.length;
+      }
+    } else {
+      const toks = tokenize(v);
+      while (x = walker.nextNode()) {
+        const text2 = x.nodeType === 3;
+        if (text2 && !x.data.trim()) continue;
+        while (i2 < toks.length && !(text2 ? toks[i2].text && v.slice(toks[i2].s, toks[i2].e) === x.data : toks[i2].tag === x.localName.toLowerCase())) i2++;
+        if (i2 === toks.length) break;
+        const t = toks[i2++];
+        if (text2) put(t.s, t.e, textOf(x));
+        else for (const a of t.attrs) put(a.s, a.e, node(x, "attr " + a.name));
+      }
+    }
+    return any ? cat([...parts, v.slice(at2)]) : v;
+  }
+  function start(onload) {
+    ready.sort((a, b) => (a[0] !== "DOMContentLoaded") - (b[0] !== "DOMContentLoaded"));
+    const E = G.Event || class {
+      constructor(type) {
+        this.type = type;
+      }
+    };
+    for (let i2 = 0; i2 < ready.length; i2++) {
+      const [type, f] = ready[i2], e = new E(type);
+      if (typeof f === "function") f.call(G, e);
+      else f?.handleEvent?.(e);
+    }
+    if (typeof onload === "function") onload.call(G, new E("load"));
+  }
   function html(el, s, site) {
     if (!carries(s)) return;
     const toks = tokenize(s.v), walker = el.ownerDocument.createTreeWalker(el, 5);
@@ -6715,7 +6819,7 @@ function createRuntime(lits, opts = {}) {
       else for (const a of toks[i2].attrs) attr(x, a.name, slice(s, a.s, a.e), site);
     }
   }
-  return { rt, outputs, blind, ours, special, record, dispose: () => {
+  return { rt, start, outputs, blind, ours, special, record, dispose: () => {
     while (cleanup.length) cleanup.pop()();
   } };
 }
@@ -6972,7 +7076,7 @@ function textGoals(n, text) {
         if (a > d.s || b < d.e) continue;
         out.push(...textGoals(p, text.slice(a, text.length - (n.v.length - b))));
       }
-      return out;
+      return out.length ? out : joined(parts, n.v, text, d);
     }
   }
   return [];
@@ -7002,11 +7106,60 @@ function depth(root, leaf) {
   }
   return d;
 }
+function joined(parts, whole, text, d) {
+  const home = (n) => {
+    if (n.t === "case") {
+      const h = home(n.src);
+      return h && { ...h, up: n };
+    }
+    if (n.t === "sub") {
+      const h = home(n.src);
+      return h && !h.up ? { lit: h.lit, s: h.s + n.s, e: h.s + n.e } : null;
+    }
+    return n.t === "lit" && typeof n.v === "string" ? { lit: n, s: 0, e: n.v.length } : null;
+  };
+  let at2 = 0, first = -1, last = -1;
+  const starts = parts.map((p) => {
+    const x = at2;
+    at2 += p.v.length;
+    return x;
+  });
+  parts.forEach((p, i2) => {
+    if (starts[i2] + p.v.length > d.s && starts[i2] < Math.max(d.e, d.s + 1)) {
+      if (first < 0) first = i2;
+      last = i2;
+    }
+  });
+  if (first < 0) return [];
+  for (const [i2, j] of [[first, last], [Math.max(first - 1, 0), last]]) {
+    const homes2 = parts.slice(i2, j + 1).map(home);
+    if (homes2.length < 2 || homes2.some((h, k) => !h || h.lit !== homes2[0].lit || k && h.s !== homes2[k - 1].e)) continue;
+    const lit = homes2[0].lit, end = homes2[homes2.length - 1].e;
+    let now = text.slice(starts[i2], text.length - (whole.length - starts[j] - parts[j].v.length));
+    const n = homes2[0].e - homes2[0].s;
+    if (homes2[0].up && homes2[0].up.v !== homes2[0].up.src.v) now = homes2[0].up.v === homes2[0].up.v.toUpperCase() ? now.slice(0, n).toLowerCase() + now.slice(n) : now.slice(0, n).toUpperCase() + now.slice(n);
+    return [{ lit, text: lit.v.slice(0, homes2[0].s) + now + lit.v.slice(end) }];
+  }
+  return [];
+}
+var KNOWN = new Set(Object.getOwnPropertyNames(Math).map((k) => Math[k]).filter((v) => typeof v === "number"));
+function unwritten(root) {
+  const seen = /* @__PURE__ */ new Set(), stack = [root];
+  while (stack.length) {
+    const n = stack.pop();
+    if (seen.has(n)) continue;
+    seen.add(n);
+    if (n.t === "op" && n.args.some((a) => a.t === "k" && typeof a.v === "number" && !KNOWN.has(a.v))) return true;
+    stack.push(...kids(n));
+  }
+  return false;
+}
 
 // src/choose.js
-var ROLE = { data: 0, named: 0.8, arg: 0.8, formula: 2.6, seed: 6 };
+var ROLE = { data: 0, setting: 0.35, named: 0.8, arg: 0.8, formula: 2.6, seed: 6 };
 var digits = (x) => String(Math.abs(x)).replace(/e.*/, "").replace(".", "").replace(/^0+|0+$/g, "").length;
 var spread = (c) => 0.4 * Math.log2(Math.max(c.reach, 1));
+var rough = (c) => Math.abs(c.from) < 10 ? 0 : (Number.isInteger(c.from) && !Number.isInteger(c.to) ? 1.5 : 0) + 0.3 * Math.min(Math.max(digits(c.to) - Math.max(digits(c.from), 2), 0), 5);
 function score(c) {
   if (c.kind === "text") return 0;
   const { from, to, role } = c;
@@ -7408,7 +7561,7 @@ function editFor(leaf, x, lits) {
   return { lit, start: lit.start, end: lit.end, text: writeText(goal.text, lit), from: leaf.v, to: x, kind: "number", inText: true };
 }
 function execute(source, code, names, values, rt) {
-  const f = new Function(...rt ? ["__t"] : [], ...names, code);
+  const f = new Function(...rt ? ["__t"] : [], ...names, "return (function () {" + code + "\n}).call(this)");
   return f.call(void 0, ...rt ? [rt] : [], ...values);
 }
 function plainRun(source, opts) {
@@ -7429,10 +7582,34 @@ function plainRun(source, opts) {
   const all = { console: con, Math: math, Date: D, setTimeout: quiet, setInterval: quiet, requestAnimationFrame: quiet, ...env };
   delete all.__html;
   let value, error = null;
+  const G = opts.window, ready = [], listen = (type, f) => {
+    if (/^(DOMContentLoaded|load|pageshow)$/.test(type)) ready.push([type, f]);
+  };
+  const own = G && Object.getOwnPropertyDescriptor(G, "addEventListener"), onload = G?.onload;
+  if (G) {
+    G.addEventListener = listen;
+    G.onload = null;
+    if (env.document) env.document.addEventListener = listen;
+  }
   try {
     value = execute(source, source.replace(/^#!/, "//"), Object.keys(all), Object.values(all));
+    if (G) {
+      if (typeof G.onload === "function") ready.push(["onload", G.onload]);
+      ready.sort((a, b) => (a[0] !== "DOMContentLoaded") - (b[0] !== "DOMContentLoaded"));
+      for (const [type, f] of ready) {
+        const e = new G.Event(type === "onload" ? "load" : type);
+        if (typeof f === "function") f.call(G, e);
+        else f?.handleEvent?.(e);
+      }
+    }
   } catch (e) {
     error = e;
+  } finally {
+    if (G) {
+      if (own) Object.defineProperty(G, "addEventListener", own);
+      else delete G.addEventListener;
+      G.onload = onload;
+    }
   }
   return { value: show(value), logs, error: error && String(error.message), html: env.__html?.() };
 }
@@ -7456,13 +7633,18 @@ var Program = class _Program {
     this.blind = r.blind;
     this.dispose = r.dispose;
     if (x) Object.assign(this, addLabels(r, { sites: c.sites, marks: c.marks, force: x.force }));
+    const G = opts.window, onload = G?.onload;
     try {
+      if (G) G.onload = null;
       const v = execute(source, c.code, Object.keys(env), Object.values(env), r.rt);
+      r.start(G?.onload);
       this.traced = v;
       this.value = deep(v);
       this.#returned(v, "return", r.record);
     } catch (e) {
       this.error = e;
+    } finally {
+      if (G) G.onload = onload;
     }
     this.syncHtml = opts.html?.();
   }
@@ -7517,7 +7699,10 @@ var Program = class _Program {
       if (Number.isNaN(t)) return { goals: [], list: [], out, reason: "This output is a number, so it needs a number.", kind: "number" };
       goals = [{ num: n, target: t, accept: (x) => x === t }, { num: n, target: t, accept: (x) => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }];
     } else goals = textGoals(n, String(value));
-    return { goals, out, ...this.solve(goals, n) };
+    const found = this.solve(goals, n);
+    if (found.list.length && found.list.every((c) => c.kind === "number" && (c.role === "formula" || c.role === "seed")) && goals.some((g) => g.num && unwritten(g.num)))
+      return { goals, out, list: [], reason: "This is worked out from a count or another value that is not written in your code. Only the formula could change, and that would make it wrong.", kind: "formula" };
+    return { goals, out, ...found };
   }
   /** Rank every literal change that meets one of these goals. */
   solve(goals, root) {
@@ -7592,6 +7777,10 @@ var Program = class _Program {
     if (!e || out && (e.kind !== out.kind || show(e.value) !== show(out.value))) return null;
     return why(this.source, e.node, value, { lits: this.lits, locked: this.opts.locked, dates: p.dates, raw: e.value });
   }
+  #cause(kind, target, value) {
+    const because = this.why(target, value);
+    return kind !== "formula" || ["count", "date", "random", "lost", "outside", "comparison"].includes(because?.kind) ? because : null;
+  }
   /** The same for a dragged shape: `build` finds the number to move in a program, `to` says where it should go, `lit` is the number being changed. */
   whyMove(build, to, tol, lit) {
     return attempt(() => this.#whyMove(build, to, tol, lit));
@@ -7625,14 +7814,14 @@ var Program = class _Program {
     const unknown = { kind: "unknown", reason: typeof out.value === "boolean" ? "This is a yes/no answer, so there is no single number to change." : "This did not come from a number or text in your code that Backwrite can find." };
     if (!out.node) return this.#no(this.why(target, value) || unknown);
     const { list: list2, reason, kind, lockedOut } = this.options(target, value);
-    if (!list2.length) return this.#no(lockedOut ? lockedReason(this.source, lockedOut) : this.why(target, value) || (reason ? { reason, kind } : out.blind ? unknown : { kind: "none", reason: "No single number or text in your code can make this say that." }));
+    if (!list2.length) return this.#no(lockedOut ? lockedReason(this.source, lockedOut) : this.#cause(kind, target, value) || (reason ? { reason, kind } : out.blind ? unknown : { kind: "none", reason: "No single number or text in your code can make this say that." }));
     const mode = this.opts.choose;
     if (mode === "ask" && pick === void 0 && list2.length > 1) return { ok: false, ask: true, reason: "More than one change would work. Pick one.", choices: list2, source: this.source, program: this };
     const tries = pick !== void 0 ? [list2[pick]] : typeof mode === "function" ? [mode(list2)].filter(Boolean) : list2.slice(0, 8);
     const before = this.#snapshot();
     let why2 = "";
     for (const c of tries) {
-      let edit = c, p, ok = false;
+      let edit = c, p, ok = false, key = out.key;
       for (let round = 0; round < 4 && edit; round++) {
         const source = splice(round ? p.source : this.source, edit);
         try {
@@ -7646,6 +7835,12 @@ var Program = class _Program {
           ok = true;
           break;
         }
+        const elsewhere = [...p.outputs.values()].find((o) => o.site === out.site && o.kind === out.kind && o.key !== key && this.#matches(o, value) && allLits(o.node).has(c.lit.id));
+        if (elsewhere) {
+          ok = true;
+          key = elsewhere.key;
+          break;
+        }
         edit = now?.node && c.leaf?.t === "lit" ? p.options(out.key, value).list.find((o) => o.lit.id === c.lit.id) : null;
       }
       if (!ok) continue;
@@ -7655,9 +7850,9 @@ var Program = class _Program {
         continue;
       }
       const lit = p.lits[c.lit.id], after = p.#snapshot();
-      const also = [...after].filter(([k, v]) => k !== out.key && before.has(k) && before.get(k) !== v).map(([k, v]) => ({ key: k, from: before.get(k), to: v }));
+      const also = [...after].filter(([k, v]) => k !== key && before.has(k) && before.get(k) !== v).map(([k, v]) => ({ key: k, from: before.get(k), to: v }));
       const close = list2.filter((o) => o !== c && o.score !== void 0 && c.score !== void 0 && Math.abs(o.score - c.score) < 0.5).length > 0;
-      return { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw }, choices: list2, chosen: list2.indexOf(c), close, also };
+      return { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw }, choices: list2, chosen: list2.indexOf(c), close, also, key, moved: key !== out.key };
     }
     let because = null;
     for (const c of why2 ? [] : tries.slice(0, 3)) if (because = attempt(() => this.#flip(c, (q) => this.#matches(q.find(out.key), value)))) break;
@@ -8419,6 +8614,7 @@ function live(source, opts = {}) {
     const get = (name, kind) => mine.filter((o) => o.name === name && o.kind === kind).pop();
     const latest = (p, key) => (p.outputs.get(key) || p.blind.get(key))?.node;
     if (svg) {
+      const key = mine[0].key;
       const m = el.parentNode.getScreenCTM?.() || { a: 1, b: 0, c: 0, d: 1 }, det = m.a * m.d - m.b * m.c || 1;
       const toLocal = (dx, dy) => ({ x: (m.d * dx - m.c * dy) / det, y: (m.a * dy - m.b * dx) / det });
       const px = Math.sqrt(Math.abs(det)) || 1;
@@ -8429,27 +8625,31 @@ function live(source, opts = {}) {
         return () => Number.isFinite(v) ? v : 0;
       };
       const has = (n) => !!(get(n, "attr") || get(n, "style"));
-      const add = (axis, build, far) => list2.push({ axis, build, far, sign: 1, toLocal, tol: 0.5 / px });
+      const add = (axis, build, far, edge) => list2.push({ key, axis, build, far, sign: 1, toLocal, tol: 0.5 / px, edge: edge || (axis === "x" ? "left" : "top") });
       const pair = (n, a, b) => {
         if (has(a) || has(b)) {
           const A = attr(a), B = attr(b);
           add(n, (p) => {
             const x2 = A(p), y2 = B(p);
             return x2 === void 0 || y2 === void 0 ? void 0 : op("+", x2, y2);
-          }, true);
+          }, true, n === "x" ? "right" : "bottom");
         }
       };
       const tag = el.localName;
       if (tag === "circle" || tag === "ellipse") {
         if (has("cx")) add("x", attr("cx"));
         if (has("cy")) add("y", attr("cy"));
+        list2.forEach((h) => {
+          h.edge = h.axis === "x" ? "midX" : "midY";
+        });
       } else if (tag === "line") {
-        const r2 = el.getBoundingClientRect();
-        void r2;
         for (const i2 of [2, 1]) {
           if (has("x" + i2)) add("x", attr("x" + i2));
           if (has("y" + i2)) add("y", attr("y" + i2));
         }
+        list2.forEach((h) => {
+          h.edge = null;
+        });
       } else {
         if (has("y")) add("y", attr("y"));
         if (has("x")) add("x", attr("x"));
@@ -8465,52 +8665,64 @@ function live(source, opts = {}) {
       }
       return list2;
     }
-    const r = el.getBoundingClientRect(), pr = el.parentNode.getBoundingClientRect?.() || r;
     const local = (dx, dy) => ({ x: dx, y: dy });
-    const style = (name, axis, sign) => {
-      const o = get(name, "style") || get(name, "attr");
-      if (!o) return;
-      const n = numberIn(o.node);
-      if (!n) return;
-      const size = axis === "x" ? r.width : r.height;
-      let px = 1;
-      if (n.unit && n.unit !== "px") {
-        if (n.num.v && (name === "width" || name === "height")) px = size / n.num.v;
-        else if (n.unit === "%") px = (axis === "x" ? pr.width : pr.height) / 100;
-        else return;
+    const still = () => {
+      for (const a of el.getAnimations?.() || []) try {
+        a.finish();
+      } catch {
       }
-      if (!Number.isFinite(px) || px <= 0) return;
-      list2.push({ axis, sign: sign / px, build: (p) => numberIn(latest(p, o.key))?.num, toLocal: local, tol: 0.5 / px });
+      return el.getBoundingClientRect();
     };
-    const up2 = Math.abs(r.bottom - pr.bottom) < Math.abs(r.top - pr.top) - 1, left = Math.abs(r.right - pr.right) < Math.abs(r.left - pr.left) - 1 && !get("left", "style");
-    const moved = get("transform", "style") && translateIn(get("transform", "style").node);
-    const movesY = moved || get("top", "style") || get("bottom", "style"), movesX = moved || get("left", "style") || get("right", "style");
-    const edge = (a, b) => Math.abs(a - b) <= 7;
-    const sizeY = !movesY || edge(y, r.bottom), sizeX = !movesX || edge(x, r.right);
-    if (sizeY) style("height", "y", up2 && !movesY ? -1 : 1);
-    if (sizeX) style("width", "x", left && !movesX ? -1 : 1);
-    if ((movesY && sizeY || movesX && sizeX) && list2.length) return list2;
-    style("left", "x", 1);
-    style("top", "y", 1);
-    style("right", "x", -1);
-    style("bottom", "y", -1);
-    const t = get("transform", "style");
-    if (t && translateIn(t.node)) {
-      list2.push({ axis: "x", sign: 1, build: (p) => translateIn(latest(p, t.key))?.[0], toLocal: local, tol: 0.5 }, { axis: "y", sign: 1, build: (p) => translateIn(latest(p, t.key))?.[1], toLocal: local, tol: 0.5 });
+    const slopes = (o, n) => {
+      const st = el.style, v = n.num.v, step = n.unit && n.unit !== "px" ? Math.abs(v) * 0.1 || 1 : 8, css = el.getAttribute("style"), attr = el.getAttribute(o.name);
+      let moved = null;
+      for (const d of [step, -step]) {
+        st.setProperty("transition", "none", "important");
+        st.setProperty("animation", "none", "important");
+        const a = el.getBoundingClientRect(), to = v + d + (n.unit || "");
+        if (o.kind === "style") st.setProperty(o.name, to, "important");
+        else el.setAttribute(o.name, to);
+        const b = el.getBoundingClientRect();
+        if (o.kind === "attr") el.setAttribute(o.name, attr);
+        if (css === null) el.removeAttribute("style");
+        else el.setAttribute("style", css);
+        moved = { left: (b.left - a.left) / d, right: (b.right - a.right) / d, top: (b.top - a.top) / d, bottom: (b.bottom - a.bottom) / d };
+        if (Object.values(moved).some(Math.abs)) break;
+      }
+      return moved;
+    };
+    const r = still(), found = [];
+    for (const [name, axis, size] of [["height", "y", true], ["width", "x", true], ["left", "x"], ["top", "y"], ["right", "x"], ["bottom", "y"]]) {
+      const o = get(name, "style") || size && get(name, "attr");
+      if (!o) continue;
+      const n = numberIn(o.node);
+      if (!n || typeof n.num.v !== "number") continue;
+      const m = slopes(o, n), at2 = axis === "x" ? x : y, pair = axis === "x" ? ["left", "right"] : ["top", "bottom"];
+      const top = Math.max(...pair.map((e) => Math.abs(m[e])));
+      const edge = pair.sort((a, b) => Math.abs(at2 - r[a]) - Math.abs(at2 - r[b])).find((e) => Math.abs(m[e]) > top * 0.3);
+      if (!edge || top < 1e-4) continue;
+      found.push({ axis, size, edge, sign: 1 / m[edge], tol: 0.5 / Math.abs(m[edge]), key: o.key, build: (p) => numberIn(latest(p, o.key))?.num, toLocal: local });
     }
+    const t = get("transform", "style");
+    if (t && translateIn(t.node)) for (const [i2, axis] of ["x", "y"].entries()) found.push({ axis, edge: axis === "x" ? "left" : "top", sign: 1, tol: 0.5, key: t.key, build: (p) => translateIn(latest(p, t.key))?.[i2], toLocal: local });
+    const near = (h) => Math.abs((h.axis === "x" ? x : y) - r[h.edge]) <= 7;
+    const resize = found.filter((h) => h.size && near(h) && found.some((o) => o.axis === h.axis && !o.size));
+    if (resize.length) return resize;
+    list2.push(...found.filter((h) => !h.size || !found.some((o) => o.axis === h.axis && !o.size)));
     return list2;
   }
   function grips(el, x, y) {
-    const best = {};
+    const best = {}, r = el.getBoundingClientRect();
     for (const h of handles(el, x, y)) {
       const n = h.build(program);
       if (!(n instanceof N) || typeof n.v !== "number") continue;
       const tol = h.tol;
       for (const d of [6, -6]) {
         const target = n.v + d * tol * 2;
-        const c = program.solve([{ num: n, target, accept: (x2) => Math.abs(x2 - target) <= tol }], n).list.filter((c2) => c2.leaf)[0];
+        const c = program.solve([{ num: n, target, accept: (x2) => Math.abs(x2 - target) <= tol }], n).list.filter((c2) => c2.leaf).sort((a, b) => a.score - rough(a) - b.score + rough(b))[0];
         if (!c || c.score >= 5.5) continue;
-        if (!best[h.axis] || c.score < best[h.axis].score - 1e-9) best[h.axis] = { ...h, node: n, v0: n.v, leaf: c.leaf, lit: c.lit, score: c.score, clear: !h.far && c.role !== "formula" && c.role !== "seed" };
+        const reach = h.edge && r[h.edge] !== void 0 ? 0.8 * Math.abs(h.axis === "x" ? x - r[h.edge] : y - r[h.edge]) / Math.max(h.axis === "x" ? r.width : r.height, 1) : 0, cost = c.score - rough(c) + reach;
+        if (!best[h.axis] || cost < best[h.axis].cost - 1e-9) best[h.axis] = { ...h, cost, node: n, v0: n.v, leaf: c.leaf, lit: c.lit, score: c.score, clear: !h.far && c.role !== "formula" && c.role !== "seed" };
       }
     }
     return best;
@@ -8530,7 +8742,7 @@ function live(source, opts = {}) {
     for (let e = el, i2 = 0; e && e.nodeType === 1 && e !== root && i2 < 6; e = e.parentNode, i2++) {
       if (outs().some((o) => o.el === e && o.kind !== "text")) {
         const g = grips(e, x, y);
-        if (g.x || g.y) return { el: e, g };
+        if (g.x || g.y) return { el: e, g, r: e.getBoundingClientRect() };
       }
     }
     return null;
@@ -8625,8 +8837,11 @@ function live(source, opts = {}) {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.on) {
       if (Math.hypot(dx, dy) < 4 || !drag.shape) return;
-      const { x, y } = drag.shape.g, easy = [x, y].filter((g) => g && g.clear);
-      drag.on = easy.length ? easy : [(Math.abs(dx) > Math.abs(dy) ? x : y) || x || y];
+      const { x, y } = drag.shape.g, [ax, ay] = [Math.abs(dx), Math.abs(dy)], main = ax > ay ? x : y, other = ax > ay ? y : x;
+      if (x?.clear && y?.clear) drag.on = [x, y];
+      else if (main && (main.clear || !other?.clear)) drag.on = [main];
+      else if (Math.max(ax, ay) < 10) return;
+      else drag.on = [main && Math.max(ax, ay) > 2 * Math.min(ax, ay) ? main : other];
       if (drag.on.length === 2 && drag.on[0].lit.id === drag.on[1].lit.id && drag.on[0].leaf === drag.on[1].leaf) drag.on = [Math.abs(dx) > Math.abs(dy) ? x : y];
     }
     e.preventDefault();
@@ -8639,9 +8854,25 @@ function live(source, opts = {}) {
       }
     });
   }
-  function pull(dx, dy) {
+  const spot = (r, edge) => edge === "midX" ? (r.left + r.right) / 2 : edge === "midY" ? (r.top + r.bottom) / 2 : r[edge];
+  function lag(h, dx, dy) {
+    const el = program.outputs.get(h.key)?.el;
+    if (!h.edge || !el?.isConnected) return 0;
+    for (const a of el.getAnimations?.() || []) try {
+      a.finish();
+    } catch {
+    }
+    return spot(drag.shape.r, h.edge) + (h.axis === "x" ? dx : dy) - spot(el.getBoundingClientRect(), h.edge);
+  }
+  function pull(dx, dy, tries = 0) {
     const { base, on: on2 } = drag;
-    const goals = on2.map((h) => ({ h, leaf: h.leaf, target: h.v0 + h.sign * h.toLocal(dx, dy)[h.axis] }));
+    if (!tries) on2.forEach((h) => {
+      h.more = 0;
+    });
+    const goals = on2.map((h) => {
+      const t = h.v0 + h.sign * h.toLocal(dx + (h.axis === "x" ? h.more : 0), dy + (h.axis === "y" ? h.more : 0))[h.axis];
+      return { h, leaf: h.leaf, target: h.size ? Math.max(t, 0) : t };
+    });
     drag.stuck = false;
     const cant = goals.find(({ h, leaf, target }) => Math.abs(target - h.v0) >= 1e-9 && solveLeaf(h.node, leaf, target, (v) => Math.abs(v - target) <= h.tol) === null);
     const src = aim(base, goals);
@@ -8669,6 +8900,14 @@ function live(source, opts = {}) {
     drag.moved = true;
     drag.stuck = false;
     drag.goals = goals;
+    const off = on2.map((h) => h.size && goals.find((g) => g.h === h).target === 0 ? 0 : lag(h, dx, dy)), far = off.some((d, i2) => Math.abs(d) > Math.max(2, on2[i2].tol * Math.abs(1 / on2[i2].sign) * 1.6));
+    drag.off = far;
+    if (far && tries < 3) {
+      on2.forEach((h, i2) => {
+        h.more += off[i2];
+      });
+      return pull(dx, dy, tries + 1);
+    }
     report(false);
   }
   function aim(base, goals) {
@@ -8796,7 +9035,10 @@ function live(source, opts = {}) {
       win.cancelAnimationFrame(drag.frame);
       if (e.type === "pointerup") pull(...drag.next);
     }
-    if (drag.moved) {
+    if (drag.moved && drag.off) {
+      program = program.rerun(drag.from);
+      opts.onEdit?.({ ok: false, kind: "layout", reason: "The page would not let this shape follow the pointer, so nothing was changed.", source: program.source, changes: [], choices: [], also: 0, commit: true });
+    } else if (drag.moved) {
       const bad = program.mismatch();
       if (bad) {
         program = program.rerun(drag.from);

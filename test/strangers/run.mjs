@@ -87,7 +87,7 @@ const SETTLE = 900
 async function one(r) {
   const at = `${DIR}/${r.id}/`, src = fs.readFileSync(at + 'program.js', 'utf8'), body = fs.readFileSync(at + 'body.html', 'utf8'), css = fs.readFileSync(at + 'style.css', 'utf8'), full = src + helped(r), o = { id: r.id }
   // 1. pasted into the real playground
-  await p.goto(new URL('../../dist/playground.html', import.meta.url).href); await wait(400); await p.click('nav >> text=Paste your own'); await p.fill('textarea', src); await wait(1500)
+  await p.goto(new URL('../../dist/playground.html', import.meta.url).href); await wait(400); await p.click('nav >> text=Paste your own'); await p.fill('.editor textarea', src); await wait(1500)
   o.pasted = await within(p.frames()[1].evaluate(() => ({ text: document.body.innerText.trim().slice(0, 80), els: document.body.querySelectorAll('*').length })), 5000, 'pasted'); o.pasted.said = (await p.innerText('.receipt')).slice(0, 160)
   // 2. with its own page
   const base = async (s, store) => { let f = await frame(css); const a = await within(f.evaluate(([b, s, t]) => H.plain(b, s, t), [body, s, store]), 15000, 'plain'); await wait(SETTLE); const A = await f.evaluate(() => H.list()); A.reach = await f.evaluate(() => H.texts().map((_, i) => H.reach(i))); f = await frame(css, true); const x = await within(f.evaluate(([b, s, t]) => H.live(b, s, t), [body, s, store]), 20000, 'traced'); await wait(SETTLE); const X = await f.evaluate(() => H.list()), t = await f.evaluate(() => H.trail()); return { a, A, x, X, t, late: await f.evaluate(() => H.errs) } }

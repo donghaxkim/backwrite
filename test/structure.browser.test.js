@@ -24,9 +24,9 @@ for (const c of [...browser, ...holdout]) test('structure on a page: ' + c.name,
 })
 
 // ---- the playground, by hand ----
-const code = () => p.inputValue('textarea'), said = () => p.innerText('.receipt'), wait = n => p.waitForTimeout(n)
+const code = () => p.inputValue('.editor textarea'), said = () => p.innerText('.receipt'), wait = n => p.waitForTimeout(n)
 const demo = async n => { await p.click(`nav >> text=${n}`); await wait(200) }
-const own = async src => { await p.click('nav >> text=Paste your own'); await p.fill('textarea', src); await wait(350) }
+const own = async src => { await p.click('nav >> text=Paste your own'); await p.fill('.editor textarea', src); await wait(350) }
 const frames = () => f.locator('[data-backwrite=selected]').count()
 async function honest() {
   const [shown, plain] = await f.evaluate(s => { const d = document.implementation.createHTMLDocument(''); new Function('document', s)(d); return [document.body.innerHTML, d.body.innerHTML] }, await code())
@@ -52,7 +52,7 @@ test('playground: typing is never taken for a command', async () => {
   await f.locator('li').nth(1).click(); await wait(60); assert.doesNotMatch(await said(), /Press Delete/); assert.ok(await p.isVisible('[data-row=remove]')); await p.keyboard.press('End'); await p.keyboard.press('Backspace'); await p.keyboard.press('Control+d'); assert.equal(await f.locator('li').count(), 3); assert.equal(await code(), s)
   await p.keyboard.press('Escape'); await wait(60); assert.equal(await frames(), 1); await p.keyboard.press('Delete'); await wait(120); assert.match(await code(), /\["Milk", "Tea"\]/); await honest()
   await f.locator('li').nth(1).click(); await p.keyboard.press('Control+a'); await p.keyboard.type('Jam'); await p.keyboard.press('Enter'); await wait(120); await p.keyboard.press('Backspace'); await wait(80); assert.match(await code(), /\["Milk", "Jam"\]/)
-  await p.click('textarea'); await p.keyboard.press('Control+End'); await p.keyboard.press('Backspace'); await wait(300); assert.equal(await f.locator('li').count(), 2)
+  await p.click('.editor textarea'); await p.keyboard.press('Control+End'); await p.keyboard.press('Backspace'); await wait(300); assert.equal(await f.locator('li').count(), 2)
 })
 test('playground: buttons alone are enough', async () => {
   await demo('CSV'); await p.click('[data-row=next]'); await wait(100); assert.match(await said(), /line 2 of csv/); await p.click('[data-row=next]'); await wait(100); await p.click('[data-row=remove]'); await wait(150); assert.doesNotMatch(await code(), /Pears/); assert.ok(await p.isHidden('[data-row=remove]')); await honest()

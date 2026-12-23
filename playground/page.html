@@ -13,7 +13,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:7px 11px;bord
 nav button:hover,.tools button:hover{background:#ffffff80}nav button[aria-current=true]{background:var(--carbon);color:#fff}
 :focus-visible{outline:3px solid #3546d6;outline-offset:2px}
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0;padding:0 20px 20px}
-.copy{background:var(--carbon);color:#eef0ff;display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0;border-radius:10px 0 0 10px;overflow:hidden}
+.copy{background:var(--carbon);color:#eef0ff;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0;border-radius:10px 0 0 10px;overflow:hidden}
 .sheet{background:var(--sheet);display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0;border-radius:0 10px 10px 0;overflow:hidden}
 iframe{border:0;width:100%;height:100%;display:block;background:#fff}
 .editor{position:relative;overflow:auto;min-height:0}
@@ -21,6 +21,8 @@ iframe{border:0;width:100%;height:100%;display:block;background:#fff}
 .editor pre{pointer-events:none;min-height:100%;width:max-content;min-width:100%}
 .editor textarea{position:absolute;inset:0;width:100%;height:100%;min-width:100%;background:none;color:transparent;caret-color:#fff;resize:none;outline:none;overflow:hidden}
 .editor textarea::selection{background:#6f80ff70}
+.tabs{display:flex;gap:2px;padding:10px 13px 0;font-size:15px}.tabs button{padding:4px 11px;color:var(--pale)}.tabs button:hover{background:#ffffff14}.tabs button[aria-pressed=true]{background:#ffffff1c;color:#fff}.tabs :focus-visible{outline-color:var(--mark)}
+.html{font:14px/1.6 var(--code);color:#eef0ff;background:none;border:0;outline:none;resize:none;padding:22px 24px;width:100%;min-height:0;white-space:pre}.html::placeholder{color:#aab4ee}[hidden]{display:none!important}
 .k{color:#9db0ff}.s{color:#a9ecd0}.n{color:#ffd9a0}.c{color:#8c97d1}
 mark{background:#ffe45c38;color:inherit;border-radius:3px;box-shadow:0 0 0 2px #ffe45c38}
 mark.hit,mark.hit span{color:#171e52}mark.hit{background:var(--mark);color:#171e52;box-shadow:0 0 0 3px var(--mark);font-weight:700}
@@ -35,11 +37,11 @@ mark.cause{background:#ff9d7a4d;box-shadow:0 0 0 2px #ff9d7a4d,0 4px 0 #ff9d7a}
 .rowtools{display:flex;gap:2px;border-radius:9px}.rowtools.on{background:#3546d6;color:#fff}.rowtools.on button:hover{background:#ffffff2e}
 .log{font:14px/1.5 var(--code);padding:10px 24px;margin:0;border-top:1px solid var(--desk);max-height:140px;overflow:auto;white-space:pre-wrap}.log:empty{display:none}
 .bottom{display:contents}
-@media(max-width:800px){body{height:auto;min-height:100dvh}nav{margin-left:-11px}header{padding:14px 16px 10px}main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;padding:0 10px 12px}.sheet{order:-1;border-radius:10px 10px 0 0;grid-template-rows:56vh auto}.copy{border-radius:0 0 10px 10px;grid-template-rows:auto auto}.receipt{order:-1}.editor{max-height:none}.editor pre,.editor textarea{font-size:13px;padding:16px}}
+@media(max-width:800px){body{height:auto;min-height:100dvh}nav{margin-left:-11px}header{padding:14px 16px 10px}main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;padding:0 10px 12px}.sheet{order:-1;border-radius:10px 10px 0 0;grid-template-rows:56vh auto}.copy{border-radius:0 0 10px 10px;grid-template-rows:auto auto auto}.html{min-height:240px}.receipt{order:-1}.editor{max-height:none}.editor pre,.editor textarea{font-size:13px;padding:16px}}
 </style></head><body>
 <header><h1 class="name">backwrite</h1><p class="pitch">Edit the output. Your code rewrites itself.</p><nav aria-label="Examples"></nav></header>
 <main>
-<section class="copy" aria-label="Source code"><div class="editor"><pre aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="JavaScript source"></textarea></div><div class="receipt" aria-live="polite"></div></section>
+<section class="copy" aria-label="Source code"><div class="tabs"><button data-tab="js" aria-pressed="true">JavaScript</button><button data-tab="html" aria-pressed="false">HTML</button></div><div class="editor"><pre aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="JavaScript source"></textarea></div><textarea class="html" hidden spellcheck="false" autocapitalize="off" aria-label="The page your code runs in" placeholder="The HTML and CSS your code expects, if any"></textarea><div class="receipt" aria-live="polite"></div></section>
 <section class="sheet" aria-label="Output"><iframe title="Program output" sandbox="allow-scripts"></iframe><div><pre class="log"></pre><div class="tools"><button id="undo" disabled>Undo</button><span class="rowtools" role="group" aria-label="Selected row"><button data-row="next">Select a row</button><button data-row="duplicate" hidden>Duplicate</button><button data-row="remove" hidden>Remove</button></span><button id="diff">Show what changed</button><button id="share">Copy link</button><label><input type="checkbox" id="ask"> Always ask which number</label><label><input type="checkbox" id="plain"> Run without backwrite</label></div></div></section>
 </main>
 <script>window.DEMOS=/*DEMOS*/;window.STAGE=/*STAGE*/;</script><script>/*PAGE*/</script></body></html>

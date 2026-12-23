@@ -219,6 +219,10 @@ export class Program {
     if (!e || out && (e.kind !== out.kind || show(e.value) !== show(out.value))) return null
     return why(this.source, e.node, value, { lits: this.lits, locked: this.opts.locked, dates: p.dates, raw: e.value })
   }
+  #cause(kind, target, value) {
+    const because = this.why(target, value)
+    return kind !== 'formula' || ['count', 'date', 'random', 'lost', 'outside', 'comparison'].includes(because?.kind) ? because : null
+  }
   /** The same for a dragged shape: `build` finds the number to move in a program, `to` says where it should go, `lit` is the number being changed. */
   whyMove(build, to, tol, lit) { return attempt(() => this.#whyMove(build, to, tol, lit)) }
   #whyMove(build, to, tol, lit) {
@@ -248,7 +252,7 @@ export class Program {
     const unknown = { kind: 'unknown', reason: typeof out.value === 'boolean' ? 'This is a yes/no answer, so there is no single number to change.' : "This did not come from a number or text in your code that Backwrite can find." }
     if (!out.node) return this.#no(this.why(target, value) || unknown)
     const { list, reason, kind, lockedOut } = this.options(target, value)
-    if (!list.length) return this.#no(lockedOut ? lockedReason(this.source, lockedOut) : (kind === 'formula' ? null : this.why(target, value)) || (reason ? { reason, kind } : out.blind ? unknown : { kind: 'none', reason: 'No single number or text in your code can make this say that.' }))
+    if (!list.length) return this.#no(lockedOut ? lockedReason(this.source, lockedOut) : this.#cause(kind, target, value) || (reason ? { reason, kind } : out.blind ? unknown : { kind: 'none', reason: 'No single number or text in your code can make this say that.' }))
     const mode = this.opts.choose
     if (mode === 'ask' && pick === undefined && list.length > 1) return { ok: false, ask: true, reason: 'More than one change would work. Pick one.', choices: list, source: this.source, program: this }
     const tries = pick !== undefined ? [list[pick]] : typeof mode === 'function' ? [mode(list)].filter(Boolean) : list.slice(0, 8)

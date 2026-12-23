@@ -44,7 +44,7 @@ function annotate(ast, src) {
       else if (p.type === 'ObjectExpression') { /* key was added by Property */ }
       else if (p.type === 'Property' || p.type === 'PropertyDefinition') {
         // One record on its own is a set of named settings; records inside a list are data.
-        role ??= path.some(q => q.type === 'ArrayExpression') || path.filter(q => q.type === 'ObjectExpression').length > 1 ? 'data' : 'named'
+        role ??= path.some(q => q.type === 'ArrayExpression') || path.filter(q => q.type === 'ObjectExpression').length > 1 ? 'data' : 'setting'
         const k = p.key.name ?? p.key.value
         label = '.' + k + label
       }

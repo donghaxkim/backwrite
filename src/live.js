@@ -3,7 +3,7 @@ import { run } from './core.js'
 import { N, OPS, op, flat, parseNode, u } from './runtime.js'
 import { allLits, leaves, solveLeaf, replay } from './solve.js'
 import { editFor, applyEdit } from './core.js'
-import { spread } from './choose.js'
+import { rough, spread } from './choose.js'
 import { selection } from './select.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
@@ -75,6 +75,7 @@ export function live(source, opts = {}) {
     const get = (name, kind) => mine.filter(o => o.name === name && o.kind === kind).pop()
     const latest = (p, key) => (p.outputs.get(key) || p.blind.get(key))?.node
     if (svg) {
+      const key = mine[0].key
       const m = (el.parentNode.getScreenCTM?.() || { a: 1, b: 0, c: 0, d: 1 }), det = m.a * m.d - m.b * m.c || 1
       const toLocal = (dx, dy) => ({ x: (m.d * dx - m.c * dy) / det, y: (m.a * dy - m.b * dx) / det })
       const px = Math.sqrt(Math.abs(det)) || 1
@@ -84,13 +85,13 @@ export function live(source, opts = {}) {
         const v = parseFloat(el.getAttribute(name)); return () => Number.isFinite(v) ? v : 0
       }
       const has = n => !!(get(n, 'attr') || get(n, 'style'))
-      const add = (axis, build, far) => list.push({ axis, build, far, sign: 1, toLocal, tol: 0.5 / px })
-      const pair = (n, a, b) => { if (has(a) || has(b)) { const A = attr(a), B = attr(b); add(n, p => { const x = A(p), y = B(p); return x === undefined || y === undefined ? undefined : op('+', x, y) }, true) } }
+      const add = (axis, build, far, edge) => list.push({ key, axis, build, far, sign: 1, toLocal, tol: 0.5 / px, edge: edge || (axis === 'x' ? 'left' : 'top') })
+      const pair = (n, a, b) => { if (has(a) || has(b)) { const A = attr(a), B = attr(b); add(n, p => { const x = A(p), y = B(p); return x === undefined || y === undefined ? undefined : op('+', x, y) }, true, n === 'x' ? 'right' : 'bottom') } }
       const tag = el.localName
-      if (tag === 'circle' || tag === 'ellipse') { if (has('cx')) add('x', attr('cx')); if (has('cy')) add('y', attr('cy')) }
+      if (tag === 'circle' || tag === 'ellipse') { if (has('cx')) add('x', attr('cx')); if (has('cy')) add('y', attr('cy')); list.forEach(h => { h.edge = h.axis === 'x' ? 'midX' : 'midY' }) }
       else if (tag === 'line') {
-        const r = el.getBoundingClientRect(); void r
         for (const i of [2, 1]) { if (has('x' + i)) add('x', attr('x' + i)); if (has('y' + i)) add('y', attr('y' + i)) }
+        list.forEach(h => { h.edge = null })
       } else {
         if (has('y')) add('y', attr('y')); if (has('x')) add('x', attr('x'))
         if (tag !== 'text') { pair('y', 'y', 'height'); pair('x', 'x', 'width') }
@@ -99,43 +100,57 @@ export function live(source, opts = {}) {
       if (t && translateIn(t.node)) { add('x', p => translateIn(latest(p, t.key))?.[0]); add('y', p => translateIn(latest(p, t.key))?.[1]) }
       return list
     }
-    const r = el.getBoundingClientRect(), pr = (el.parentNode.getBoundingClientRect?.() || r)
     const local = (dx, dy) => ({ x: dx, y: dy })
-    const style = (name, axis, sign) => {
-      const o = get(name, 'style') || get(name, 'attr'); if (!o) return
-      const n = numberIn(o.node); if (!n) return
-      const size = axis === 'x' ? r.width : r.height
-      let px = 1
-      if (n.unit && n.unit !== 'px') { if (n.num.v && (name === 'width' || name === 'height')) px = size / n.num.v; else if (n.unit === '%') px = (axis === 'x' ? pr.width : pr.height) / 100; else return }
-      if (!Number.isFinite(px) || px <= 0) return
-      list.push({ axis, sign: sign / px, build: p => numberIn(latest(p, o.key))?.num, toLocal: local, tol: 0.5 / px })
+    const still = () => { for (const a of el.getAnimations?.() || []) try { a.finish() } catch {} return el.getBoundingClientRect() }
+    /** Nudge one number and see which edges move, and how far. Layout decides that: centring, alignment, limits. */
+    const slopes = (o, n) => {
+      const st = el.style, v = n.num.v, step = n.unit && n.unit !== 'px' ? Math.abs(v) * 0.1 || 1 : 8, css = el.getAttribute('style'), attr = el.getAttribute(o.name)
+      let moved = null
+      for (const d of [step, -step]) {
+        st.setProperty('transition', 'none', 'important'); st.setProperty('animation', 'none', 'important')
+        const a = el.getBoundingClientRect(), to = v + d + (n.unit || '')
+        if (o.kind === 'style') st.setProperty(o.name, to, 'important'); else el.setAttribute(o.name, to)
+        const b = el.getBoundingClientRect()
+        if (o.kind === 'attr') el.setAttribute(o.name, attr)
+        if (css === null) el.removeAttribute('style'); else el.setAttribute('style', css)
+        moved = { left: (b.left - a.left) / d, right: (b.right - a.right) / d, top: (b.top - a.top) / d, bottom: (b.bottom - a.bottom) / d }
+        if (Object.values(moved).some(Math.abs)) break
+      }
+      return moved
     }
-    const up = Math.abs(r.bottom - pr.bottom) < Math.abs(r.top - pr.top) - 1, left = Math.abs(r.right - pr.right) < Math.abs(r.left - pr.left) - 1 && !get('left', 'style')
-    // Something that can move is moved from its middle and resized from its far edge.
-    const moved = get('transform', 'style') && translateIn(get('transform', 'style').node)
-    const movesY = moved || get('top', 'style') || get('bottom', 'style'), movesX = moved || get('left', 'style') || get('right', 'style')
-    const edge = (a, b) => Math.abs(a - b) <= 7
-    const sizeY = !movesY || edge(y, r.bottom), sizeX = !movesX || edge(x, r.right)
-    if (sizeY) style('height', 'y', up && !movesY ? -1 : 1)
-    if (sizeX) style('width', 'x', left && !movesX ? -1 : 1)
-    if ((movesY && sizeY || movesX && sizeX) && list.length) return list
-    style('left', 'x', 1); style('top', 'y', 1); style('right', 'x', -1); style('bottom', 'y', -1)
+    const r = still(), found = []
+    for (const [name, axis, size] of [['height', 'y', true], ['width', 'x', true], ['left', 'x'], ['top', 'y'], ['right', 'x'], ['bottom', 'y']]) {
+      const o = get(name, 'style') || (size && get(name, 'attr')); if (!o) continue
+      const n = numberIn(o.node); if (!n || typeof n.num.v !== 'number') continue
+      const m = slopes(o, n), at = axis === 'x' ? x : y, pair = axis === 'x' ? ['left', 'right'] : ['top', 'bottom']
+      const top = Math.max(...pair.map(e => Math.abs(m[e])))
+      const edge = pair.sort((a, b) => Math.abs(at - r[a]) - Math.abs(at - r[b])).find(e => Math.abs(m[e]) > top * 0.3)
+      if (!edge || top < 1e-4) continue
+      found.push({ axis, size, edge, sign: 1 / m[edge], tol: 0.5 / Math.abs(m[edge]), key: o.key, build: p => numberIn(latest(p, o.key))?.num, toLocal: local })
+    }
     const t = get('transform', 'style')
-    if (t && translateIn(t.node)) { list.push({ axis: 'x', sign: 1, build: p => translateIn(latest(p, t.key))?.[0], toLocal: local, tol: 0.5 }, { axis: 'y', sign: 1, build: p => translateIn(latest(p, t.key))?.[1], toLocal: local, tol: 0.5 }) }
+    if (t && translateIn(t.node)) for (const [i, axis] of ['x', 'y'].entries()) found.push({ axis, edge: axis === 'x' ? 'left' : 'top', sign: 1, tol: 0.5, key: t.key, build: p => translateIn(latest(p, t.key))?.[i], toLocal: local })
+    // Something that can move is moved from its middle and resized from its edge.
+    const near = h => Math.abs((h.axis === 'x' ? x : y) - r[h.edge]) <= 7
+    const resize = found.filter(h => h.size && near(h) && found.some(o => o.axis === h.axis && !o.size))
+    if (resize.length) return resize
+    list.push(...found.filter(h => !h.size || !found.some(o => o.axis === h.axis && !o.size)))
     return list
   }
   /** For each direction, the handle and literal a person most likely means. */
   function grips(el, x, y) {
-    const best = {}
+    const best = {}, r = el.getBoundingClientRect()
     for (const h of handles(el, x, y)) {
       const n = h.build(program)
       if (!(n instanceof N) || typeof n.v !== 'number') continue
       const tol = h.tol
       for (const d of [6, -6]) {
         const target = n.v + d * tol * 2
-        const c = program.solve([{ num: n, target, accept: x => Math.abs(x - target) <= tol }], n).list.filter(c => c.leaf)[0]
+        const c = program.solve([{ num: n, target, accept: x => Math.abs(x - target) <= tol }], n).list.filter(c => c.leaf).sort((a, b) => a.score - rough(a) - b.score + rough(b))[0]
         if (!c || c.score >= 5.5) continue
-        if (!best[h.axis] || c.score < best[h.axis].score - 1e-9) best[h.axis] = { ...h, node: n, v0: n.v, leaf: c.leaf, lit: c.lit, score: c.score, clear: !h.far && c.role !== 'formula' && c.role !== 'seed' }
+        // The nearest edge wins unless its number is a much poorer guess.
+        const reach = h.edge && r[h.edge] !== undefined ? 0.8 * Math.abs((h.axis === 'x' ? x - r[h.edge] : y - r[h.edge])) / Math.max(h.axis === 'x' ? r.width : r.height, 1) : 0, cost = c.score - rough(c) + reach
+        if (!best[h.axis] || cost < best[h.axis].cost - 1e-9) best[h.axis] = { ...h, cost, node: n, v0: n.v, leaf: c.leaf, lit: c.lit, score: c.score, clear: !h.far && c.role !== 'formula' && c.role !== 'seed' }
       }
     }
     return best
@@ -149,7 +164,7 @@ export function live(source, opts = {}) {
   /** Say why, but only when the cause is known. */
   function explain(because) { if (because) opts.onEdit?.({ ok: false, ...because, source: program.source, changes: [], choices: [], also: 0, commit: true }) }
   function shapeAt(el, x, y) {
-    for (let e = el, i = 0; e && e.nodeType === 1 && e !== root && i < 6; e = e.parentNode, i++) { if (outs().some(o => o.el === e && o.kind !== 'text')) { const g = grips(e, x, y); if (g.x || g.y) return { el: e, g } } }
+    for (let e = el, i = 0; e && e.nodeType === 1 && e !== root && i < 6; e = e.parentNode, i++) { if (outs().some(o => o.el === e && o.kind !== 'text')) { const g = grips(e, x, y); if (g.x || g.y) return { el: e, g, r: e.getBoundingClientRect() } } }
     return null
   }
 
@@ -214,8 +229,12 @@ export function live(source, opts = {}) {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y
     if (!drag.on) {
       if (Math.hypot(dx, dy) < 4 || !drag.shape) return
-      const { x, y } = drag.shape.g, easy = [x, y].filter(g => g && g.clear)
-      drag.on = easy.length ? easy : [(Math.abs(dx) > Math.abs(dy) ? x : y) || x || y]
+      const { x, y } = drag.shape.g, [ax, ay] = [Math.abs(dx), Math.abs(dy)], main = ax > ay ? x : y, other = ax > ay ? y : x
+      if (x?.clear && y?.clear) drag.on = [x, y]
+      else if (main && (main.clear || !other?.clear)) drag.on = [main]
+      // The easy direction is not the one being pulled: wait until it is plain which is meant.
+      else if (Math.max(ax, ay) < 10) return
+      else drag.on = [main && Math.max(ax, ay) > 2 * Math.min(ax, ay) ? main : other]
       // One number cannot follow two directions at once.
       if (drag.on.length === 2 && drag.on[0].lit.id === drag.on[1].lit.id && drag.on[0].leaf === drag.on[1].leaf) drag.on = [Math.abs(dx) > Math.abs(dy) ? x : y]
     }
@@ -223,9 +242,18 @@ export function live(source, opts = {}) {
     drag.next = [dx, dy]
     if (!drag.frame) drag.frame = win.requestAnimationFrame(() => { if (drag) { drag.frame = 0; pull(...drag.next) } })
   }
-  function pull(dx, dy) {
+  const spot = (r, edge) => edge === 'midX' ? (r.left + r.right) / 2 : edge === 'midY' ? (r.top + r.bottom) / 2 : r[edge]
+  /** How far the edge being pulled is from the pointer, on the real page. */
+  function lag(h, dx, dy) {
+    const el = program.outputs.get(h.key)?.el
+    if (!h.edge || !el?.isConnected) return 0
+    for (const a of el.getAnimations?.() || []) try { a.finish() } catch {}
+    return spot(drag.shape.r, h.edge) + (h.axis === 'x' ? dx : dy) - spot(el.getBoundingClientRect(), h.edge)
+  }
+  function pull(dx, dy, tries = 0) {
     const { base, on } = drag
-    const goals = on.map(h => ({ h, leaf: h.leaf, target: h.v0 + h.sign * h.toLocal(dx, dy)[h.axis] }))
+    if (!tries) on.forEach(h => { h.more = 0 })
+    const goals = on.map(h => { const t = h.v0 + h.sign * h.toLocal(dx + (h.axis === 'x' ? h.more : 0), dy + (h.axis === 'y' ? h.more : 0))[h.axis]; return { h, leaf: h.leaf, target: h.size ? Math.max(t, 0) : t } })
     drag.stuck = false
     const cant = goals.find(({ h, leaf, target }) => Math.abs(target - h.v0) >= 1e-9 && solveLeaf(h.node, leaf, target, v => Math.abs(v - target) <= h.tol) === null)
     const src = aim(base, goals)
@@ -238,6 +266,10 @@ export function live(source, opts = {}) {
     p = settle(p, goals)
     if (!p) { program = keep.rerun(keep.source); drag.stuck = goals.find(g => g.leaf.t === 'lit') || goals[0]; return }
     program = p; drag.moved = true; drag.stuck = false; drag.goals = goals
+    // The page has the last word: lay it out, look, and correct.
+    const off = on.map(h => h.size && goals.find(g => g.h === h).target === 0 ? 0 : lag(h, dx, dy)), far = off.some((d, i) => Math.abs(d) > Math.max(2, on[i].tol * Math.abs(1 / on[i].sign) * 1.6))
+    drag.off = far
+    if (far && tries < 3) { on.forEach((h, i) => { h.more += off[i] }); return pull(dx, dy, tries + 1) }
     report(false)
   }
   /** The source with one number changed for each direction, so that each goal is met. */
@@ -341,7 +373,10 @@ export function live(source, opts = {}) {
       return hs && far >= 6 && explain(whyStill(hs, dx, dy))
     }
     if (drag.frame) { win.cancelAnimationFrame(drag.frame); if (e.type === 'pointerup') pull(...drag.next) }
-    if (drag.moved) {
+    if (drag.moved && drag.off) {
+      program = program.rerun(drag.from)
+      opts.onEdit?.({ ok: false, kind: 'layout', reason: 'The page would not let this shape follow the pointer, so nothing was changed.', source: program.source, changes: [], choices: [], also: 0, commit: true })
+    } else if (drag.moved) {
       const bad = program.mismatch()
       if (bad) { program = program.rerun(drag.from); opts.onEdit?.({ ok: false, reason: 'Refused: tracing this program changes how it behaves (' + bad + ').', source: program.source, changes: [], choices: [], also: 0, commit: true }) }
       else if (program.source === drag.from) report(false)

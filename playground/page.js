@@ -19,8 +19,22 @@ function paint() {
 }
 function show(src) { source = src; causes = []; if (ta.value !== src) ta.value = src; paint() }
 const post = m => frame.contentWindow.postMessage(m, '*')
-function push() { if (!ready) return; log.textContent = ''; post({ type: 'set', source, plain: $('#plain').checked, ask: $('#ask').checked, locked }) }
-function load(src, name) { clearTimeout(timer); original = src; undo = []; lockAt = []; locked = []; marks = hits = []; last = null; current = name; show(src); $('#undo').disabled = true; [...nav.children].forEach(b => b.setAttribute('aria-current', b.textContent === name)); hint(name); push() }
+let html = '', tab = 'js'
+/** A whole pasted page: its scripts go in the editor, the rest becomes the page they run in. */
+function splitPage(text) {
+  const d = new DOMParser().parseFromString(text, 'text/html'), all = [...d.querySelectorAll('script')], code = all.filter(s => !s.src && /^(|text\/javascript|application\/javascript|module)$/i.test(s.type)), skipped = all.filter(s => s.src).map(s => s.getAttribute('src'))
+  const start = d.body.getAttribute('onload'), links = [...d.querySelectorAll('link[rel~=stylesheet]')].length
+  let js = code.map(s => s.textContent.replace(/^\s*\n|\s+$/g, '')).join('\n\n')
+  const pad = Math.min(...js.split('\n').filter(l => l.trim()).map(l => l.match(/^\s*/)[0].length)); if (pad && pad < 99) js = js.split('\n').map(l => l.slice(pad)).join('\n')
+  if (start) js += `\n\nwindow.onload = () => { ${start} };`
+  all.forEach(s => s.remove()); d.querySelectorAll('link').forEach(l => l.remove()); d.body.removeAttribute('onload')
+  return { js: js + '\n', html: '<!DOCTYPE html>\n' + d.documentElement.outerHTML, skipped, links }
+}
+function show2(which) { tab = which; $('.html').hidden = which !== 'html'; $('.editor').hidden = which === 'html'; for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === which) }
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => show2(b.dataset.tab))
+$('.html').addEventListener('input', () => { html = $('.html').value; clearTimeout(timer); timer = setTimeout(push, 300) })
+function push() { if (!ready) return; log.textContent = ''; post({ type: 'set', source, html, plain: $('#plain').checked, ask: $('#ask').checked, locked }) }
+function load(src, name, page = '') { clearTimeout(timer); html = $('.html').value = page; show2('js'); original = src; undo = []; lockAt = []; locked = []; marks = hits = []; last = null; current = name; show(src); $('#undo').disabled = true; [...nav.children].forEach(b => b.setAttribute('aria-current', b.textContent === name)); hint(name); push() }
 const HINT = { Invoice: 'Click the big total, type a new amount, and press Enter.', Chart: 'Drag a bar up or down, or click it and press Delete. Click any number or word to retype it.', Savings: 'Drag the last bar to change the rate. Drag the first to change the starting amount.', CSV: 'Drag a bar. The number changes inside the text.', Face: 'Drag an eye, a pupil or the nose.' }
 const hint = n => { rec.innerHTML = `<p>${esc(HINT[n] || 'Click text in the output to retype it, or drag a shape.')}</p>` }
 
@@ -85,20 +99,26 @@ addEventListener('message', e => {
   if (m.type === 'select') rowPicked(m.s)
   if (m.type === 'undo') $('#undo').click()
   if (m.type === 'log') { log.textContent += m.text + '\n' }
-  if (m.type === 'ran') { if (m.error) rec.innerHTML = `<p>${esc(m.error)}</p>`; else if (m.plain) rec.innerHTML = '<p>This is your program on its own, with no tracing. Same code, same result, nothing to grab.</p>'; else if (!m.outputs && !last) rec.innerHTML = '<p>Nothing on the page yet. Add something to <code>document.body</code> to edit it.</p>' }
+  if (m.type === 'ran') { if (m.error) rec.innerHTML = `<p>${esc(m.error)}</p>`; else if (m.plain) rec.innerHTML = '<p>This is your program on its own, with no tracing. Same code, same result, nothing to grab.</p>'; else if (!m.outputs && !last && !html) rec.innerHTML = '<p>Nothing on the page yet. Add something to <code>document.body</code> to edit it.</p>' }
 })
-ta.addEventListener('input', () => { source = ta.value; marks = hits = causes = []; locked = []; last = null; current = null; paint(); clearTimeout(timer); hint(); timer = setTimeout(() => { original = source; push() }, 180) })
+ta.addEventListener('input', () => {
+  if (ta.value === source) return
+  if (/^\s*<(!doctype|html|head|body|script|style|div|svg|main|section|table)\b/i.test(ta.value)) {
+    const s = splitPage(ta.value); load(s.js, null, s.html)
+    rec.innerHTML = `<p>Split your page: the code is here, and the rest is under HTML.${s.skipped.length ? ` Left out ${s.skipped.length} script file${s.skipped.length > 1 ? 's' : ''} it loads: ${esc(s.skipped.join(', '))}.` : ''}${s.links ? ' Style files it loads were left out too.' : ''}</p>`; return
+  }
+  source = ta.value; marks = hits = causes = []; locked = []; last = null; current = null; paint(); clearTimeout(timer); hint(); timer = setTimeout(() => { original = source; push() }, 180) })
 ta.addEventListener('keydown', e => { if (e.key === 'Tab' && !e.shiftKey && ta.selectionStart !== undefined && !e.altKey && ta.dataset.esc !== '1') { e.preventDefault(); ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')) } ta.dataset.esc = e.key === 'Escape' ? '1' : '' })
 $('#undo').onclick = () => { const s = undo.pop(); if (s === undefined) return; if (lockAt[undo.length]) { locked = lockAt[undo.length]; lockAt.length = undo.length } hits = marks = []; last = null; show(s); $('#undo').disabled = !undo.length; hint(current); push() }
 $('#diff').onclick = () => { const a = original.split('\n'), b = source.split('\n'); let h = ''; for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i] !== b[i]) h += (a[i] !== undefined ? `<div class="d">${esc(a[i])}</div>` : '') + (b[i] !== undefined ? `<div class="a">${esc(b[i])}</div>` : ''); rec.innerHTML = h ? `<p>Since you last typed code:</p><div class="diff">${h}</div>` : '<p>Nothing has changed since you last typed code.</p>' }
 $('#plain').onchange = $('#ask').onchange = () => { hits = marks = causes = []; paint(); hint(current); push() }
 const pack = async s => { const b = new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); let t = ''; for (const c of b) t += String.fromCharCode(c); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }
 const unpack = async s => new Response(new Blob([Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()
-$('#share').onclick = async e => { const b = e.target; const u = location.href.split('#')[0] + '#code=' + await pack(source); history.replaceState(null, '', u); try { await navigator.clipboard.writeText(u); b.textContent = 'Link copied' } catch { b.textContent = 'Link is in the address bar' } setTimeout(() => b.textContent = 'Copy link', 1800) }
+$('#share').onclick = async e => { const b = e.target; const u = location.href.split('#')[0] + '#code=' + await pack(source) + (html ? '&html=' + await pack(html) : ''); history.replaceState(null, '', u); try { await navigator.clipboard.writeText(u); b.textContent = 'Link copied' } catch { b.textContent = 'Link is in the address bar' } setTimeout(() => b.textContent = 'Copy link', 1800) }
 
 for (const [n, s] of Object.entries(DEMOS)) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { history.replaceState(null, '', location.href.split('#')[0]); load(s, n) }; nav.append(b) }
-const yours = document.createElement('button'); yours.textContent = 'Paste your own'; yours.onclick = () => { load('', 'Paste your own'); rec.innerHTML = '<p>Paste plain JavaScript that puts something in <code>document.body</code>. Imports and frameworks are not supported yet.</p>'; ta.focus() }; nav.append(yours)
+const yours = document.createElement('button'); yours.textContent = 'Paste your own'; yours.onclick = () => { load('', 'Paste your own'); rec.innerHTML = '<p>Paste plain JavaScript, or a whole HTML page with its script. Imports and frameworks are not supported yet.</p>'; ta.focus() }; nav.append(yours)
 const tag = 'script'
 frame.srcdoc = `<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:; font-src data:"><style>${STAGE.css}</style><body></body><${tag}>${STAGE.js}</${tag}>`
 const h = location.hash.match(/^#code=(.+)/)
-if (h) unpack(h[1]).then(s => load(s, null)).catch(() => load(DEMOS.Invoice, 'Invoice')); else load(DEMOS.Invoice, 'Invoice')
+if (h) Promise.all(h[1].split('&html=').map(unpack)).then(([s, page]) => load(s, null, page)).catch(() => load(DEMOS.Invoice, 'Invoice')); else load(DEMOS.Invoice, 'Invoice')
