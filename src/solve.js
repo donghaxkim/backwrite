@@ -21,7 +21,8 @@ export function allLits(root) {
   while (stack.length) { const n = stack.pop(); if (seen.has(n)) continue; seen.add(n); if (n.t === 'lit') ids.add(n.id); stack.push(...kids(n)) }
   return ids
 }
-export function textSource(n) { const p = flat(n); if (p.length !== 1) return null; n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' ? textSource(n.src) : null }
+// "1,200" with its comma taken out is in pieces, but still one number written in one text.
+export function textSource(n) { const p = flat(n); if (p.length !== 1) { const l = p.map(textSource); return l[0] && l.every(x => x === l[0]) ? l[0] : null } n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' ? textSource(n.src) : null }
 
 /** The part of the trail that depends on one leaf, ready to replay with other values. */
 export function plan(root, leaf) {
