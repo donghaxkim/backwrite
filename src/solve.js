@@ -6,6 +6,7 @@ import { misplaced } from './dates.js'
 import { once, uncut, unpad, wholes } from './whole.js'
 import { tallied } from './tally.js'
 import { takes, takesAny } from './touching.js'
+import { alike, numberGoal, regrouped } from './formats.js'
 
 export const kids = n => n.t === 'op' || n.t === 'fn' || n.t === 'pick' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
 
@@ -30,6 +31,7 @@ export function allLits(root) {
 // "1,200" with its comma taken out is in pieces, but still one number written in one text.
 export function textSource(n) { const p = flat(n); if (p.length !== 1) { const l = p.map(textSource); return l[0] && l.every(x => x === l[0]) ? l[0] : null } n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' || n.t === 'map' || n.t === 'key' ? textSource(n.src) : n.t === 'fn' && n.args.length === 1 && typeof n.args[0].v === 'string' ? textSource(n.args[0]) : null }
 
+const GONE = {}
 /** The part of the trail that depends on one leaf, ready to replay with other values. */
 export function plan(root, leaf) {
   const dep = new Map(), order = [], stack = [[root, 0]]
@@ -44,9 +46,12 @@ export function plan(root, leaf) {
     stack.pop()
   }
   const val = new Map()
+  // With another value a step may have nothing to work on (a cut from a text that is no longer made). Then it gives
+  // nothing, and so does every step that needs it: `run` never throws, and undefined means "can't tell".
   const run = x => {
-    const g = n => n === leaf || n.t === 'lit' && leaf.t === 'lit' && n.id === leaf.id ? x : val.has(n) ? val.get(n) : n.v
-    for (const n of order) {
+    const at = n => n === leaf || n.t === 'lit' && leaf.t === 'lit' && n.id === leaf.id ? x : val.has(n) ? val.get(n) : n.v
+    const g = n => { const v = at(n); if (v === undefined) throw GONE; return v }
+    for (const n of order) try {
       let v
       if (n.t === 'op') v = n.args.length === 2 ? OPS[n.op](g(n.args[0]), g(n.args[1])) : OPS[n.op](...n.args.map(g))
       else if (n.t === 'fn') v = n.f(...n.args.map(g))
@@ -57,9 +62,8 @@ export function plan(root, leaf) {
       else if (n.t === 'sub') v = g(n.src).slice(n.s, n.e)
       else v = n.f(g(n.src))
       val.set(n, v)
-    }
-    const r = g(root)
-    return r
+    } catch { val.set(n, undefined) }
+    return at(root)
   }
   return { run, dep, isDep: n => dep.get(n) === true, odd: x => order.some(n => misplaced(n, a => a === leaf || a.t === 'lit' && leaf.t === 'lit' && a.id === leaf.id, x)) }
 }
@@ -132,7 +136,7 @@ export function shortest(x, accept) {
 export function solveLeaf(root, leaf, target, accept, also) {
   const p = plan(root, leaf)
   if (!p.isDep(root) && root !== leaf) return null
-  const ok = x => { if (p.odd(x)) return false; const v = p.run(x); return (typeof v === 'number' ? Number.isFinite(v) && accept(v) : accept(v)) && (!also || also(x)) }
+  const ok = x => { if (p.odd(x)) return false; const v = p.run(x); return v !== undefined && (typeof v === 'number' ? Number.isFinite(v) && accept(v) : accept(v)) && (!also || also(x)) }
   for (const get of [() => algebra(root, leaf, p, target), () => search(p.run, leaf.v, target)]) {
     const x = get(), y = shortest(x, ok)
     if (y !== null) return y
@@ -152,26 +156,23 @@ export function human(text) {
   return (m[1] && m[1] !== '+' || /^\(.*\)$/.test(String(text).trim()) ? -1 : 1) * Number(m[2])
 }
 
-/** Ways to make a traced string read `text`: string literals to change, or numbers to solve. `many` is asked when no one piece explains it. */
+/** Ways to make a traced string read `text`: string literals to change, or numbers to solve. A number with `fair: false`
+ *  is worth a try, but doesn't make today's text pass for `text`. `many` is asked when no one piece explains it. */
 export function textGoals(n, text, many) {
   if (n.v === text) return []
   switch (n.t) {
     case 'lit': return typeof n.v === 'string' ? [{ lit: n, text }] : []
-    case 'sub': { const g = textGoals(n.src, n.src.v.slice(0, n.s) + text + n.src.v.slice(n.e), many); if (g[0] && n.src.t === 'lit') g[0].at = [n.s, n.e, text]; return g }
+    case 'sub': { const g = textGoals(n.src, n.src.v.slice(0, n.s) + text + n.src.v.slice(n.e), many); if (g[0] && n.src.t === 'lit') g[0].at = [n.s, n.e, text]
+      // The "50" cut out of "124.50" is not a "5", though 124.5 is the same number.
+      return g.map(x => x.num && !(n.src.t === 'fmt' ? alike(n.src.f, text, n.v) : n.v === text) ? { ...x, fair: false } : x) }
     case 'key': return textGoals(n.src, text, many).map(g => ({ ...g, key: n, name: text }))
-    case 'case': { const d = diff(n.v, text), s = n.src.v; return textGoals(n.src, s.slice(0, d.s) + d.mid + s.slice(d.e), many) }
+    case 'case': { const d = diff(n.v, text), s = n.src.v, mid = flat(n.src).some(p => p.t !== 'lit') && n.f(d.mid) === d.mid ? d.mid.toLowerCase() : d.mid; return textGoals(n.src, s.slice(0, d.s) + mid + s.slice(d.e), many) }
     case 'fn': return guesses(n, text).flatMap(([a, to]) => typeof to === 'string' ? textGoals(a, to, many) : [{ num: a, target: to, accept: x => n.f(...n.args.map(b => b === a ? x : b.v)) === text }])
     case 'pick': return n.list.includes(text) ? [] : textGoals(n.args[1], text, many)
     case 'map': { const s = n.back(n, text); return s === null ? [] : textGoals(n.src, s, many) }
     case 'pad': { const by = unpad(n.f, n.side, text, n.pad.length); if (by.length) return once(by.flatMap(x => textGoals(n.src, x, many)))
-      const x = n.side === 'padStart' && text.startsWith(n.pad[0]) ? text.replace(new RegExp('^' + n.pad[0].replace(/\W/g, '\\$&') + '+(?=.)'), '') : n.side === 'padEnd' ? text.slice(0, text.length - n.pad.length) : text; return textGoals(n.src, x, many) }
-    case 'fmt': {
-      let v = human(text); if (Number.isNaN(v)) return []
-      const now = human(n.v), scale = now && n.num.v ? now / n.num.v : 1
-      if (Math.abs(scale - 100) < 2) v = Number((v / 100).toPrecision(15))
-      const want = n.f(v) === text ? text : n.f(v)
-      return [{ num: n.num, target: v, accept: x => n.f(x) === want }]
-    }
+      const x = n.side === 'padStart' && text.startsWith(n.pad[0]) ? text.replace(new RegExp('^' + n.pad[0].replace(/\W/g, '\\$&') + '+(?=.)'), '') : n.side === 'padEnd' ? text.slice(0, text.length - n.pad.length) : text; return textGoals(n.src, x, many).map(g => g.num && n.pad[0] !== ' ' ? { ...g, fair: false } : g) }
+    case 'fmt': { const g = numberGoal(n, text); return g ? [g] : [] }
     case 'cat': {
       // A step that reads the whole text can't be judged by its pieces alone (see whole.js).
       const [first, last] = n.holds ? wholes(n, text, textGoals) : [[], []]
@@ -186,7 +187,8 @@ export function textGoals(n, text, many) {
         const now = text.slice(a, text.length - (n.v.length - b))
         if (!takes(parts, i, now)) out.push(...textGoals(p, now, many))
       }
-      let got = uncut(parts, n.v, text) || (out.length ? out : joined(parts, n.v, text, d))
+      const one = uncut(parts, n.v, text) || (out.length ? out : joined(parts, n.v, text, d))
+      let got = one.length ? one : regrouped(parts, n.v, text, d)
       if (many && (!got.length || between)) got = [...many(n, text).filter(g => !takesAny(parts, g)), ...got]
       return first.length || last.length ? once([...first, ...got, ...last]) : got
     }

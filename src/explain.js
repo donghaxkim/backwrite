@@ -5,6 +5,7 @@
 import { N, OPS, deep, flat, u } from './runtime.js'
 import { clocked, dateWhy } from './datesolve.js'
 import { tallied } from './tally.js'
+import { readBack, typedNumber } from './formats.js'
 import { allLits, diff, human, leaves, solveLeaf } from './solve.js'
 
 const isPrim = x => typeof x === 'number' || typeof x === 'string' || typeof x === 'boolean'
@@ -238,9 +239,12 @@ export function why(source, node, value, { lits, locked, goal, only, dates, raw,
   const goals = goal ? [goal] : parts.map((p, i) => {
     const num = p.t === 'fmt' ? p.num : typeof p.v === 'number' ? p : null
     if (!num) return null
-    const t = typeof wanted[i] === 'number' ? wanted[i] : human(wanted[i])
-    return p.t === 'fmt' ? { num, target: t, accept: x => p.f(x) === p.f(t) } : { num, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)) }
+    const r = p.t === 'fmt' && readBack(p.f, String(wanted[i])), t = r ? r.v : typeof wanted[i] === 'number' ? wanted[i] : typedNumber(wanted[i])
+    if (p.t === 'fmt') return r ? { num, target: t, accept: x => p.f(x) === r.shown } : null
+    return { num, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)) }
   }).filter(Boolean)
+  const shown = !goals.length && parts.findIndex(p => p.t === 'fmt')
+  if (shown !== false && shown >= 0) return { kind: 'format', reason: `This is a number that the code shows as “${parts[shown].v}”. Shown that way, no number reads “${wanted[shown]}”.` }
   return inTheWay(source, goals, { lits, locked, only })
 }
 
