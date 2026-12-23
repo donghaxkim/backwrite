@@ -47,7 +47,7 @@ export function live(source, opts = {}) {
       return { document: d, ...ids(d), __html: () => r.innerHTML }
     },
   }
-  const start = src => { program?.dispose(); program = run(src, runOpts); hide(); return program }
+  const start = src => { program?.dispose(); program = (opts.run || run)(src, runOpts); hide(); return program }
 
   // ---- finding what is under the pointer ----
   const outs = () => [...program.outputs.values()].filter(o => o.el && o.node && o.el.isConnected)
