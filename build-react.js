@@ -2,7 +2,7 @@
 import { build } from 'esbuild'
 import fs from 'fs'
 import { gzipSync } from 'zlib'
-const o = { bundle: true, format: 'iife', minify: true, write: false, legalComments: 'none', charset: 'utf8' }
+const o = { bundle: true, format: 'iife', minify: true, write: false, legalComments: 'none', charset: 'utf8', alias: { acorn: './node_modules/acorn/dist/acorn.mjs' } } // acorn-jsx would otherwise bring a second copy of acorn
 const b64 = f => fs.readFileSync(f).toString('base64')
 const face = (n, w, f) => `@font-face{font-family:"${n}";font-weight:${w};src:url(data:font/woff2;base64,${b64(f)}) format("woff2")}`
 const fonts = face('Familjen Grotesk Variable', '400 700', 'node_modules/@fontsource-variable/familjen-grotesk/files/familjen-grotesk-latin-wght-normal.woff2') + face('Commit Mono', 400, 'node_modules/@fontsource/commit-mono/files/commit-mono-latin-400-normal.woff2')

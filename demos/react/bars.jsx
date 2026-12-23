@@ -9,8 +9,9 @@ function Bar({ day, n, scale = 1.5 }) {
   return (
     <div style={{ width: 64, textAlign: "center" }}>
       <b>{n}</b>
-      <div style={{ height: n * scale, background: "#3546d6", borderRadius: 4 }} />
+      <br />
       <span>{day}</span>
+      <div style={{ height: n * scale, background: "#3546d6", borderRadius: 4 }} />
     </div>
   );
 }

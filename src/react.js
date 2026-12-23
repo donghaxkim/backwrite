@@ -72,7 +72,7 @@ function facade(R) {
 
   const setter = set => { let f = setters.get(set); if (!f) setters.set(set, f = own(a => set(prev => { const next = typeof a === 'function' ? a(prev) : a; return same(prev, next) ? prev : next }))); return f }
   const F = {}
-  for (const k of Object.keys(R)) F[k] = typeof R[k] === 'function' ? own(R[k]) : R[k]
+  for (const k of Object.keys(R)) F[k] = typeof R[k] === 'function' && !R[k].prototype?.isReactComponent ? own(R[k]) : R[k]
   const deps = (k, i) => { F[k] = own((...a) => { if (Array.isArray(a[i])) a[i] = a[i].map(u); return R[k](...a) }) }
   for (const k of ['useEffect', 'useLayoutEffect', 'useInsertionEffect', 'useMemo', 'useCallback']) deps(k, 1)
   deps('useImperativeHandle', 2)
@@ -130,6 +130,7 @@ class ReactProgram extends Program {
   #jsx; #given
   constructor(source, given) {
     const jsx = fromJsx(source), f = facade(given.react.React), m = mounter(given.react, given.root, given)
+    given.now?.unmount(); given.now = m // an attempt that failed may still be on the page
     const plain = () => { const { __box, ...env } = given.plainGlobals(), p = mounter(given.react, __box, given); return { ...env, React: given.react.React, __F: given.react.React.Fragment, __h: given.react.React.createElement, __mount: p.mount, __html: () => { try { return env.__html() } finally { p.unmount() } } } }
     super(jsx.js, {
       ...given,
