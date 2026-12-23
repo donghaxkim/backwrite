@@ -258,7 +258,7 @@ export function compile(src, explain = false) {
         const c = n.callee
         if (c.type === 'MemberExpression' && c.object.type === 'Super') return `${T}.sup(${gen(c)},this,${args(n.arguments)},${site(n)})`
         if (c.type === 'Super' || (c.type === 'MemberExpression' && native(c)))
-          return splice(n, [...(c.type === 'Super' ? [] : [rep(c, gen(c))]), ...n.arguments.map(a => rep(a, gen(a)))])
+          return splice(n, [...(c.type === 'Super' ? [] : [rep(c, gen(c))]), ...(c.type === 'Super' && n.arguments.length ? [[n.arguments[0].start, n.arguments[n.arguments.length - 1].end, `...${T}.sa(${args(n.arguments)})`]] : n.arguments.map(a => rep(a, gen(a))))])
         if (c.type === 'MemberExpression') return `${T}.callm(${gen(c.object)},${key(c)},${args(n.arguments)},${site(n)})`
         return `${T}.call(${gen(c)},${args(n.arguments)},${site(n)})`
       }
