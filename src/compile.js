@@ -49,6 +49,9 @@ function annotate(ast, src) {
         label = '.' + k + label
       }
       else if (p.type === 'VariableDeclarator') {
+        // Where a counting loop starts is never what a person means.
+        const loop = path.find(q => q.type === 'ForStatement' && q.init?.type === 'VariableDeclaration' && q.init.declarations.includes(p))
+        if (loop) role = 'loop'
         role ??= p.id.type === 'Identifier' && reassigned.has(p.id.name) ? 'seed' : 'named'
         label = (p.id.name || '') + label
         break

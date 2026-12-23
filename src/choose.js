@@ -1,6 +1,6 @@
 // The only place that decides which source edit to prefer.
 // Kept separate on purpose: pass your own `choose`, or 'ask' to never pick automatically.
-const ROLE = { data: 0, setting: 0.35, named: 0.8, arg: 0.8, formula: 2.6, seed: 6 }
+const ROLE = { data: 0, setting: 0.35, named: 0.8, arg: 0.8, formula: 3.6, seed: 6 }
 const digits = x => String(Math.abs(x)).replace(/e.*/, '').replace('.', '').replace(/^0+|0+$/g, '').length
 
 /** What a change costs for moving many outputs at once. */

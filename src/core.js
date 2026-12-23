@@ -155,6 +155,7 @@ export class Program {
       goals = [{ num: n, target: t, accept: x => x === t }, { num: n, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }]
     } else goals = textGoals(n, String(value))
     const found = this.solve(goals, n)
+    if (found.counted) return { goals, out, list: [], reason: 'This number comes from a counting loop, so there is no single value to change.', kind: 'formula' }
     // A count or a date feeds this and nothing else could change: rewriting the formula would only fake it.
     if (found.list.length && found.list.every(c => c.kind === 'number' && (c.role === 'formula' || c.role === 'seed')) && goals.some(g => g.num && unwritten(g.num)))
       return { goals, out, list: [], reason: 'This is worked out from a count or another value that is not written in your code. Only the formula could change, and that would make it wrong.', kind: 'formula' }
@@ -180,9 +181,11 @@ export class Program {
       }
     }
     const locked = this.opts.locked || (() => false)
+    const counted = list.length > 0 && list.every(c => c.lit.role === 'loop')
+    for (let i = list.length; i--;) if (list[i].lit.role === 'loop') list.splice(i, 1)
     const free = list.filter(c => !locked(c.lit))
     for (const c of free) Object.assign(c, { role: c.inText ? (/[<>{:=]/.test(c.lit.value) && c.lit.kind === 'tpl' ? 'formula' : 'data') : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf ? depth(root, c.leaf) : 0, before: c.lit.raw })
-    return { list: [...rank(free.filter(c => c.kind === 'number')), ...free.filter(c => c.kind === 'text')], lockedOut: list.length > free.length ? list.filter(c => locked(c.lit)).map(c => c.lit) : null }
+    return { list: [...rank(free.filter(c => c.kind === 'number')), ...free.filter(c => c.kind === 'text')], counted, lockedOut: list.length > free.length ? list.filter(c => locked(c.lit)).map(c => c.lit) : null }
   }
   /** What was asked for, as it will be displayed. */
   #matches(out, value) {
@@ -232,6 +235,8 @@ export class Program {
     if (!list.length && lockedOut) return lockedReason(this.source, lockedOut)
     const c = lit && list.find(c => c.lit.id === lit.id)
     if (c) return this.#flip(c, q => Math.abs(u(build(q)) - target) <= tol * 1.5)
+    const fake = list.length > 0 && list.every(c => c.role === 'formula' || c.role === 'seed') && unwritten(own)
+    if (fake) { const because = why(this.source, n, undefined, { lits: this.lits, locked: this.opts.locked, dates: p.dates, goal }); return because && because.kind !== 'none' && because.kind !== 'unknown' ? because : { kind: 'formula', reason: 'This is worked out from a count or another value that is not written in your code, so there is no number here to drag.' } }
     if (list.length && !lit) return null
     return why(this.source, n, undefined, { lits: this.lits, locked: this.opts.locked, dates: p.dates, goal, only: lit?.id })
   }

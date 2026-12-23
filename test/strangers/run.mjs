@@ -134,7 +134,7 @@ async function one(r) {
       f = await frame(css); const v = await within(f.evaluate(([b, s, t]) => H.plain(b, s, t), [body, got.source, true]), 15000, 'check'); await wait(SETTLE); const V = await f.evaluate(() => H.list())
       e.plainError = v.error; e.pageSame = V.html === T.html
       if (j.kind === 'drag') { await wait(1600); await f.evaluate(s => { const all = document.querySelectorAll('*'); for (const [i, x, y] of s) all[i]?.scrollTo({ left: x, top: y, behavior: 'instant' }) }, scroll); const n = await f.evaluate(i => H.rect(i), e.i); e.moved = n && Object.fromEntries(['left', 'top', 'right', 'bottom'].map(k => [k, +(n[k] - before[k]).toFixed(1)])); if (n) e.size = [+(n.right - n.left - before.right + before.left).toFixed(1), +(n.bottom - n.top - before.bottom + before.top).toFixed(1)]; e.result = 'accepted' }
-      else { e.shows = V.texts[j.i]?.t; e.result = e.shows === j.to ? 'accepted' : 'WRONG'; e.others = V.texts.filter((q, i) => i !== j.i && A.texts[i] && q.t !== A.texts[i].t).length }
+      else { e.shows = V.texts[j.i]?.t; e.result = e.shows === j.to ? 'accepted' : /* a sorted list puts it elsewhere, and Backwrite says so */ last?.moved && V.texts.some(q => q.t === j.to) ? 'accepted' : 'WRONG'; e.others = V.texts.filter((q, i) => i !== j.i && A.texts[i] && q.t !== A.texts[i].t).length }
     } catch (x) { e.result = /HANG|closed|crashed/.test(x.message) ? 'crash' : 'harness error'; e.said = x.message.slice(0, 200); await browser() }
   }
   return o

@@ -56,7 +56,7 @@ function result(r) {
   if (!r.changes.length && !r.commit) return hint(current)
   // Picking another change after a drag replaces that drag, so it is still one step to undo.
   if (r.commit) { if (undo[undo.length - 1] !== r.from) undo.push(r.from); $('#undo').disabled = false; last = r; pre.querySelector('.hit')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }
-  let h = '<p>' + r.changes.map(c => line(c.label, c.before, c.after)).join(', ') + (r.stuck ? '. That is as far as this number can take it' : '') + '.' + (r.also ? ` ${r.also} other output${r.also > 1 ? 's' : ''} changed too.` : '') + (r.commit && r.stuck && r.reason ? ' ' + say(r.reason) : '') + '</p>'
+  let h = '<p>' + r.changes.map(c => line(c.label, c.before, c.after)).join(', ') + (r.stuck ? '. That is as far as this number can take it' : '') + '.' + (r.also ? ` ${r.also} other output${r.also > 1 ? 's' : ''} changed too.` : '') + (r.moved ? ' It is in a new place now, because the list is in order.' : '') + (r.commit && r.stuck && r.reason ? ' ' + say(r.reason) : '') + '</p>'
   if (r.commit && r.changes.length) h += '<div class="row">' + others(r) + r.changes.map(c => `<button data-lock="${c.id}">Lock ${esc(c.label && c.label.length < 20 ? c.label : 'this number')}</button>`).join('') + (locked.length ? `<button data-unlock>Unlock ${locked.length}</button>` : '') + '</div>'
   rec.innerHTML = h
 }

@@ -5798,6 +5798,8 @@ function annotate(ast, src) {
         const k = p.key.name ?? p.key.value;
         label2 = "." + k + label2;
       } else if (p.type === "VariableDeclarator") {
+        const loop = path.find((q) => q.type === "ForStatement" && q.init?.type === "VariableDeclaration" && q.init.declarations.includes(p));
+        if (loop) role = "loop";
         role ??= p.id.type === "Identifier" && reassigned.has(p.id.name) ? "seed" : "named";
         label2 = (p.id.name || "") + label2;
         break;
@@ -7156,7 +7158,7 @@ function unwritten(root) {
 }
 
 // src/choose.js
-var ROLE = { data: 0, setting: 0.35, named: 0.8, arg: 0.8, formula: 2.6, seed: 6 };
+var ROLE = { data: 0, setting: 0.35, named: 0.8, arg: 0.8, formula: 3.6, seed: 6 };
 var digits = (x) => String(Math.abs(x)).replace(/e.*/, "").replace(".", "").replace(/^0+|0+$/g, "").length;
 var spread = (c) => 0.4 * Math.log2(Math.max(c.reach, 1));
 var rough = (c) => Math.abs(c.from) < 10 ? 0 : (Number.isInteger(c.from) && !Number.isInteger(c.to) ? 1.5 : 0) + 0.3 * Math.min(Math.max(digits(c.to) - Math.max(digits(c.from), 2), 0), 5);
@@ -7700,6 +7702,7 @@ var Program = class _Program {
       goals = [{ num: n, target: t, accept: (x) => x === t }, { num: n, target: t, accept: (x) => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }];
     } else goals = textGoals(n, String(value));
     const found = this.solve(goals, n);
+    if (found.counted) return { goals, out, list: [], reason: "This number comes from a counting loop, so there is no single value to change.", kind: "formula" };
     if (found.list.length && found.list.every((c) => c.kind === "number" && (c.role === "formula" || c.role === "seed")) && goals.some((g) => g.num && unwritten(g.num)))
       return { goals, out, list: [], reason: "This is worked out from a count or another value that is not written in your code. Only the formula could change, and that would make it wrong.", kind: "formula" };
     return { goals, out, ...found };
@@ -7727,9 +7730,11 @@ var Program = class _Program {
       }
     }
     const locked = this.opts.locked || (() => false);
+    const counted = list2.length > 0 && list2.every((c) => c.lit.role === "loop");
+    for (let i2 = list2.length; i2--; ) if (list2[i2].lit.role === "loop") list2.splice(i2, 1);
     const free = list2.filter((c) => !locked(c.lit));
     for (const c of free) Object.assign(c, { role: c.inText ? /[<>{:=]/.test(c.lit.value) && c.lit.kind === "tpl" ? "formula" : "data" : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf ? depth(root, c.leaf) : 0, before: c.lit.raw });
-    return { list: [...rank(free.filter((c) => c.kind === "number")), ...free.filter((c) => c.kind === "text")], lockedOut: list2.length > free.length ? list2.filter((c) => locked(c.lit)).map((c) => c.lit) : null };
+    return { list: [...rank(free.filter((c) => c.kind === "number")), ...free.filter((c) => c.kind === "text")], counted, lockedOut: list2.length > free.length ? list2.filter((c) => locked(c.lit)).map((c) => c.lit) : null };
   }
   /** What was asked for, as it will be displayed. */
   #matches(out, value) {
@@ -7792,6 +7797,11 @@ var Program = class _Program {
     if (!list2.length && lockedOut) return lockedReason(this.source, lockedOut);
     const c = lit && list2.find((c2) => c2.lit.id === lit.id);
     if (c) return this.#flip(c, (q) => Math.abs(u(build(q)) - target) <= tol * 1.5);
+    const fake = list2.length > 0 && list2.every((c2) => c2.role === "formula" || c2.role === "seed") && unwritten(own);
+    if (fake) {
+      const because = why(this.source, n, void 0, { lits: this.lits, locked: this.opts.locked, dates: p.dates, goal });
+      return because && because.kind !== "none" && because.kind !== "unknown" ? because : { kind: "formula", reason: "This is worked out from a count or another value that is not written in your code, so there is no number here to drag." };
+    }
     if (list2.length && !lit) return null;
     return why(this.source, n, void 0, { lits: this.lits, locked: this.opts.locked, dates: p.dates, goal, only: lit?.id });
   }
@@ -8720,7 +8730,7 @@ function live(source, opts = {}) {
       for (const d of [6, -6]) {
         const target = n.v + d * tol * 2;
         const c = program.solve([{ num: n, target, accept: (x2) => Math.abs(x2 - target) <= tol }], n).list.filter((c2) => c2.leaf).sort((a, b) => a.score - rough(a) - b.score + rough(b))[0];
-        if (!c || c.score >= 5.5) continue;
+        if (!c || c.score >= 6.5 || (c.role === "formula" || c.role === "seed") && unwritten(n)) continue;
         const reach = h.edge && r[h.edge] !== void 0 ? 0.8 * Math.abs(h.axis === "x" ? x - r[h.edge] : y - r[h.edge]) / Math.max(h.axis === "x" ? r.width : r.height, 1) : 0, cost = c.score - rough(c) + reach;
         if (!best[h.axis] || cost < best[h.axis].cost - 1e-9) best[h.axis] = { ...h, cost, node: n, v0: n.v, leaf: c.leaf, lit: c.lit, score: c.score, clear: !h.far && c.role !== "formula" && c.role !== "seed" };
       }
@@ -8773,13 +8783,18 @@ function live(source, opts = {}) {
     hide();
     lastHover = null;
     picker?.refresh();
-    opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, where: r.where, kind: r.kind, source: program.source, changes: r.change ? [r.change] : [], choices: (r.choices || []).map((c) => brief(c)), chosen: r.chosen, close: r.close, also: (r.also || []).length, commit: true, ...info });
+    opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, where: r.where, kind: r.kind, source: program.source, changes: r.change ? [r.change] : [], choices: (r.choices || []).map((c) => brief(c)), chosen: r.chosen, close: r.close, also: (r.also || []).length, moved: !!r.moved, commit: true, ...info });
     return r;
   }
   function edit(key, value, o) {
     hide();
     offer = null;
     const from = program.source;
+    if (!program.find(key)) {
+      const el = o?.el, now = el && outs().find((q) => q.el === el && q.kind === "text");
+      if (!now) return finish({ ok: false, kind: "moving", reason: "This keeps changing on its own, so there is no settled value to edit.", source: from, program }, { key, value, from });
+      key = now.key;
+    }
     return finish(program.edit(key, value, o), { key, value, from });
   }
   function openText(o) {
@@ -8803,7 +8818,7 @@ function live(source, opts = {}) {
       const v = input.value;
       input.remove();
       input = null;
-      if (save && v !== shown2) edit(o.key, lead + v + tail);
+      if (save && v !== shown2) edit(o.key, lead + v + tail, { el: o.el });
     };
     input.addEventListener("keydown", (e) => {
       e.stopPropagation();
@@ -8976,9 +8991,9 @@ function live(source, opts = {}) {
     if (!used) return [];
     const parts = [...base.outputs.values()].filter((o) => o.el === shape.el && o.node && GEOMETRY.test(o.name)).flatMap((o) => translateIn(o.node) || numberIn(o.node)?.num || []);
     const cost = (c) => c.score - spread(c), small = (c) => (!c.label || c.label.endsWith("]")) && c.role !== "formula" && Number.isInteger(c.from) && Math.abs(c.from) < 10;
-    const good = all.filter((c) => c !== used && cost(c) < 5 && !(small(c) && !Number.isInteger(c.to)) && parts.every((n) => Math.abs(replay(n, c.leaf, c.to) - replay(n, used.leaf, used.to)) <= h.tol * 3));
     const bare = (c) => c.role === "formula";
-    const best = [...good.filter((c) => !bare(c)), ...good.filter((c) => bare(c) && cost(c) < 4)];
+    const good = all.filter((c) => c !== used && cost(c) < (bare(c) ? 6 : 5) && !(small(c) && !Number.isInteger(c.to)) && parts.every((n) => Math.abs(replay(n, c.leaf, c.to) - replay(n, used.leaf, used.to)) <= h.tol * 3));
+    const best = [...good.filter((c) => !bare(c)), ...good.filter((c) => bare(c) && cost(c) < 5)];
     return [used, ...(best.length ? best : good).slice(0, max)];
   }
   function present(asking) {
