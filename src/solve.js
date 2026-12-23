@@ -3,6 +3,7 @@ import { N, OPS, flat } from './runtime.js'
 import { guesses } from './edge.js'
 import { belongsToLost } from './faking.js'
 import { misplaced } from './dates.js'
+import { once, uncut, unpad, wholes } from './whole.js'
 
 export const kids = n => n.t === 'op' || n.t === 'fn' || n.t === 'pick' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
 
@@ -160,7 +161,8 @@ export function textGoals(n, text, many) {
     case 'fn': return guesses(n, text).flatMap(([a, to]) => typeof to === 'string' ? textGoals(a, to, many) : [{ num: a, target: to, accept: x => n.f(...n.args.map(b => b === a ? x : b.v)) === text }])
     case 'pick': return n.list.includes(text) ? [] : textGoals(n.args[1], text, many)
     case 'map': { const s = n.back(n, text); return s === null ? [] : textGoals(n.src, s, many) }
-    case 'pad': { const x = n.side === 'padStart' && text.startsWith(n.pad[0]) ? text.replace(new RegExp('^' + n.pad[0].replace(/\W/g, '\\$&') + '+(?=.)'), '') : n.side === 'padEnd' ? text.slice(0, text.length - n.pad.length) : text; return textGoals(n.src, x, many) }
+    case 'pad': { const by = unpad(n.f, n.side, text, n.pad.length); if (by.length) return once(by.flatMap(x => textGoals(n.src, x, many)))
+      const x = n.side === 'padStart' && text.startsWith(n.pad[0]) ? text.replace(new RegExp('^' + n.pad[0].replace(/\W/g, '\\$&') + '+(?=.)'), '') : n.side === 'padEnd' ? text.slice(0, text.length - n.pad.length) : text; return textGoals(n.src, x, many) }
     case 'fmt': {
       let v = human(text); if (Number.isNaN(v)) return []
       const now = human(n.v), scale = now && n.num.v ? now / n.num.v : 1
@@ -169,6 +171,8 @@ export function textGoals(n, text, many) {
       return [{ num: n.num, target: v, accept: x => n.f(x) === want }]
     }
     case 'cat': {
+      // A step that reads the whole text can't be judged by its pieces alone (see whole.js).
+      const [first, last] = n.holds ? wholes(n, text, textGoals) : [[], []]
       const parts = flat(n), d = diff(n.v, text), out = [], lost = belongsToLost(parts, d)
       let at = 0, between = false
       for (const p of parts) {
@@ -179,8 +183,9 @@ export function textGoals(n, text, many) {
         // The common start and end can swallow repeated characters, so widen to the whole piece.
         out.push(...textGoals(p, text.slice(a, text.length - (n.v.length - b)), many))
       }
-      const got = out.length ? out : joined(parts, n.v, text, d)
-      return many && (!got.length || between) ? [...many(n, text), ...got] : got
+      let got = uncut(parts, n.v, text) || (out.length ? out : joined(parts, n.v, text, d))
+      if (many && (!got.length || between)) got = [...many(n, text), ...got]
+      return first.length || last.length ? once([...first, ...got, ...last]) : got
     }
   }
   return []
