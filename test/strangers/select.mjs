@@ -33,6 +33,13 @@ export const MORE = {
   tables: { quota: 4, q: ['javascript array of objects html table', 'student marks table javascript', 'price table javascript'] },
   money: { quota: 5, q: ['shopping cart javascript products array', 'restaurant bill javascript', 'budget app javascript', 'product cart total javascript array', 'online store javascript products'] },
 }
+// Fresh exam. Same rules, written before searching. ROUND=3. No author from the first exam.
+//   Shapes, 9 programs: the first that pass and whose script sets the size or place of a shape at load.
+//   Round-one and round-two leftovers in the charts and svg groups come first, then these searches.
+//   Text, 6 programs: the first leftovers that pass, two each from tables, money, and dashboards/tools/lists.
+export const FRESH = {
+  shapes: { quota: 5, q: ['horizontal bar chart vanilla javascript', 'column chart javascript div', 'svg chart plain javascript', 'progress bars javascript array', 'gantt chart vanilla javascript', 'scatter plot svg vanilla javascript', 'gauge svg javascript', 'poll results javascript bars', 'svg pattern generator javascript', 'skills bar javascript'] },
+}
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const gh = (...a) => { try { return JSON.parse(execFileSync('gh', ['api', ...a], { encoding: 'utf8', maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'ignore'] })) } catch { return null } }
 const raw = (r, sha, p) => { try { return execFileSync('curl', ['-sfL', '--max-time', '20', '--max-filesize', '400000', `https://raw.githubusercontent.com/${r}/${sha}/${p.split('/').map(encodeURIComponent).join('/')}`], { encoding: 'utf8', maxBuffer: 1e7 }) } catch { return null } }
@@ -71,9 +78,9 @@ function look(repo) {
   return { ...info, js, html }
 }
 if (process.argv[1]?.endsWith('select.mjs')) {
-  const two = process.env.ROUND === '2'
+  const three = process.env.ROUND === '3', two = process.env.ROUND === '2' || three
   const log = two ? JSON.parse(fs.readFileSync(`${DIR}/pool.json`, 'utf8')) : [], seen = new Set(log.map(r => r.repo))
-  for (const [group, { q, quota }] of Object.entries(two ? MORE : GROUPS)) for (const query of q) {
+  for (const [group, { q, quota }] of Object.entries(three ? FRESH : two ? MORE : GROUPS)) for (const query of q) {
     const res = gh('-X', 'GET', 'search/repositories', '-f', `q=${query}`, '-F', 'per_page=25'); await sleep(2200)
     let passed = 0
     for (const repo of res?.items || []) {
