@@ -14,8 +14,10 @@ Click the `$540` on the page, type `$600`, and `price = 180` becomes `price = 20
 
 ## Use it
 
+It is not on npm yet. Copy `dist/backwrite.js` into your project and import it from there.
+
 ```js
-import { live } from "backwrite";
+import { live } from "./backwrite.js";
 
 live(source, {
   root: document.querySelector("#output"),   // defaults to document.body
@@ -28,7 +30,7 @@ After a drag, `r.choices` lists the other changes that would have put the shape 
 Without a page:
 
 ```js
-import { run } from "backwrite";
+import { run } from "./backwrite.js";
 
 const program = run(`const price = 180; console.log("$" + 3 * price)`);
 const result = program.edit(0, "$600");      // output 0 is the first thing logged
@@ -112,15 +114,16 @@ It works on lists written as `[...]` and on the lines of a text table. It refuse
 - Counts and lengths (`list.length`), yes/no results and data from outside have no trail back.
 - Several changes often give the same result. It makes a reasonable guess, shows the others, and can be told to ask.
 - "Exact" means the output reads as you typed it. If the program shows two decimals, the number behind it may have more.
-- Dragging works on HTML and SVG shapes, not canvas. SVG paths can't be dragged.
+- Dragging works on HTML and SVG shapes, not canvas. SVG paths can't be reshaped, and shapes that keep moving by themselves are hard to catch.
+- If one end of a shape is fixed by the page, pulling that end moves the other one.
 - An edit reruns the program from the start, so anything a user had clicked or typed is lost.
 - Code that measures the page (such as `getBoundingClientRect`) skips the comparison with the original program.
-- Tested in Chrome only so far.
+- Tested in Chrome, Firefox and WebKit on a computer. Dragging by touch was tried only in an emulated phone.
 - **This runs the code you give it.** Only run code you trust. The playground runs code in a sandboxed frame.
 
 ## Tests
 
-`npm install && npm test` (the browser tests need Google Chrome).
+`npm install && npm test` (the browser tests need Google Chrome). For other browsers: `npx playwright-core install firefox webkit`, then `BROWSER=firefox npm test`. How the strangers' programs were chosen and tested is in `docs/testing.md`.
 
 Results on 23 December 2026:
 
@@ -136,10 +139,12 @@ Results on 23 December 2026:
 | Same behaviour: test262 language tests | 10,452 pass, 74 fail (99.3%). A further 10,172 were not run: they need modules, async, `eval` or other things outside version 1, or don't run in this setup |
 | 30 strangers' programs, before the fixes: 99 edits | 41 correct, 12 silly, 11 fairly refused, 25 should have worked, 4 wrong, 6 crashed |
 | 15 more strangers' programs, after the fixes: 51 edits | 25 correct, 2 silly, 19 fairly refused, 5 should have worked, 0 wrong, 0 crashed. Two wrong drags turned up in 7 extra pulls and were fixed afterwards |
-| Browser tests in Chrome | 24 of 24, and 7 for selecting rows |
+| Drag exam, 13 new strangers' programs, pulled up, down, left and right | First run found two bugs that misplaced or half-finished 18 pulls. Now 89 pulls: 17 followed the pointer, 10 moved the shape's other end because the near one is fixed, 62 did nothing or were refused, 0 wrong |
+| The same pulls on 7 earlier programs | Found one more bug. Now 62 pulls: 12, 12, 38 and 0 wrong |
+| Browser tests in Chrome, Firefox 162 and WebKit 27 (Safari's engine) | All pass in all three |
 
 ## Credit
 
 The idea belongs to a line of research led by [Sketch-n-Sketch](https://ravichugh.github.io/sketch-n-sketch/) (Ravi Chugh, Mikaël Mayer, Brian Hempel and others). [Carbide](https://alpha.trycarbide.com/) ran JavaScript backwards in 2016, [g9.js](https://github.com/bijection/g9) made drawings draggable, and [Marx](https://arxiv.org/abs/2611.38201) (2026) traces JavaScript values for editing by hand. backwrite's aim is narrower: a small library for ordinary scripts.
 
-MIT licence.
+MIT licence. The built files include other people's work, listed in `THIRD_PARTY_LICENSES.md`.

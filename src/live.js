@@ -67,6 +67,9 @@ export function live(source, opts = {}) {
     return c.find(o => inside(rectOf(o), x, y)) || (c.length === 1 && inside({ ...edges(rectOf(c[0])), left: -1e9, right: 1e9 }, x, y) && !outs().some(o => o.el === el && o.kind !== 'text') ? c[0] : null)
   }
 
+  /** Where one end of a line is on the screen. */
+  const tip = (el, i) => { const m = el.getScreenCTM?.(), x = el['x' + i]?.baseVal.value, y = el['y' + i]?.baseVal.value; return m && x !== undefined ? { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f } : null }
+  const middle = r => ({ x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 })
   /** All the ways this element can be pulled, each tied to a traced number. */
   function handles(el, x, y, from = outs()) {
     const mine = from.filter(o => o.el === el && (o.kind === 'attr' || o.kind === 'style'))
@@ -90,11 +93,13 @@ export function live(source, opts = {}) {
       const tag = el.localName
       if (tag === 'circle' || tag === 'ellipse') { if (has('cx')) add('x', attr('cx')); if (has('cy')) add('y', attr('cy')); list.forEach(h => { h.edge = h.axis === 'x' ? 'midX' : 'midY' }) }
       else if (tag === 'line') {
-        for (const i of [2, 1]) { if (has('x' + i)) add('x', attr('x' + i)); if (has('y' + i)) add('y', attr('y' + i)) }
-        list.forEach(h => { h.edge = null })
+        for (const i of [2, 1]) { const at = tip(el, i), end = axis => { const h = list[list.length - 1]; h.edge = null; h.end = i; h.at = at?.[axis] }
+          if (has('x' + i)) { add('x', attr('x' + i)); end('x') } if (has('y' + i)) { add('y', attr('y' + i)); end('y') } }
       } else {
         if (has('y')) add('y', attr('y')); if (has('x')) add('x', attr('x'))
         if (tag !== 'text') { pair('y', 'y', 'height'); pair('x', 'x', 'width') }
+        // In a drawing that rescales itself, both ends can move. Follow the one under the pointer.
+        const b = el.getBoundingClientRect(); list.forEach(h => { h.near = h.axis === 'x' ? (x - b.left < b.right - x ? 'left' : 'right') : y - b.top < b.bottom - y ? 'top' : 'bottom' })
       }
       const t = get('transform', 'attr') || get('transform', 'style')
       if (t && translateIn(t.node)) { add('x', p => translateIn(latest(p, t.key))?.[0]); add('y', p => translateIn(latest(p, t.key))?.[1]) }
@@ -111,8 +116,10 @@ export function live(source, opts = {}) {
         const a = el.getBoundingClientRect(), to = v + d + (n.unit || '')
         if (o.kind === 'style') st.setProperty(o.name, to, 'important'); else el.setAttribute(o.name, to)
         const b = el.getBoundingClientRect()
-        if (o.kind === 'attr') el.setAttribute(o.name, attr)
-        if (css === null) el.removeAttribute('style'); else el.setAttribute('style', css)
+        // Put it back while transitions are still off, and let the page settle. Otherwise the page animates its way back.
+        if (o.kind === 'attr') el.setAttribute(o.name, attr); else st.setProperty(o.name, v + (n.unit || ''), 'important')
+        el.getBoundingClientRect()
+        el.setAttribute('style', css || ''); if (css === null) el.removeAttribute('style') // Chrome leaves style="" behind if it is only removed
         moved = { left: (b.left - a.left) / d, right: (b.right - a.right) / d, top: (b.top - a.top) / d, bottom: (b.bottom - a.bottom) / d }
         if (Object.values(moved).some(Math.abs)) break
       }
@@ -150,7 +157,7 @@ export function live(source, opts = {}) {
         // Built on a count, a date or a random number: only the formula could change, and that would fake it.
         if (!c || c.score >= 6.5 || (c.role === 'formula' || c.role === 'seed') && unwritten(n)) continue
         // The nearest edge wins unless its number is a much poorer guess.
-        const reach = h.edge && r[h.edge] !== undefined ? 0.8 * Math.abs((h.axis === 'x' ? x - r[h.edge] : y - r[h.edge])) / Math.max(h.axis === 'x' ? r.width : r.height, 1) : 0, cost = c.score - rough(c) + reach
+        const reach = (h.edge && r[h.edge] !== undefined || h.at !== undefined) ? 0.8 * Math.abs((h.axis === 'x' ? x : y) - (h.at ?? r[h.edge])) / Math.max(h.axis === 'x' ? r.width : r.height, 1) : 0, cost = c.score - rough(c) + reach
         if (!best[h.axis] || cost < best[h.axis].cost - 1e-9) best[h.axis] = { ...h, cost, node: n, v0: n.v, leaf: c.leaf, lit: c.lit, score: c.score, clear: !h.far && c.role !== 'formula' && c.role !== 'seed' }
       }
     }
@@ -249,9 +256,16 @@ export function live(source, opts = {}) {
   /** How far the edge being pulled is from the pointer, on the real page. */
   function lag(h, dx, dy) {
     const el = program.outputs.get(h.key)?.el
+    if (h.end && h.at !== undefined && el?.isConnected) { const now = tip(el, h.end); return now ? h.at + (h.axis === 'x' ? dx : dy) - now[h.axis] : 0 }
     if (!h.edge || !el?.isConnected) return 0
     for (const a of el.getAnimations?.() || []) try { a.finish() } catch {}
     return spot(drag.shape.r, h.edge) + (h.axis === 'x' ? dx : dy) - spot(el.getBoundingClientRect(), h.edge)
+  }
+  /** Pulled one way, but it swung off the other way instead: a tick on a dial whose angle changed. */
+  function swung(h, d) {
+    const el = program.outputs.get(h.key)?.el; if (!el?.isConnected || drag.on.length > 1) return false
+    const was = middle(drag.shape.r), now = middle(el.getBoundingClientRect()), k = h.axis === 'x' ? 'y' : 'x'
+    return Math.abs(now[k] - was[k]) > Math.max(20, 1.5 * Math.abs(d))
   }
   function pull(dx, dy, tries = 0) {
     const { base, on } = drag
@@ -271,14 +285,21 @@ export function live(source, opts = {}) {
     program = p; drag.moved = true; drag.stuck = false; drag.goals = goals
     // The nudge tried one property. If the number behind it also moves the edge under the pointer, that is the edge to follow.
     for (const { h, target } of goals) {
-      const el = h.size && h.near && h.near !== h.edge && program.outputs.get(h.key)?.el; if (!el?.isConnected) continue
+      const el = h.near && h.near !== h.edge && program.outputs.get(h.key)?.el; if (!el?.isConnected) continue
       const went = spot(el.getBoundingClientRect(), h.near) - spot(drag.shape.r, h.near)
-      if (Math.abs(went) > 2 && Math.abs(target - h.v0) > 1e-9) { h.edge = h.near; h.sign = (target - h.v0) / went; h.tol = 0.5 * Math.abs(h.sign); return pull(dx, dy) }
+      if (Math.abs(went) > 2 && Math.abs(target - h.v0) > 1e-9) { h.edge = h.near; h.tol = 0.5 * Math.abs((target - h.v0) / went); h.sign = (target - h.v0) / h.toLocal(h.axis === 'x' ? went : 0, h.axis === 'y' ? went : 0)[h.axis]; return pull(dx, dy) }
     }
     // The page has the last word: lay it out, look, and correct.
-    const off = on.map(h => h.size && goals.find(g => g.h === h).target === 0 ? 0 : lag(h, dx, dy)), far = off.some((d, i) => Math.abs(d) > Math.max(2, on[i].tol * Math.abs(1 / on[i].sign) * 1.6))
+    const off = on.map(h => h.size && goals.find(g => g.h === h).target === 0 ? 0 : lag(h, dx, dy)), swing = on.some(h => swung(h, h.axis === 'x' ? dx : dy)), far = swing || off.some(d => Math.abs(d) > 2)
     drag.off = far
-    if (far && tries < 3) { on.forEach((h, i) => { h.more += off[i] }); return pull(dx, dy, tries + 1) }
+    // Trying again only helps while it helps: at a limit, stop at once.
+    const left = Math.max(...off.map(Math.abs)), better = !tries || left < drag.left - 0.5
+    drag.left = left
+    if (far && !swing && better && tries < 5) {
+      // Aim by how far it really went. When it hardly went at all, just add what is missing.
+      on.forEach((h, i) => { const want = h.axis === 'x' ? dx : dy, asked = want + h.more, went = want - off[i], gain = asked / went; h.more = Math.abs(went) > 1 && gain > 0.05 && gain < 50 ? want * gain - want : h.more + off[i] })
+      return pull(dx, dy, tries + 1)
+    }
     report(false)
   }
   /** The source with one number changed for each direction, so that each goal is met. */
@@ -382,19 +403,22 @@ export function live(source, opts = {}) {
       return hs && far >= 6 && explain(whyStill(hs, dx, dy))
     }
     if (drag.frame) { win.cancelAnimationFrame(drag.frame); if (e.type === 'pointerup') pull(...drag.next) }
-    if (drag.moved && drag.off) {
+    // It followed for a while and then stopped. Stopping at a maximum is what a person expects. Otherwise a half-done drag is not what was asked for.
+    const why = drag.moved && drag.stuck && stuckWhy(drag), short = drag.moved && drag.stuck && !drag.off && why?.kind !== 'limit' && drag.on.some(h => Math.abs(lag(h, ...drag.next)) > 4)
+    if (drag.moved && (drag.off || short)) {
       program = program.rerun(drag.from)
-      opts.onEdit?.({ ok: false, kind: 'layout', reason: 'The page would not let this shape follow the pointer, so nothing was changed.', source: program.source, changes: [], choices: [], also: 0, commit: true })
+      opts.onEdit?.({ ok: false, kind: 'layout', reason: 'The page would not let this shape follow the pointer, so nothing was changed.', ...(short && why), source: program.source, changes: [], choices: [], also: 0, commit: true })
     } else if (drag.moved) {
       const bad = program.mismatch()
       if (bad) { program = program.rerun(drag.from); opts.onEdit?.({ ok: false, reason: 'Refused: tracing this program changes how it behaves (' + bad + ').', source: program.source, changes: [], choices: [], also: 0, commit: true }) }
       else if (program.source === drag.from) report(false)
-      else dropped(drag.stuck && stuckWhy(drag))
+      else dropped(why)
     } else if (drag.on && drag.stuck) explain(stuckWhy(drag) || { kind: 'none', reason: 'That number alone cannot move it there.' })
     else if (drag.on && e.type === 'pointerup') {
       // It can be pulled one way, but this was the other way.
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y
-      if (!drag.shape.g[Math.abs(dx) > Math.abs(dy) ? 'x' : 'y']) explain(whyStill(stuckAt(drag.shape.el, drag.x, drag.y) || [], dx, dy))
+      const side = Math.abs(dx) > Math.abs(dy)
+      if (!drag.shape.g[side ? 'x' : 'y']) explain(whyStill(stuckAt(drag.shape.el, drag.x, drag.y) || [], dx, dy) || { kind: 'none', reason: side ? 'No number in this code moves it sideways. Try pulling it up or down.' : 'No number in this code moves it up or down. Try pulling it sideways.' })
     }
     const text = !drag.on && e.type === 'pointerup' && drag.text
     drag = null

@@ -49,7 +49,7 @@ function result(r) {
   if (r.unchanged) return
   if (r.structure) return rowResult(r)
   if (r.ask) { last = r; hits = marks = []; show(r.source); rec.innerHTML = `<p>More than one change would work${r.choices[0].axis ? ' ' + WAY[r.choices[0].axis] : ''}. Which one?</p><div class="row">${choices(r, -1)}</div>`; return }
-  if (!r.ok) { hits = []; point(r); rec.innerHTML = `<p>${say(r.reason)}</p>`; return }
+  if (!r.ok) { hits = []; if (r.source && r.source !== source) show(r.source); /* a refused drag had shown its half-way numbers */ point(r); rec.innerHTML = `<p>${say(r.reason)}</p>`; return }
   // Highlight only what differs inside a long piece of text.
   hits = r.changes.map(c => { if (c.end - c.start < 30) return c; const a = c.before, b = c.after; let s = 0; while (s < a.length && a[s] === b[s]) s++; let e = 0; while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++; const w = /[\w.-]/; while (s > 0 && w.test(b[s - 1])) s--; while (e > 0 && w.test(b[b.length - e])) e--; return { start: c.start + s, end: c.end - e } })
   marks = []; show(r.source)

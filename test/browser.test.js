@@ -180,3 +180,25 @@ test('a shared link opens the same code, and that code cannot reach the network 
   const q = await p.context().newPage(); await q.route('https://example.com/**', r => r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>' })); await q.goto(url); await q.waitForTimeout(500); assert.match(await q.inputValue('.editor textarea'), /const n = 7/); assert.equal(await q.frames()[1].innerText('h2'), '7')
   const out = await q.frames()[1].evaluate(async () => { const r = []; try { await fetch('https://example.com'); r.push('fetched') } catch { r.push('blocked') } try { parent.document.title; r.push('read parent') } catch { r.push('blocked') } await new Promise(d => { const i = new Image(); i.onload = () => { r.push('loaded'); d() }; i.onerror = () => { r.push('blocked'); d() }; i.src = 'https://example.com/x.png' }); return r }); assert.deepEqual(out, ['blocked', 'blocked', 'blocked']); await q.close()
 })
+test('drag: a bar with a CSS transition stops under the pointer', async () => {
+  await own('document.body.innerHTML = "<style>.bar{width:60px;background:teal;position:absolute;bottom:20px;transition:height .4s}</style>" + [90, 150].map((n, i) => `<div class="bar" style="left:${20 + i * 80}px;height:${n}px"></div>`).join("");'); await p.waitForTimeout(500)
+  const r = await drag('.bar', 0, -30, [0.5, 0.15], 1); await p.waitForTimeout(500); const box = await f.locator('.bar').nth(1).boundingBox()
+  assert.ok(Math.abs(r.before.y - 30 - box.y) < 2, `top moved ${r.before.y - box.y}`); assert.match(await code(), /\[90, 180\]/)
+})
+test('drag: a shape in a shrunken, centred drawing still stays under the pointer', async () => {
+  await own('const w = 1900;\ndocument.body.innerHTML = `<svg width="400" height="300" viewBox="0 0 ${w + 100} 4000"><rect x="0" y="100" width="${w}" height="400" fill="teal"/></svg>`;')
+  const r = await drag('rect', 30, 0, [0.85, 0.5]); assert.ok(Math.abs(r.after.x + r.after.width - r.before.x - r.before.width - 30) < 2.5, `right edge moved ${r.after.x + r.after.width - r.before.x - r.before.width}`); await honest()
+})
+test('drag: a shape that cannot keep up is put back', async () => {
+  const src = 'const w = 300;\ndocument.body.innerHTML = `<div style="width:320px"><div class="bar" style="background:teal;height:40px;max-width:100%;width:${w}px"></div></div>`;'
+  await own(src); await drag('.bar', 60, 0, [0.9, 0.5]); await p.waitForTimeout(300); assert.equal(await code(), src); assert.match(await said(), /would not let this shape follow|cannot move it there/)
+})
+test('drag: pulling the way nothing can move says so', async () => {
+  await own('document.body.innerHTML = [90].map(n => `<div class="bar" style="background:teal;height:${n}px"></div>`).join("");'); await drag('.bar', 30, 0, [0.8, 0.5]); assert.match(await said(), /No number in this code moves it sideways/)
+})
+test('drag: the end of a line follows the pointer, and a tick on a dial does not swing away', async () => {
+  await own('document.body.innerHTML = `<svg width="300" height="200"><line x1="40" y1="100" x2="${200}" y2="100" stroke="black" stroke-width="12"/></svg>`;'); const r = await drag('line', 40, 0, [0.9, 0.5])
+  assert.match(await code(), /\$\{240\}/); assert.ok(Math.abs(r.after.width - r.before.width - 40) < 2); await honest()
+  const dial = 'const start = -10;\nconst at = (a, r) => [150 + r * Math.cos(a * Math.PI / 180), 150 + r * Math.sin(a * Math.PI / 180)];\nconst [x1, y1] = at(start, 90), [x2, y2] = at(start, 130);\ndocument.body.innerHTML = `<svg width="400" height="320"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="black" stroke-width="12"/></svg>`;'
+  await own(dial); const q = await drag('line', -30, 0, [0.5, 0.5]); const c = r => [r.x + r.width / 2, r.y + r.height / 2]; assert.ok(Math.abs(c(q.after)[1] - c(q.before)[1]) <= 46, 'swung ' + (c(q.after)[1] - c(q.before)[1]))
+})

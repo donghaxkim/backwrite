@@ -8618,6 +8618,11 @@ function live(source, opts = {}) {
     const c = from.filter((o) => o.kind === "text" && (o.el === el || o.el.parentNode === el));
     return c.find((o) => inside(rectOf(o), x, y)) || (c.length === 1 && inside({ ...edges(rectOf(c[0])), left: -1e9, right: 1e9 }, x, y) && !outs().some((o) => o.el === el && o.kind !== "text") ? c[0] : null);
   }
+  const tip = (el, i2) => {
+    const m = el.getScreenCTM?.(), x = el["x" + i2]?.baseVal.value, y = el["y" + i2]?.baseVal.value;
+    return m && x !== void 0 ? { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f } : null;
+  };
+  const middle = (r) => ({ x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 });
   function handles(el, x, y, from = outs()) {
     const mine = from.filter((o) => o.el === el && (o.kind === "attr" || o.kind === "style"));
     if (!mine.length) return [];
@@ -8655,12 +8660,21 @@ function live(source, opts = {}) {
         });
       } else if (tag === "line") {
         for (const i2 of [2, 1]) {
-          if (has("x" + i2)) add("x", attr("x" + i2));
-          if (has("y" + i2)) add("y", attr("y" + i2));
+          const at2 = tip(el, i2), end = (axis) => {
+            const h = list2[list2.length - 1];
+            h.edge = null;
+            h.end = i2;
+            h.at = at2?.[axis];
+          };
+          if (has("x" + i2)) {
+            add("x", attr("x" + i2));
+            end("x");
+          }
+          if (has("y" + i2)) {
+            add("y", attr("y" + i2));
+            end("y");
+          }
         }
-        list2.forEach((h) => {
-          h.edge = null;
-        });
       } else {
         if (has("y")) add("y", attr("y"));
         if (has("x")) add("x", attr("x"));
@@ -8668,6 +8682,10 @@ function live(source, opts = {}) {
           pair("y", "y", "height");
           pair("x", "x", "width");
         }
+        const b = el.getBoundingClientRect();
+        list2.forEach((h) => {
+          h.near = h.axis === "x" ? x - b.left < b.right - x ? "left" : "right" : y - b.top < b.bottom - y ? "top" : "bottom";
+        });
       }
       const t2 = get("transform", "attr") || get("transform", "style");
       if (t2 && translateIn(t2.node)) {
@@ -8695,8 +8713,10 @@ function live(source, opts = {}) {
         else el.setAttribute(o.name, to);
         const b = el.getBoundingClientRect();
         if (o.kind === "attr") el.setAttribute(o.name, attr);
+        else st.setProperty(o.name, v + (n.unit || ""), "important");
+        el.getBoundingClientRect();
+        el.setAttribute("style", css || "");
         if (css === null) el.removeAttribute("style");
-        else el.setAttribute("style", css);
         moved = { left: (b.left - a.left) / d, right: (b.right - a.right) / d, top: (b.top - a.top) / d, bottom: (b.bottom - a.bottom) / d };
         if (Object.values(moved).some(Math.abs)) break;
       }
@@ -8732,7 +8752,7 @@ function live(source, opts = {}) {
         const target = n.v + d * tol * 2;
         const c = program.solve([{ num: n, target, accept: (x2) => Math.abs(x2 - target) <= tol }], n).list.filter((c2) => c2.leaf).sort((a, b) => a.score - rough(a) - b.score + rough(b))[0];
         if (!c || c.score >= 6.5 || (c.role === "formula" || c.role === "seed") && unwritten(n)) continue;
-        const reach = h.edge && r[h.edge] !== void 0 ? 0.8 * Math.abs(h.axis === "x" ? x - r[h.edge] : y - r[h.edge]) / Math.max(h.axis === "x" ? r.width : r.height, 1) : 0, cost = c.score - rough(c) + reach;
+        const reach = h.edge && r[h.edge] !== void 0 || h.at !== void 0 ? 0.8 * Math.abs((h.axis === "x" ? x : y) - (h.at ?? r[h.edge])) / Math.max(h.axis === "x" ? r.width : r.height, 1) : 0, cost = c.score - rough(c) + reach;
         if (!best[h.axis] || cost < best[h.axis].cost - 1e-9) best[h.axis] = { ...h, cost, node: n, v0: n.v, leaf: c.leaf, lit: c.lit, score: c.score, clear: !h.far && c.role !== "formula" && c.role !== "seed" };
       }
     }
@@ -8873,12 +8893,22 @@ function live(source, opts = {}) {
   const spot = (r, edge) => edge === "midX" ? (r.left + r.right) / 2 : edge === "midY" ? (r.top + r.bottom) / 2 : r[edge];
   function lag(h, dx, dy) {
     const el = program.outputs.get(h.key)?.el;
+    if (h.end && h.at !== void 0 && el?.isConnected) {
+      const now = tip(el, h.end);
+      return now ? h.at + (h.axis === "x" ? dx : dy) - now[h.axis] : 0;
+    }
     if (!h.edge || !el?.isConnected) return 0;
     for (const a of el.getAnimations?.() || []) try {
       a.finish();
     } catch {
     }
     return spot(drag.shape.r, h.edge) + (h.axis === "x" ? dx : dy) - spot(el.getBoundingClientRect(), h.edge);
+  }
+  function swung(h, d) {
+    const el = program.outputs.get(h.key)?.el;
+    if (!el?.isConnected || drag.on.length > 1) return false;
+    const was = middle(drag.shape.r), now = middle(el.getBoundingClientRect()), k = h.axis === "x" ? "y" : "x";
+    return Math.abs(now[k] - was[k]) > Math.max(20, 1.5 * Math.abs(d));
   }
   function pull(dx, dy, tries = 0) {
     const { base, on: on2 } = drag;
@@ -8917,21 +8947,24 @@ function live(source, opts = {}) {
     drag.stuck = false;
     drag.goals = goals;
     for (const { h, target } of goals) {
-      const el = h.size && h.near && h.near !== h.edge && program.outputs.get(h.key)?.el;
+      const el = h.near && h.near !== h.edge && program.outputs.get(h.key)?.el;
       if (!el?.isConnected) continue;
       const went = spot(el.getBoundingClientRect(), h.near) - spot(drag.shape.r, h.near);
       if (Math.abs(went) > 2 && Math.abs(target - h.v0) > 1e-9) {
         h.edge = h.near;
-        h.sign = (target - h.v0) / went;
-        h.tol = 0.5 * Math.abs(h.sign);
+        h.tol = 0.5 * Math.abs((target - h.v0) / went);
+        h.sign = (target - h.v0) / h.toLocal(h.axis === "x" ? went : 0, h.axis === "y" ? went : 0)[h.axis];
         return pull(dx, dy);
       }
     }
-    const off = on2.map((h) => h.size && goals.find((g) => g.h === h).target === 0 ? 0 : lag(h, dx, dy)), far = off.some((d, i2) => Math.abs(d) > Math.max(2, on2[i2].tol * Math.abs(1 / on2[i2].sign) * 1.6));
+    const off = on2.map((h) => h.size && goals.find((g) => g.h === h).target === 0 ? 0 : lag(h, dx, dy)), swing = on2.some((h) => swung(h, h.axis === "x" ? dx : dy)), far = swing || off.some((d) => Math.abs(d) > 2);
     drag.off = far;
-    if (far && tries < 3) {
+    const left = Math.max(...off.map(Math.abs)), better = !tries || left < drag.left - 0.5;
+    drag.left = left;
+    if (far && !swing && better && tries < 5) {
       on2.forEach((h, i2) => {
-        h.more += off[i2];
+        const want = h.axis === "x" ? dx : dy, asked = want + h.more, went = want - off[i2], gain = asked / went;
+        h.more = Math.abs(went) > 1 && gain > 0.05 && gain < 50 ? want * gain - want : h.more + off[i2];
       });
       return pull(dx, dy, tries + 1);
     }
@@ -9062,20 +9095,22 @@ function live(source, opts = {}) {
       win.cancelAnimationFrame(drag.frame);
       if (e.type === "pointerup") pull(...drag.next);
     }
-    if (drag.moved && drag.off) {
+    const why2 = drag.moved && drag.stuck && stuckWhy(drag), short = drag.moved && drag.stuck && !drag.off && why2?.kind !== "limit" && drag.on.some((h) => Math.abs(lag(h, ...drag.next)) > 4);
+    if (drag.moved && (drag.off || short)) {
       program = program.rerun(drag.from);
-      opts.onEdit?.({ ok: false, kind: "layout", reason: "The page would not let this shape follow the pointer, so nothing was changed.", source: program.source, changes: [], choices: [], also: 0, commit: true });
+      opts.onEdit?.({ ok: false, kind: "layout", reason: "The page would not let this shape follow the pointer, so nothing was changed.", ...short && why2, source: program.source, changes: [], choices: [], also: 0, commit: true });
     } else if (drag.moved) {
       const bad = program.mismatch();
       if (bad) {
         program = program.rerun(drag.from);
         opts.onEdit?.({ ok: false, reason: "Refused: tracing this program changes how it behaves (" + bad + ").", source: program.source, changes: [], choices: [], also: 0, commit: true });
       } else if (program.source === drag.from) report(false);
-      else dropped(drag.stuck && stuckWhy(drag));
+      else dropped(why2);
     } else if (drag.on && drag.stuck) explain(stuckWhy(drag) || { kind: "none", reason: "That number alone cannot move it there." });
     else if (drag.on && e.type === "pointerup") {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (!drag.shape.g[Math.abs(dx) > Math.abs(dy) ? "x" : "y"]) explain(whyStill(stuckAt(drag.shape.el, drag.x, drag.y) || [], dx, dy));
+      const side = Math.abs(dx) > Math.abs(dy);
+      if (!drag.shape.g[side ? "x" : "y"]) explain(whyStill(stuckAt(drag.shape.el, drag.x, drag.y) || [], dx, dy) || { kind: "none", reason: side ? "No number in this code moves it sideways. Try pulling it up or down." : "No number in this code moves it up or down. Try pulling it sideways." });
     }
     const text = !drag.on && e.type === "pointerup" && drag.text;
     drag = null;
