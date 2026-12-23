@@ -1,0 +1,306 @@
+[
+ {
+  "id": "double-gauge",
+  "group": "shapes",
+  "repo": "boonzaai/doublegauge",
+  "author": "boonzaai",
+  "licence": "none stated",
+  "commit": "dcf55ec5faa78040e1d56b1391b92ea00fa5d164",
+  "page": "https://github.com/boonzaai/doublegauge/blob/dcf55ec5faa78040e1d56b1391b92ea00fa5d164/index.html",
+  "html": "index.html",
+  "scripts": [
+   "DoubleGauge.js",
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 56,
+  "why": "Two-needle gauge, SVG in a string, then animated",
+  "query": "svg gauge vanilla javascript",
+  "sha256": "fd34f3169bb9ac3532aad6a480a954183be1299e822be9d1fb74c4bc62630e16"
+ },
+ {
+  "id": "donutty",
+  "group": "shapes",
+  "repo": "simeydotme/donutty",
+  "author": "simeydotme",
+  "licence": "none stated",
+  "commit": "11ec800d172667b9b7284c9f8911dbb734bb78a0",
+  "page": "https://github.com/simeydotme/donutty/blob/11ec800d172667b9b7284c9f8911dbb734bb78a0/test/test.html",
+  "html": "test/test.html",
+  "scripts": [
+   "src/donutty.js",
+   "src/vanilla.js",
+   "(inline)",
+   "(inline)",
+   "(inline)",
+   "(inline)"
+  ],
+  "css": [
+   "test/test.css"
+  ],
+  "lines": 355,
+  "why": "Donut chart library with a page of demo charts, SVG arcs",
+  "query": "donut chart javascript svg",
+  "sha256": "53c7a81432c36c04d235ceb536ff49115de5fc7d4510dfd8adc0ec38753b61d1"
+ },
+ {
+  "id": "plain-bars",
+  "group": "shapes",
+  "repo": "serg1557733/barchartsfromArray",
+  "author": "serg1557733",
+  "licence": "none stated",
+  "commit": "618f6cd48957e3f936c2549f2d6c006edba15269",
+  "page": "https://github.com/serg1557733/barchartsfromArray/blob/618f6cd48957e3f936c2549f2d6c006edba15269/index.html",
+  "html": "index.html",
+  "scripts": [
+   "main.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 29,
+  "why": "Bar chart from an array, column heights in px",
+  "query": "css bar chart javascript array",
+  "sha256": "b1bc89b2466e6bae136b4a643ad573a33ee5ec355afc8b865d67191bbaf9bd0c"
+ },
+ {
+  "id": "dispatch-lab",
+  "group": "shapes",
+  "repo": "ikramemrr/dispatch-lab",
+  "author": "ikramemrr",
+  "licence": "none stated",
+  "commit": "74b56f6d25884bfa953e4b2f0bf31246ac92e4f9",
+  "page": "https://github.com/ikramemrr/dispatch-lab/blob/74b56f6d25884bfa953e4b2f0bf31246ac92e4f9/index.html",
+  "html": "index.html",
+  "scripts": [
+   "scheduler.js",
+   "app.js"
+  ],
+  "css": [
+   "styles.css"
+  ],
+  "lines": 188,
+  "why": "CPU scheduling timeline built from example jobs",
+  "query": "gantt chart vanilla javascript",
+  "sha256": "bde89e3e267d93f7c90bca23440e62da1f959f88a97c1f71b49e1e7d8c99d823"
+ },
+ {
+  "id": "svg-gauge",
+  "group": "shapes",
+  "repo": "philrawlings/svg-gauge",
+  "author": "philrawlings",
+  "licence": "MIT",
+  "commit": "4040c26fad743cffe310318a8d39548e9f1536ca",
+  "page": "https://github.com/philrawlings/svg-gauge/blob/4040c26fad743cffe310318a8d39548e9f1536ca/src/gauge-test.htm",
+  "html": "src/gauge-test.htm",
+  "scripts": [
+   "(inline)",
+   "src/gauge.js"
+  ],
+  "css": [
+   "src/gauge.css"
+  ],
+  "lines": 232,
+  "why": "Gauge with ticks, segments and a needle",
+  "query": "gauge svg javascript",
+  "sha256": "9e2c11a1354b8d504534347f460a7d91735c8203845c9fe160be1f36107694ce"
+ },
+ {
+  "id": "expenses-chart",
+  "group": "shapes",
+  "repo": "adimidania/expenses-chart-component",
+  "author": "adimidania",
+  "licence": "none stated",
+  "commit": "3e85fd77df9106b07d431921ebbdf26b8b3ffaa5",
+  "page": "https://github.com/adimidania/expenses-chart-component/blob/3e85fd77df9106b07d431921ebbdf26b8b3ffaa5/index.html",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 49,
+  "why": "Weekly spending bars placed on ready-made HTML",
+  "query": "expenses chart component javascript",
+  "sha256": "81325bb66ba6a9fa7da6329ca7c7e309a408e0d76bf396dd20cc5f21eddb5a37"
+ },
+ {
+  "id": "three-charts",
+  "group": "shapes",
+  "repo": "Asabeneh/charts",
+  "author": "Asabeneh",
+  "licence": "none stated",
+  "commit": "3d3e3f78776c0017a50fcb57bf0cf71e3dfa6b9e",
+  "page": "https://github.com/Asabeneh/charts/blob/3d3e3f78776c0017a50fcb57bf0cf71e3dfa6b9e/index.html",
+  "html": "index.html",
+  "scripts": [
+   "main.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 94,
+  "why": "Bars, histogram and circles from one array",
+  "query": "bar graph html css javascript",
+  "sha256": "0309be01cd5b26348ade708e6704b1fb01d2bd1c032525ac975c3dcd2ff5345d"
+ },
+ {
+  "id": "bar-graph",
+  "group": "shapes",
+  "repo": "jadeallencook/Bar-Graph",
+  "author": "jadeallencook",
+  "licence": "none stated",
+  "commit": "f8e9d444725d6a6602205a4295d3d7c58f549a95",
+  "page": "https://github.com/jadeallencook/Bar-Graph/blob/f8e9d444725d6a6602205a4295d3d7c58f549a95/index.html",
+  "html": "index.html",
+  "scripts": [
+   "dist/bar-graph.js",
+   "app.js"
+  ],
+  "css": [
+   "style.css",
+   "dist/bar-graph.css"
+  ],
+  "lines": 68,
+  "why": "Bar graph function with options and a data list",
+  "query": "bar graph html css javascript",
+  "sha256": "f4f1ad910f33f8612bad32784b06132acd39e4394115d04334bc40c254f64b05"
+ },
+ {
+  "id": "sort-bars",
+  "group": "shapes",
+  "repo": "sanaullahmohammed/sorting-visualizer-vanillajs",
+  "author": "sanaullahmohammed",
+  "licence": "MIT",
+  "commit": "303cd5a97115c76e2b50e6c77bc28a3655329ad6",
+  "page": "https://github.com/sanaullahmohammed/sorting-visualizer-vanillajs/blob/303cd5a97115c76e2b50e6c77bc28a3655329ad6/index.html",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "styles.css"
+  ],
+  "lines": 36,
+  "why": "Bars from an array, later sortable",
+  "query": "sorting visualizer vanilla javascript",
+  "sha256": "3849cfe498098d85f2f12924ba722abf4de0af0967468899c8e5a68b5af2d4a6"
+ },
+ {
+  "id": "task-tracker",
+  "group": "dashboards/tools/lists",
+  "repo": "yektaakhavan/Vanilla-Project-Task-Tracker",
+  "author": "yektaakhavan",
+  "licence": "none stated",
+  "commit": "3d45b7045ce9916a8c19f8e50e2b6605ff90142f",
+  "page": "https://github.com/yektaakhavan/Vanilla-Project-Task-Tracker/blob/3d45b7045ce9916a8c19f8e50e2b6605ff90142f/index.html",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 281,
+  "why": "Project table with summary",
+  "query": "progress dashboard vanilla javascript",
+  "sha256": "6b5835ea16fcbdbfd435d8acf9b35a085d1c358f4c2c282223fa582537dc2a71"
+ },
+ {
+  "id": "just-calendar",
+  "group": "dashboards/tools/lists",
+  "repo": "serhiicherepanov/just-calendar",
+  "author": "serhiicherepanov",
+  "licence": "none stated",
+  "commit": "5b87d7d9fc73a1949f63b7eddc6143676d5e692f",
+  "page": "https://github.com/serhiicherepanov/just-calendar/blob/5b87d7d9fc73a1949f63b7eddc6143676d5e692f/examples/demo.html",
+  "html": "examples/demo.html",
+  "scripts": [
+   "src/js/calendar.js",
+   "examples/demo.js"
+  ],
+  "css": [
+   "examples/styles.css",
+   "src/css/calendar.css"
+  ],
+  "lines": 266,
+  "why": "Calendar class, three instances",
+  "query": "calendar vanilla javascript",
+  "sha256": "259314a9313522b5664a979cfb73db269a199b791b7358275d4a2bd98840c2c8"
+ },
+ {
+  "id": "user-pages",
+  "group": "tables",
+  "repo": "Lvky3468/Pagination",
+  "author": "Lvky3468",
+  "licence": "none stated",
+  "commit": "5b6d59fba9940a91b6cbd0f8937064ac12d810bf",
+  "page": "https://github.com/Lvky3468/Pagination/blob/5b6d59fba9940a91b6cbd0f8937064ac12d810bf/index.html",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 98,
+  "why": "Table with pages",
+  "query": "javascript array of objects html table",
+  "sha256": "f078a84d84a0abfd177df2f1a1b0c06a2f2c34862ffcad3d96438e357e310287"
+ },
+ {
+  "id": "marksheet",
+  "group": "tables",
+  "repo": "yashgwala321/Student-Marksheet-Table",
+  "author": "yashgwala321",
+  "licence": "none stated",
+  "commit": "a9dabd5e70a6ab6ef42895d34b484f41eab36efb",
+  "page": "https://github.com/yashgwala321/Student-Marksheet-Table/blob/a9dabd5e70a6ab6ef42895d34b484f41eab36efb/index.html",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 94,
+  "why": "Mark sheet with totals, document.write",
+  "query": "student marks table javascript",
+  "sha256": "354a6888c2a999dd6a45b16c50d5954cc851d35fb7cd5d144e024827f839a260"
+ },
+ {
+  "id": "catalog",
+  "group": "money",
+  "repo": "flexconzy7-lang/array-ecommerce-catalog",
+  "author": "flexconzy7-lang",
+  "licence": "none stated",
+  "commit": "43f9d8de2108978df6f2c47e8d4a620497963a16",
+  "page": "https://github.com/flexconzy7-lang/array-ecommerce-catalog/blob/43f9d8de2108978df6f2c47e8d4a620497963a16/gemini-code%201.html",
+  "html": "gemini-code 1.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 58,
+  "why": "Product catalogue with cart",
+  "query": "shopping cart javascript products array",
+  "sha256": "903975320df29a5bec066e1245776b5ef3df0ecb9a4178e2825f465df3c92403"
+ },
+ {
+  "id": "online-shop",
+  "group": "money",
+  "repo": "Kambham-Sumithra/Online-Shopping",
+  "author": "Kambham-Sumithra",
+  "licence": "none stated",
+  "commit": "ac5621fca6f9bec349a4c0497cce8c199bc86fcc",
+  "page": "https://github.com/Kambham-Sumithra/Online-Shopping/blob/ac5621fca6f9bec349a4c0497cce8c199bc86fcc/online%20shopping/index.html",
+  "html": "online shopping/index.html",
+  "scripts": [
+   "online shopping/script.js"
+  ],
+  "css": [],
+  "lines": 114,
+  "why": "Product list with cart and sort",
+  "query": "shopping cart javascript products array",
+  "sha256": "61dd5b2ebd0fee726dc3485a1dbed0bd76e48f6c79ca08dee37ced3f016b52b0"
+ }
+]

@@ -2,7 +2,9 @@
 import fs from 'fs'
 import { chromium } from 'playwright-core'; import { build } from 'esbuild'
 import { DIR, list } from './fetch.mjs'
-const OUT = process.env.OUT || new URL('./results.json', import.meta.url).pathname
+/** FRESH=1: the second set of programs, run as they are. The plain page gets the start events a browser would send; Backwrite gets nothing extra. */
+const FRESH = !!process.env.FRESH
+const OUT = process.env.OUT || new URL(FRESH ? './results-fresh.json' : './results.json', import.meta.url).pathname
 const engine = (await build({ entryPoints: [new URL('../../src/index.js', import.meta.url).pathname], bundle: true, format: 'iife', globalName: 'backwrite', write: false })).outputFiles[0].text.replace(/<\/script/gi, '<\\/script')
 /** PATCH=1 tries small fixes on an in-memory copy of the engine, to see what the first failures were hiding. src/ is not touched. */
 const patch = s => { const sub = (a, b) => { if (!s.includes(a)) throw new Error('patch does not apply: ' + a); s = s.replaceAll(a, () => b) }
@@ -26,14 +28,14 @@ function harness() {
   const GEO = ['width', 'height', 'left', 'top', 'right', 'bottom', 'transform']
   H.shapes = () => [...document.body.querySelectorAll('*')].filter(e => (e.namespaceURI.endsWith('svg') ? /^(rect|circle|ellipse|line|path|polygon|polyline)$/.test(e.localName) && !e.closest('defs,clipPath,mask,pattern,marker,symbol') : GEO.some(k => e.style[k])) && ok(e) && (r => r.width > 1 || r.height > 1)(e.getBoundingClientRect()))
   const attrs = e => [...e.attributes].map(a => a.name + '=' + a.value).join('|')
-  H.plain = (body, src, store) => {
+  H.plain = (body, src, store, fire) => {
     document.body.innerHTML = body; if (store) H.store()
     const stat = new Map(); for (const e of document.body.querySelectorAll('*')) stat.set(e, attrs(e)); const w = document.createTreeWalker(document.body, 4); let n; while ((n = w.nextNode())) stat.set(n, n.data)
     H.made = x => stat.get(x) !== (x.nodeType === 3 ? x.data : attrs(x))
     let seed = 0x2f6e2b1; const now = 1767225600000, D = Date
     Math.random = () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 }
     window.Date = new Proxy(D, { construct: (T, a) => a.length ? new T(...a) : new T(now), get: (T, k) => k === 'now' ? () => now : Reflect.get(T, k) })
-    let error = null; try { new Function(src)() } catch (e) { error = String(e && e.message || e) }
+    let error = null; try { new Function(src)(); if (fire) { document.dispatchEvent(new Event('DOMContentLoaded')); window.dispatchEvent(new Event('load')) } } catch (e) { error = String(e && e.message || e) }
     return { error, html: document.body.innerHTML }
   }
   H.list = () => ({ html: document.body.innerHTML, texts: H.texts().map(n => ({ t: n.data, made: H.made ? H.made(n) : null })), shapes: H.shapes().map(e => { const r = e.getBoundingClientRect(); return { tag: e.localName, made: H.made ? H.made(e) : null, w: r.width, h: r.height } }) })
@@ -87,11 +89,13 @@ const SETTLE = 900
 async function one(r) {
   const at = `${DIR}/${r.id}/`, src = fs.readFileSync(at + 'program.js', 'utf8'), body = fs.readFileSync(at + 'body.html', 'utf8'), css = fs.readFileSync(at + 'style.css', 'utf8'), full = src + helped(r), o = { id: r.id }
   // 1. pasted into the real playground
-  await p.goto(new URL('../../dist/playground.html', import.meta.url).href); await wait(400); await p.click('nav >> text=Paste your own'); await p.fill('.editor textarea', src); await wait(1500)
-  o.pasted = await within(p.frames()[1].evaluate(() => ({ text: document.body.innerText.trim().slice(0, 80), els: document.body.querySelectorAll('*').length })), 5000, 'pasted'); o.pasted.said = (await p.innerText('.receipt')).slice(0, 160)
+  const paste = async text => { await p.goto('about:blank'); await p.goto(new URL('../../dist/playground.html', import.meta.url).href); await wait(400); await p.click('nav >> text=Paste your own'); await p.fill('.editor textarea', text); await wait(1500)
+    const q = await within(p.frames()[1].evaluate(() => ({ text: document.body.innerText.trim().slice(0, 80), els: document.body.querySelectorAll('*').length })), 20000, 'pasted'); q.said = (await p.innerText('.receipt')).slice(0, 200); return q }
+  if (FRESH) { for (const [k, f] of [['pastedFile', 'page.html'], ['pastedWhole', 'whole.html']]) try { o[k] = await paste(fs.readFileSync(at + f, 'utf8')); await p.screenshot({ path: `${DIR}/${r.id}/${k}.png` }) } catch (e) { o[k] = { failed: e.message.slice(0, 200) }; await browser() } }
+  else o.pasted = await paste(src)
   // 2. with its own page
-  const base = async (s, store) => { let f = await frame(css); const a = await within(f.evaluate(([b, s, t]) => H.plain(b, s, t), [body, s, store]), 15000, 'plain'); await wait(SETTLE); const A = await f.evaluate(() => H.list()); A.reach = await f.evaluate(() => H.texts().map((_, i) => H.reach(i))); f = await frame(css, true); const x = await within(f.evaluate(([b, s, t]) => H.live(b, s, t), [body, s, store]), 20000, 'traced'); await wait(SETTLE); const X = await f.evaluate(() => H.list()), t = await f.evaluate(() => H.trail()); return { a, A, x, X, t, late: await f.evaluate(() => H.errs) } }
-  const s1 = await base(src, false); o.asis = { plainError: s1.a.error, error: s1.x.error, bad: s1.x.bad, made: s1.A.texts.filter(t => t.made).length + s1.A.shapes.filter(t => t.made).length }
+  const base = async (s, store) => { let f = await frame(css); const a = await within(f.evaluate(([b, s, t, f]) => H.plain(b, s, t, f), [body, s, store, FRESH]), 15000, 'plain'); await wait(SETTLE); const A = await f.evaluate(() => H.list()); A.reach = await f.evaluate(() => H.texts().map((_, i) => H.reach(i))); f = await frame(css, true); const x = await within(f.evaluate(([b, s, t]) => H.live(b, s, t), [body, s, store]), 20000, 'traced'); await wait(SETTLE); const X = await f.evaluate(() => H.list()), t = await f.evaluate(() => H.trail()); return { a, A, x, X, t, late: await f.evaluate(() => H.errs) } }
+  const s1 = FRESH ? null : await base(src, false); if (s1) o.asis = { plainError: s1.a.error, error: s1.x.error, bad: s1.x.bad, made: s1.A.texts.filter(t => t.made).length + s1.A.shapes.filter(t => t.made).length }
   // 3. helped
   const s2 = await base(full, true), { a, A, x, X, t } = s2
   const same = A.html === X.html
@@ -131,7 +135,7 @@ async function one(r) {
       e.said = last.reason; e.changes = last.changes.map(c => ({ label: c.label, before: c.before.slice(0, 160), after: c.after.slice(0, 160), line: got.source.slice(0, c.start).split('\n').length })); e.choices = last.choices.length; e.also = last.also
       if (!last.ok) { e.result = 'refused'; continue }
       // accepted: read the new source with no Backwrite
-      f = await frame(css); const v = await within(f.evaluate(([b, s, t]) => H.plain(b, s, t), [body, got.source, true]), 15000, 'check'); await wait(SETTLE); const V = await f.evaluate(() => H.list())
+      f = await frame(css); const v = await within(f.evaluate(([b, s, t, f]) => H.plain(b, s, t, f), [body, got.source, true, FRESH]), 15000, 'check'); await wait(SETTLE); const V = await f.evaluate(() => H.list())
       e.plainError = v.error; e.pageSame = V.html === T.html
       if (j.kind === 'drag') { await wait(1600); await f.evaluate(s => { const all = document.querySelectorAll('*'); for (const [i, x, y] of s) all[i]?.scrollTo({ left: x, top: y, behavior: 'instant' }) }, scroll); const n = await f.evaluate(i => H.rect(i), e.i); e.moved = n && Object.fromEntries(['left', 'top', 'right', 'bottom'].map(k => [k, +(n[k] - before[k]).toFixed(1)])); if (n) e.size = [+(n.right - n.left - before.right + before.left).toFixed(1), +(n.bottom - n.top - before.bottom + before.top).toFixed(1)]; e.result = 'accepted' }
       else { e.shows = V.texts[j.i]?.t; e.result = e.shows === j.to ? 'accepted' : /* a sorted list puts it elsewhere, and Backwrite says so */ last?.moved && V.texts.some(q => q.t === j.to) ? 'accepted' : 'WRONG'; e.others = V.texts.filter((q, i) => i !== j.i && A.texts[i] && q.t !== A.texts[i].t).length }
