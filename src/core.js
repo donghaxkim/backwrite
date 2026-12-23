@@ -28,6 +28,12 @@ const safeJson = v => {
   try { return go(v) } catch { return '(unreadable)' }
 }
 
+/** Does `text` hold a mark or word that `shown` doesn't? "--8" is not a loose way to write "-8". */
+function extra(text, shown) {
+  const marks = s => String(s).replace(/\u2212/g, '-').replace(/(\d)e[-+]?\d+/gi, '$1').replace(/[\d\s.,_+()]/g, ''), left = [...marks(shown)]
+  return [...marks(text)].some(c => { const i = left.indexOf(c); if (i >= 0) left.splice(i, 1); return i < 0 })
+}
+
 // ---- writing literals back ----
 function writeNumber(x, lit) {
   let s = String(x)
@@ -196,6 +202,7 @@ export class Program {
     if (typeof v === 'number') { const t = typeof value === 'number' ? value : human(value); return Math.abs(v - t) <= 1e-12 * Math.max(1, Math.abs(t)) }
     if (v === String(value)) return true
     // "$600" is fine where the program prints "$600.00", but nothing looser than that.
+    if (extra(String(value), v)) return false
     const left = out.node ? textGoals(out.node, String(value)) : []
     return left.length > 0 && left.every(g => g.num && g.accept(g.num.v))
   }

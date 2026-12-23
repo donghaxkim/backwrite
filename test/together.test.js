@@ -53,3 +53,9 @@ refuses('a word between that would turn', 'const n = 3;\nconsole.log(`${n} ${n >
 refuses('counts are not faked by changing the formula', 'let n = 0;\nfor (const x of [1, 2, 3]) n++;\nconsole.log(`${n} of ${n}`);', '4 of 4', 'formula')
 refuses('a counting loop is left alone', 'let s = "";\nfor (let i = 1; i <= 3; i++) s += `${i} `;\nconsole.log(s);', '2 3 4 ', 'formula')
 refuses('a locked number stays', 'const c = 25;\nconsole.log(`${c}C is ${c * 2}F`);', '30C is 60F', 'locked', /`c`/, { locked: () => true })
+test('an extra mark is not waved through as a number', () => {
+  const src = 'const a = 24, b = 15;\nconsole.log(`${[a, b, a].join("")} is`);', to = '24--15--24 is', r = run(src).edit(0, to)
+  assert.equal(r.ok, true, r.reason); assert.equal(plain(r.source)[0], to)
+  assert.equal(run('const a = 24;\nconsole.log(`${Math.round(a / 3)}`);').edit(0, '--8').ok, false)
+  assert.equal(run('const a = 24;\nconsole.log("$" + a.toFixed(2));').edit(0, '$30').ok, true)
+})
