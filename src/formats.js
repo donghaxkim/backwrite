@@ -10,6 +10,7 @@
 //  - no grouping where the format groups, or ordinary grouping where it doesn't ("1200" and "1,200");
 //  - a currency, a unit or a % left off; spaces left out; a look-alike sign (¥ and ￥, - and −, a plain space).
 // Other digits, a rounding, another base, a sign, brackets, a leading zero or an M for millions always have to agree.
+import { isBig, readBig } from './bigint.js'
 
 const attempt = f => { try { return f() } catch { return undefined } }
 /** Signs that look alike, written one way. Marks that only set the direction of the text are left out. */
@@ -18,7 +19,7 @@ const quote = c => c.replace(/[\\\]^-]/g, '\\$&')
 
 const known = new WeakMap()
 /** What the texts of this format look like. */
-function look(f) {
+export function look(f) {
   let k = known.get(f)
   if (k) return k
   const show = x => plainSigns(attempt(() => f(x)) ?? '')
@@ -40,7 +41,7 @@ function look(f) {
 const latin = (s, k) => k.zero === 48 ? s : [...s].map(c => { const d = c.codePointAt(0) - k.zero; return d >= 0 && d < 10 ? String(d) : /\d/.test(c) ? '\ufffd' : c }).join('')
 
 /** A text in pieces: what stands before the number, its whole part, its decimals, its exponent, what stands after. */
-function split(text, k) {
+export function split(text, k) {
   const g = k.group ? quote(k.group) : '', d = k.dec ? quote(k.dec) : ''
   k.shape ??= new RegExp(`^(\\D*?)(${d ? `(?:[${d}])?` : ''}\\d(?:[\\d${g}${d}]*\\d)?)(?:(?:[eE]${k.power ? '|' + k.power.replace(/[^\p{L}\d]/gu, '\\$&') : ''})([-+]?\\d+))?(\\D*)$`)
   const m = latin(plainSigns(text), k).match(k.shape); if (!m) return null
@@ -98,10 +99,10 @@ export const typedNumber = text => readBack(String, String(text).trim())?.v ?? N
 /** Goal for a shown number: { target, accept }, with `fair` false when only a real run can tell whether the text comes out as typed. */
 export function numberGoal(n, text) {
   const goal = (r, fair) => ({ num: n.num, target: r.v, accept: x => x !== undefined && attempt(() => n.f(x)) === r.shown, ...(!fair && { fair }) })
-  const r = readBack(n.f, text); if (r) return goal(r, true)
+  const read = isBig(n.num.v) ? readBig : readBack, r = read(n.f, text); if (r) return goal(r, true)
   // Something further on may fill it up to a width or group its digits, though there was nothing to do for today's number.
   const bare = text.replace(/^( +|0+)(?=[\da-z])/, '').replace(/ +$/, ''), loose = three.test(bare.split(/[.,](?=\d{1,2}$)/)[0]) ? bare.replace(/[ '_](?=\d{3})/g, '') : bare
-  const s = loose !== text && readBack(n.f, loose)
+  const s = loose !== text && read(n.f, loose)
   return s ? goal(s, false) : null
 }
 
@@ -127,7 +128,7 @@ export function regrouped(parts, shown, text, d) {
     if (!ok || !signs.size || end !== src.v.length || d.s < from || d.e > to) continue
     let typed = text.slice(from, text.length - (shown.length - to)).replace(/(\d)([., '_])(?=\d{3}(?!\d))/g, (m, a, c) => signs.has(c) ? m : a)
     typed = typed.split(/(\d+)/).map(s => signs.get(s) ?? s).join('')
-    const r = readBack(src.f, typed)
+    const r = (isBig(src.num.v) ? readBig : readBack)(src.f, typed)
     if (r) return [{ num: src.num, target: r.v, accept: x => x !== undefined && attempt(() => src.f(x)) === r.shown, fair: false }]
   }
   return []
@@ -135,14 +136,15 @@ export function regrouped(parts, shown, text, d) {
 
 /** A text such as "33" or "0x1F" that a program reads as a number, written so that it reads as `x`. The length is kept where it can be. */
 export function respell(text, x, read, plain = String(x)) {
+  if (read.spell) return read.spell(x, text)
   const good = s => attempt(() => read(s)) === x
   const decimal = text.replace(/[-+]?(\d[\d.]*|\.\d+)(e[-+]?\d+)?/i, () => plain)
-  if (good(decimal) || !Number.isInteger(x)) return decimal
+  if (good(decimal) || !isBig(x) && !Number.isInteger(x)) return decimal
   const mark = text.match(/^\s*[-+]?0([xob])/i), r = mark ? { x: 16, o: 8, b: 2 }[mark[1].toLowerCase()] : attempt(() => read('10'))
   if (!(r >= 2 && r <= 36) || r === 10) return decimal
   const digits = r > 10 ? '[0-9a-z]+' : '[0-9]+'
   const s = text.replace(new RegExp(`^(\\s*)[-+]?(0[xob])?(${digits})`, 'i'), (m, a, b = '', c) => {
-    const w = Math.abs(x).toString(r).padStart(c.length, '0')
+    const w = (x < 0 ? -x : x).toString(r).padStart(c.length, '0')
     return a + (x < 0 ? '-' : '') + b + (/[A-Z]/.test(c) ? w.toUpperCase() : w)
   })
   return good(s) ? s : decimal

@@ -1,10 +1,12 @@
 // Values that came from the source carry a trail back to it.
-import { MARK } from './compile.js'
+import { MARK, STRICT } from './compile.js'
 import { builtin, exec, splitAt, trace, traceAll, traceEach, traceResult, template } from './regex.js'
 import { keepJson } from './json.js'
 import { createEdge, shy, twins } from './edge.js'
 import { dateOps, trackDates } from './dates.js'
 import { createNames } from './names.js'
+import { bigOp, bigOps, isBig } from './bigint.js'
+import { letterCode } from './letters.js'
 import { cutOf, note, rejoined, shownText, unpadded } from './whole.js'
 
 /** A traced value: `v` is the plain value; the rest says how it was made. */
@@ -17,7 +19,8 @@ export class N {
   get length() { return typeof this.v === 'string' ? this.v.length : undefined }
   [Symbol.iterator]() { if (typeof this.v !== 'string') throw new TypeError(this.v + ' is not iterable'); return chars(this)[Symbol.iterator]() }
 }
-const chars = x => { let at = 0; return Array.from(x.v, c => slice(x, at, at += c.length)) }
+// The letters one by one. The digits of a very long number each lead back to all of it, which helps nobody and costs a lot.
+const chars = x => { let at = 0; if (x.t === 'fmt' && isBig(x.num.v) && x.v.length > 40) return Array.from(x.v); return Array.from(x.v, c => slice(x, at, at += c.length)) }
 export const u = x => x instanceof N ? x.v : x
 export const mk = (t, v, props) => Object.assign(new N(t, v), props)
 export const K = v => mk('k', v)
@@ -36,14 +39,14 @@ const COMPARE = {
   '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b,
   in: (a, b) => a in b, instanceof: (a, b) => a instanceof b,
 }
-for (const k of ['abs', 'round', 'floor', 'ceil', 'trunc', 'sqrt', 'cbrt', 'exp', 'expm1', 'log', 'log2', 'log10', 'log1p', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sinh', 'cosh', 'tanh', 'hypot', 'sign', 'fround']) OPS[k] = Math[k]
-Object.assign(OPS, dateOps())
+for (const k of ['abs', 'round', 'floor', 'ceil', 'trunc', 'sqrt', 'cbrt', 'exp', 'expm1', 'log', 'log2', 'log10', 'log1p', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh', 'hypot', 'sign', 'fround', 'clz32', 'imul']) OPS[k] = Math[k]
+Object.assign(OPS, dateOps(), bigOps())
 
 export const op = (name, ...args) => args.some(a => a instanceof N) ? mk('op', OPS[name](...args.map(u)), { op: name, args: args.map(wrap) }) : OPS[name](...args)
 
 // ---- traced strings ----
 const fmt = (num, f, plain) => mk('fmt', f(num.v), { num, f, plain: !!plain })
-export const str = x => !(x instanceof N) ? x : typeof x.v === 'number' ? fmt(x, String, true) : typeof x.v === 'string' ? x : mk(x.t, String(x.v), { o: x.o })
+export const str = x => !(x instanceof N) ? x : typeof x.v === 'number' || isBig(x.v) ? fmt(x, String, true) : typeof x.v === 'string' ? x : mk(x.t, String(x.v), { o: x.o })
 export function cat(parts) {
   const ps = parts.map(p => p instanceof N ? str(p) : K(String(p)))
   let v = ''; for (const p of ps) v += p.v // joined this way, a long text built bit by bit is not copied each time
@@ -204,7 +207,7 @@ export function createRuntime(lits, opts = {}) {
   const special = new Map()
   const def = (o, names, f) => { for (const k of names.split(' ')) { const g = o && o[k]; if (g) special.set(g, typeof f === 'function' ? (self, a, s) => f(self, a, s, g, k) : f) } }
   // Array methods borrowed for a text see its letters.
-  const items = x => !(x instanceof N) ? x : typeof x.v === 'string' ? Array.from(x.v.split(''), (_, i) => slice(x, i, i + 1)) : x.v
+  const items = x => !(x instanceof N) ? edge.unboxed(x) : typeof x.v === 'string' ? Array.from(x.v.split(''), (_, i) => slice(x, i, i + 1)) : x.v
   const raw = (self, a, s, f) => f.apply(items(self), a.map(cb))
   const AP = Array.prototype
   def(AP, 'push unshift splice concat slice map forEach reduce reduceRight flat flatMap reverse fill pop shift entries values at sort toSorted toReversed toSpliced with copyWithin', raw)
@@ -219,7 +222,7 @@ export function createRuntime(lits, opts = {}) {
     try { return join(self, a) } finally { joining.delete(self) }
   })
   const join = (self, a) => {
-    const sep = a.length && a[0] !== undefined ? a[0] : ',', parts = []
+    const sep = a.length && a[0] !== undefined ? isObj(a[0]) ? text(a[0]) : a[0] : ',', parts = []
     Array.from({ length: u(self.length) }, (_, i) => self[i]).forEach((x, i) => { if (i) parts.push(sep); parts.push(x == null ? '' : text(x)) })
     return parts.some(p => p instanceof N) ? rejoined(cat(parts), parts.filter((x, i) => i % 2 === 0), u(sep)) : parts.join('')
   }
@@ -257,7 +260,7 @@ export function createRuntime(lits, opts = {}) {
   def(Array, 'fromAsync', (self, a, s, f) => f.call(self, a[0], ...a.slice(1).map(cb)))
   def(Object.getPrototypeOf(async function* () {}).prototype, 'next return throw', raw)
   def(Math, Object.getOwnPropertyNames(Math).filter(k => OPS[k]).join(' '), (self, a, s, f, k) => op(k, ...a.map(x => num(prim(x, 'number')))))
-  def(Math, 'pow', (self, a) => rt.B('**', num(a[0]), num(a[1])))
+  def(Math, 'pow', (self, a, s, f) => a.some(x => isBig(u(x))) ? f(...a.map(u)) : rt.B('**', num(a[0]), num(a[1])))
   def(Math, 'random', () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 })
   def(Date, 'now', today)
   special.set(exec, (self, a, s, f) => {
@@ -267,13 +270,17 @@ export function createRuntime(lits, opts = {}) {
     return traceResult(m, self, n.v, (s, e) => slice(n, s, e), n)
   })
   special.set(Number, (self, a) => a.length ? number(a[0]) : 0)
+  special.set(BigInt, (self, a, s, f) => { const x = prim(a[0], 'number'); return !(x instanceof N) ? f(x) : typeof x.v === 'string' ? parseNode(x, BigInt) : isBig(x.v) ? x : big('BigInt', x) })
+  def(BigInt, 'asIntN asUintN', (self, a, s, f, k) => isBig(u(a[1])) ? big(k, num(a[0]), a[1]) : f(...a.map(u)))
   special.set(parseFloat, (self, a) => numText(a[0], parseFloat))
   special.set(parseInt, (self, a) => a[0] instanceof N && typeof a[0].v === 'number' && Object.is(parseInt(a[0].v, u(a[1])), Math.trunc(a[0].v)) ? op('trunc', a[0]) : numText(a[0], s => parseInt(s, u(a[1]))))
   special.set(Number.parseFloat, special.get(parseFloat)); special.set(Number.parseInt, special.get(parseInt))
-  special.set(String, (self, a) => a.length ? (typeof a[0] === 'symbol' ? String(a[0]) : text(a[0])) : '')
+  special.set(String, (self, a) => a.length ? (typeof a[0] === 'symbol' ? invoke(Symbol.prototype.toString, a[0], []) : text(a[0])) : '')
   special.set(Boolean, (self, a) => !!u(a[0]))
-  const numText = (x, f) => { x = prim(x, 'string'); return x instanceof N ? (typeof x.v !== 'number' ? parseNode(x, f) : Object.is(f(x.v), x.v) ? x : parseNode(str(x), f)) : f(x) }
-  const number = x => { x = prim(x, 'number'); return x instanceof N ? num(x) : Number(x) }
+  const numText = (x, f) => { x = prim(x, 'string'); return x instanceof N ? (typeof x.v !== 'number' ? parseNode(str(x), f) : Object.is(f(x.v), x.v) ? x : parseNode(str(x), f)) : f(x) }
+  const number = x => { x = prim(x, 'number'); return x instanceof N ? isBig(x.v) ? big('Number', x) : num(x) : Number(x) }
+  // A trail that gets too long is given up. When asked why, say so.
+  const far = v => opts.carries ? mk('origin', v, { o: { kind: 'lost', far: true } }) : v, big = (k, ...a) => bigOp(far, k, ...a)
   const numeric = x => { x = prim(x, 'number'); return x instanceof N ? num(x) : typeof x === 'bigint' ? x : Number(x) }
   const dates = trackDates({ N, mk, op, u, deep, numeric, prim, def, special, invoke, clock: today })
   const FP = Function.prototype
@@ -330,7 +337,7 @@ export function createRuntime(lits, opts = {}) {
     def(E, 'setAttributeNS', (self, a, s, f) => { f.call(self, u(a[0]), u(a[1]), u(a[2])); attr(self, String(u(a[1])), str(a[2]), s) })
     def(G.CSSStyleDeclaration.prototype, 'setProperty', (self, a, s, f) => { f.apply(self, a.map(u)); record(s, { kind: 'style', el: owner.get(self), name: String(u(a[0])) }, str(a[1])) })
   }
-  const edge = createEdge({ G, def, special, invoke, text, truthy, ours, mine, record, written, outputs, blind, owner, html, get rt() { return rt } })
+  const edge = createEdge({ tells: !!opts.carries, G, def, special, invoke, text, truthy, ours, mine, record, written, outputs, blind, owner, html, get rt() { return rt } })
   function attr(el, name, node, site) {
     if (name === 'style' && carries(node)) { for (const d of styles(node.v)) record(site, { kind: 'style', el, name: d.name }, slice(node, d.s, d.e)) }
     else record(site, { kind: 'attr', el, name }, node)
@@ -355,7 +362,7 @@ export function createRuntime(lits, opts = {}) {
   // ---- methods on traced strings and numbers ----
   function primitive(o, k, a, site) {
     const v = u(o), t = typeof v
-    if (t === 'number') {
+    if (t === 'number' || t === 'bigint') {
       if (['toFixed', 'toString', 'toLocaleString', 'toPrecision', 'toExponential'].includes(k)) {
         const pa = a.map(x => deep(x))
         return o instanceof N ? fmt(o, x => x[k](...pa), k === 'toString' && !pa.length) : v[k](...pa)
@@ -376,6 +383,7 @@ export function createRuntime(lits, opts = {}) {
           return slice(n, s, Math.max(s, e))
         }
         case 'split':
+          if (p[0] === '' && o.t === 'fmt' && isBig(o.num.v) && L > 40) return v.split(...p)
           if (!builtin(k, p[0])) break
           if (typeof p[0] === 'string') { let at = -p[0].length; return v.split(...p).map(x => { const i = at + p[0].length; return slice(n, i, at = i + x.length) }) }
           return splitAt(v.split(...p), p[0], v, (s, e) => slice(n, s, e))
@@ -427,15 +435,19 @@ export function createRuntime(lits, opts = {}) {
     }
     const f = v[k]
     if (typeof f !== 'function') throw new TypeError(where(site) + ' is not a function')
-    if (ours(f)) return f.apply(v, a)
+    if (ours(f)) return Reflect.apply(f, !(o instanceof N) ? v : FP.toString.call(f).includes(STRICT) ? o : edge.box(o), a)
     const r = f.apply(v, a.map(x => typeof x === 'function' ? (...y) => u(invoke(x, undefined, y)) : deep(x)))
+    if (o instanceof N && t === 'string' && /^(charCodeAt|codePointAt)$/.test(k)) return letterCode(o, u(a[0]), r) ?? r
     return t === 'string' && edge.word(o, k, a, r) || r
   }
 
+  const plus = op
   // Counting up in a loop is one addition, not a chain of thousands.
   const step = (x, d) => {
-    if (x instanceof N && x.by !== undefined) { const r = op('+', x.args[0], x.by + d); r.by = x.by + d; return r }
-    const r = op('+', x, d); if (r instanceof N && Number.isSafeInteger(x.v)) r.by = d
+    if (isBig(u(x))) d = BigInt(d)
+    const op = isBig(d) ? big : plus
+    if (x instanceof N && x.by !== undefined) { const r = op('+', x.args[0], x.by + d); if (r instanceof N) r.by = x.by + d; return r }
+    const r = op('+', x, d); if (r instanceof N && (isBig(d) || Number.isSafeInteger(x.v))) r.by = d
     return r
   }
   const LOG = new Set(['log', 'info', 'warn', 'error', 'debug'])
@@ -462,15 +474,16 @@ export function createRuntime(lits, opts = {}) {
       const x = u(a), y = u(b)
       if (typeof x === 'symbol' || typeof y === 'symbol') return OPS[o](x, y)
       if (o === '+' && (typeof x === 'string' || typeof y === 'string')) return cat([a, b])
-      if (typeof x === 'bigint' || typeof y === 'bigint') return OPS[o](x, y)
+      if (isBig(x) || isBig(y)) return big(o, num(a), num(b))
       return op(o, num(a), num(b))
     },
     U(o, a) {
       if (isObj(a)) a = prim(a, 'number')
       if (!(a instanceof N)) return o === '-' ? -a : o === '+' ? +a : ~a
+      if (isBig(a.v)) return o === '+' ? +a.v : big(o === '-' ? 'neg' : '~', a)
       return o === '+' ? num(a) : op(o === '-' ? 'neg' : '~', num(a))
     },
-    inc: (x, d) => typeof u(x) === 'bigint' ? u(x) + BigInt(d) : step(numeric(x), d),
+    inc: (x, d) => step(numeric(x), d),
     ref: (o, k) => ({ o, k, v: rt.get(o, k) }),
     upd(o, k, d, prefix, s) { const old = numeric(rt.get(o, k)), next = rt.inc(old, d); rt.set(o, k, next, s); return prefix ? next : old },
     opset: (r, o, x, s) => rt.set(r.o, r.k, rt.B(o, r.v, x), s),
@@ -478,6 +491,7 @@ export function createRuntime(lits, opts = {}) {
       const i = k; if (k instanceof N) { if (!(o instanceof N)) names.see(o, k); k = k.v }
       if (o instanceof N) { const i = typeof k === 'number' ? k : /^\d+$/.test(String(k)) ? +k : -1; return typeof o.v === 'string' && i >= 0 && i < o.v.length ? slice(o, i, i + 1) : o.v[k] }
       if (edge.odd(o)) return o[k]
+      if (typeof o === 'object') { const n = edge.unboxed(o); if (n !== o && /^\d+$/.test(String(k))) return rt.get(n, k) }
       const v = i instanceof N ? dates.pick(o, i, o[k]) : o[k]
       if (k === 'style' && o.nodeType === 1) owner.set(v, o)
       if (k === 'message' && isObj(o)) { const m = message(o, v); if (m instanceof N) return m }
@@ -522,7 +536,8 @@ export function createRuntime(lits, opts = {}) {
       if (++phase.calls > most) busy()
       k = u(k)
       const v = u(o)
-      if (typeof v === 'string' || typeof v === 'number') return primitive(o, k, a, s)
+      if (typeof v === 'string' || typeof v === 'number' || isBig(v)) return primitive(o, k, a, s)
+      if (typeof v === 'object') { const n = edge.unboxed(v); if (n !== v && v[k] === n.v[k]) return primitive(n, k, a, s) }
       if (typeof console !== 'undefined' && v === console && LOG.has(k)) {
         a.forEach(x => record(s, { kind: 'log', always: true, method: k, order: outputs.size }, x))
         opts.onLog?.(k, a.map(x => shown(x)), s)

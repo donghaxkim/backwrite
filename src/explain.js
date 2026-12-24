@@ -5,10 +5,12 @@
 import { N, OPS, deep, flat, u } from './runtime.js'
 import { clocked, dateWhy } from './datesolve.js'
 import { tallied } from './tally.js'
+import { calledNote, engineNote, filled, readNote, stepNote, typeNote } from './reasons.js'
+import { typedBig } from './bigint.js'
 import { readBack, typedNumber } from './formats.js'
 import { allLits, diff, human, leaves, solveLeaf } from './solve.js'
 
-const isPrim = x => typeof x === 'number' || typeof x === 'string' || typeof x === 'boolean'
+const isPrim = x => typeof x === 'number' || typeof x === 'bigint' || typeof x === 'string' || typeof x === 'boolean'
 const isObj = x => x !== null && typeof x === 'object' && !(x instanceof N)
 const isNative = f => { try { return /\[native code\]/.test(Function.prototype.toString.call(f)) } catch { return false } }
 const AP = Array.prototype
@@ -34,11 +36,11 @@ export function label(v, o, seen = new Map()) {
 
 /** Teach a runtime to label values and to note (or repeat) which way each condition went. */
 export function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, force }) {
-  const base = { ...rt }, dates = new WeakMap(), fed = new WeakMap(), choices = new Map()
+  const base = { ...rt }, dates = new WeakMap(), fed = new WeakMap(), thrown = new WeakSet(), choices = new Map()
   let cur = null, counting = null
   const mark = m => m === undefined ? cur : marks[m]
   const loose = x => isPrim(x)
-  const known = x => x instanceof N || plainObj(x) && deep(x) !== x
+  const known = x => x instanceof N || plainObj(x) && deep(x) !== x || ArrayBuffer.isView(x)
   const decide = (key, at, val) => {
     let c = choices.get(key); if (!c) choices.set(key, c = { at, seq: [] })
     const f = force?.get(key)
@@ -58,6 +60,12 @@ export function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, f
     if (f === Object.entries) { for (const e of r) if (loose(e[0])) e[0] = origin(e[0], { kind: 'name', at }); return r }
     const all = [self, ...a], date = all.find(x => x instanceof Date && dates.has(x))
     // new URL(text).searchParams.get("max"): made from something in the code, so lost there rather than from outside.
+    const note = loose(r) && calledNote(f, r, at); if (note) return origin(r, note)
+    if (loose(r) && self instanceof Error && !thrown.has(self) && f === Error.prototype.toString) return origin(r, engineNote(at))
+    if (f === Error || Object.getPrototypeOf(f) === Error) thrown.add(r)
+    const keys = isObj(r) && stepNote(f, at); if (keys) { fed.set(r, keys); return r }
+    const set = plainObj(r) && filled(f, at); if (set) { inside(r, set); return r }
+    if (isObj(self) && fed.get(self)?.say && plainObj(r)) { inside(r, fed.get(self)); return r }
     if (fed.has(Object(self)) && loose(r)) return origin(r, { kind: 'lost', at })
     if (loose(r)) {
       const nth = all.filter(known); if (nth.length && nth.every(x => x.o?.nth)) return origin(r, nth[0].o)
@@ -65,7 +73,7 @@ export function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, f
       if (f === Date.now || f === Date || f.name === 'now' && isNative(f)) return origin(r, { kind: 'date', now: true, at })
       if (date) return origin(r, dates.get(date))
       if (f === AP.push || f === AP.unshift) return origin(r, { kind: 'count', at, onto: true })
-      if (!isNative(f)) return special.has(f) ? r : origin(r, { kind: 'outside', at })
+      if (!isNative(f) && !a.some(ArrayBuffer.isView)) return special.has(f) ? r : origin(r, { kind: 'outside', at })
       if (typeof r === 'boolean' && (Array.isArray(self) || all.some(known) || self instanceof Set || self instanceof Map)) return origin(r, { kind: 'comparison', at })
       return all.some(known) || Array.isArray(self) ? origin(r, { kind: 'lost', at }) : r
     }
@@ -93,7 +101,9 @@ export function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, f
   }
   const during = (at, go) => { const old = cur; cur = at; try { return go() } finally { cur = old } }
 
+  const lostAt = at => at.say ? at : { kind: 'lost', at }
   Object.assign(rt, {
+    type: (x, m) => { const r = base.type(x); return m === undefined ? r : origin(r, typeNote(r, marks[m])) },
     t(x, m) { const v = !!u(x); return m === undefined ? v : decide('m' + m, marks[m], v) },
     not: (x, m) => origin(!u(x), { kind: 'comparison', at: marks[m] }),
     fixed: (v, m, c, was) => origin(v, c === undefined ? { kind: 'fixed', at: marks[m] } : { kind: 'branch', at: marks[c], was }),
@@ -109,15 +119,18 @@ export function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, f
     get(o, k, m) {
       const r = base.get(o, k), v = u(o), name = u(k)
       if (fed.has(Object(v)) && isObj(r) && !Array.isArray(r)) fed.set(r, true)
+      if (m !== undefined && name === 'index' && r instanceof N && r.t === 'origin') { const o = readNote(v, name, r.v, marks[m]); if (o) r.o = o }
       if (m === undefined || !loose(r) || v == null) return r
       const at = marks[m]
       if (name === 'length' && (typeof v === 'string' || Array.isArray(v) || ArrayBuffer.isView(v))) return origin(r, { kind: 'count', at, letters: typeof v === 'string' })
       if (name === 'size' && (v instanceof Map || v instanceof Set)) return origin(r, { kind: 'count', at })
+      const note = readNote(v, name, r, at); if (note) return origin(r, note)
+      if (/^(message|name)$/.test(name) && v instanceof Error && !thrown.has(v)) return origin(r, engineNote(at))
       if (v === Math) return origin(r, { kind: 'fixed', at })
       if (fed.has(Object(v))) return origin(r, { kind: 'lost', at })
       return (typeof v === 'object' || typeof v === 'function') && hostGetter(v, name) ? origin(r, { kind: 'outside', at }) : r
     },
-    it: (x, m) => isObj(x) && fed.get(x)?.start !== undefined ? handed(x, { kind: 'lost', at: fed.get(x) }) : /^\[object (Set|Map)( Iterator)?\]$/.test(Object.prototype.toString.call(x)) ? marked(x, mark(m)) : base.it(x),
+    it: (x, m) => isObj(x) && (fed.get(x)?.start ?? fed.get(x)?.say) !== undefined ? handed(x, lostAt(fed.get(x))) : /^\[object (Set|Map)( Iterator)?\]$/.test(Object.prototype.toString.call(x)) ? marked(x, mark(m)) : base.it(x),
     call: (f, a, s) => during(sites[s], () => called(base.call(f, a, s), f, undefined, a, sites[s])),
     callm(o, k, a, s) {
       return during(sites[s], () => {
@@ -134,6 +147,7 @@ export function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, f
     },
     new(C, a, s, m) {
       const x = during(mark(m), () => base.new(C, a, s))
+      if (x instanceof Error) thrown.add(x)
       if (C === Date) {
         const n = timeOf(x), o = n?.o?.kind === 'date' ? n.o : a[0] instanceof Date && dates.get(a[0]) || { kind: 'date', now: !a.length, at: mark(m) }
         if (n?.now) { n.t = 'origin'; n.o ??= o } else if (n) n.at ??= o.at
@@ -186,7 +200,9 @@ function sayOrigin(source, o, direct) {
   const w = o.at && place(source, o.at), code = w && snippet(w.text), on = w ? ` (line ${w.line})` : ''
   const is = direct ? 'This is' : 'This is worked out from'
   let reason
+  if (o.far) return { kind: 'lost', reason: `${is} so many steps, each using the last one again, that no single number leads to it.`.replace('This is so', 'This took so') }
   if (!w) return null
+  if (o.say) { const reason = o.say(code, on, is, ([a, b]) => snippet(source.slice(a, b))); return { kind: o.kind, reason, where: w } }
   switch (o.kind) {
     case 'count': {
       const of = o.at.of ? snippet(source.slice(...o.at.of).replace(o.onto ? /\s*\??\.\s*(push|unshift)$/ : /$^/, '')) : null
@@ -242,16 +258,27 @@ export function why(source, node, value, { lits, locked, goal, only, dates, raw,
     const one = from.length === 1 ? from[0] : null
     return { kind: 'number', reason: `This is a number${one ? `, from ${nameLit(source, one)}` : ''}, so it needs a number.`, ...(one ? { where: place(source, one) } : {}) }
   }
+  const tight = !goal && tooBig(source, parts, wanted); if (tight) return tight
   const goals = goal ? [goal] : parts.map((p, i) => {
     const num = p.t === 'fmt' ? p.num : typeof p.v === 'number' ? p : null
-    if (!num) return null
+    if (!num || typeof num.v === 'bigint') return null
     const r = p.t === 'fmt' && readBack(p.f, String(wanted[i])), t = r ? r.v : typeof wanted[i] === 'number' ? wanted[i] : typedNumber(wanted[i])
     if (p.t === 'fmt') return r ? { num, target: t, accept: x => p.f(x) === r.shown } : null
     return { num, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)) }
   }).filter(Boolean)
-  const shown = !goals.length && parts.findIndex(p => p.t === 'fmt')
+  const shown = !goals.length && parts.findIndex(p => p.t === 'fmt' && typeof p.num.v !== 'bigint')
   if (shown !== false && shown >= 0) return { kind: 'format', reason: `This is a number that the code shows as “${parts[shown].v}”. Shown that way, no number reads “${wanted[shown]}”.` }
   return inTheWay(source, goals, { lits, locked, only })
+}
+
+/** A number kept in a few bytes: past a limit it turns into another one. */
+function tooBig(source, parts, wanted) {
+  for (const [i, p] of parts.entries()) {
+    const n = p.t === 'fmt' && p.plain ? p.num : p; if (!n.fits) continue
+    const to = typeof n.v === 'bigint' ? typedBig(wanted[i]) : typeof wanted[i] === 'number' ? wanted[i] : typedNumber(wanted[i]), [lo, hi] = n.fits
+    if (to !== null && (to < lo || to > hi)) return { kind: 'limit', sure: true, reason: `This is kept as ${/^[IU8]/.test(n.kind) && !/^Uint/.test(n.kind) ? 'an' : 'a'} ${n.kind}, which only holds whole numbers from ${lo} to ${hi}.` }
+  }
+  return null
 }
 
 /** The two ends of a change, named when each comes from one place in the code. */

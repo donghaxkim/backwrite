@@ -9,7 +9,7 @@
 //   plus   any other `x + 1`. It is a tally mark only if one trail went through that same 1 twice, or adds several in a row
 // A step with another size (`score += 5`) or with a name (`const step = 1`) was chosen by someone, and stays open to change.
 const FN = /^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression)$/
-const size = n => n.type === 'UnaryExpression' && n.operator === '-' ? size(n.argument) : n.type === 'Literal' && typeof n.value === 'number' ? n.value : NaN
+const size = n => n.type === 'UnaryExpression' && n.operator === '-' ? size(n.argument) : n.type === 'Literal' && /^(number|bigint)$/.test(typeof n.value) ? Number(n.value) : NaN
 const member = n => n.type === 'MemberExpression'
 const calls = (n, name) => n.type === 'CallExpression' && member(n.callee) && !n.callee.computed && name.test(n.callee.property.name)
 
