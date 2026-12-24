@@ -8,6 +8,7 @@ import { rough, spread } from './choose.js'
 import { selection } from './select.js'
 import { REACHED, savedData } from './saved.js'
 import { SAYS } from './later.js'
+import { place } from './explain.js'
 import { writes } from './writing.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
@@ -200,7 +201,7 @@ export function live(source, opts = {}) {
 
   // ---- results ----
   const range = lit => ({ start: lit.start, end: lit.end, label: lit.label })
-  const brief = (c, src = program.source) => ({ label: c.label, before: c.before, after: c.text ?? c.after, from: c.from, to: c.to, line: src.slice(0, c.start).split('\n').length, ...(c.reads !== undefined && { reads: c.reads }) })
+  const brief = (c, src = program.source) => ({ label: c.label, before: c.before, after: c.text ?? c.after, from: c.from, to: c.to, ...(({ line, file }) => ({ line, ...(file !== undefined && { file }) }))(place(src, c)), ...(c.reads !== undefined && { reads: c.reads }) })
   function finish(r, info) {
     if (r.program) program = r.program
     // What a refusal offers instead stays open until something else is done.

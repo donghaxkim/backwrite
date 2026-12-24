@@ -62,7 +62,8 @@ test('the callback of a replace is never run to find an edit', () => {
   const src = 'console.log("a-b".replace(/-/g, c => { globalThis.__runs++; return "+" }))', p = load(src), n = globalThis.__runs
   p.options(0, 'a+x+b'); assert.equal(globalThis.__runs, n); delete globalThis.__runs
 })
-test('a pattern of the program keeps its place', () => { const p = load('const re = /a/g; const s = "banana".replace(re, "o"); re.lastIndex = 3; console.log(s); globalThis.__re = re'); p.options(0, 'bonono!'); assert.equal(globalThis.__re.lastIndex, 3); delete globalThis.__re })
+test('a pattern of the program keeps its place', () => { const p = load('const re = /a/g; const s = "banana".replace(re, "o"); re.lastIndex = 3; console.log(s); globalThis.__re = re'); p.options(0, 'bonono!'); assert.equal(Number(globalThis.__re.lastIndex), 3); p.dispose(); assert.equal(globalThis.__re, undefined) })
+test('what a program leaves on globalThis is not found by its next run, nor by the plain one', () => { const p = load('globalThis.__box ??= { n: 5 }; __box.n += 1; console.log(__box.n); console.log(typeof __box.n)'); const r = p.edit(0, 9); assert.ok(r.ok, r.reason); assert.match(r.source, /n: 8/); assert.equal(r.program.mismatch(), null); r.program.dispose(); assert.equal(globalThis.__box, undefined) })
 agrees('pieces of padded, replaced and joined text', 'const s = "abc".padEnd(2) + "x-y".replace("-", "") + "a b".split(" ").join("+"); console.log(s, s.length, [...s].join("|"), s.split("+"), s.at(-1), +"12".padStart(2, "0") + 1, "".padEnd(0), s.replace(/[a-z]/g, "").trim() || "none")')
 test('many rows stay quick', () => {
   const src = esc + 'const rows = Array.from({ length: 3000 }, (_, i) => i); let s = ""; for (const i of rows) s += "<li>" + e("a & b") + "</li>"; console.log(s.length); console.log(s.slice(-14))'

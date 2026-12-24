@@ -13,6 +13,7 @@ import { readBack, typedNumber } from './formats.js'
 import { around, mixed, picked } from './nearly.js'
 import { rest } from './honest.js'
 import { spelled } from './offers.js'
+import { fileAt, onLine } from './files.js'
 import { allLits, diff, human, leaves, solveLeaf } from './solve.js'
 
 const isPrim = x => typeof x === 'number' || typeof x === 'bigint' || typeof x === 'string' || typeof x === 'boolean'
@@ -79,7 +80,8 @@ export function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, f
       if (f === Date.now || f === Date || f.name === 'now' && isNative(f)) return origin(r, { kind: 'date', now: true, at })
       if (date) return origin(r, dates.get(date))
       if (f === AP.push || f === AP.unshift) return origin(r, { kind: 'count', at, onto: true })
-      if (!isNative(f) && !a.some(ArrayBuffer.isView)) return special.has(f) ? r : origin(r, { kind: 'outside', at })
+      // A library that calls something not followed is not "outside": it may have made that itself, out of what it was given.
+      if (!isNative(f) && !a.some(ArrayBuffer.isView)) return special.has(f) ? r : origin(r, { kind: at?.doc ? 'lost' : 'outside', at })
       if (typeof r === 'boolean' && (Array.isArray(self) || all.some(known) || self instanceof Set || self instanceof Map)) return origin(r, { kind: 'comparison', at })
       return all.some(known) || Array.isArray(self) ? origin(r, { kind: 'lost', at }) : r
     }
@@ -206,23 +208,26 @@ export function snippet(text) {
   }
   return '`' + s.replace(/`/g, "'") + '`'
 }
+/** `at.doc` is the text it is in, when that is not the program itself but a library it uses. */
 export function place(source, at) {
-  return { line: source.slice(0, at.start).split('\n').length, start: at.start, end: at.end, text: source.slice(at.start, at.end) }
+  source = at.doc ?? source
+  const { file, from } = fileAt(source, at.start)
+  return { ...(file !== undefined && { file, from, ...(at.doc && { library: true }) }), line: source.slice(from, at.start).split('\n').length, start: at.start, end: at.end, text: source.slice(at.start, at.end) }
 }
 const and = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]
-export const nameLit = (source, l) => `${l.label ? snippet(l.label) : snippet(l.raw)} (line ${place(source, l).line})`
+export const nameLit = (source, l) => `${l.label ? snippet(l.label) : snippet(l.raw)} (${onLine(place(source, l))})`
 
 function sayOrigin(source, o, direct) {
-  const w = o.at && place(source, o.at), code = w && snippet(w.text), on = w ? ` (line ${w.line})` : ''
+  const w = o.at && place(source, o.at), code = w && snippet(w.text), on = w ? ` (${onLine(w)})` : ''
   const is = direct ? 'This is' : 'This is worked out from'
   let reason
   if (o.far) return { kind: 'lost', reason: `${is} so many steps, each using the last one again, that Backwrite can't follow them back to a number in your code.`.replace('This is so', 'This took so') }
   if (!w) return o.kind === 'code' ? { kind: 'code', reason: 'This is the text of a function that is not in your code.' } : null
-  if (o.say) { const reason = o.say(code, on, is, ([a, b]) => snippet(source.slice(a, b))); return { kind: o.kind, reason, where: w } }
+  if (o.say) { const reason = o.say(code, on, is, ([a, b]) => snippet((o.at.doc ?? source).slice(a, b))); return { kind: o.kind, reason, where: w } }
   switch (o.kind) {
-    case 'code': reason = o.own ? `This is the text of a function in your code (line ${w.line}). Change it there; here Backwrite only changes numbers and text inside it.` : `This is the text of a function that is not in your code, asked for by ${code}${on}.`; break
+    case 'code': reason = o.own ? `This is the text of a function in your code (${onLine(w)}). Change it there; here Backwrite only changes numbers and text inside it.` : `This is the text of a function that is not in your code, asked for by ${code}${on}.`; break
     case 'count': {
-      const of = o.at.of ? snippet(source.slice(...o.at.of).replace(o.onto ? /\s*\??\.\s*(push|unshift)$/ : /$^/, '')) : null
+      const of = o.at.of ? snippet((o.at.doc ?? source).slice(...o.at.of).replace(o.onto ? /\s*\??\.\s*(push|unshift)$/ : /$^/, '')) : null
       reason = o.nth ? `${is} the place of an item in the list, counted by \`${o.nth}\`${on}. That number is not written in your code.`
         : o.when !== undefined ? `${is} a count of how often ${code}${on} is ${o.when}.`
         : o.steps ? `${is} a count, kept by ${code}${on}. It changes when that runs more or fewer times.`
@@ -255,7 +260,7 @@ export function why(source, node, value, { lits, locked, goal, only, dates, raw,
   const now = clocked(node) && find(node, x => x.o?.now)[0]
   if (now) return sayOrigin(source, { ...now.o, moved: now.moved })
   const day = value !== undefined && !goal && dateWhy(node, typeof node.v === 'number' ? typeof value === 'number' ? value : human(value) : String(value))
-  if (day) { const w = place(source, day.at); return { kind: 'date', reason: `This comes from a date, ${snippet(w.text)} (line ${w.line}). ${day.reason}`, where: w, ...(day.reads !== undefined && { reads: day.reads }) } }
+  if (day) { const w = place(source, day.at); return { kind: 'date', reason: `This comes from a date, ${snippet(w.text)} (${onLine(w)}). ${day.reason}`, where: w, ...(day.reads !== undefined && { reads: day.reads }) } }
   // Every piece of the text that was changed comes from the clock, such as months[now.getMonth()] + now.getFullYear().
   const clock = value === undefined || goal ? [] : touched(node, String(value)).map(p => find(p, x => x.o?.now)[0] || !(typeof p.v === 'string' && (!/\p{L}/u.test(p.v) || String(value).includes(p.v))) && null).filter(x => x !== false)
   if (clock.length && clock.every(Boolean)) return sayOrigin(source, { ...clock[0].o, moved: clock[0].moved })
@@ -316,7 +321,7 @@ function jsonName(source, node, text) {
   const d = diff(node.v, text); let at = 0
   for (const p of flat(node)) {
     const from = at; at += p.v.length; if (!p.json) continue
-    for (const m of p.v.matchAll(/"((?:[^"\\]|\\.)*)"\s*:/g)) { const s = from + m.index + 1; if (d.s >= s && d.e <= s + m[1].length) { const w = place(source, p.json); return { kind: 'name', where: w, reason: `This is the name of a property, written here by ${snippet(w.text)} (line ${w.line}). Backwrite changes values in such text, not names.` } } }
+    for (const m of p.v.matchAll(/"((?:[^"\\]|\\.)*)"\s*:/g)) { const s = from + m.index + 1; if (d.s >= s && d.e <= s + m[1].length) { const w = place(source, p.json); return { kind: 'name', where: w, reason: `This is the name of a property, written here by ${snippet(w.text)} (${onLine(w)}). Backwrite changes values in such text, not names.` } } }
   }
   return null
 }
@@ -370,7 +375,7 @@ function inTheWay(source, goals, { lits, locked, only }) {
   const until = Date.now() + 400
   const can = g => leaves(g.num).some(l => Date.now() < until && (only === undefined || l.id === only) && !(l.t === 'lit' && locked?.(lits[l.id])) && solveLeaf(g.num, l, g.target, g.accept) !== null)
   for (const g of goals) for (const m of find(g.num, x => x.t === 'op' && x.at && (x.op === 'max' || x.op === 'min')).slice(0, 40)) {
-    const w = place(source, m.at), code = `${snippet(w.text)} (line ${w.line})`, args = m.args
+    const w = place(source, m.at), code = `${snippet(w.text)} (${onLine(w)})`, args = m.args
     let free = false
     m.t = 'k'; m.args = undefined
     try { free = can(g) } finally { m.t = 'op'; m.args = args }
@@ -402,7 +407,7 @@ export function flipped(source, change, before, after, again, works, key, asked)
     const w = place(source, c.at)
     const now = key === undefined ? undefined : after.error ? 'and the program stops' : after.find(key) ? `and this reads “${around(u(after.find(key).value), asked)}”` : 'and this is no longer shown'
     const to = !now ? '' : ` to ${change.kind === 'number' ? change.text : `“${around(change.to, change.from)}”`}`
-    return { kind: 'branch', where: w, reason: `Changing ${nameLit(source, change.lit)}${to} turns ${snippet(w.text)} (line ${w.line}) ${c.was ? 'false' : 'true'}. Then different code runs, ${now ?? 'so it would end up somewhere else'}.` }
+    return { kind: 'branch', where: w, reason: `Changing ${nameLit(source, change.lit)}${to} turns ${snippet(w.text)} (${onLine(w)}) ${c.was ? 'false' : 'true'}. Then different code runs, ${now ?? 'so it would end up somewhere else'}.` }
   }
   return null
 }

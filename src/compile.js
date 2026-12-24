@@ -80,6 +80,7 @@ function annotate(ast, src, once) {
       else if (p.type === 'AssignmentPattern') { role ??= 'named'; label = (p.left.name || '') + label; break }
       else if (p.type === 'AssignmentExpression' && p.right === child) { role ??= 'named'; label = src.slice(p.left.start, p.left.end) + label; break }
       else if (p.type === 'CallExpression' || p.type === 'NewExpression') { role ??= 'arg'; if (label) label = src.slice(p.callee.start, Math.min(p.callee.end, p.callee.start + 24)) + '(…)' + label; break }
+      else if (/^JSX/.test(p.type)) { role ??= 'arg'; if (p.type === 'JSXAttribute') label = '.' + p.name.name + label; else break }
       else { role ??= 'formula'; if (label) break; else break }
       child = p
     }
@@ -87,7 +88,7 @@ function annotate(ast, src, once) {
   }
   function add(node, kind, value, start, end) {
     const d = describe(node), parent = path[path.length - 1]
-    const lit = { id: lits.length, kind, value, start, end, raw: src.slice(start, end), ...d, ...places(node, value, path), tally: tallies.get(node), whole: kind === 'num' ? wholly(node, value, path) : undefined, tight: !!parent && (parent.type === 'BinaryExpression' || parent.type === 'UnaryExpression' || parent.type === 'MemberExpression') }
+    const lit = { id: lits.length, kind, value, start, end, raw: src.slice(start, end), ...d, ...places(node, value, path), tally: tallies.get(node), whole: kind === 'num' ? wholly(node, value, path) : undefined, ...(node.also), tight: !!parent && (parent.type === 'BinaryExpression' || parent.type === 'UnaryExpression' || parent.type === 'MemberExpression') }
     lits.push(lit); byNode.set(node, lit)
   }
   ;(function walk(n, parent) {
@@ -101,7 +102,7 @@ function annotate(ast, src, once) {
     path.push(n)
     for (const c of children(n)) {
       // Names written in { } can be read back as text. `__proto__: x` is not a name.
-      if (n.type === 'Property' && parent.type === 'ObjectExpression' && c === n.key && !n.computed && (n.shorthand || n.method || (c.name ?? c.value) !== '__proto__')) names.push([c, { kind: 'key', value: String(c.name ?? c.value), start: c.start, end: c.end, raw: src.slice(c.start, c.end), short: n.shorthand, ...describe(c) }])
+      if (n.type === 'Property' && parent.type === 'ObjectExpression' && c === n.key && !n.computed && (n.shorthand || n.method || (c.name ?? c.value) !== '__proto__')) names.push([c, { kind: 'key', value: String(c.name ?? c.value), start: c.start, end: c.end, raw: src.slice(c.start, c.end), short: n.shorthand, ...c.also, ...describe(c) }])
       if ((n.type === 'Property' || n.type === 'PropertyDefinition' || n.type === 'MethodDefinition') && c === n.key && !n.computed) continue
       if (n.type === 'Property' && n.shorthand && c === n.key) continue
       walk(c, n)
@@ -110,6 +111,19 @@ function annotate(ast, src, once) {
   })(ast, null)
   // Last, so that every other literal keeps its number.
   const nameIds = new Map(names.map(([node, l]) => [node, lits.push({ id: lits.length, ...l }) - 1]))
+  return { lits, byNode, nameIds, whole }
+}
+
+/** What `annotate` found in several files, as one. */
+function merge(all) {
+  const lits = [], byNode = new Map(), nameIds = new Map(), whole = new Map()
+  for (const a of all) {
+    const n = lits.length
+    for (const l of a.lits) { l.id += n; lits.push(l) }
+    for (const [k, v] of a.byNode) byNode.set(k, v)
+    for (const [k, v] of a.nameIds) nameIds.set(k, v + n)
+    for (const [k, v] of a.whole) whole.set(k, v)
+  }
   return { lits, byNode, nameIds, whole }
 }
 
@@ -137,32 +151,39 @@ export function compile(src, explain = false, page = null) { return make(src, ex
  */
 export const compileInner = (src, at) => make(src, false, null, at)
 
-function make(src, explain, page, inner) {
-  const T = inner ? inner.name : nameFor(src)
+/**
+ * Many files at once; see project.js. `unit`: { src, ast: its body holds one tree for each file, name: what the runtime is
+ * called, hook(n, api): the code for things that a plain script doesn't have, or undefined, emit(api): all of the code,
+ * lib: nothing in here can be edited, and `from`, `sites`, `marks`: where the numbering goes on }.
+ */
+export const compileUnit = (unit, explain) => make(unit.src, explain, null, null, unit)
+
+function make(src, explain, page, inner, unit) {
+  const T = inner ? inner.name : unit ? unit.name : nameFor(src), alien = inner || unit?.lib
   let ast
   try {
-    ast = inner ? new Inner({ ecmaVersion: 'latest', sourceType: 'script', strict: inner.strict, allowSuperOutsideMethod: true, checkPrivateFields: false, allowHashBang: true }, src).parse() : parse(src, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, allowHashBang: true })
+    ast = unit ? unit.ast : inner ? new Inner({ ecmaVersion: 'latest', sourceType: 'script', strict: inner.strict, allowSuperOutsideMethod: true, checkPrivateFields: false, allowHashBang: true }, src).parse() : parse(src, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, allowHashBang: true })
   } catch (e) {
     if (/'import' and 'export'/.test(e.message)) e.message = 'import and export are not supported yet. Paste a plain script.'
     throw e
   }
-  const once = scanOnce(ast, children)
-  const { lits, byNode, nameIds, whole } = inner ? unwritten(ast, src) : annotate(ast, src, once), here = home(src)
+  const once = unit ? new Set(ast.body.flatMap(m => [...scanOnce(m, children)])) : scanOnce(ast, children)
+  const { lits, byNode, nameIds, whole } = alien ? unwritten(ast, src) : unit ? merge(ast.body.map(m => annotate(m, src, once))) : annotate(ast, src, once), here = home(src)
   /** Goes right before the last } of a function or class; see functext.js. */
   const note = n => noteFor(here, ...(whole.get(n) || [n.start, n.end]))
   // Most programs never read names back, and then nothing has to be remembered about each object.
-  const named = /\b(?:keys|entries|ownKeys|getOwnPropertyNames|in)\b/.test(src)
-  const sites = inner ? inner.sites : [], marks = []
+  const named = unit?.named || /\b(?:keys|entries|ownKeys|getOwnPropertyNames|in)\b/.test(src)
+  const sites = inner ? inner.sites : unit ? [...unit.sites] : [], marks = unit ? [...unit.marks] : [], doc = unit?.lib ? { doc: src } : null
   // `strict`: is this code strict? `parent`: where the class being written keeps its parent. `gives`: is this a toString or valueOf, and what are its answers wrapped in?
   const own = ast.body.some(s => s.directive === 'use strict')
-  let temps = [], tempN = inner ? inner.from : 0, strict = own || !!inner?.strict, parent = inner?.parent ?? null, gives = null, special = null
+  let temps = [], tempN = inner ? inner.from : unit ? unit.from : 0, strict = own || !!inner?.strict, parent = inner?.parent ?? null, gives = null, special = null
   const temp = () => { const t = T + ++tempN; temps.push(t); return t }
   // Inside an eval the place in the source is that of the eval; `text` is where it really stands.
   const spots = n => ({ start: n.start, end: n.end, ...(n.type === 'CallExpression' && { of: [n.callee.start, n.callee.end], ...(n.callee.object && { on: [n.callee.object.start, n.callee.object.end] }), ...(n.arguments[0] && { arg: [n.arguments[0].start, n.arguments[0].end] }) }) })
-  const site = n => { sites.push(inner ? { ...inner.call, strict, text: { src, ...spots(n) } } : { ...spots(n), strict }); return sites.length - 1 }
+  const site = n => { sites.push(inner ? { ...inner.call, strict, text: { src, ...spots(n) } } : { ...spots(n), strict, ...(doc && { ...doc, text: { src, ...spots(n) } }) }); return sites.length - 1 }
   // Does the value of a statement matter here? Only in an eval, and not inside its functions.
   let valued = !!inner
-  const mark = (n, extra) => explain ? ',' + (marks.push({ start: n.start, end: n.end, ...extra }) - 1) : ''
+  const mark = (n, extra) => explain ? ',' + (marks.push({ start: n.start, end: n.end, ...extra, ...doc }) - 1) : ''
   const member = n => mark(n, { of: [n.object.start, n.object.end] })
   const decl = list => list.length ? `let ${list.join(',')};` : ''
 
@@ -224,7 +245,7 @@ function make(src, explain, page, inner) {
     return text
   }
 
-  const key = m => m.computed ? gen(m.property) : JSON.stringify(m.property.name)
+  const key = m => m.computed ? unit?.lib && m.property.type === 'Literal' ? src.slice(m.property.start, m.property.end) : gen(m.property) : JSON.stringify(m.property.name)
   const native = m => m.object.type === 'Super' || m.property.type === 'PrivateIdentifier'
   const args = list => '[' + list.map(gen).join(',') + ']'
   const test = n => explain ? `${T}.t(${gen(n)}${checks(n) ? '' : mark(n)})` : sure(n)
@@ -305,9 +326,14 @@ function make(src, explain, page, inner) {
     for (const c of children(n)) walk(c, FN.has(c.type) ? null : (n.type === 'IfStatement' || n.type === 'ConditionalExpression') && c !== n.test ? { test: n.test, was: c === n.consequent } : b)
   })(ast, null)
 
+  // In a library: a number that is worked with is kept as one that nobody may change. Where a loop starts it is only a count.
+  const fixed = unit?.lib ? unit.fixed : null, starts = new Set()
+  const keepNumber = n => { const v = isNeg(n) ? -n.argument.value : n.value, k = `${Object.is(v, -0) ? '-0' : v} ${unit.owner(n.start)}`; if (!fixed.has(k)) fixed.set(k, fixed.size); return `${T}c[${fixed.get(k)}]` }
   function gen(n) {
     const lit = byNode.get(n)
     if (lit) return `${T}.L(${lit.id})`
+    if (unit) { const text = unit.hook(n, api); if (text !== undefined) return text }
+    if (fixed && (isNum(n) || isNeg(n)) && typeof (n.value ?? n.argument.value) === 'number') return starts.has(n) ? src.slice(n.start, n.end) : keepNumber(n)
     if (inner?.tells && n.type === 'Literal' && /^(number|bigint|string|boolean)$/.test(typeof n.value)) return `${T}.lost(${src.slice(n.start, n.end)},${inner.at})`
     if (explain && n.type === 'Literal' && typeof n.value === 'boolean') { const b = branch.get(n); return `${T}.fixed(${n.value}${mark(n)}${b ? `${mark(b.test)},${b.was}` : ''})` }
     switch (n.type) {
@@ -345,11 +371,11 @@ function make(src, explain, page, inner) {
         return named && (ids.length || more.length) ? `${T}.O(${text},[${ids}],[${more}])` : text
       }
       case 'SequenceExpression': return `(${generic(n)})`
-      case 'TemplateLiteral': if (inner) return `${T}.X(${T}.tmpl${splice(n, n.expressions.map(e => rep(e, '0')))},[${n.expressions.map(gen).join(',')}])`
+      case 'TemplateLiteral': if (alien) return `${T}.X(${T}.tmpl${splice(n, n.expressions.map(e => rep(e, '0')))},[${n.expressions.map(gen).join(',')}])`
         return `${T}.T([${n.quasis.map(q => byNode.get(q).id)}],[${n.expressions.map(gen).join(',')}])`
       case 'TaggedTemplateExpression': if (n.tag.type !== 'MemberExpression' || !native(n.tag)) {
         const q = n.quasi, m = n.tag.type === 'MemberExpression'
-        if (inner) return `${T}.call${m ? 'm' : ''}(${m ? gen(n.tag.object) + ',' + key(n.tag) : gen(n.tag)},[${T}.tmpl${splice(q, q.expressions.map(e => rep(e, '0')))}${q.expressions.map(e => ',' + gen(e)).join('')}],${site(n)})`
+        if (alien) return `${T}.call${m ? 'm' : ''}(${m ? gen(n.tag.object) + ',' + key(n.tag) : gen(n.tag)},[${T}.tmpl${splice(q, q.expressions.map(e => rep(e, '0')))}${q.expressions.map(e => ',' + gen(e)).join('')}],${site(n)})`
         return `${T}.tag${m ? 'm' : ''}(${m ? gen(n.tag.object) + ',' + key(n.tag) : gen(n.tag)},[${q.quasis.map(e => byNode.get(e).id)}],${JSON.stringify(q.quasis.map(e => e.value.raw))},${args(q.expressions)},${site(n)})`
       } return splice(n, [rep(n.tag, gen(n.tag)), ...n.quasi.expressions.map(e => rep(e, `${T}.u(${gen(e)})`))])
       case 'BinaryExpression':
@@ -397,6 +423,7 @@ function make(src, explain, page, inner) {
       case 'IfStatement': return splice(n, [rep(n.test, test(n.test)), rep(n.consequent, gen(n.consequent)), ...(n.alternate ? [rep(n.alternate, gen(n.alternate))] : [])])
       case 'WhileStatement': case 'DoWhileStatement': return loop(n, [rep(n.test, test(n.test))])
       case 'ForStatement': {
+        if (fixed && n.init?.type === 'VariableDeclaration' && n.update) for (const d of n.init.declarations) if (d.init && isNum(d.init)) starts.add(d.init)
         const r = []
         if (n.init) r.push(rep(n.init, n.init.type === 'VariableDeclaration' ? gen(n.init).replace(/;$/, '') : gen(n.init)))
         if (n.test) r.push(rep(n.test, test(n.test)))
@@ -462,6 +489,18 @@ function make(src, explain, page, inner) {
     const t = temp(), set = `${T}.set(${t}.o,${t}.k,${gen(right)},${site(n)})`
     return bin === '&&' ? `(${T}.t((${t}=${ref}).v)?${set}:${t}.v)` : bin === '||' ? `(${T}.t((${t}=${ref}).v)?${t}.v:${set})` : `((${t}=${ref}).v!=null?${t}.v:${set})`
   }
+
+  // For `hook` and `emit`: how to write things so that they are traced.
+  const api = {
+    T, g: gen, u: n => `${T}.u(${gen(n)})`, type: n => `${T}.type(${gen(n)})`, plus: (a, b) => `${T}.B("+",${a},${b})`, slice: (a, b) => src.slice(a, b),
+    call: (f, a, n) => `${T}.call(${f},[${a.join(',')}],${site(n)})`, callm: (o, k, a, n) => `${T}.callm(${o},${JSON.stringify(k)},[${a.join(',')}],${site(n)})`,
+    /** The statements of one file, and the names it needs for itself. */
+    body(m, sharp, more = () => '') {
+      const was = [temps, strict]; temps = []; strict = sharp || m.body.some(s => s.directive === 'use strict')
+      try { const code = splice(m, m.body.map(s => rep(s, gen(s) + more(s))), m.start, m.end); return { code, decl: decl(temps) } } finally { [temps, strict] = was }
+    },
+  }
+  if (unit) { const code = unit.emit(api); return { name: T, temps: tempN, code, lits, sites, marks, ast, home: here, named } }
 
   const dirs = ast.body.filter(s => s.directive)
   const body = splice(ast, ast.body.map(s => rep(s, gen(s))), 0, src.length)

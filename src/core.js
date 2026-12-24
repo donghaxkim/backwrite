@@ -17,6 +17,8 @@ import { aside, chosen, follow, homes, hunt, intact, letters, numeral, numerals,
 import { compare } from './also.js'
 import { apart, posing, standFor } from './functext.js'
 import { offers, root, zeros } from './offers.js'
+import { onLine } from './files.js'
+import { clear, noted } from './globals.js'
 import { keysFrom, onlyRenamed, taken, together as sameName, writeName, written } from './names.js'
 
 const same = (a, b) => Object.is(a, b) || a === b
@@ -50,6 +52,7 @@ function extra(text, shown) {
 
 // ---- writing literals back ----
 function writeNumber(x, lit) {
+  if (lit.json && !Number.isFinite(x)) return null
   if (isBig(x)) { const s = writeBig(x, lit.raw); return x < 0n && lit.tight ? `(${s})` : s }
   let s = String(x)
   if (/e/.test(s) && !/e/i.test(lit.raw)) s = x.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20, maximumSignificantDigits: 17 }).replace(/^(-?)0?\./, '$10.')
@@ -64,7 +67,7 @@ function writeText(text, lit) {
   return q + text.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029').replaceAll(q, '\\' + q) + q
 }
 const splice = (src, e) => e.more?.length ? [e, ...e.more].sort((a, b) => b.start - a.start).reduce((s, x) => s.slice(0, x.start) + x.text + s.slice(x.end), src) : src.slice(0, e.start) + e.text + src.slice(e.end)
-const textFor = (text, lit) => lit.kind === 'key' ? writeName(text, lit, t => writeText(t, { ...lit, raw: /^["']/.test(lit.raw) ? lit.raw : '"' }))
+const textFor = (text, lit) => lit.write ? lit.write(text) : lit.kind === 'key' ? writeName(text, lit, t => writeText(t, { ...lit, raw: /^["']/.test(lit.raw) ? lit.raw : '"' }))
   : lit.kind !== 'tpl' && lit.raw.slice(1, -1) === lit.value && !/[\\\n\r"'`]/.test(text) ? lit.raw[0] + text + lit.raw[0] : writeText(text, lit)
 
 /** A change to something that is also a name: every place that spells the same name changes with it. Null when that can't be done. */
@@ -81,7 +84,7 @@ function spread(e, key, text, first, lits) {
 function editFor(leaf, x, lits) {
   if (leaf.t === 'lit') {
     const lit = lits[leaf.id]
-    return { lit, start: lit.start, end: lit.end, text: writeNumber(x, lit), from: leaf.v, to: x, kind: 'number' }
+    const text = writeNumber(x, lit); return text === null ? null : { lit, start: lit.start, end: lit.end, text, from: leaf.v, to: x, kind: 'number' }
   }
   // "03" stays two digits long, and so does the 14 of "2026-03-14".
   const was = leaf.str.v.match(/[-+]?(\d[\d.]*|\.\d+)(e[-+]?\d+)?/i)?.[0] ?? ''
@@ -90,7 +93,7 @@ function editFor(leaf, x, lits) {
   if (!goal || !goal.lit) return null
   if (/^\d{4}-\d\d\b/.test(lits[goal.lit.id].value)) goal = write(true)
   if (!goal?.lit) return null
-  const lit = lits[goal.lit.id], e = { lit, start: lit.start, end: lit.end, text: writeText(goal.text, lit), from: leaf.v, to: x, kind: 'number', inText: true }
+  const lit = lits[goal.lit.id], e = { lit, start: lit.start, end: lit.end, text: lit.write ? lit.write(goal.text) : writeText(goal.text, lit), from: leaf.v, to: x, kind: 'number', inText: true }
   return goal.key ? spread(e, goal.key, goal.name, { id: lit.id, at: goal.at, to: goal.text }, lits) : e
 }
 
@@ -105,7 +108,7 @@ function execute(source, code, names, values, rt) {
 const failure = e => { e = u(e); return e !== null && typeof e === 'object' && 'message' in e ? e : Object.assign(new Error('Uncaught ' + show(e)), { thrown: e }) }
 
 /** Run the untouched program, to check that tracing changed nothing. With a `clock`, it can also be followed after the first run. */
-const plainRun = (...a) => apart(() => plainly(...a))
+const plainRun = (source, opts, clock) => apart(() => { const G = opts.window || globalThis; return clear(G, () => { let r, left; try { left = noted(G, () => { r = plainly(source, opts, clock) }) } finally { left?.leave() } return r }) })
 function plainly(source, opts, clock) {
   const env = opts.plainGlobals ? opts.plainGlobals() : { ...(opts.globals || {}) }
   const logs = []
@@ -118,7 +121,7 @@ function plainly(source, opts, clock) {
   standFor(now, Date.now); standFor(D, Date)
   const con = new Proxy(console, { get: (c, k) => ['log', 'info', 'warn', 'error', 'debug'].includes(k) ? standFor((...a) => { logs.push(...a.map(show)) }, c[k]) : c[k] })
   const quiet = f => typeof f === 'function' ? standFor(() => 0, f) : () => 0
-  const all = { console: con, Math: math, Date: D, setTimeout: quiet(globalThis.setTimeout), setInterval: quiet(globalThis.setInterval), requestAnimationFrame: quiet(globalThis.requestAnimationFrame), ...env }
+  const all = { console: con, Math: math, Date: D, setTimeout: quiet(globalThis.setTimeout), setInterval: quiet(globalThis.setInterval), requestAnimationFrame: quiet(globalThis.requestAnimationFrame), ...env, ...opts.build?.env() }
   if (clock) for (const k of Object.keys(clock)) if (typeof clock.G[k] !== 'undefined' && (env[k] === undefined || env[k] === clock.G[k]) && k !== 'G') all[k] = clock[k]
   delete all.__html
   let value, error = null
@@ -127,7 +130,7 @@ function plainly(source, opts, clock) {
   const own = G && Object.getOwnPropertyDescriptor(G, 'addEventListener'), onload = G?.onload
   if (G) { G.addEventListener = listen; G.onload = null; if (env.document) env.document.addEventListener = listen }
   try {
-    value = execute(source, source.replace(/^#!/, '//'), Object.keys(all), Object.values(all))
+    value = execute(source, opts.build ? opts.build.plain(source) : source.replace(/^#!/, '//'), Object.keys(all), Object.values(all))
     if (G) {
       if (typeof G.onload === 'function') ready.push(['onload', G.onload])
       ready.sort((a, b) => (a[0] !== 'DOMContentLoaded') - (b[0] !== 'DOMContentLoaded'))
@@ -140,19 +143,19 @@ function plainly(source, opts, clock) {
 export class Program {
   constructor(source, opts, clock, most) {
     this.source = source; this.opts = opts; this.clock = clock; this.error = null; this.logs = []
-    const x = opts.explain, c = compile(source, !!x, x ? null : opts.page?.() ?? null)
+    const x = opts.explain, b = opts.build, c = b ? b.traced(source, !!x) : compile(source, !!x, x ? null : opts.page?.() ?? null)
     this.lits = c.lits; this.code = c.code; this.ast = c.ast
     opts.reset?.(source)
-    const env = x ? x.globals(c.ast) : opts.globals || {}
-    const r = createRuntime(c.lits, { carries: x && (n => n instanceof N && !onlyLabels(n)), source, home: c.home, sites: c.sites, name: c.name, temps: c.temps, clock, maxLoops: most?.loops ?? opts.maxLoops, maxCalls: most?.calls, now: opts.now, window: opts.window, onLog: (k, a) => { if (r.phase.done) r.phase.late = true; this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
-    this.outputs = r.outputs; this.blind = r.blind; this.phase = r.phase; this.dispose = r.dispose
+    const env = { ...(x ? x.globals(c.ast) : opts.globals), ...b?.env() }
+    const r = createRuntime(c.lits, { carries: x && (n => n instanceof N && !onlyLabels(n)), source, home: c.home, sites: c.sites, name: c.name, temps: c.temps, clock, text: c.text, acts: c.acts, maxLoops: most?.loops ?? opts.maxLoops, maxCalls: most?.calls, now: opts.now, window: opts.window, onLog: (k, a) => { if (r.phase.done) r.phase.late = true; this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
+    let left = null; this.outputs = r.outputs; this.blind = r.blind; this.phase = r.phase; this.dispose = () => { left?.leave(); r.dispose() }
     if (x) Object.assign(this, addLabels(r, { sites: c.sites, marks: c.marks, force: x.force }))
     r.page(env.document)
     const G = opts.window, onload = G?.onload, began = Date.now()
     try {
       if (G) G.onload = null
-      const v = execute(source, c.code, Object.keys(env), Object.values(env), r.rt)
-      r.start(G?.onload)
+      // Also when it fails, what it left behind has to go.
+      let v; noted(G || globalThis, own => { left = own; v = execute(source, c.code, Object.keys(env), Object.values(env), r.rt); r.start(G?.onload) })
       this.traced = v
       this.value = deep(v)
       this.#returned(v, 'return', r.record)
@@ -234,7 +237,7 @@ export class Program {
     // A count, a date or something lost feeds this: a change that would only fake it is not offered (see faking.js).
     const real = found.list.filter(c => !fakes(c, c.goal))
     const start = !real.length && found.list.find(c => c.lit.nil && c.from === 0 && !empty(n, c.leaf, true, kids))
-    if (start) { const where = place(this.source, start.lit); return { goals, out, list: [], where, reason: `This comes from an empty list, so there is nothing to change yet. The ${start.lit.raw} on line ${where.line} is only what \`reduce\` starts from, and changing it would throw off every later answer.`, kind: 'formula' } }
+    if (start) { const where = place(this.source, start.lit); return { goals, out, list: [], where, reason: `This comes from an empty list, so there is nothing to change yet. The ${start.lit.raw} on ${onLine(where)} is only what \`reduce\` starts from, and changing it would throw off every later answer.`, kind: 'formula' } }
     if (found.list.length && !real.length && unwritten(n) && !unwritten(n, false, true)) return { goals, out, list: [], reason: 'This is worked out from the numbers that letters have, and no one letter in your code makes it say that.', kind: 'none' }
     if (found.list.length && !real.length && !found.list.some(c => unwritten(c.goal || n))) return { goals, out, list: [], reason: 'Backwrite found no single number that goes into this and makes it say that. All it found is the 0 that the adding begins from, and changing that would only fake the answer.', kind: 'none' }
     if (found.list.length && !real.length)
@@ -246,7 +249,7 @@ export class Program {
     if (!found.lockedOut) for (const c of fair) {
       const same = caption(this.ast, this.lits, c, n, this.opts.locked || (() => false)), soft = !same && onlyPicked(c, n)
       c.works = !!(same || soft)
-      if (same) { const where = place(this.source, same); c.no = { kind: 'caption', where, reason: `This is only a caption. The program uses ${snippet(where.text)} on line ${where.line}, and that would stay as it is.` } } else if (soft) c.no = this.#silly(soft.why, c, soft)
+      if (same) { const where = place(this.source, same); c.no = { kind: 'caption', where, reason: `This is only a caption. The program uses ${snippet(where.text)} on ${onLine(where)}, and that would stay as it is.` } } else if (soft) c.no = this.#silly(soft.why, c, soft)
     }
     return { goals, out, ...found, list: [...fair.filter(c => !c.works), ...fair.filter(c => c.works)] }
   }
@@ -314,7 +317,7 @@ export class Program {
       return env
     }
     let p = null
-    try { p = new Program(source, { ...o, explain: { force, globals }, page: undefined, reset: undefined, ran: undefined, html: undefined, console: undefined }, clock, this.#most(source)); if (!clock) p.dispose(); if (p.error instanceof TooLong) return null } catch {}
+    try { p = clear(o.window || globalThis, () => new Program(source, { ...o, explain: { force, globals }, page: undefined, reset: undefined, ran: undefined, html: undefined, console: undefined }, clock, this.#most(source))); if (!clock) p.dispose(); if (p.error instanceof TooLong) return null } catch {}
     if (!force && !empty && source === this.source) this.explained = p
     return p
   }
@@ -357,7 +360,7 @@ export class Program {
     if (same) { const [a, b] = [new Map(before), new Map(after)]; a.delete(key.was); b.delete(key.now); if (onlyRenamed(a, b, from, to)) return null }
     const spots = written(this, [from, to], new Set([c, ...c.more].map(e => e.lit.id))).filter(w => this.source.slice(w.start, w.end).includes(w.name))
     const w = spots.find(w => w.name === from) || p && spots[0]
-    if (w) { const at = place(this.source, w); return w.name === from ? no(`“${from}” is also used by name in \`${at.text.replace(/`/g, "'").slice(0, 60)}\` (line ${at.line}), so changing it here would break that.`, w) : no(`“${to}” already means something in \`${at.text.replace(/`/g, "'").slice(0, 60)}\` (line ${at.line}), so using it here would change other things.`, w) }
+    if (w) { const at = place(this.source, w); return w.name === from ? no(`“${from}” is also used by name in \`${at.text.replace(/`/g, "'").slice(0, 60)}\` (${onLine(at)}), so changing it here would break that.`, w) : no(`“${to}” already means something in \`${at.text.replace(/`/g, "'").slice(0, 60)}\` (${onLine(at)}), so using it here would change other things.`, w) }
     return !p || same ? null : no(`Changing “${from}” would also change how many things are shown.`)
   }
   rerun(source, clock) {

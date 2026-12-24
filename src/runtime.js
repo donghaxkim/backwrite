@@ -70,6 +70,8 @@ const lost = v => { const n = new N('k', v); n.d = LOST; return n }
 function step(name, v, a, b, counts) {
   count()
   const x = a instanceof N ? a.d : 0, y = b instanceof N ? b.d : 0, d = (x > y ? x : y) + 1
+  // Worked out from nothing but numbers that a library says: that is one more of them.
+  if (d === 1 && a?.given === true && (b === NONE || b?.given === true) && !counts) { const n = given(v); n.lib = a.lib ?? b.lib; return n }
   return d > trail.deep ? lost(v) : counts ? new Count(name, v, a, b, d) : new Step(name, v, a, b, d)
 }
 export const op = (name, ...args) => {
@@ -191,6 +193,8 @@ function hostSetter(o, k) {
 }
 
 export function createRuntime(lits, opts = {}) {
+  // What was compiled: the source, but for the types of TypeScript.
+  const SRC = opts.text ?? opts.source
   // `blind` holds outputs we saw but can't change, so that a click on one can be answered.
   const written = new WeakMap(), ready = []
   // `phase` notes whether anything happens after the first run; `takes` holds the resolve and reject of a promise.
@@ -355,11 +359,11 @@ export function createRuntime(lits, opts = {}) {
   function code(f, ask, s) {
     if (texts.has(f)) return texts.get(f)
     const v = ask.call(f), at = placeOf(f), note = opts.carries && (text => mk('origin', text, { o: { kind: 'code', at: at?.home === opts.home ? at : opts.sites?.[s], own: !!at } }))
-    if (at?.home !== opts.home || v !== opts.source.slice(at.start, at.end)) return note ? note(v) : v
+    if (at?.home !== opts.home || v !== SRC.slice(at.start, at.end)) return note ? note(v) : v
     const inside = lits.filter(l => l.start >= at.start && l.end <= at.end && l.role !== 'loop' && l.value !== '' && (l.kind === 'num' ? l.raw === String(l.value) && typeof l.value === 'number' : l.kind === 'str' ? l.raw.slice(1, -1) === l.value : l.kind === 'tpl' && l.raw === l.value))
     let r = note ? note(v) : v
     if (inside.length && inside.length <= 500) {
-      const parts = [], put = to => { if (to > from) parts.push(note ? note(opts.source.slice(from, to)) : opts.source.slice(from, to)); from = to }; let from = at.start
+      const parts = [], put = to => { if (to > from) parts.push(note ? note(SRC.slice(from, to)) : SRC.slice(from, to)); from = to }; let from = at.start
       for (const l of inside.sort((a, b) => a.start - b.start)) { const q = l.kind === 'str' ? 1 : 0; put(l.start + q); parts.push(rt.L(l.id)); from = l.end - q }
       put(at.end); r = cat(parts)
     }
@@ -430,7 +434,7 @@ export function createRuntime(lits, opts = {}) {
   /** The code that was called, as error messages write it: `a.b(...).c`. */
   const where = s => {
     let x = opts.sites?.[s]; if (!x) return 'That value'
-    let out = '', depth = 0, src = opts.source; if (x.text) { x = x.text; src = x.src }
+    let out = '', depth = 0, src = SRC; if (x.text) { x = x.text; src = x.src }
     for (const c of src.slice(...(x.of || [x.start, x.end]))) { if (c === ')' && !--depth) out += '(...)'; else if (c === '(') depth++; else if (!depth) out += c }
     return /^\(|[`'{]/.test(out) || depth ? 'That value' : out.trim() || 'That value'
   }
@@ -568,7 +572,7 @@ export function createRuntime(lits, opts = {}) {
     return r
   }
   // A program may write objects that act like a part of a page.
-  const tame = new WeakMap(), OP = Object.prototype, acts = /cssText|nodeType/.test(opts.source); let lately = 0
+  const tame = new WeakMap(), OP = Object.prototype, acts = opts.acts ?? /cssText|nodeType/.test(SRC); let lately = 0
   const called = () => { if ((++phase.calls & 1023) === 0) look(); return phase.calls > most }
   const LOG = new Set(['log', 'info', 'warn', 'error', 'debug'])
   const rt = {
@@ -600,6 +604,8 @@ export function createRuntime(lits, opts = {}) {
       return o === '+' ? num(a) : op(o === '-' ? 'neg' : '~', num(a))
     },
     lend: given => { cleanup.push(borrow(G, given)) },
+    /** Numbers written in a library. They are never changed, so they have no trail, but nothing is missing where they are used. */
+    given: list => list.map((v, i) => { const n = given(v); n.lib = i; return n }),
     /** `x || 0` where x is 0 already: it is x that shows, not the spare 0. */
     zero: (x, z) => Object.is(u(x), 0) ? x : z,
     inc: (x, d) => typeof x === 'number' ? x + d : more(numeric(x), d),
