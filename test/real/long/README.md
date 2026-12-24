@@ -20,6 +20,6 @@ Set A may be read and used for fixing. **Set B is locked**: do not run or read i
 ## Run
 ```
 LONG=folder node test/real/long/fetch.mjs A                  # download, at the pinned commits
-LONG=folder OUT=results.json node test/real/long/run.mjs A   # one at a time; add part of an id or path to run only that
+LONG=folder OUT=results.json node test/real/long/exam.mjs A   # one at a time; add part of an id or path to run only that
 ```
 `sources.mjs`, `pick.mjs console`, `pick.mjs pages` and `pick.mjs lock` made the lists. Console programs run in `node --permission` (reading files only) without a network, pages in a sandboxed frame.

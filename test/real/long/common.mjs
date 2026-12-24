@@ -59,7 +59,8 @@ export async function bundle(repo, entries, { tests = false } = {}) {
     stdin: { contents: entries.map(e => `import ${JSON.stringify('./' + e)}`).join('\n'), resolveDir: root, sourcefile: 'entry.js' }, absWorkingDir: root, bundle: true, write: false, metafile: true, format: 'iife', platform: 'browser', target: 'esnext', charset: 'utf8', logLevel: 'silent', tsconfigRaw: '{}', nodePaths: [deps], legalComments: 'none',
     define: { 'process.env.NODE_ENV': '"development"', process: 'undefined', Buffer: 'undefined', global: 'globalThis' }, inject: tests ? [shim] : [],
     plugins: [{ name: 'ours', setup(b) {
-      if (tests) b.onResolve({ filter: /^(vitest|@jest\/globals|chai|node:test|assert|node:assert|assert\/strict|node:assert\/strict)$/ }, () => ({ path: shim }))
+      if (tests) b.onResolve({ filter: /^(vitest|@jest\/globals|chai|assert|node:assert|assert\/strict|node:assert\/strict)$/ }, () => ({ path: shim }))
+      if (tests) b.onResolve({ filter: /^node:test$/ }, () => ({ path: here + 'expect-test.js' }))
       if (own && /^[@\w./-]+$/.test(own)) b.onResolve({ filter: new RegExp('^' + own.replace(/[.\/]/g, '\\$&') + '$') }, a => a.pluginData === 'own' ? null : b.resolve('./', { resolveDir: root, kind: a.kind, importer: '', pluginData: 'own' }))
       b.onResolve({ filter: /^\// }, a => a.path === shim ? null : { errors: [{ text: 'absolute path' }] })
     } }],
@@ -69,7 +70,7 @@ export async function bundle(repo, entries, { tests = false } = {}) {
     if (!missing.length || missing.some(m => /^[./]/.test(m) || m.startsWith('node:') || NODE.has(m.split('/')[0])) || !install(repo)) throw e
     r = await go()
   }
-  const outside = Object.keys(r.metafile.inputs).filter(f => { const q = path.resolve(root, f); return !(q.startsWith(root + '/') || q.startsWith(path.dirname(deps) + '/') || q === shim) && f !== 'entry.js' && !/^<|^\(/.test(f) }); if (outside.length) throw new Error('uses a file outside its repository')
+  const outside = Object.keys(r.metafile.inputs).filter(f => { const q = path.resolve(root, f); return !(q.startsWith(root + '/') || q.startsWith(path.dirname(deps) + '/') || q === shim || q === here + 'expect-test.js') && f !== 'entry.js' && !/^<|^\(/.test(f) }); if (outside.length) throw new Error('uses a file outside its repository')
   const used = [...new Set(Object.keys(r.metafile.inputs).map(f => f.match(/node_modules\/((?:@[^/]+\/)?[^/]+)\//)?.[1]).filter(Boolean))]
   return { src: r.outputFiles[0].text, packages: used, files: Object.keys(r.metafile.inputs).filter(f => !/node_modules/.test(f)).length }
 }

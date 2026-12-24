@@ -1,4 +1,4 @@
-// LONG=<folder> OUT=<file> node test/real/long/run.mjs A [part of an id or path]      One program at a time, 60 seconds each at most.
+// LONG=<folder> OUT=<file> node test/real/long/exam.mjs A [part of an id or path]      One program at a time, 60 seconds each at most.
 import fs from 'fs'; import { DIR, readJSON, sha, work, wait } from './common.mjs'
 const [, , set, only] = process.argv, LIMIT = 60000, list = readJSON(new URL(`list-${set}.json`, import.meta.url)).filter(r => !only || r.id.includes(only) || r.path.includes(only)), rows = []; let page
 for (const r of list) {
