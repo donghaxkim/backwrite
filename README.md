@@ -132,7 +132,7 @@ It works on lists written as `[...]` and on the lines of a text table. It refuse
 - It changes one number or piece of text at a time (a name used in several places changes in all of them), or removes or duplicates one row of a list. It adds no other code.
 - Output that arrives later, from a promise or a timer, can be edited but not dragged. Use `editLater` instead of `edit` for it. Waiting on a real network is not supported.
 - What a program writes with `document.write` while it starts is put at the end of the page, as if its script stood there. Scripts written that way are not run.
-- `eval("...")` runs where it stands and sees the names around it, but a number written inside its text can only be changed when the text is one plain sum. Code run by `(0, eval)(...)` or `new Function`, binary readers such as `DataView`, and a function that calls itself more than about 3,000 deep are not followed.
+- `eval("...")` runs where it stands and sees the names around it, but a number written inside its text can only be changed when the text is one plain sum. In code run by `(0, eval)(...)` or `new Function`, too, only plain sums are followed. A function that calls itself more than about 3,000 deep may be stopped.
 - Programs heavy on JSON or dates run several times slower while Backwrite watches them.
 - Selecting a row in a very long list can be slow: about 2 seconds for 1,000 bars scaled to the tallest one.
 - So that a program can print its own functions, `Function.prototype.toString` is replaced while a program is alive. `program.dispose()` (or `destroy()` on what `live` returned) puts it back. A function logged to a browser's own console still shows Backwrite's version of the code.

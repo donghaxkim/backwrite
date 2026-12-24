@@ -21,4 +21,4 @@ Programs written by other people, in three tiers. Their code is not copied here,
    - NOTICED: Backwrite itself saw such a difference and turned edits off.
    - CRASH, HANG (over 10 seconds).
    - REFUSED, with the reason. Reading decides later which refusals are fair. Many are: most of these numbers are counts, and a random number often can't be reached at all.
-5. Set 2 is locked at the same time as set 1 and is not run until the fixes from set 1 are finished.
+5. Set 2 is locked at the same time as set 1 and is not run until the fixes from set 1 are finished. Set 3 is what was left after sets 1 and 2 (122 examples, 79 tasks, no pages). It was locked before the fixes from set 2 were merged and was first run after them.

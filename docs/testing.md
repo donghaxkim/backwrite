@@ -62,6 +62,34 @@ After the fixes: 126, 68 and 57. What is left is mostly a different choice from 
 
 Separately, one tester only tried to break the engine: 167 programs by hand and about 5,000 random ones. It found 3 kinds of wrong edit, 18 ways a watched program behaved differently, 3 crashes and 3 freezes. All but 4 of the differences are fixed.
 
+## Real code from public repositories
+
+Snippets of real JavaScript that anyone can look up: the examples of [MDN](https://github.com/mdn/interactive-examples) and the solutions of [Rosetta Code](https://github.com/acmeism/RosettaCodeData). A program was taken in a fixed random order if it runs on its own, prints a number or text, and does the same thing twice. Nobody looked at whether Backwrite could handle it. Each gets up to three edits, made by a rule and not by a person: a number raised by one, a word replaced, and the last number doubled. The lists and the rules are in `test/real/`. The code itself is not copied here.
+
+Three sets, each locked before it was run. After a set was run it was used to find and fix failures, so only its **first** run counts as a test. The engine from before this exam ran sets 2 and 3 as well, to compare.
+
+| First run | Programs | Loaded | Edits right | Refused | Wrong | Froze or crashed |
+|---|---|---|---|---|---|---|
+| Set 1 (engine from before) | 300 | 287 | 279 | 318 | 0 | 9 edits, 3 programs |
+| Set 2 | 300 | 294 | 332 | 293 | 3 | 0 |
+| Set 2, engine from before | 300 | 294 | 320 | 298 | 3 | 6 edits |
+| Set 3 | 201 | 193 | 231 | 165 | 0 | 0 |
+| Set 3, engine from before | 201 | 194 | 215 | 179 | 0 | 2 edits, 2 programs |
+
+The three wrong edits gave the edited line the value that was asked for, but switched off an `if`, so that another line was no longer printed, and Backwrite did not say so. Now it does.
+
+"Right" only means that the program then prints exactly what was typed. That can still be a silly change, such as turning the title "First 20" into "First 21" above a list of 20. So every right edit was read next to its source, 34 pages of real web apps included for sets 1 and 2:
+
+| | Read | What a person would change | Fine, but another place is as good | Silly |
+|---|---|---|---|---|
+| Set 1 | 312 | 243 | 38 | 31 |
+| Set 2 | 360 | 304 | 15 | 41 |
+| Set 3, after rules against silly edits | 231 | 203 | 10 | 18 |
+
+Replaced words are nearly always fine. For numbers alone, 41 of 232 were silly in set 2 and 18 of 167 in set 3.
+
+Read these numbers with care. The readers were AI agents, a different one each time, and not people. Most programs are short examples and puzzles. About four in ten edits are refused. In set 3 the reader agreed with most refusals, but found about thirty of the 165 where a person would expect the edit to work, and about fifteen reasons that were false or misleading. Programs that work very hard are stopped: 7 of the 201 in set 3.
+
 ## Run it
 
 ```
@@ -69,6 +97,7 @@ node test/strangers/fetch.mjs                      # exam 1; FRESH=1 or DRAG=1 f
 node test/strangers/run.mjs                        # exam 1; FRESH=1 for exam 2
 DRAG=1 node test/strangers/drag.mjs                # exam 3
 node test/ladder/climb.mjs climb-3.txt             # the ladder: climb-1, climb-2 or climb-3
+REAL=folder node test/real/run.mjs list-3.json      # real code; see test/real/README.md
 ```
 
 Programs are downloaded to a folder outside this repository. Set `STRANGERS` to choose where.
