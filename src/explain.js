@@ -14,6 +14,7 @@ const isNative = f => { try { return /\[native code\]/.test(Function.prototype.t
 const AP = Array.prototype
 // These hand back something they were given, so they are never where a value got lost.
 const PASS = new Set([AP.pop, AP.shift, AP.find, AP.findLast, AP.at, AP.reduce, AP.reduceRight, AP.join, Map.prototype.get, WeakMap.prototype.get, Reflect.get, Reflect.apply, Function.prototype.call, Function.prototype.apply, Object.prototype.valueOf])
+const PLACES = new Set([AP.map, AP.forEach, AP.flatMap])
 const NAMES = new Set([Object.keys, Object.getOwnPropertyNames, Reflect.ownKeys])
 const BUILTIN = [RegExp, Map, Set, ArrayBuffer, DataView, Date, Error, Promise, Function]
 
@@ -32,7 +33,7 @@ export function label(v, o, seen = new Map()) {
 }
 
 /** Teach a runtime to label values and to note (or repeat) which way each condition went. */
-export function addLabels({ rt, ours, special, timeOf }, { sites, marks, force }) {
+export function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, force }) {
   const base = { ...rt }, dates = new WeakMap(), fed = new WeakMap(), choices = new Map()
   let cur = null, counting = null
   const mark = m => m === undefined ? cur : marks[m]
@@ -59,10 +60,11 @@ export function addLabels({ rt, ours, special, timeOf }, { sites, marks, force }
     // new URL(text).searchParams.get("max"): made from something in the code, so lost there rather than from outside.
     if (fed.has(Object(self)) && loose(r)) return origin(r, { kind: 'lost', at })
     if (loose(r)) {
+      const nth = all.filter(known); if (nth.length && nth.every(x => x.o?.nth)) return origin(r, nth[0].o)
       if (f === Math.random || f.name === 'randomUUID') return origin(r, { kind: 'random', at })
       if (f === Date.now || f === Date || f.name === 'now' && isNative(f)) return origin(r, { kind: 'date', now: true, at })
       if (date) return origin(r, dates.get(date))
-      if (f === AP.push || f === AP.unshift) return origin(r, { kind: 'count', at, of: null })
+      if (f === AP.push || f === AP.unshift) return origin(r, { kind: 'count', at, onto: true })
       if (!isNative(f)) return special.has(f) ? r : origin(r, { kind: 'outside', at })
       if (typeof r === 'boolean' && (Array.isArray(self) || all.some(known) || self instanceof Set || self instanceof Map)) return origin(r, { kind: 'comparison', at })
       return all.some(known) || Array.isArray(self) ? origin(r, { kind: 'lost', at }) : r
@@ -121,7 +123,10 @@ export function addLabels({ rt, ours, special, timeOf }, { sites, marks, force }
       return during(sites[s], () => {
         const v = u(o), f = v?.[u(k)]
         // A filter decides too: note what it answered for each item.
-        if ((f === AP.filter || f === AP.some || f === AP.every || f === AP.find) && typeof a[0] === 'function') { const g = a[0]; a = [function (...x) { return decide('s' + s, sites[s], !!u(rt.sup(g, this, x))) }, ...a.slice(1)] }
+        if ((f === AP.filter || f === AP.some || f === AP.every || f === AP.find) && typeof a[0] === 'function') { const g = a[0]; a = [function (...x) { return decide('s' + s, sites[s], !!u(rt.sup(g, this, x))) }, ...a.slice(1)]; mine.set(a[0], true) }
+        // Which item is this? map((x, i) => ...) counts them, and that number is written nowhere.
+        const g = f === Array.from ? a[1] : PLACES.has(f) ? a[0] : null
+        if (typeof g === 'function' && !isNative(g)) { const own = function (...x) { if (typeof x[1] === 'number') x[1] = origin(x[1], { kind: 'count', nth: u(k), at: sites[s] }); return rt.sup(g, this, x) }; mine.set(own, true); a = f === Array.from ? [a[0], own, ...a.slice(2)] : [own, ...a.slice(1)] }
         const r = base.callm(o, k, a, s)
         if (r instanceof N && r.t === 'op' && (f === Math.max || f === Math.min)) { r.at = sites[s]; return r }
         return called(r, f, o, a, sites[s])
@@ -184,8 +189,9 @@ function sayOrigin(source, o, direct) {
   if (!w) return null
   switch (o.kind) {
     case 'count': {
-      const of = o.at.of ? snippet(source.slice(...o.at.of)) : null
-      reason = o.when !== undefined ? `${is} a count of how often ${code}${on} is ${o.when}.`
+      const of = o.at.of ? snippet(source.slice(...o.at.of).replace(o.onto ? /\s*\??\.\s*(push|unshift)$/ : /$^/, '')) : null
+      reason = o.nth ? `${is} the place of an item in the list, counted by \`${o.nth}\`${on}. That number is not written in your code.`
+        : o.when !== undefined ? `${is} a count of how often ${code}${on} is ${o.when}.`
         : o.steps ? `${is} a count, kept by ${code}${on}. It changes when that runs more or fewer times.`
         : !of ? `${is} a count, given back by ${code}${on}. It changes when there are more or fewer of them.`
         : o.letters ? `${is} the number of letters in ${of}${on}. To change it, change that text.`
@@ -259,13 +265,13 @@ function both(source, all, d, lits) {
 /** A count whose 1 is written down (see tally.js). */
 function mark(x, top) {
   const t = (x.tally ? x : x.args.find(a => a.tally)).tally, direct = x === top || top.args?.includes(x) && tallied(top)
-  return { kind: 'count', at: t, direct, first: t.first, ...(t.is !== undefined ? { when: t.is } : { steps: t.sort !== 'given' }) }
+  return { kind: 'count', at: t, direct, first: t.first, plus: t.sort === 'plus', ...(t.is !== undefined ? { when: t.is } : { steps: t.sort !== 'given' }) }
 }
 
 /** Numbers in the code do feed this, but the part that matters was lost on the way (see faking.js): say which part. */
 const LOST = ['lost', 'outside', 'random', 'date', 'name', 'count', 'comparison']
 function sayMissing(source, p) {
-  const rank = o => LOST.indexOf(o.kind) + (o.first ? 0.5 : 0), top = p.t === 'fmt' ? p.num : p
+  const rank = o => LOST.indexOf(o.kind) + (o.first ? 0.5 : o.plus ? 0.7 : 0), top = p.t === 'fmt' ? p.num : p
   const from = find(p, x => x.t === 'origin' && LOST.includes(x.o.kind) || x.steps || tallied(x)).map(x => x.steps ? { kind: 'count', steps: true, at: x.steps, direct: x === top } : x.o || mark(x, top))
   const o = from.sort((a, b) => rank(a) - rank(b))[0], r = o && sayOrigin(source, o, o.direct)
   if (r && /^This comes/.test(r.reason)) r.reason = r.reason.replace('This', 'Part of this') + ' Changing the numbers around it would only fake the answer.'

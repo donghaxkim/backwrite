@@ -604,7 +604,7 @@ export function createRuntime(lits, opts = {}) {
       else for (const a of toks[i].attrs) attr(x, a.name, slice(s, a.s, a.e), site)
     }
   }
-  return { rt, start, phase, outputs, blind, ours, special, record, timeOf: dates.timeOf, dispose: () => { while (cleanup.length) cleanup.pop()() } }
+  return { rt, start, phase, outputs, blind, ours, mine, special, record, timeOf: dates.timeOf, dispose: () => { while (cleanup.length) cleanup.pop()() } }
 }
 
 const styles = text => { const out = [], re = /([\w-]+)\s*:\s*([^;]*?)\s*(?:;|$)/g; let m; while ((m = re.exec(text)) && m[0]) { const s = m.index + m[0].indexOf(m[2], m[1].length + 1); out.push({ name: m[1].toLowerCase(), s, e: s + m[2].length }) } return out }
