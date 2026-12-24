@@ -9,6 +9,7 @@ import { tallied } from './tally.js'
 import { calledNote, engineNote, filled, readNote, stepNote, typeNote } from './reasons.js'
 import { typedBig } from './bigint.js'
 import { readBack, typedNumber } from './formats.js'
+import { mixed, picked } from './nearly.js'
 import { allLits, diff, human, leaves, solveLeaf } from './solve.js'
 
 const isPrim = x => typeof x === 'number' || typeof x === 'bigint' || typeof x === 'string' || typeof x === 'boolean'
@@ -247,6 +248,11 @@ export function why(source, node, value, { lits, locked, goal, only, dates, raw,
     let at = 0
     parts = []; wanted = []
     for (const p of all) { const a = at, b = at += p.v.length; if (a <= d.s && b >= d.e) { parts.push(p); wanted.push(text.slice(a, text.length - (node.v.length - b))) } }
+    at = 0
+    const hit = parts.length ? [] : all.filter(p => { const a = at, b = at += p.v.length; return b > d.s && a < d.e })
+    if (mixed(hit)) return { kind: 'several', reason: 'Every part of this is worked out from many of the same values at once, as in a checksum, so one part can\'t change on its own.' }
+    const from = picked(hit, lits)
+    if (from) return { kind: 'several', reason: `These letters are picked out of ${nameLit(source, from)} one at a time, at places that the code works out. Backwrite can't tell what would pick other ones.` }
     if (!parts.length && all.length > 1) return { kind: 'several', reason: `That changes more than one part of this at once${both(source, all, d, lits)}. Try changing one part at a time.` }
   } else if (typeof node.v === 'string' && !goal) parts = flat(node)
 
@@ -271,6 +277,7 @@ export function why(source, node, value, { lits, locked, goal, only, dates, raw,
     return { num, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)) }
   }).filter(Boolean)
   const shown = !goals.length && parts.findIndex(p => p.t === 'fmt' && typeof p.num.v !== 'bigint')
+  if (shown !== false && shown >= 0 && /^\D*[\d.]+(?:\s*[,;]\s*|\s+)\d/.test(wanted[shown]) && String(wanted[shown]).startsWith(parts[shown].v)) return { kind: 'format', reason: `“${wanted[shown]}” is more than one number. Backwrite can change the “${parts[shown].v}” that is here, but not put another one beside it.` }
   if (shown !== false && shown >= 0) return { kind: 'format', reason: `This is a number that the code shows as “${parts[shown].v}”. Shown that way, no number reads “${wanted[shown]}”.` }
   return inTheWay(source, goals, { lits, locked, only })
 }

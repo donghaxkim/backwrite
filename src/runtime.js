@@ -32,6 +32,7 @@ const isObj = x => x !== null && (typeof x === 'object' || typeof x === 'functio
 export const wraps = new WeakSet()
 const wrap = x => x instanceof N ? x : K(x)
 
+const OWN = { replace: Symbol.replace, replaceAll: Symbol.replace, split: Symbol.split, match: Symbol.match, matchAll: Symbol.matchAll, search: Symbol.search }
 export const OPS = {
   '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b, '/': (a, b) => a / b, '%': (a, b) => a % b, '**': (a, b) => a ** b,
   '|': (a, b) => a | b, '&': (a, b) => a & b, '^': (a, b) => a ^ b, '<<': (a, b) => a << b, '>>': (a, b) => a >> b, '>>>': (a, b) => a >>> b,
@@ -375,6 +376,8 @@ export function createRuntime(lits, opts = {}) {
     if (t === 'string') {
       const n = wrap(o), L = v.length, p = a.map(u)
       const idx = (i, d) => i === undefined ? d : (i = Math.trunc(i) || 0) < 0 ? Math.max(L + i, 0) : Math.min(i, L)
+      // A program's own Symbol.replace, Symbol.split and the like get the text as it is, trail and all.
+      if (o instanceof N && OWN[k] && isObj(a[0]) && !(a[0] instanceof RegExp)) { const f = a[0][OWN[k]]; if (typeof f === 'function' && ours(f)) return invoke(f, a[0], [o, ...a.slice(1)], site) }
       if (o instanceof N) switch (k) {
         case 'slice': return slice(n, idx(p[0], 0), idx(p[1], L))
         case 'substring': { const x = Math.min(Math.max(p[0] || 0, 0), L), y = p[1] === undefined ? L : Math.min(Math.max(p[1] || 0, 0), L); return slice(n, Math.min(x, y), Math.max(x, y)) }
