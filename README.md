@@ -195,7 +195,7 @@ Results on 24 December 2026:
 | Drag exam, 13 new strangers' programs, pulled up, down, left and right | First run found two bugs that misplaced or half-finished 18 pulls. Now 89 pulls: 17 followed the pointer, 10 moved the shape's other end because the near one is fixed, 62 did nothing or were refused, 0 wrong |
 | The same pulls on 7 earlier programs | Found one more bug. Now 62 pulls: 12, 12, 38 and 0 wrong |
 | X-ray, first exam: 52 small programs and pages of our own, half with a seeded fake. The half that was locked until the rules were finished: 122 numbers, 13 fakes | First run: the right kind for all 122; 9 of 13 fakes noted, no false alarms. After three more fixes 11 of 13. Changing the data and looking for what stays the same also finds 9, with 20 false alarms. More in `docs/testing.md` |
-| X-ray on 286 public pages, 5,291 numbers | NOTES |
+| X-ray on public pages it had not seen: 25 pages with 485 numbers, then, after fixes, 15 with 235 | First 6 notes, all of them false alarms (2 pages). Then none. No real mistake turned up on any of them, so how many it would find there is unknown |
 | Browser tests in Chrome, Firefox 162 and WebKit 27 (Safari's engine) | All pass in all three |
 
 ## Credit

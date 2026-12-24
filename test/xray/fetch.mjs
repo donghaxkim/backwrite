@@ -1,3 +1,4 @@
+// node test/xray/fetch.mjs [how many] [list to write] [list to leave out]
 // Fetches public repositories (test/xray/candidates.json) from codeload.github.com and keeps the pages that can be tried:
 // at most 2 per repository (4 from the two that are collections of dashboards), in the order found, that run plainly without an error and show at least 8 numbers. Nothing here judges a page by what X-ray
 // says of it. Their code stays outside this repository, in $XRAY (default /tmp/backwrite-xray), and runs only in a sandboxed frame with no network.
@@ -6,7 +7,7 @@ import { execFileSync } from 'child_process'
 import { parse } from 'acorn'
 import { open, wait } from './tools.mjs'
 import { numbersIn } from './set.mjs'
-const here = new URL('.', import.meta.url).pathname, D = process.env.XRAY || '/tmp/backwrite-xray', most = +process.argv[2] || 15
+const here = new URL('.', import.meta.url).pathname, D = process.env.XRAY || '/tmp/backwrite-xray', most = +process.argv[2] || 18, out = process.argv[3] || 'pages.json', had = new Set(process.argv[4] ? JSON.parse(fs.readFileSync(here + process.argv[4], 'utf8')).map(x => x.repo + x.page) : [])
 const files = (d, out = []) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.isSymbolicLink() || /^(node_modules|\.git|dist|vendor)$/.test(e.name)) continue; const f = path.join(d, e.name); if (e.isDirectory()) files(f, out); else if (/\.html?$/i.test(e.name)) out.push(f) } return out }
 /** The page as one text without its scripts, and its own scripts as one program. */
 export function split(file, top) {
@@ -31,6 +32,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
     for (const file of files(dir).sort((a, b) => a.split('/').length - b.split('/').length || (a < b ? -1 : 1)).slice(0, 40)) {
       if (mine === (/report-dashboard|admin-dashboards/.test(repo) ? 4 : 2) || kept.length >= most) break
       const name = file.slice(dir.length + 1), no = w => log.push([repo, name, w])
+      if (had.has(repo + name)) { mine++; continue }
       if (/login|sign-?(in|up)|404|error|form|crop|blank|landing/i.test(name)) { no('not a report, by its name'); continue }
       try {
         const s = split(file, dir); if (s.no) { no(s.no); continue } if (/\{\{|\{%/.test(s.html)) { no('a template for a server'); continue } if (s.js.trim().length < 200) { no('hardly any script'); continue } if (/\b(fetch|XMLHttpRequest|axios)\b/.test(s.js)) { no('network'); continue }
@@ -43,5 +45,5 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
       } catch (e) { no('does not parse: ' + String(e.message).slice(0, 50)) }
     }
   }
-  await b.close(); fs.writeFileSync(D + '/log.txt', log.map(l => l.join(' | ')).join('\n')); fs.writeFileSync(here + 'pages.json', JSON.stringify(kept, null, 1) + '\n'); console.log(kept.map(k => `${k.id} ${k.numbers} numbers, ${k.scriptLines} lines${k.left.length ? ', without ' + k.left.length + ' library files' : ''}`).join('\n'))
+  await b.close(); fs.writeFileSync(D + '/log.txt', log.map(l => l.join(' | ')).join('\n')); fs.writeFileSync(here + out, JSON.stringify(kept, null, 1) + '\n'); console.log(kept.map(k => `${k.id} ${k.numbers} numbers, ${k.scriptLines} lines${k.left.length ? ', without ' + k.left.length + ' library files' : ''}`).join('\n'))
 }

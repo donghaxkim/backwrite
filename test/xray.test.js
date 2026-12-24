@@ -79,3 +79,9 @@ test('it leaves the program as it was, and an edit still works', () => {
 test('without time it says that nothing was tried', () => { const r = ray('const a = [1, 2]; console.log(a[0]); console.log(5)', {}, { ms: 0 }); assert.equal(r.tried.done, false); assert.equal(r.tried.runs, 0); assert.doesNotMatch(r.numbers.map(n => n.says).join(), /stayed the same/) })
 test('a check that would never end when turned round is skipped', () => { const t = Date.now(), n = one('function f(n) { if (n === 0) return 7; return f(n - 1) }\nconsole.log(f(3))'); assert.equal(n.kind, 'typed'); assert.match(n.says, /check on line 1/); assert.ok(Date.now() - t < 6000) })
 test('hundreds of numbers are tried in a few runs', () => { const l = Array.from({ length: 300 }, (_, i) => 100 + i * 7), r = ray(`const l = [${l}];\nlet t = 0; for (const x of l) t += x;\nconsole.log(t); console.log("Goal 5000")`, {}, { ms: 8000 }); assert.ok(r.tried.runs <= 20, r.tried.runs); assert.equal(r.numbers[1].moves.changed, 300) })
+test('seen on strangers\' pages: a quantity of 1, a guard for bad numbers, leading zeros, numbers in prose', () => {
+  const n = one('const items = [{ quantity: 1, rate: 1200 }]; const f = n => "$" + (isFinite(n) ? n : 0).toFixed(2); console.log(f(items[0].quantity * items[0].rate))'); assert.equal(n.kind, 'calculated'); assert.equal(n.formula, 'quantity × rate')
+  const g = one('const items = [{ rate: 80, n: 2 }]; const f = n => "$" + (isFinite(n) ? n : items[0].n * 0).toFixed(2); console.log(f(items[0].rate))'); assert.deepEqual(g.notes, [])
+  assert.equal(one('const l = [{ n: 0 }, { n: 4 }, { n: 5 }]; console.log(l.reduce((s, x) => s + x.n, 0) / l.length)').formula, 'the average of n over 3 rows')
+  assert.deepEqual(one('console.log("INV-" + String(1).padStart(4, "0"))').notes, [])
+})

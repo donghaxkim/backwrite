@@ -225,7 +225,7 @@ function finish(self, x, facts) {
     if (moves?.by.length) says.push(`It changes when ${moves.by.slice(0, 3).map(l => l.label ? `\`${l.label}\`` : 'a number').join(' or ')} (${lines(moves.by.slice(0, 3).map(l => l.line))}) changes.`)
     else if (moves?.changed && !x.left?.size) says.push(`It stayed the same when ${moves.changed === 1 ? 'another number in the code was' : `${moves.changed} other numbers in the code were`} changed.`)
   }
-  if (x.kind === 'calculated' && x.quiet && !x.went && x.pushed) says.push('It stayed the same when they were changed.')
+  if (x.kind === 'calculated' && x.quiet && !x.went && x.pushed) says.push(`It stayed the same when ${x.from.length === 1 ? 'that was' : 'those were'} changed.`)
   const el = x.el && (x.o ? self.find(x.key)?.el : live(self, x.el)), n = {
     key: x.key, nth: x.nth, text: x.text, shows: x.shows, at: x.at, value: x.value, kind: x.kind, says: says.join(' '), from: x.from,
     ...(x.made && { made: x.made }), ...(x.is && { formula: x.is }), ...(x.limit && { limit: x.limit }), ...(checks.length && { checks }), ...(moves && { moves }), notes: facts || [],
