@@ -198,6 +198,12 @@ function shown(root) {
   }
   try { return go(root) } catch { return deep(root) }
 }
+/** Is this the name of a place in a list or a text? That place, or -1: "2" and 2n are 2, but "02" and 1.5 are only names. */
+export function placeAt(k) {
+  if (typeof k === 'number') return Number.isInteger(k) && k >= 0 ? k : -1
+  if (typeof k !== 'string' && typeof k !== 'bigint') return -1
+  const x = Number(k); return Number.isInteger(x) && x >= 0 && String(x) === String(k) ? x : -1
+}
 /** Assignment as scripts do it: without "use strict", writing to something frozen is quietly ignored. */
 const loosely = new Function('o', 'k', 'v', 'o[k] = v')
 
@@ -444,9 +450,10 @@ export function createRuntime(lits, opts = {}) {
       const l = first.length ? [...first, ...r] : r
       return !new.target ? invoke(self, a[0], l) : new.target !== stand ? Reflect.construct(self, ours(self) ? l : l.map(x => deep(x)), new.target) : ours(self) ? Reflect.construct(self, l) : rt.new(self, l)
     }
-    for (const k of ['name', 'length']) { const d = Object.getOwnPropertyDescriptor(self, k); if (d) Object.defineProperty(stand, k, { configurable: true, value: self[k] }); else delete stand[k] }
+    if (Object.getOwnPropertyDescriptor(self, 'name')) Object.defineProperty(stand, 'name', { configurable: true, value: self.name }); else delete stand.name
+    const L = Object.prototype.hasOwnProperty.call(self, 'length') ? self.length : 0; Object.defineProperty(stand, 'length', { configurable: true, value: typeof L === 'number' ? Math.max((Number.isFinite(L) ? Math.trunc(L) : L || 0) - first.length, 0) : 0 })
     stand.prototype = self.prototype
-    const b = FP.bind.call(stand, undefined, ...first.map(() => 0)); Object.setPrototypeOf(b, Object.getPrototypeOf(self)); mine.set(b, true); return b
+    const b = FP.bind.call(stand, undefined); Object.setPrototypeOf(b, Object.getPrototypeOf(self)); mine.set(b, true); return b
   })
   /** The text of a function. A number or text written inside it can be changed there. */
   const texts = new WeakMap()
@@ -743,9 +750,9 @@ export function createRuntime(lits, opts = {}) {
         if (typeof k !== 'object') { if (!edge.odd(o) && simple(o)) return o[k] } else if (k instanceof N && typeof k.v === 'number' && Array.isArray(o) && !dates.any() && !edge.odd(o)) return o[k.v]
       }
       const i = k; if (k instanceof N) { if (!(o instanceof N)) names.see(o, k); k = k.v }
-      if (o instanceof N) { const i = typeof k === 'number' ? k : /^\d+$/.test(String(k)) ? +k : -1; return typeof o.v === 'string' && i >= 0 && i < o.v.length ? slice(o, i, i + 1) : o.v[k] }
+      if (o instanceof N) { const i = typeof o.v === 'string' ? placeAt(k) : -1; return i >= 0 && i < o.v.length ? slice(o, i, i + 1) : o.v[k] }
       if (edge.odd(o)) return o[k]
-      if (typeof o === 'object') { const n = edge.unboxed(o); if (n !== o && String(k >>> 0) === String(k)) return rt.get(n, k) }
+      if (typeof o === 'object') { const n = edge.unboxed(o); if (n !== o && placeAt(k) >= 0) return rt.get(n, k) }
       const v = i instanceof N ? dates.pick(o, i, o[k]) : o[k]
       if (k === 'style' && o.nodeType === 1) owner.set(v, o)
       if (k === 'message' && isObj(o)) { const m = message(o, v); if (m instanceof N) return m }
@@ -789,13 +796,15 @@ export function createRuntime(lits, opts = {}) {
       if (P === Array) return a.length === 1 && a[0] instanceof N && typeof a[0].v === 'number' ? [a[0].v] : a
       return P === Number || P === String || P === Boolean || P?.BYTES_PER_ELEMENT ? a.map(x => deep(x)) : a
     },
-    callref: (r, a, s) => edge.odd(r.o) ? rt.sup(r.v, r.o, a, s) : rt.callm(r.o, r.k, a, s),
+    callref: (r, a, s) => edge.odd(r.o) ? rt.sup(r.v, r.o, a, s) : rt.callm(r.o, r.k, a, s, r.v),
+    /** What `o.k(...)` is going to call. Nothing at all has no such thing, and the language says so. */
+    look: (o, k) => u(o)[typeof k === 'object' ? u(k) : k],
     on() { if (called()) busy() },
-    callm(o, k, a, s) {
+    callm(o, k, a, s, given) {
       if (called()) busy()
       if (typeof k === 'object') k = u(k)
       if (typeof o === 'object' && o !== null && !(o instanceof N) && !ODD.has(k) && !edge.boxed() && (typeof console === 'undefined' || o !== console)) {
-        const f = o[k]
+        const f = given ?? o[k]
         if (typeof f !== 'function') throw new TypeError(where(s) + ' is not a function')
         if (hot[s] === f) return Reflect.apply(f, o, a)
         if (mine.get(f) === true) { if (typeof s === 'number') hot[s] = f; return Reflect.apply(f, o, a) }
@@ -812,7 +821,7 @@ export function createRuntime(lits, opts = {}) {
       }
       if (k === 'format' && v instanceof Intl.NumberFormat) return a[0] instanceof N ? fmt(num(a[0]), x => v.format(x)) : v.format(a[0])
       if ((k === 'format' || k === 'formatToParts') && v instanceof Intl.DateTimeFormat) return dates.format(v, k, a)
-      const f = v[k]
+      const f = given ?? v[k]
       if (k === 'writeText' || typeof f !== 'function') { if (typeof f !== 'function') throw new TypeError(where(s) + ' is not a function') }
       return k === 'toString' || k === 'valueOf' ? directly(f, v, a, s) : mine.get(f) === true ? Reflect.apply(f, v, a) : invoke(f, v, a, s)
     },

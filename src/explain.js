@@ -148,15 +148,15 @@ export function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, f
     lost: (v, s) => origin(v, { kind: 'lost', at: sites[s] }),
     X: (l, xs) => base.X(l, xs.map(x => dated(x, 'string'))),
     call: (f, a, s) => during(sites[s], () => called(base.call(f, a, s), f, undefined, a, sites[s])),
-    callm(o, k, a, s) {
+    callm(o, k, a, s, given) {
       return during(sites[s], () => {
-        const v = u(o), f = v?.[u(k)]
+        const v = u(o), f = given ?? v?.[u(k)]
         // A filter decides too: note what it answered for each item.
         if ((f === AP.filter || f === AP.some || f === AP.every || f === AP.find) && typeof a[0] === 'function') { const g = a[0]; a = [function (...x) { return decide('s' + s, sites[s], !!u(rt.sup(g, this, x))) }, ...a.slice(1)]; mine.set(a[0], true) }
         // Which item is this? map((x, i) => ...) counts them, and that number is written nowhere.
         const g = f === Array.from ? a[1] : PLACES.has(f) ? a[0] : null
         if (typeof g === 'function' && !isNative(g)) { const own = function (...x) { if (typeof x[1] === 'number') x[1] = origin(x[1], { kind: 'count', nth: u(k), at: sites[s] }); return rt.sup(g, this, x) }; mine.set(own, true); a = f === Array.from ? [a[0], own, ...a.slice(2)] : [own, ...a.slice(1)] }
-        const r = base.callm(o, k, a, s)
+        const r = base.callm(o, k, a, s, given)
         if (r instanceof N && r.t === 'op' && (f === Math.max || f === Math.min)) { r.at = sites[s]; return r }
         if (f === JSON.stringify && r instanceof N) return named(r, sites[s])
         return called(r, f, o, a, sites[s])

@@ -6,6 +6,7 @@
 // lets go of the task (all waiting promises then run), fires the next timer, and so on until nothing is left.
 // The traced program and the plain one each get such a clock and are stopped after the same number of steps.
 
+import { past } from './budget.js'
 /** Longest check: steps of one run, and real time for finding the end, for one run and for a whole edit. */
 export const LIMITS = { steps: 600, look: 400, one: 3000 }
 
@@ -99,7 +100,7 @@ export async function settle(clock, { steps, until, strict, signal }) {
       await hop()
       if (signal?.stopped || clock.stopped) throw new Halt('stopped')
       if (!clock.waiting || n >= steps) break
-      if (Date.now() > until) { if (strict) throw new Halt('slow'); break }
+      if (past(until)) { if (strict) throw new Halt('slow'); break }
       n++
       try { clock.step() } catch (e) { say(e) }
     }

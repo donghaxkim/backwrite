@@ -9,7 +9,7 @@
 // Memory and echo can only be wrong about where a value came from, never about the value itself. An edit is still
 // checked by running the new source, so a wrong trail ends in a refusal. A recipe is never replayed with functions,
 // getters or class instances among its arguments, so replaying it cannot run any of the program's own code.
-import { N, deep, slice, cat, num, op, original, str, u } from './runtime.js'
+import { N, deep, slice, cat, num, op, original, placeAt, str, u } from './runtime.js'
 import { LOW, byteMethods, createBytes, kindOf } from './bytes.js'
 import { codesFor, numberWith, partOf } from './intl.js'
 import { createSums } from './evaluate.js'
@@ -441,7 +441,7 @@ export function createEdge(c) {
     if (t !== 'string' && t !== 'number' && t !== 'bigint' || isPrim(o)) return v
     if (t === 'number' && typeof k === 'string') { const n = sizes.get(o)?.[k]; if (n && n.v === v) return n }
     if (t === 'string' && formed.has(o)) return said(o, v, x => x[k])
-    if (shadow.has(o)) return typeof k === 'number' || /^\d+$/.test(String(k)) ? at(o, +k) : v
+    if (shadow.has(o)) { const i = placeAt(k); return i < 0 ? v : at(o, i) }
     if (typeof k !== 'string') return v
     const m = made.get(o); if (m) return t === 'string' && m.kind.reads.size ? ask(o, v, x => x[k]) : v
     if (outputs.size) {
@@ -454,7 +454,7 @@ export function createEdge(c) {
   /** A property was written. */
   function put2(o, k, v) {
     if (made.has(o)) step(o, k, [v], true)
-    else if (ArrayBuffer.isView(o)) { if (typeof k === 'number' || /^\d+$/.test(String(k))) put(o, +k, v) }
+    else if (ArrayBuffer.isView(o)) { const i = placeAt(k); if (i >= 0) put(o, i, v) }
     else if (has(v) && typeof k === 'string' && !forgets(o)) keep(o, [v], k)
   }
   const it = x => isPrim(x) ? x : boxed && typeof boxes.get(x)?.v === 'string' ? boxes.get(x) : made.has(x) && kinds.get(G.URLSearchParams) === made.get(x).kind ? pairs(x) : shadow.has(x) ? walk(x) : cutUp.has(x) ? words(x) : x

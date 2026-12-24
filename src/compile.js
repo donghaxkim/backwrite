@@ -259,6 +259,14 @@ function make(src, explain, page, inner, unit) {
 
   const key = m => m.computed ? unit?.lib && m.property.type === 'Literal' ? src.slice(m.property.start, m.property.end) : gen(m.property) : JSON.stringify(m.property.name)
   const native = m => m.object.type === 'Super' || m.property.type === 'PrivateIdentifier'
+  /** Could working out these do anything that others notice? */
+  const quiet = n => /^(Identifier|Literal|ThisExpression|TemplateElement|FunctionExpression|ArrowFunctionExpression|MetaProperty)$/.test(n.type) || !/^(Call|New|Assignment|Update|Yield|Await|TaggedTemplate|Import|Class)Expression$|^SpreadElement$/.test(n.type) && children(n).every(quiet)
+  /** o.k(...): what is called is looked up before its arguments are worked out. That only matters when those do something. */
+  function method(o, k, n) {
+    if (n.arguments.every(quiet) || n.callee.object.type === 'Identifier' && /^(Math|console|JSON|Object|Number|Array|String|Promise)$/.test(n.callee.object.name)) return `${T}.callm(${o},${k},${args(n.arguments)},${site(n)})`
+    const [a, b, c] = [temp(), temp(), temp()]
+    return `(${a}=${o},${b}=${k},${c}=${T}.look(${a},${b}),${T}.callm(${a},${b},${args(n.arguments)},${site(n)},${c}))`
+  }
   const args = list => '[' + list.map(gen).join(',') + ']'
   const test = n => explain ? `${T}.t(${gen(n)}${checks(n) ? '' : mark(n)})` : sure(n)
 
@@ -320,7 +328,7 @@ function make(src, explain, page, inner, unit) {
           let o = walk(c.object)
           if (c.optional) o = guard(o)
           if (n.optional) { const r = guard(`${T}.ref(${o},${key(c)})`, true); return `${T}.callref(${r},${args(n.arguments)},${site(n)})` }
-          return `${T}.callm(${o},${key(c)},${args(n.arguments)},${site(n)})`
+          return method(o, key(c), n)
         }
         let f = walk(c)
         if (n.optional) f = guard(f)
@@ -441,7 +449,7 @@ function make(src, explain, page, inner, unit) {
         if (c.type === 'Super' || (c.type === 'MemberExpression' && native(c)))
           return splice(n, [...(c.type === 'Super' ? [] : [rep(c, gen(c))]), ...(c.type === 'Super' && n.arguments.length ? [[n.arguments[0].start, n.arguments[n.arguments.length - 1].end, `...${T}.sa(${args(n.arguments)})`]] : n.arguments.map(a => rep(a, gen(a))))])
         if (unseen.straight.has(n)) { const text = `(${T}.on(),${splice(n, n.arguments.map(a => rep(a, gen(a))))})`; site(n); return text }
-        if (c.type === 'MemberExpression') return `${T}.callm(${gen(c.object)},${key(c)},${args(n.arguments)},${site(n)})`
+        if (c.type === 'MemberExpression') return method(gen(c.object), key(c), n)
         return `${T}.call(${gen(c)},${args(n.arguments)},${site(n)})`
       }
       case 'NewExpression': return `${T}.new(${gen(n.callee)},${args(n.arguments)},${site(n.callee)}${mark(n)})`

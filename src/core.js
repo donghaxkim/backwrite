@@ -9,7 +9,7 @@ import { never, onlyPicked, says } from './honest.js'
 import { caption } from './caption.js'
 import { empty } from './tally.js'
 import { rank } from './choose.js'
-import { EDIT, LOST, TURNS, TooLong, late, within } from './budget.js'
+import { EDIT, LOST, TURNS, TooLong, late, past, within } from './budget.js'
 import { Clock, Halt, LIMITS, NAMES, SAYS, waits, ownTimers, settle } from './later.js'
 import { clocked, dateGoals, measured, touched } from './datesolve.js'
 import { addLabels, flipped, label, lockedReason, nameLit, onlyLabels, place, snippet, why } from './explain.js'
@@ -547,9 +547,9 @@ export class Program {
     const until = Date.now() + 2500, near = c => o => o !== c && (o.score === undefined ? c.score === undefined : Math.abs(o.score - c.score) < 1)
     for (const c of tries) {
       if (kept) { if (Date.now() > kept.until || late() || only.includes(c)) break; if (!near(kept.c)(c)) continue; moved = true }
-      if (Date.now() > until || late()) { const back = yield { back: true }; return { ...this.#no({ kind: 'slow', reason: SAYS.slow }), program: back } }
+      if (past(until) || late()) { const back = yield { back: true }; return { ...this.#no({ kind: 'slow', reason: SAYS.slow }), program: back } }
       let edit = c, p, ok = false, key = out.key
-      for (let round = 0; round < 4 && edit && (!round || Date.now() < until); round++) {
+      for (let round = 0; round < 4 && edit && (!round || !past(until)); round++) {
         const source = splice(round ? p.source : this.source, edit)
         try { p = yield { from: round ? p : this, source } } catch (e) { if (!round) tried.push({ c, error: String(e?.message ?? e) }); break }
         if (!round) tried.push(this.#seen(c, p, out))

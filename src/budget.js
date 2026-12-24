@@ -20,10 +20,29 @@ export function count() {
 }
 
 export class TooLong extends Error { constructor() { super('Stopped: this took too long.') } }
+// Time is measured by the clock on the wall, and a busy machine must not turn an answer into "this took too long". So when the
+// time is up, a small fixed piece of work shows how much slower the machine is now than at its best, and the limit grows by
+// that much: never to more than twice as long, so that no page stays frozen.
+const spin = () => { const t = performance.now(); let x = 1; for (let i = 0; i < 2e5; i++) x = (x * 31 + i) % 1000003; return performance.now() - t + (x < 0 ? 1 : 0) }
+let quickest = Infinity, asked = -Infinity, factor = 1
+/** How many times slower than at its best is this machine now? From 1 to 2. */
+export function slowness() {
+  if (Date.now() - asked < 1000) return factor
+  let sum = 0; for (let i = 0; i < 16; i++) { const t = spin(); sum += t; quickest = Math.min(quickest, t) }
+  const s = sum / 16 / Math.max(quickest, 0.01); asked = Date.now(); factor = s < 1.25 ? 1 : Math.min(s, 2)
+  return factor
+}
+let known = 0, more = 0
+/** Is it later than `end`, the end of `span` ms? */
+export function past(end, span = 2500) {
+  if (end === Infinity || Date.now() <= end) return false
+  if (known !== end) { known = end; more = (slowness() - 1) * span }
+  return Date.now() > end + more
+}
 let until = Infinity, left = 0
 /** Run `f` with a time at which it has to end. */
 export function within(end, f) { const was = until; until = Math.min(was, end); left = 0; try { return f() } finally { until = was } }
-export const late = () => until !== Infinity && Date.now() > until
+export const late = () => past(until, EDIT)
 /** `n` steps of searching are done. Throws when the time is up. */
 export function spend(n) { left -= n + 20; if (left < 0) { left = 5e4; if (late()) throw new TooLong() } }
 
@@ -42,17 +61,18 @@ export const TURNS = full() === undefined ? 1.5e7 : 2e7
 const spent = typeof process !== 'undefined' && process.cpuUsage ? () => { const c = process.cpuUsage(); return (c.user + c.system) / 1000 } : Date.now
 /** The clock of one running program: `look` is called when it does some work, `fresh` when it starts anew. */
 export function watch() {
-  let busy = 0, at = Date.now(), ran = spent(), looked = 0
+  let busy = 0, at = Date.now(), ran = spent(), looked = 0, most = LOAD
+  if (quickest === Infinity) for (let i = 0; i < 4; i++) quickest = Math.min(quickest, spin())
   return {
     // Time between two events of a page is not work, so one stretch never counts for much.
     look() {
       const now = Date.now()
-      if (until !== Infinity && now > until) throw new TooLong()
+      if (late()) throw new TooLong()
       if (now - at < 40) return
       const cpu = spent(); busy += Math.min(now - at, cpu - ran, 500); at = now; ran = cpu
-      if (busy > LOAD) throw new Error(`Stopped: following every step of this program takes more than ${LOAD / 1000} seconds.`)
+      if (busy > most && (most > LOAD || busy > (most = LOAD * slowness()))) throw new Error(`Stopped: following every step of this program takes more than ${LOAD / 1000} seconds.`)
       if (now - looked > 100) { looked = now; const f = full(); if (f > 0.6) trail.deep = SHALLOW; if (f > 0.85) throw new Error('Stopped: following every step of this program takes too much memory.') }
     },
-    fresh() { busy = 0; at = Date.now(); ran = spent() },
+    fresh() { busy = 0; most = LOAD; at = Date.now(); ran = spent() },
   }
 }
