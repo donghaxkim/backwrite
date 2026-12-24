@@ -1,0 +1,3490 @@
+[
+ {
+  "id": "p-868",
+  "tier": "pages",
+  "repo": "manjeeeee/animated-thermometer",
+  "author": "manjeeeee",
+  "licence": "none stated",
+  "commit": "7262c3961b616dc38d2b1435619eea1fda43b5f4",
+  "html": "animated thermometer/index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [
+   "animated thermometer/style.css"
+  ],
+  "lines": 30,
+  "sha256": "28a592fad5e38684506cfd6b0d1b44cc4d58c8db3ab42efee7beb79a306e96be"
+ },
+ {
+  "id": "p-927",
+  "tier": "pages",
+  "repo": "Kay-bot/NBA-Score-Chart",
+  "author": "Kay-bot",
+  "licence": "none stated",
+  "commit": "553c2aa002e6fc382e6efddb017110047bb38b1d",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "app.css"
+  ],
+  "lines": 116,
+  "sha256": "d78411693988266578f3739e76fe84ce143476fb62d90c7bc1bf33d5fdb16e80"
+ },
+ {
+  "id": "p-991",
+  "tier": "pages",
+  "repo": "leo-joao/JavaScript30",
+  "author": "leo-joao",
+  "licence": "none stated",
+  "commit": "47a47f4ca0bed49cdb919c1e2dc1952f3313d938",
+  "html": "12 Key Sequence/index.html",
+  "scripts": [
+   "12 Key Sequence/cornify.js",
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 289,
+  "sha256": "6d3d13ec9cfe3a90e4036da44d8d89995d61f30024da2e9a19396cdba0824d0e"
+ },
+ {
+  "id": "p-418",
+  "tier": "pages",
+  "repo": "ryansmith37/Marks-Portal",
+  "author": "ryansmith37",
+  "licence": "none stated",
+  "commit": "32e0414f2ece0ba135304dec147c8549285e7066",
+  "html": "index.html",
+  "scripts": [
+   "customJS.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 72,
+  "sha256": "0ec0815201c3c027135d4d3aaa8112371722a28cfd11354ba9b60bb1e226cbff"
+ },
+ {
+  "id": "p-592",
+  "tier": "pages",
+  "repo": "muhammadbabar254/svg-background-generator",
+  "author": "muhammadbabar254",
+  "licence": "none stated",
+  "commit": "029f78a2f5adb6dfeade5c0ad1ce2eeaae983abc",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 59,
+  "sha256": "da6ade944aaa71227752112375747cd91f83358cecb3c09d07ebfc7bb5f43ded"
+ },
+ {
+  "id": "p-1300",
+  "tier": "pages",
+  "repo": "Vali-Lazar/Vanilla-JS",
+  "author": "Vali-Lazar",
+  "licence": "none stated",
+  "commit": "e352ed0b8aac4c168c3dedd1a72984921a5b4a66",
+  "html": "Vanilla JavaScript Course/9. Scroll/index.html",
+  "scripts": [
+   "Vanilla JavaScript Course/9. Scroll/app.js"
+  ],
+  "css": [
+   "Vanilla JavaScript Course/9. Scroll/styles.css"
+  ],
+  "lines": 54,
+  "sha256": "e8a75d5a69c50c952cda1ce9a0ae0484eb0094de888edfb0c55adf7336186f30"
+ },
+ {
+  "id": "p-125",
+  "tier": "pages",
+  "repo": "projectbrady/PricingCalculator",
+  "author": "projectbrady",
+  "licence": "none stated",
+  "commit": "8c473cb26618767c42f0cb0766fd71096501274b",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 45,
+  "sha256": "96e4e02408ae5a2fac4eeffb2cbabaebdc67e6934f4bc8af0aeb14d17813f9ff"
+ },
+ {
+  "id": "p-498",
+  "tier": "pages",
+  "repo": "Achyut-Mishra/ECommerce-JS",
+  "author": "Achyut-Mishra",
+  "licence": "none stated",
+  "commit": "8d414fe8ee84d3bd403d6317fdcf80b22e07b070",
+  "html": "ECommerce.html",
+  "scripts": [
+   "ECommerce.js"
+  ],
+  "css": [
+   "ECommerce.css"
+  ],
+  "lines": 61,
+  "sha256": "b0ed58f717ab3f564a18725ca53b53c2fdb00a051dfc72ba59be82d19432b7ce"
+ },
+ {
+  "id": "p-99",
+  "tier": "pages",
+  "repo": "OdongoWaga/Shopping-Cart",
+  "author": "OdongoWaga",
+  "licence": "none stated",
+  "commit": "158106289ef3c697703e6149a650876db48c55b6",
+  "html": "index.html",
+  "scripts": [
+   "js/app.js"
+  ],
+  "css": [
+   "css/skeleton.css",
+   "css/custom.css"
+  ],
+  "lines": 79,
+  "sha256": "1127cbc4d04ff1a9da375b39f20838c923341b0df7c0f7aa6cbf496f1ec98fbb"
+ },
+ {
+  "id": "p-739",
+  "tier": "pages",
+  "repo": "zeiadabogebba/Chartwell-s-website-clone",
+  "author": "zeiadabogebba",
+  "licence": "none stated",
+  "commit": "86871ca618336618d47f6a13b629f3d1aee22da1",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "syles.css"
+  ],
+  "lines": 184,
+  "sha256": "976380d9f395b0c84d84a0d0c6a7c5b635af6ccbe82ae5bafd8854616aeb26b4"
+ },
+ {
+  "id": "p-1000",
+  "tier": "pages",
+  "repo": "nietoperq/50-projects-in-50-days",
+  "author": "nietoperq",
+  "licence": "none stated",
+  "commit": "e77e68035b390a43586b3c8875772fbe68581bb7",
+  "html": "05 Blurry Loading/index.html",
+  "scripts": [
+   "05 Blurry Loading/script.js"
+  ],
+  "css": [
+   "05 Blurry Loading/style.css"
+  ],
+  "lines": 14,
+  "sha256": "f0a774b86f94585a8ca994dad9934a400c3e881b97a2af503671cf285a546e66"
+ },
+ {
+  "id": "p-124",
+  "tier": "pages",
+  "repo": "an-viz/Pricing-Estimator",
+  "author": "an-viz",
+  "licence": "none stated",
+  "commit": "78d86abe747053e7b1f0658a79407ae40bb973b9",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 19,
+  "sha256": "b4f61b5bb590d0ae3e2e4522fb09455b42f3ac97d63ab732a478cb036178e508"
+ },
+ {
+  "id": "p-1311",
+  "tier": "pages",
+  "repo": "mdix/progress.js",
+  "author": "mdix",
+  "licence": "none stated",
+  "commit": "89ab9f59ac6d79cf62806056d9790f0833b11650",
+  "html": "index.html",
+  "scripts": [
+   "progress.js",
+   "(inline)"
+  ],
+  "css": [
+   "progress.css"
+  ],
+  "lines": 129,
+  "sha256": "05ba9b64ab48a6cee6a23f64e74483f310d51797129a3e98303957cf13501298"
+ },
+ {
+  "id": "p-872",
+  "tier": "pages",
+  "repo": "chandan-0416/Animated-Thermometer",
+  "author": "chandan-0416",
+  "licence": "none stated",
+  "commit": "58ede03d585ce0b91a4372b9a042efeb095144c4",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 21,
+  "sha256": "8a1ec295cf6d5548a6416233835135c7416ac91487f654bd5ca53972eb24e15e"
+ },
+ {
+  "id": "p-496",
+  "tier": "pages",
+  "repo": "ghulamghousdev/BudgetApp",
+  "author": "ghulamghousdev",
+  "licence": "MIT",
+  "commit": "3f68c5402f60e5b74789d1acb147436c96b5ca01",
+  "html": "index.html",
+  "scripts": [
+   "script/script.js"
+  ],
+  "css": [
+   "style/style.css"
+  ],
+  "lines": 285,
+  "sha256": "84a05feb5ea5925ad5b4850ca529dc8f399fcae5425a4c12aa08c10da9fe74c9"
+ },
+ {
+  "id": "p-422",
+  "tier": "pages",
+  "repo": "abdul-haseeb5786/Student-Table-Filter",
+  "author": "abdul-haseeb5786",
+  "licence": "none stated",
+  "commit": "6903ae2531237d533b4199fee4c58ff40849e452",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [],
+  "lines": 176,
+  "sha256": "f9664367e250e87cb3cf5200599f448fd84191f59499b8f63590c8c6bd57fd31"
+ },
+ {
+  "id": "p-1152",
+  "tier": "pages",
+  "repo": "sheerazhussein/JavaScript-DOM-Mini-Projects",
+  "author": "sheerazhussein",
+  "licence": "none stated",
+  "commit": "db7d4b69b30e5478c050be1fae30f2bb44bbf5c8",
+  "html": "trial_amimate/index.html",
+  "scripts": [
+   "trial_amimate/script.js"
+  ],
+  "css": [
+   "trial_amimate/style.css"
+  ],
+  "lines": 15,
+  "sha256": "7d815d54c9ea96cbd1d3f50dd8e346cbd9a0179eb1e54fce4629400623b2d55e"
+ },
+ {
+  "id": "p-407",
+  "tier": "pages",
+  "repo": "KrishaThakor27IT/Student-Management-System",
+  "author": "KrishaThakor27IT",
+  "licence": "none stated",
+  "commit": "1fc3206c0fde9b429f3d401b769cef1d4a284be4",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "styles.css"
+  ],
+  "lines": 51,
+  "sha256": "8004fba2524f9854a889d777c38f7ce29d016c0fe53dc9e1e1ce7ccb4f24e770"
+ },
+ {
+  "id": "p-423",
+  "tier": "pages",
+  "repo": "Saran-077/Student-Marks-Register",
+  "author": "Saran-077",
+  "licence": "none stated",
+  "commit": "f5fe3dc236e15527847a8f979abd07159ececcf4",
+  "html": "Student marks register/index.html",
+  "scripts": [
+   "Student marks register/script.js"
+  ],
+  "css": [
+   "Student marks register/style.css"
+  ],
+  "lines": 40,
+  "sha256": "a16d8ab1e7fb21be4482ea7660fc71985705e365e421d3a434e3cebb77cc5c77"
+ },
+ {
+  "id": "p-305",
+  "tier": "pages",
+  "repo": "sagar-barapatre/Vanilla-Web-Projects",
+  "author": "sagar-barapatre",
+  "licence": "GPL-3.0",
+  "commit": "f703d2e119a421dbb95ffe789c99da2979184144",
+  "html": "custom video player/index.html",
+  "scripts": [
+   "custom video player/script.js"
+  ],
+  "css": [
+   "custom video player/css/progress.css",
+   "custom video player/css/style.css"
+  ],
+  "lines": 45,
+  "sha256": "aae02e70998f230b14d4b51b118fea61fff17ace8a1dfe55b89d09cbbe94d896"
+ },
+ {
+  "id": "p-1289",
+  "tier": "pages",
+  "repo": "YannKamche/Vanilla-JavaScript-Projects",
+  "author": "YannKamche",
+  "licence": "none stated",
+  "commit": "63d223e430cef5c77914a39e66a899a29ea6a423",
+  "html": "10-scroll/setup/index.html",
+  "scripts": [
+   "10-scroll/setup/app.js"
+  ],
+  "css": [
+   "10-scroll/setup/styles.css"
+  ],
+  "lines": 37,
+  "sha256": "d0beb654e79e5b5ea869eb98cfa11bdd7b0695f59a6b91a3d89efbafc9d9d9f9"
+ },
+ {
+  "id": "p-495",
+  "tier": "pages",
+  "repo": "hta218/budget-y",
+  "author": "hta218",
+  "licence": "none stated",
+  "commit": "ae1788b573d14e72cb86178c113c3d6b8d131bc5",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 279,
+  "sha256": "9d93251a22e854956a1c768e1bf6f6d1d7975b5005cb77beb86198f323854d61"
+ },
+ {
+  "id": "p-96",
+  "tier": "pages",
+  "repo": "obayomi96/shoppingCart",
+  "author": "obayomi96",
+  "licence": "none stated",
+  "commit": "751ea3796a4232d0a03386610ea895ff3df36a04",
+  "html": "public/index.html",
+  "scripts": [
+   "public/main.js"
+  ],
+  "css": [
+   "public/main.css"
+  ],
+  "lines": 153,
+  "sha256": "20f0bc4ad63695d1dec197cf9acbb7f7015703b0f1b5619881b99462047f4cf0"
+ },
+ {
+  "id": "p-524",
+  "tier": "pages",
+  "repo": "mariegrace31/Cosmetics-Store",
+  "author": "mariegrace31",
+  "licence": "none stated",
+  "commit": "1cc56bb2805194d16e55474eada13262db94f245",
+  "html": "about.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 85,
+  "sha256": "bf963431741cd464f6bda5a99089fa725ee105c8a297da12eb8cbd5b68e98d73"
+ },
+ {
+  "id": "p-1355",
+  "tier": "pages",
+  "repo": "rbsndev3/Tower-of-hanoi",
+  "author": "rbsndev3",
+  "licence": "none stated",
+  "commit": "c090153d9b06fdc1bd758f7763d03cf7cd00411b",
+  "html": "index.html",
+  "scripts": [
+   "assets/js/script.js"
+  ],
+  "css": [
+   "assets/css/styles.css"
+  ],
+  "lines": 150,
+  "sha256": "73fce6bc7a0d566c9dc52ecc6c0967f99426fafb0f66737b42584196b1e774b3"
+ },
+ {
+  "id": "p-1292",
+  "tier": "pages",
+  "repo": "anki0199/javascript-15-projects",
+  "author": "anki0199",
+  "licence": "none stated",
+  "commit": "c18c3a67dc1e730061ed257972489840bd4585aa",
+  "html": "10-scroll/index.html",
+  "scripts": [
+   "10-scroll/app.js"
+  ],
+  "css": [
+   "10-scroll/styles.css"
+  ],
+  "lines": 54,
+  "sha256": "e8a75d5a69c50c952cda1ce9a0ae0484eb0094de888edfb0c55adf7336186f30"
+ },
+ {
+  "id": "p-1204",
+  "tier": "pages",
+  "repo": "Raphailinc/Dragon-Curve-Playground",
+  "author": "Raphailinc",
+  "licence": "none stated",
+  "commit": "cc9633acfa1cb0c225e401272bd185853b6bb608",
+  "html": "index.html",
+  "scripts": [
+   "main.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 125,
+  "sha256": "21edfda95d57a2693e9576ca066208a33fca111566a4e945887f913192696c85"
+ },
+ {
+  "id": "p-95",
+  "tier": "pages",
+  "repo": "JeetSaru/Fly-To-Shopping-Cart-Animation-With-Vanilla-JavaScript-",
+  "author": "JeetSaru",
+  "licence": "none stated",
+  "commit": "b0a29eac4f935ef794c1672f544035ac01e436ec",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 71,
+  "sha256": "dfec0e5f8c7604c82df3b7ee536fd1fbfc5933e1ece7d8b90c0a503b511c3495"
+ },
+ {
+  "id": "p-770",
+  "tier": "pages",
+  "repo": "peyz21/Histogram-Generator",
+  "author": "peyz21",
+  "licence": "none stated",
+  "commit": "192f42832846f16fad85441a8bc5f9466984b555",
+  "html": "src/main/resources/static/html/histogram.html",
+  "scripts": [
+   "src/main/resources/static/javaScript/calculate.js"
+  ],
+  "css": [
+   "src/main/resources/static/css/histogram.css"
+  ],
+  "lines": 155,
+  "sha256": "c93ba63cbb0740dbb2273d34c9cd7530653858c6697f515414110cbd730d047e"
+ },
+ {
+  "id": "p-988",
+  "tier": "pages",
+  "repo": "gopesh-goyal26/Javascript-30",
+  "author": "gopesh-goyal26",
+  "licence": "none stated",
+  "commit": "b5ee486d88d89e0916d1e45faca142193edccf7e",
+  "html": "12 - Key Sequence Detection/index.html",
+  "scripts": [
+   "12 - Key Sequence Detection/cornify.js",
+   "12 - Key Sequence Detection/script.js"
+  ],
+  "css": [],
+  "lines": 292,
+  "sha256": "0e8ce3d56ddc6d1f78bfb0c3ab6ccbfbd6691807711c4d0c8c289ec01d9d5f34"
+ },
+ {
+  "id": "p-479",
+  "tier": "pages",
+  "repo": "Shruti-Swarnkar/Restaurant-Bill-Receipt",
+  "author": "Shruti-Swarnkar",
+  "licence": "none stated",
+  "commit": "196f53bad5f96ea2ec14c49801a0ac86f6c5c5ce",
+  "html": "Bill payment html file/first.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 19,
+  "sha256": "559c50d6bf509cd1bd45af43d5683faeb68dc313d52e81b871242d7fab56bdb2"
+ },
+ {
+  "id": "p-550",
+  "tier": "pages",
+  "repo": "rahafjadallah/Quiz-Game",
+  "author": "rahafjadallah",
+  "licence": "none stated",
+  "commit": "2c19f2dbf567cd29590e3ca9764e952bd1f36b47",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 139,
+  "sha256": "72e356949dfbebe3cd479f8bcdd00bb33b8a00944fe0fddbafaa039e4975956b"
+ },
+ {
+  "id": "p-866",
+  "tier": "pages",
+  "repo": "KevalMaisuriya/Animated_Thermometer",
+  "author": "KevalMaisuriya",
+  "licence": "none stated",
+  "commit": "0c1f771e6e273e66c34d5366a477701429be5e1f",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 21,
+  "sha256": "25defe787baa9a4a9ed503db053f5ee5cfecddbc7727f571b002cc4ab2cab0d7"
+ },
+ {
+  "id": "p-1010",
+  "tier": "pages",
+  "repo": "AmolShelke2/50Days50Projects",
+  "author": "AmolShelke2",
+  "licence": "none stated",
+  "commit": "971d9ba83e18169e3f58f6994c649577b0238c81",
+  "html": "ButtonRibble/index.html",
+  "scripts": [
+   "ButtonRibble/script.js"
+  ],
+  "css": [
+   "ButtonRibble/style.css"
+  ],
+  "lines": 17,
+  "sha256": "014cebcd294f03d1de48d623f3c9b186f35bd0f265263ab7fa049416611f3166"
+ },
+ {
+  "id": "p-1097",
+  "tier": "pages",
+  "repo": "ldpercy/experiment-svg",
+  "author": "ldpercy",
+  "licence": "none stated",
+  "commit": "e369cf0304dc6447ec84a75ced82f59782c094e7",
+  "html": "example/swarm-of-motes.html",
+  "scripts": [
+   "(inline)",
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 139,
+  "sha256": "a1462bace57514f8283f67c57384af7755634f6e869a0600f3fcc8e0ec74a218"
+ },
+ {
+  "id": "p-1088",
+  "tier": "pages",
+  "repo": "learosema/svg-experiments",
+  "author": "learosema",
+  "licence": "MIT",
+  "commit": "21488992aecdce56ffc6553dfd82fd3390023144",
+  "html": "alarms/index.html",
+  "scripts": [
+   "alarms/alarms.js"
+  ],
+  "css": [
+   "alarms/alarms.css"
+  ],
+  "lines": 124,
+  "sha256": "d6fd1d759877d81a2c3ca59bf203ac90ba5fc01713f880987ab459d51e9d29e7"
+ },
+ {
+  "id": "p-951",
+  "tier": "pages",
+  "repo": "Akash52/awesome-Javascript-collection",
+  "author": "Akash52",
+  "licence": "none stated",
+  "commit": "ecefc4bf5c96fed4d4a132c4054f266eacbe0a70",
+  "html": "Awesome-JavaScript-Example/Beautiful Clock/index.html",
+  "scripts": [
+   "Awesome-JavaScript-Example/Beautiful Clock/script.js"
+  ],
+  "css": [
+   "Awesome-JavaScript-Example/Beautiful Clock/style.css"
+  ],
+  "lines": 78,
+  "sha256": "844db2c3733b80c490ff810353f3d747c33a281934a175f1ee977203fd9dead8"
+ },
+ {
+  "id": "p-1159",
+  "tier": "pages",
+  "repo": "Adyasha8105/30Projects30Days",
+  "author": "Adyasha8105",
+  "licence": "MIT",
+  "commit": "001db36105965f7325c1d7683993db20a9ff8706",
+  "html": "Day16-drink water/index.html",
+  "scripts": [
+   "Day16-drink water/script.js"
+  ],
+  "css": [
+   "Day16-drink water/style.css"
+  ],
+  "lines": 41,
+  "sha256": "76235913a7ba5b6cd253d963c2b932a3223e9a53ad24fb138efddc056813b229"
+ },
+ {
+  "id": "p-1103",
+  "tier": "pages",
+  "repo": "endritngjelina/SVG-Path-Animator",
+  "author": "endritngjelina",
+  "licence": "MIT",
+  "commit": "ddce89a3aad2e30f5ca71677fdc111fdae0fe174",
+  "html": "SVG Path Animator 0.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 232,
+  "sha256": "03c751516959ccbfba96186b4ff999a3a60d7c57732cc93135b5e8eebce66586"
+ },
+ {
+  "id": "p-1201",
+  "tier": "pages",
+  "repo": "edutechtammy/interactive-learning-and-educational-simulations",
+  "author": "edutechtammy",
+  "licence": "none stated",
+  "commit": "4cfe895107c2884344dc91251224c1ca335eaf9f",
+  "html": "index.html",
+  "scripts": [
+   "myJavascript.js"
+  ],
+  "css": [
+   "myStyles.css"
+  ],
+  "lines": 104,
+  "sha256": "8153c13632bfb06ce1029285d877f957ccbf447da80b5c8af7de99f4b28cb3e8"
+ },
+ {
+  "id": "p-965",
+  "tier": "pages",
+  "repo": "SamiurRahmanMukul/Vanila-JavaScript-Project",
+  "author": "SamiurRahmanMukul",
+  "licence": "Apache-2.0",
+  "commit": "f78dc6ed1ea2e7826e055be1e11d352260794eaf",
+  "html": "10-ScrollProject/index.html",
+  "scripts": [
+   "10-ScrollProject/assets/js/app.js"
+  ],
+  "css": [
+   "10-ScrollProject/assets/css/styles.css"
+  ],
+  "lines": 54,
+  "sha256": "7b2934232fcd1bec76f4c3d23795d2b24dddb15a840683e2efef7d0ebbc4f0b4"
+ },
+ {
+  "id": "p-120",
+  "tier": "pages",
+  "repo": "bondarenkotatiana96/expenseTracker_vanillaJS",
+  "author": "bondarenkotatiana96",
+  "licence": "none stated",
+  "commit": "d1d78475a637d7a21dbb9de4ca6731b8a45ba3bf",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 70,
+  "sha256": "d1f09607183e7c55bc4ad11adc09860c6f2d15c167971c721255502f63d7cef4"
+ },
+ {
+  "id": "p-30",
+  "tier": "pages",
+  "repo": "aremaniac/js-dynamic-table",
+  "author": "aremaniac",
+  "licence": "none stated",
+  "commit": "a2b03ba9b1ac170170af00a44e01d781377a90bb",
+  "html": "tabel-dinamis.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 116,
+  "sha256": "7778a1d8ba7ace6d537f7b0b25b0a44b30eb1c6137876879eb2b56cedddc3ef0"
+ },
+ {
+  "id": "p-1110",
+  "tier": "pages",
+  "repo": "adcimon/web-stuff",
+  "author": "adcimon",
+  "licence": "MIT",
+  "commit": "3b4ed537b6e9def044ccf8ed98d6b83c590e4039",
+  "html": "mouse-animation/index.html",
+  "scripts": [
+   "mouse-animation/scripts/gsap.min.js",
+   "mouse-animation/scripts/particle.js",
+   "mouse-animation/scripts/index.js"
+  ],
+  "css": [
+   "mouse-animation/styles/style.css"
+  ],
+  "lines": 56,
+  "sha256": "35075412841d84f8f53bff657fa8bfbf038174e27504941908190a21527d4d19"
+ },
+ {
+  "id": "p-431",
+  "tier": "pages",
+  "repo": "ashokkhandhar/pricing-table",
+  "author": "ashokkhandhar",
+  "licence": "none stated",
+  "commit": "c42528e395047548726434ff8f41b6def86a5b1e",
+  "html": "index.html",
+  "scripts": [
+   "index.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 15,
+  "sha256": "44a6105113959017b4fd35c8fbe9993e111369c7b7ced13738a1e816a1eb96ed"
+ },
+ {
+  "id": "p-186",
+  "tier": "pages",
+  "repo": "Lazer430/JavaScript_SVG_Clock",
+  "author": "Lazer430",
+  "licence": "none stated",
+  "commit": "e3a0368cd858695ca22e1f9fea92e5ec910a33e7",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [
+   "stylesheet.css"
+  ],
+  "lines": 53,
+  "sha256": "ab4a00d3905a3c13854b6b26155d17bb539ba8269b3c7a775ed5451bb0cff63a"
+ },
+ {
+  "id": "p-700",
+  "tier": "pages",
+  "repo": "Venkymatam/SortingVisualizer",
+  "author": "Venkymatam",
+  "licence": "none stated",
+  "commit": "ca4c069275cdda9db0379ab82097d401b2c449d0",
+  "html": "index.html",
+  "scripts": [
+   "scripts/main.js",
+   "scripts/visualizations.js",
+   "scripts/bubble_sort.js",
+   "scripts/selection_sort.js",
+   "scripts/insertion_sort.js",
+   "scripts/merge_sort.js",
+   "scripts/quick_sort.js",
+   "scripts/heap_sort.js"
+  ],
+  "css": [
+   "css/style.css"
+  ],
+  "lines": 400,
+  "sha256": "65a4d4ce1f68bd13ad8b915df59582a5caf641a333c429d6e9a14bbbd83368a6"
+ },
+ {
+  "id": "p-1053",
+  "tier": "pages",
+  "repo": "mariana-martins/JavaScript30",
+  "author": "mariana-martins",
+  "licence": "none stated",
+  "commit": "f5d0f6998ead5410bfe92e3ca580c60d80c58626",
+  "html": "22 - Follow Along Link Highlighter/index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [
+   "22 - Follow Along Link Highlighter/style.css"
+  ],
+  "lines": 20,
+  "sha256": "7b432a4c51632f5ea7bc89b457bd12d2a09318c4b98f05549b11901680f16831"
+ },
+ {
+  "id": "p-623",
+  "tier": "pages",
+  "repo": "ashussharma16-commits/skill-barter-platform",
+  "author": "ashussharma16-commits",
+  "licence": "none stated",
+  "commit": "402e571171cd0c3fc6473cb66266b5a5a365ed66",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 88,
+  "sha256": "81abf0007c6be0dddf185f652296460ad52ee0133cb60c0ac12a061ce17a98aa"
+ },
+ {
+  "id": "p-1313",
+  "tier": "pages",
+  "repo": "bug7a/progressbar.js",
+  "author": "bug7a",
+  "licence": "none stated",
+  "commit": "f47db4e6a88cb9cfb62af428933a8495164c0267",
+  "html": "basic.html",
+  "scripts": [
+   "lib/control/progressbar.min.js",
+   "(inline)"
+  ],
+  "css": [
+   "css/lib/control/progressbar.css"
+  ],
+  "lines": 20,
+  "sha256": "ea2db038691aa3755360ecf198b1b537db76484f27318937c2eb00c4ed229acc"
+ },
+ {
+  "id": "p-955",
+  "tier": "pages",
+  "repo": "Ritahchanger/Javascript-playground",
+  "author": "Ritahchanger",
+  "licence": "MIT",
+  "commit": "6c2480aa443e45ad9ef9f4445b03eac5c28fc66e",
+  "html": "react-frontend/frontendJS/index.html",
+  "scripts": [
+   "react-frontend/frontendJS/index.js",
+   "react-frontend/frontendJS/animate.js"
+  ],
+  "css": [],
+  "lines": 35,
+  "sha256": "20a8a2ea58abebb49a41483313aa793cfcf6ad3a730836c2697a4324528141bb"
+ },
+ {
+  "id": "p-386",
+  "tier": "pages",
+  "repo": "Alaashamel/SpendSense",
+  "author": "Alaashamel",
+  "licence": "MIT",
+  "commit": "3ee686f88328dcf76da8dec6c72ad9d3a7f52e2c",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 75,
+  "sha256": "add554f7d735c39750a240c928cc49b670e61561f5d99a4839110fd41748d099"
+ },
+ {
+  "id": "p-966",
+  "tier": "pages",
+  "repo": "AvatarN03/VanillaJS_Collections",
+  "author": "AvatarN03",
+  "licence": "none stated",
+  "commit": "c0f7d7fbaedd9b4dd4b05fcf54e1bb4b2b28d562",
+  "html": "projects/Analog-Clock/index.html",
+  "scripts": [
+   "projects/Analog-Clock/main.js"
+  ],
+  "css": [
+   "projects/Analog-Clock/style.css"
+  ],
+  "lines": 31,
+  "sha256": "1df63d97f79462670a947c7c1e985a32cf615aaaf6d495759afdb506b7baab33"
+ },
+ {
+  "id": "p-265",
+  "tier": "pages",
+  "repo": "Alpha-santhosh/JS-408-01",
+  "author": "Alpha-santhosh",
+  "licence": "none stated",
+  "commit": "31e206d0694016e9a00815a3489179a71aae383f",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 53,
+  "sha256": "9d4207508a33cb9993e10f97ded8469e1907c9e9a7f659264a254ef94dc70a7f"
+ },
+ {
+  "id": "p-119",
+  "tier": "pages",
+  "repo": "prakhar7s/expense-tracker-vanilla-js.github.io",
+  "author": "prakhar7s",
+  "licence": "none stated",
+  "commit": "56b5a5e778faef9370a9e94088d9db044bc379ee",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 72,
+  "sha256": "8b1976cf5692a481b4b57c285101262a1dbc2bdefc995f8946d58031731d39ca"
+ },
+ {
+  "id": "p-1070",
+  "tier": "pages",
+  "repo": "theaupoulat/html_vanillaJS_experiments",
+  "author": "theaupoulat",
+  "licence": "none stated",
+  "commit": "ca8b517182435324d32635ce087d8dfb75bd7e75",
+  "html": "project_tiles/index.html",
+  "scripts": [
+   "anime.min.js",
+   "(inline)"
+  ],
+  "css": [
+   "project_tiles/styles.css"
+  ],
+  "lines": 37,
+  "sha256": "f1f0cbf982db036c2ddca16d8c97d145c90289d45973b6145331621bf5b03e67"
+ },
+ {
+  "id": "p-1069",
+  "tier": "pages",
+  "repo": "olpner/VanillaJS",
+  "author": "olpner",
+  "licence": "none stated",
+  "commit": "46d6c14d05467d660ef6acfebda9fd78ba755498",
+  "html": "VideoSpeedController/index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [
+   "VideoSpeedController/style.css"
+  ],
+  "lines": 15,
+  "sha256": "23497e3cf673c1bfc2ea056b6b228fc4c83a4789a459717fe4cbe7d6ed394176"
+ },
+ {
+  "id": "p-500",
+  "tier": "pages",
+  "repo": "SHREYAKARADE/Shopping-Cart-Web-Application",
+  "author": "SHREYAKARADE",
+  "licence": "none stated",
+  "commit": "8834bdd3e03959be5da52a3885cabf7928624f27",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 77,
+  "sha256": "25f504b29ab21994f328558804b06794a74a50f116973b77bec1993e39941684"
+ },
+ {
+  "id": "p-341",
+  "tier": "pages",
+  "repo": "mhattaprima/Biodata-Alkhawarizmi",
+  "author": "mhattaprima",
+  "licence": "none stated",
+  "commit": "46b1ff36362b3b3499b03deb471fe796cb9f1b18",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 288,
+  "sha256": "835a4a7442006386a642cf42e4f92a05c665cfda3c06b0bde1c51d1682ace618"
+ },
+ {
+  "id": "p-443",
+  "tier": "pages",
+  "repo": "ivobul/pricing-table",
+  "author": "ivobul",
+  "licence": "none stated",
+  "commit": "f771d01d26254ded18d0a97a11411dec26b3e649",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 60,
+  "sha256": "10f3266076f33d23ac4e2d57118ec2aa31a1534522ad5efb9697bb80dd701df0"
+ },
+ {
+  "id": "p-34",
+  "tier": "pages",
+  "repo": "abubakerasifdar/Table-Generator",
+  "author": "abubakerasifdar",
+  "licence": "none stated",
+  "commit": "81c65040788cee4e656b3598b4df0c70c3d80bc1",
+  "html": "index.html",
+  "scripts": [
+   "javascript.js"
+  ],
+  "css": [
+   "style/style.css",
+   "style/desktopstyle.css",
+   "style/tabletstyle.css",
+   "style/mobilestyle.css"
+  ],
+  "lines": 15,
+  "sha256": "df661b4828f2e7410efd37b5914aa45092e5445d9920c2f54fa41d47114e38fe"
+ },
+ {
+  "id": "p-792",
+  "tier": "pages",
+  "repo": "Prajwalbhagat9834/personal-expense-tracker",
+  "author": "Prajwalbhagat9834",
+  "licence": "none stated",
+  "commit": "a6709a06577f19150e3405d2594def3871c0c9dd",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 51,
+  "sha256": "b1bc266a47830206bad977f0a703e9def320e6f101b6634f7ecb9474ed058688"
+ },
+ {
+  "id": "p-1423",
+  "tier": "pages",
+  "repo": "abhisheksharma1024/CodeAlpha_music_player",
+  "author": "abhisheksharma1024",
+  "licence": "none stated",
+  "commit": "8437431cf7e76cbddb78b8c88c7e8efc31e2d2dc",
+  "html": "music_player.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 218,
+  "sha256": "8fa4ff441d20b8b78fef3fb93c4709fe77154df62e4b4cd96157511ac5da186f"
+ },
+ {
+  "id": "p-91",
+  "tier": "pages",
+  "repo": "soggybag/js-tutorial-shopping-cart",
+  "author": "soggybag",
+  "licence": "MIT",
+  "commit": "94a053d483df60817fef8fd6e2bf153115730740",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 102,
+  "sha256": "5d423f5a5c5853f33723bc375869ffaccbf6168dcec83c6e171e2ffaba5e547c"
+ },
+ {
+  "id": "p-673",
+  "tier": "pages",
+  "repo": "Jake-Kilmer/x_and_y",
+  "author": "Jake-Kilmer",
+  "licence": "none stated",
+  "commit": "7921fe05de9084fa5e77606f740584e6fbba2098",
+  "html": "index.html",
+  "scripts": [
+   "js/date.js",
+   "(inline)",
+   "js/script.js"
+  ],
+  "css": [],
+  "lines": 71,
+  "sha256": "fd1ef51255728308143190a845d42021517db82982016b04920fc08008478825"
+ },
+ {
+  "id": "p-948",
+  "tier": "pages",
+  "repo": "proghead00/Ultimate-JS-Projects-Collection",
+  "author": "proghead00",
+  "licence": "none stated",
+  "commit": "54411c66a6cd59b628ae457a4d03573c8a52fb79",
+  "html": "Music-Player/index.html",
+  "scripts": [
+   "Music-Player/script.js"
+  ],
+  "css": [
+   "Music-Player/style.css"
+  ],
+  "lines": 69,
+  "sha256": "bfc968f465abd2f0c3abacb64f324a5ef79efaf0b62ccb9b62505d2881440c23"
+ },
+ {
+  "id": "p-123",
+  "tier": "pages",
+  "repo": "technikhil10/pricing-calculator",
+  "author": "technikhil10",
+  "licence": "none stated",
+  "commit": "70904e546b9b13b8673357a4a317a5d5748ad1c0",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 17,
+  "sha256": "886284959fbfe4fd5ed3df68e80f79f1171c66bfe705545df8bbc064c011c589"
+ },
+ {
+  "id": "p-101",
+  "tier": "pages",
+  "repo": "mchamoudadev/shoppingCartWithJs",
+  "author": "mchamoudadev",
+  "licence": "none stated",
+  "commit": "bb486c8ba5768050e026c2f09960ab09783a5709",
+  "html": "index.html",
+  "scripts": [
+   "main.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 135,
+  "sha256": "dfbb58dd9acfa2331e84f27b352330bccf56aa67bee11fa27570383def25591a"
+ },
+ {
+  "id": "p-1364",
+  "tier": "pages",
+  "repo": "Kalpanaa-Natarajan/TowerOfHanoi",
+  "author": "Kalpanaa-Natarajan",
+  "licence": "none stated",
+  "commit": "65a8be42b433073202ded83995a81a4ebad7f262",
+  "html": "hanoi.html",
+  "scripts": [
+   "hanoi.js"
+  ],
+  "css": [
+   "hanoi.css"
+  ],
+  "lines": 112,
+  "sha256": "1c14b65726a55d76a840aa7df37f86555b40b09f65abdbefc17c3229b604489f"
+ },
+ {
+  "id": "p-131",
+  "tier": "pages",
+  "repo": "EmillyAndradeDev/dynamic-pricing-calculator-js",
+  "author": "EmillyAndradeDev",
+  "licence": "none stated",
+  "commit": "02d8349bf1749631ebab12da3dc1f85e3f7ba4f2",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 42,
+  "sha256": "018d22c15666d66ebe1a5abeb494b6b2d47b5866a7f0a8d6df0722e8d6227321"
+ },
+ {
+  "id": "p-1038",
+  "tier": "pages",
+  "repo": "yhabib/JavaScript30",
+  "author": "yhabib",
+  "licence": "none stated",
+  "commit": "5199156d09c4661d44ed7f5b5a62b47538c72ebc",
+  "html": "11 - Custom Video Player/index.html",
+  "scripts": [
+   "11 - Custom Video Player/scripts.js"
+  ],
+  "css": [
+   "11 - Custom Video Player/style.css"
+  ],
+  "lines": 50,
+  "sha256": "0d3a0025c5b984ebb4830b47283242ff7a48472c854b7f753373f2796e9c982d"
+ },
+ {
+  "id": "p-113",
+  "tier": "pages",
+  "repo": "DevSahil01/Expense-Tracker-with-vanilla-javascript",
+  "author": "DevSahil01",
+  "licence": "none stated",
+  "commit": "1b8a8de29e35ad9a85c513975b0424e2721c9b67",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [],
+  "lines": 63,
+  "sha256": "c1e0354699cb0a6e9b15099e310c9f84d2ad495ab9048e23e406ad9f24cd603e"
+ },
+ {
+  "id": "p-1158",
+  "tier": "pages",
+  "repo": "bradtraversy/50projects50days",
+  "author": "bradtraversy",
+  "licence": "MIT",
+  "commit": "c92b0bc3a87fc95d44b89552b7b6a2eeb36ca481",
+  "html": "button-ripple-effect/index.html",
+  "scripts": [
+   "button-ripple-effect/script.js"
+  ],
+  "css": [
+   "button-ripple-effect/style.css"
+  ],
+  "lines": 17,
+  "sha256": "1be9101d8fc9e4fb2dba04ea5d14fb6f0cc06f14f84bb3b1307f0dae8581cd9c"
+ },
+ {
+  "id": "p-454",
+  "tier": "pages",
+  "repo": "emmanuelmenyah19-oss/array-ecommerce-catalog",
+  "author": "emmanuelmenyah19-oss",
+  "licence": "none stated",
+  "commit": "66110ada901241b8432638f543054e4fd2b7e675",
+  "html": "gemini-code-1791892093986.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 58,
+  "sha256": "903975320df29a5bec066e1245776b5ef3df0ecb9a4178e2825f465df3c92403"
+ },
+ {
+  "id": "p-685",
+  "tier": "pages",
+  "repo": "Tousif-Ahmad/Expense-tracker",
+  "author": "Tousif-Ahmad",
+  "licence": "none stated",
+  "commit": "e258bcf6966805565bfb0e37451d00edaae1b809",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 224,
+  "sha256": "b3dad144f738f1dfae2aae4bffa9ce44ae7fc1add922f9b11c0751bf86c46159"
+ },
+ {
+  "id": "p-892",
+  "tier": "pages",
+  "repo": "sam-0723/Role-Playing-game",
+  "author": "sam-0723",
+  "licence": "none stated",
+  "commit": "ed85a575eb5ac0a294e230ebecac3c0f98eb9579",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "styles.css"
+  ],
+  "lines": 262,
+  "sha256": "f2a293ecb868a9a0501c1512cf68adef9772e5a483894619c861f2f49b4cfacb"
+ },
+ {
+  "id": "p-998",
+  "tier": "pages",
+  "repo": "deepakviii/50Days-50Projects",
+  "author": "deepakviii",
+  "licence": "none stated",
+  "commit": "a8b34e53cd3c34f992d4ef4571c976eb4f5975f3",
+  "html": "16-Drink-Water/index.html",
+  "scripts": [
+   "16-Drink-Water/script.js"
+  ],
+  "css": [
+   "16-Drink-Water/style.css"
+  ],
+  "lines": 61,
+  "sha256": "33f0fcf06ae69947a80d6126a79e6abb27b798cbce0588b4609c9b430a7432e7"
+ },
+ {
+  "id": "p-1001",
+  "tier": "pages",
+  "repo": "pranshukas/50-Projects-50-Days",
+  "author": "pranshukas",
+  "licence": "none stated",
+  "commit": "1af8e160a139a2ff46375c99dfd09569d0f7d523",
+  "html": "16. Drink Water/index.html",
+  "scripts": [
+   "16. Drink Water/script.js"
+  ],
+  "css": [
+   "16. Drink Water/styles.css"
+  ],
+  "lines": 43,
+  "sha256": "adf18648aed241e5f8b849dcdbe9a3825cd83353ee79c0ff928bdef87f860883"
+ },
+ {
+  "id": "p-972",
+  "tier": "pages",
+  "repo": "Arham-12336/JavaScript30_challange",
+  "author": "Arham-12336",
+  "licence": "MIT",
+  "commit": "69c58aca03f3fbd23ac46c24bfebac004439eb0f",
+  "html": "11 - Custom Video Player/index.html",
+  "scripts": [
+   "11 - Custom Video Player/script.js"
+  ],
+  "css": [
+   "11 - Custom Video Player/style.css"
+  ],
+  "lines": 53,
+  "sha256": "ce74f961fc6f182add03a2d2e6cdbe7081a74ab95ffa14987ceec013001a1f8a"
+ },
+ {
+  "id": "p-1331",
+  "tier": "pages",
+  "repo": "nidhiupman568/CREATIVE-ANIMATED-PROJECTS",
+  "author": "nidhiupman568",
+  "licence": "none stated",
+  "commit": "d995f60cbb6e426bac1af3c8b27fa625d8263ec9",
+  "html": "drum-kits/index.html",
+  "scripts": [
+   "drum-kits/index.js"
+  ],
+  "css": [
+   "drum-kits/style.css"
+  ],
+  "lines": 24,
+  "sha256": "e0d36959a97f1bb9e71717f0b0a5a79e2ba8fce35fe57ac516e6079e4c38f749"
+ },
+ {
+  "id": "p-1344",
+  "tier": "pages",
+  "repo": "MostafaNasrollahpour/extended-hanoi-recursion-lab",
+  "author": "MostafaNasrollahpour",
+  "licence": "none stated",
+  "commit": "78774a0b92abeba35b1ef60fce3c8c97b3a43713",
+  "html": "Project Structure/index.html",
+  "scripts": [
+   "Project Structure/script.js"
+  ],
+  "css": [
+   "Project Structure/stylesheet/css/normalize.css",
+   "Project Structure/stylesheet/css/styles.css",
+   "Project Structure/stylesheet/css/responsive.css"
+  ],
+  "lines": 317,
+  "sha256": "0f90d2f356dd3a56ca9762cbd1b926e29e0dd408f64dc900f3bf2f3b1e7de1b5"
+ },
+ {
+  "id": "p-110",
+  "tier": "pages",
+  "repo": "marialobillo/expense-tracker-js",
+  "author": "marialobillo",
+  "licence": "none stated",
+  "commit": "06afa3dcff694905fc0a573edf180ff8302a2eea",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 76,
+  "sha256": "8ff0ba16e0032865cda9cfff5286b2d8e367337b76c2ac748c3a90c0c264c799"
+ },
+ {
+  "id": "p-795",
+  "tier": "pages",
+  "repo": "Anshika-maurya008/Expensify",
+  "author": "Anshika-maurya008",
+  "licence": "none stated",
+  "commit": "111a0c832414cc4e7c56dba08ff13212bdf15c5a",
+  "html": "index.html",
+  "scripts": [
+   "script.js",
+   "root.js"
+  ],
+  "css": [
+   "style.css",
+   "navbar.css",
+   "root.css"
+  ],
+  "lines": 48,
+  "sha256": "abeaffd557a40217190bdfe64b8901f437bb7c031684ca57f3647513dde1b277"
+ },
+ {
+  "id": "p-579",
+  "tier": "pages",
+  "repo": "ElectronicsSuryansu/PollSystem",
+  "author": "ElectronicsSuryansu",
+  "licence": "none stated",
+  "commit": "7130bd7cdf6340fe23e990963a91aafbe85dab4f",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 44,
+  "sha256": "c6f15edc99703fb6489d01929dccfe225dba92c741c17441429718190d1fc01f"
+ },
+ {
+  "id": "p-1327",
+  "tier": "pages",
+  "repo": "moriletech000/Animated-navbar-1.0",
+  "author": "moriletech000",
+  "licence": "none stated",
+  "commit": "b7b89112e844678f52599120f65c1e7c82877db3",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 53,
+  "sha256": "a7d97cb3258464af22e52d0aeef7be30ec45cc95d2bf832d879b0a621f44c724"
+ },
+ {
+  "id": "p-985",
+  "tier": "pages",
+  "repo": "brienjl/VanillaJavaScriptChallenge",
+  "author": "brienjl",
+  "licence": "none stated",
+  "commit": "70988186574a2164e2fe5f4c295a5acc0f4b58bb",
+  "html": "root/projects/cool-clock/clock.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [
+   "root/projects/cool-clock/style.css"
+  ],
+  "lines": 39,
+  "sha256": "bd71e0ba70802ed4e6af88d789ab381fa6edd23c63a14a75ea04dd3f96bc621f"
+ },
+ {
+  "id": "p-1174",
+  "tier": "pages",
+  "repo": "sanchit0496/javascript-mini-projects",
+  "author": "sanchit0496",
+  "licence": "none stated",
+  "commit": "077f1352250daf846488009b31f5f0902bfa7fcb",
+  "html": "custom-range-slider/index.html",
+  "scripts": [
+   "custom-range-slider/script.js"
+  ],
+  "css": [
+   "custom-range-slider/style.css"
+  ],
+  "lines": 17,
+  "sha256": "43a5d4caea4ee96e6a74e4505a3917462ff016b7bba719b73f772eee7615cfa6"
+ },
+ {
+  "id": "p-1147",
+  "tier": "pages",
+  "repo": "ismailhasir/GuessMyNumber",
+  "author": "ismailhasir",
+  "licence": "none stated",
+  "commit": "7b9412f4b1379181d4a80e66e6fe9091a4bc9e6f",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 48,
+  "sha256": "304c3b1fe33a27120478d027f72a6e6725808b553715934c9c193df3ec0611f5"
+ },
+ {
+  "id": "p-768",
+  "tier": "pages",
+  "repo": "kevinsugengsfu/Histogram-Asn1",
+  "author": "kevinsugengsfu",
+  "licence": "none stated",
+  "commit": "10b199daa2e551a2c4bf59861809de31b40cb7d2",
+  "html": "src/main/resources/static/histogram.html",
+  "scripts": [
+   "src/main/resources/static/js/calculate.js"
+  ],
+  "css": [
+   "src/main/resources/static/stylesheets/histogram.css"
+  ],
+  "lines": 92,
+  "sha256": "30039e633ba90fa184c214c825b40de7786cf82b186945e449afbd8db827b940"
+ },
+ {
+  "id": "p-1148",
+  "tier": "pages",
+  "repo": "SGcpu/JS_mini_projects",
+  "author": "SGcpu",
+  "licence": "MIT",
+  "commit": "f470cfabb9c5e17069f14bd5fd298b3afe4274c8",
+  "html": "clicker/index.html",
+  "scripts": [
+   "clicker/script.js"
+  ],
+  "css": [
+   "clicker/style.css"
+  ],
+  "lines": 14,
+  "sha256": "4b5e9348be091964238d50732eee9182d7f4e2a3e9f3af16b87a40913548ddbc"
+ },
+ {
+  "id": "p-825",
+  "tier": "pages",
+  "repo": "amitwpseo/interactive-virtual-floor-plan",
+  "author": "amitwpseo",
+  "licence": "none stated",
+  "commit": "45816e42b2d1f222d6011a46e34e844ce1a6e258",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 168,
+  "sha256": "0fdf7c720aff1ea4a7548a78da50e23b60539dbd685219019f216137641bb2b4"
+ },
+ {
+  "id": "p-19",
+  "tier": "pages",
+  "repo": "alexmolinaws/bmicalculator",
+  "author": "alexmolinaws",
+  "licence": "CC-BY-4.0",
+  "commit": "0a6f8e0f9855e4c05026ff61dfbd0162e3e2dff2",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "normalize.min.css",
+   "styles.css"
+  ],
+  "lines": 143,
+  "sha256": "b3143efaf0b467edc793df7a4c7c656753d8daf044a660e9c75bc5a23eae48d0"
+ },
+ {
+  "id": "p-1105",
+  "tier": "pages",
+  "repo": "kaizer1v/d3mo",
+  "author": "kaizer1v",
+  "licence": "none stated",
+  "commit": "003d8181deb9f370eb9baf37acb08ec69007b763",
+  "html": "scrollama.html",
+  "scripts": [
+   "dist/bundle.js"
+  ],
+  "css": [
+   "styles/scrollama.css"
+  ],
+  "lines": 378,
+  "sha256": "30a893edebeb26a5f12b4127aa2076003e34515b9383912f728319d4c6cb072d"
+ },
+ {
+  "id": "p-86",
+  "tier": "pages",
+  "repo": "tayab-pabel/shopping-cart",
+  "author": "tayab-pabel",
+  "licence": "none stated",
+  "commit": "ac88dccb7b3094193bc8f80f0840cb6edad9e721",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 64,
+  "sha256": "5d38ca6f23e567c994903fdf020f77ac35307724f9f55b48c3c15246dd12d6e4"
+ },
+ {
+  "id": "p-1003",
+  "tier": "pages",
+  "repo": "SoniBasant/50-Projects-on-JS-DOM",
+  "author": "SoniBasant",
+  "licence": "none stated",
+  "commit": "0e908a2d5cf65b10d8d00ae24226fb77ea744d9c",
+  "html": "B5. Drink Water/drinkWater.html",
+  "scripts": [
+   "B5. Drink Water/drinkWater.js"
+  ],
+  "css": [
+   "B5. Drink Water/drinkWater.css"
+  ],
+  "lines": 39,
+  "sha256": "156ffbff9b647bbf50055e8bb4d9bfc38eb151771db352ddf93d97ea90bcaadf"
+ },
+ {
+  "id": "p-1134",
+  "tier": "pages",
+  "repo": "kaizen12219/50-html-css-javascript-projects",
+  "author": "kaizen12219",
+  "licence": "MIT",
+  "commit": "e02b37d34f5f34ed7ce876f996604b949cc24245",
+  "html": "button-ripple-effect/index.html",
+  "scripts": [
+   "button-ripple-effect/script.js"
+  ],
+  "css": [
+   "button-ripple-effect/style.css"
+  ],
+  "lines": 17,
+  "sha256": "1be9101d8fc9e4fb2dba04ea5d14fb6f0cc06f14f84bb3b1307f0dae8581cd9c"
+ },
+ {
+  "id": "p-504",
+  "tier": "pages",
+  "repo": "jayanibolisetty14/Interactive-Quiz-Mini-E-Commerce-App",
+  "author": "jayanibolisetty14",
+  "licence": "none stated",
+  "commit": "91714c241f4e34dd71784ff3bd4ed593b4cee497",
+  "html": "Interactive-Quiz-Mini-E-Commerce-App/index.html",
+  "scripts": [
+   "Interactive-Quiz-Mini-E-Commerce-App/app.js"
+  ],
+  "css": [
+   "Interactive-Quiz-Mini-E-Commerce-App/styles.css"
+  ],
+  "lines": 216,
+  "sha256": "65eba27f909830d6a8b387c89cfcab608d51124d7344e63729f465df62974ba7"
+ },
+ {
+  "id": "p-1166",
+  "tier": "pages",
+  "repo": "vi-shaal/100-Web-Projects",
+  "author": "vi-shaal",
+  "licence": "none stated",
+  "commit": "ace604d42b0843ab52a4e3414c40beec75d45b76",
+  "html": "Button Ripple Effect/index.html",
+  "scripts": [
+   "Button Ripple Effect/app.js"
+  ],
+  "css": [
+   "Button Ripple Effect/style.css"
+  ],
+  "lines": 19,
+  "sha256": "f5122e0ec2f1aae46471572f19a2de4bbdadfa416b28e1450c0aed4c568e7bb9"
+ },
+ {
+  "id": "p-189",
+  "tier": "pages",
+  "repo": "shiwirockztar/clock",
+  "author": "shiwirockztar",
+  "licence": "none stated",
+  "commit": "b356330f2a836afc398648f6aa3722b1cc4912c1",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 32,
+  "sha256": "769b064099e7e1ac3b15b7fd4e6ef8eeecacda515707c26be91db4502c024358"
+ },
+ {
+  "id": "p-122",
+  "tier": "pages",
+  "repo": "Salim66/Pricing-Calculator-by-Vanilla-JS",
+  "author": "Salim66",
+  "licence": "none stated",
+  "commit": "d3799587fc4b6c600d2838c3ee0aaa18e4ca671e",
+  "html": "index.html",
+  "scripts": [
+   "assets/js/script.js"
+  ],
+  "css": [
+   "assets/css/style.css"
+  ],
+  "lines": 18,
+  "sha256": "4a34df9f2398411e7d5a9a42cf28e211a39850563961035ff74f2b0917f3a4d6"
+ },
+ {
+  "id": "p-342",
+  "tier": "pages",
+  "repo": "pawelnosko/cloud-timeline",
+  "author": "pawelnosko",
+  "licence": "none stated",
+  "commit": "9fb8e3ba32134f891e922eb931ab35b197676143",
+  "html": "timeline.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 118,
+  "sha256": "b287f99300e8ed637702ea0e4cfdcb17c9f5ff09d29a4b1499fe1388eed0bede"
+ },
+ {
+  "id": "p-43",
+  "tier": "pages",
+  "repo": "svivian/sv-sortable-js",
+  "author": "svivian",
+  "licence": "MIT",
+  "commit": "adfe2cb035abaac2d93efd3ef4e8ab452dadd508",
+  "html": "demo/basic.html",
+  "scripts": [
+   "src/sv-sortable.js",
+   "(inline)"
+  ],
+  "css": [
+   "demo/styles.css"
+  ],
+  "lines": 142,
+  "sha256": "95e7dd2d2963574943168518447507e465eec169dc93f22c90d73666de22182c"
+ },
+ {
+  "id": "p-954",
+  "tier": "pages",
+  "repo": "ayezabashir/Vanilla-Javascript-Projects",
+  "author": "ayezabashir",
+  "licence": "none stated",
+  "commit": "dff66fe8cbdc6d50b6a567f56da1948ebfd2fb5b",
+  "html": "Clock/index.html",
+  "scripts": [
+   "Clock/main.js"
+  ],
+  "css": [
+   "Clock/styles.css"
+  ],
+  "lines": 39,
+  "sha256": "3276629d1fd32d15e98f3de1dd5c721e15186badc3169d795757a1c5c0c8fa16"
+ },
+ {
+  "id": "p-871",
+  "tier": "pages",
+  "repo": "meenasurjuse/Thermometer",
+  "author": "meenasurjuse",
+  "licence": "none stated",
+  "commit": "9265833c395b2274edcdd846ec03152e25db5c6c",
+  "html": "P.html",
+  "scripts": [
+   "App.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 36,
+  "sha256": "584b8b492b8902103aebf5acd675bd62c1902eadd5a71d3fd8c63f90a321f917"
+ },
+ {
+  "id": "p-1058",
+  "tier": "pages",
+  "repo": "Afrin-Poushi/JS_in_30_days",
+  "author": "Afrin-Poushi",
+  "licence": "none stated",
+  "commit": "27e08fb999f993b386f038ad5a5b13f6a0fdd752",
+  "html": "L21_Geolocation/index.html",
+  "scripts": [
+   "L21_Geolocation/geolocation.js"
+  ],
+  "css": [
+   "L21_Geolocation/index.css"
+  ],
+  "lines": 25,
+  "sha256": "230f043e117847b6ac141d505a2e075e202b7bced674e1ece2e4f7c61c9e7888"
+ },
+ {
+  "id": "p-995",
+  "tier": "pages",
+  "repo": "PacktPublishing/50-Projects-In-50-Days---HTML-CSS-JavaScript",
+  "author": "PacktPublishing",
+  "licence": "MIT",
+  "commit": "e2bcd28bfbdd86dab1db4c4eaeb130a0f6e0b1b6",
+  "html": "button-ripple-effect/index.html",
+  "scripts": [
+   "button-ripple-effect/script.js"
+  ],
+  "css": [
+   "button-ripple-effect/style.css"
+  ],
+  "lines": 17,
+  "sha256": "d15a313edb79316e79c35743faa696cfaab0effc525b7bf4ec5344b9ba3bdedf"
+ },
+ {
+  "id": "p-802",
+  "tier": "pages",
+  "repo": "aslam-oops/PERSONAL-EXPENSE-TRACKER-",
+  "author": "aslam-oops",
+  "licence": "none stated",
+  "commit": "78fd2606d885776ee21f91175c337892b3d7f0a8",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 112,
+  "sha256": "c16a505700c72557acaeac0e0b98da1bb8625c1bcad8d65377520cb6a3b60446"
+ },
+ {
+  "id": "p-694",
+  "tier": "pages",
+  "repo": "PJsky/VanillaJSSorting",
+  "author": "PJsky",
+  "licence": "none stated",
+  "commit": "6c2fb8aa64d905719b57f266a2e6b9129fc9b0aa",
+  "html": "app/index.html",
+  "scripts": [
+   "app/script.js"
+  ],
+  "css": [
+   "app/style.css"
+  ],
+  "lines": 224,
+  "sha256": "e8ee1ebc817263494fb55e07cf4318eca978f5dc19929f421e3e69139b4466ba"
+ },
+ {
+  "id": "p-145",
+  "tier": "pages",
+  "repo": "AlinaZahraHub/Vector-Character-Generator",
+  "author": "AlinaZahraHub",
+  "licence": "none stated",
+  "commit": "1caa00af80fbb0a1cb89c80a8a6fb1f41c02c8fd",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 41,
+  "sha256": "2bf344347a6400c45c5d2fc6be446cf679b08c908237719dc8a8e90fac5951ed"
+ },
+ {
+  "id": "p-351",
+  "tier": "pages",
+  "repo": "uiuxlabz/css-timeline-html-template",
+  "author": "uiuxlabz",
+  "licence": "none stated",
+  "commit": "e3fd134a508062a0bf096a5034ab007a1f70de35",
+  "html": "index.html",
+  "scripts": [
+   "assets/js/main.js"
+  ],
+  "css": [
+   "assets/css/style.css"
+  ],
+  "lines": 76,
+  "sha256": "3cc7d991bef094cd18589557a9a1f1ceaf8cf7ac339c830481630c9525ad000d"
+ },
+ {
+  "id": "p-1121",
+  "tier": "pages",
+  "repo": "Milan-C-I/codePen-Snippets",
+  "author": "Milan-C-I",
+  "licence": "none stated",
+  "commit": "9ac6fbc865df8526d9d2e6e47cd7716df11f18f4",
+  "html": "cursor-hover-animation/index.html",
+  "scripts": [
+   "cursor-hover-animation/index.js"
+  ],
+  "css": [
+   "cursor-hover-animation/style.css"
+  ],
+  "lines": 82,
+  "sha256": "b3a90e9542733363c7d2bd1634eee3ab6883c632c31079bfc7ed3152df3583aa"
+ },
+ {
+  "id": "p-90",
+  "tier": "pages",
+  "repo": "vckhanhitiu1/ShoppingCartWithVanillaJavascript",
+  "author": "vckhanhitiu1",
+  "licence": "none stated",
+  "commit": "7fd40358a3cee6a4205bec856aaeb6af24773c1d",
+  "html": "index.html",
+  "scripts": [
+   "js/app.js"
+  ],
+  "css": [
+   "css/normalize.css",
+   "css/skeleton.css",
+   "css/custom.css"
+  ],
+  "lines": 50,
+  "sha256": "7a429c59e2d1812f7767f8717853e76caa9325723f67392803ee232fab318696"
+ },
+ {
+  "id": "p-316",
+  "tier": "pages",
+  "repo": "biobot-01/loan-calculator",
+  "author": "biobot-01",
+  "licence": "none stated",
+  "commit": "0e3b67b7877d6dc4bafdac9c6125cb5aaffe2d00",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [],
+  "lines": 41,
+  "sha256": "501a7d90cdcb693f3710e6eeac7b0cc622183f42a26933faffb0250d97ed415b"
+ },
+ {
+  "id": "p-488",
+  "tier": "pages",
+  "repo": "leonardomso/budget-app",
+  "author": "leonardomso",
+  "licence": "none stated",
+  "commit": "fa5246110be496fb52db139f7bc006c6fb6a1f4e",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 275,
+  "sha256": "6ed06228e00e1bfca25adadffae05b5419de9b174b58c13de478ab9e87996b7a"
+ },
+ {
+  "id": "p-664",
+  "tier": "pages",
+  "repo": "Harshbhakre/GraphTask-Visualizer",
+  "author": "Harshbhakre",
+  "licence": "none stated",
+  "commit": "c941cb8944dfe86ca21d58e47ea66c0dca306acc",
+  "html": "index.html",
+  "scripts": [
+   "java.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 62,
+  "sha256": "36db81532c69a054232ccdbfae7aa2715c68fee9847ce2953a55a17b0fb6bffa"
+ },
+ {
+  "id": "p-794",
+  "tier": "pages",
+  "repo": "anisamahmood45-cmyk/expense-tracker",
+  "author": "anisamahmood45-cmyk",
+  "licence": "none stated",
+  "commit": "430b6c8d7402fea0cfc28341c4f6355c358cd816",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 248,
+  "sha256": "c04d769b9cd6f070237b43ba742bcc711d37b61dd17fc901ff9ecfa5e4f16d30"
+ },
+ {
+  "id": "p-347",
+  "tier": "pages",
+  "repo": "PRAJESHH11/CountdownTimerVanillaJs",
+  "author": "PRAJESHH11",
+  "licence": "none stated",
+  "commit": "4d0333f87c23032aaf49346a90308bf5c798314d",
+  "html": "index.html",
+  "scripts": [
+   "javascript/app.js"
+  ],
+  "css": [
+   "css/style.css"
+  ],
+  "lines": 15,
+  "sha256": "802bd88946690776b96878de4ee2627f17ca2f86bb35fecbfec916a92c499947"
+ },
+ {
+  "id": "p-66",
+  "tier": "pages",
+  "repo": "abdullahalnoor/vanilla-javascript-invoice",
+  "author": "abdullahalnoor",
+  "licence": "none stated",
+  "commit": "30e64c0ff1ab65973be66192beda83fc7c0c142e",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 60,
+  "sha256": "6b9df48791842dc2b7ec5d20e0c13ad2b90e40dc0180298e74520ad5e1ac4c95"
+ },
+ {
+  "id": "p-433",
+  "tier": "pages",
+  "repo": "GeorgiiIT/Table_FoodPrices_JavaScript",
+  "author": "GeorgiiIT",
+  "licence": "none stated",
+  "commit": "663edd11f535f065b852c04f4ce5dbd2fa5241e1",
+  "html": "index.html",
+  "scripts": [
+   "app/index.js"
+  ],
+  "css": [
+   "css/style.css"
+  ],
+  "lines": 67,
+  "sha256": "e6f1f1fcb854e55ed221b5651c5aad69f0adc96106b1e82c0cc5bade4a5d50c6"
+ },
+ {
+  "id": "p-502",
+  "tier": "pages",
+  "repo": "sindhura2008/Interactive-Quiz-Mini-E-Commerce-App",
+  "author": "sindhura2008",
+  "licence": "none stated",
+  "commit": "df65c185df7dd8019324576090fc4c9ed6b2b7a8",
+  "html": "indexi.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [],
+  "lines": 162,
+  "sha256": "726f31b0ec8ecee94b0673a249cf3ed3712f137b02a7b5444a4884e7f654ba35"
+ },
+ {
+  "id": "p-1125",
+  "tier": "pages",
+  "repo": "Karl-Horning/codepen-pens",
+  "author": "Karl-Horning",
+  "licence": "MIT",
+  "commit": "98605c438f8724807aaaeef33875ca0451f03ba6",
+  "html": "src/pens/javascript/animated-download-button-svg/index.html",
+  "scripts": [
+   "src/pens/javascript/animated-download-button-svg/script.js"
+  ],
+  "css": [
+   "src/pens/javascript/animated-download-button-svg/styles.css"
+  ],
+  "lines": 23,
+  "sha256": "a0d99440df81ebada810ec56e283ba28d50867438692456b3968965743010f4d"
+ },
+ {
+  "id": "p-1117",
+  "tier": "pages",
+  "repo": "salmancz/html-css-javascript-100-web-projects",
+  "author": "salmancz",
+  "licence": "MIT",
+  "commit": "1612888df2eb758aed241297e89e0c374eb4d90a",
+  "html": "016-drink water/index.html",
+  "scripts": [
+   "016-drink water/script.js"
+  ],
+  "css": [
+   "016-drink water/style.css"
+  ],
+  "lines": 41,
+  "sha256": "ead56a7478fdf83f604d76e5e8b571f3025f21e4a4129c65c694348cf9a6ddfd"
+ },
+ {
+  "id": "p-1149",
+  "tier": "pages",
+  "repo": "Yes-Amrit/DOM-PROJECTS",
+  "author": "Yes-Amrit",
+  "licence": "none stated",
+  "commit": "fee8a5c74e2637b3b46bf2c8b926d1ff7a2bfd4c",
+  "html": "p7-Dragon-run/index.html",
+  "scripts": [
+   "p7-Dragon-run/script.js"
+  ],
+  "css": [
+   "p7-Dragon-run/style.css"
+  ],
+  "lines": 64,
+  "sha256": "fbcdbc5a71ba738fb7be35842b89b58d3b8cc246c26d2f7e6465222526ac64e8"
+ },
+ {
+  "id": "p-974",
+  "tier": "pages",
+  "repo": "sagarmittal1/JavaScript30",
+  "author": "sagarmittal1",
+  "licence": "MIT",
+  "commit": "cff045a56f481afb1d070a06dce302e0aad57b85",
+  "html": "21-Geolocation/index.html",
+  "scripts": [
+   "21-Geolocation/main.js"
+  ],
+  "css": [
+   "21-Geolocation/style.css"
+  ],
+  "lines": 13,
+  "sha256": "53f1b460afe359877482148e71076e7800efad2b4b6a93d22195f3be03fe303d"
+ },
+ {
+  "id": "p-492",
+  "tier": "pages",
+  "repo": "BasimAhmedKhan/Budgeting-Web-App",
+  "author": "BasimAhmedKhan",
+  "licence": "MIT",
+  "commit": "06d34abd2fd586c5fcad495f65816abc3816933c",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "styles.css"
+  ],
+  "lines": 70,
+  "sha256": "211a980d07af0f525bf7b4129a61953d5740501904e7c3a5622c0c507741cda2"
+ },
+ {
+  "id": "p-247",
+  "tier": "pages",
+  "repo": "Mashaallah12/task-manager-dashboard",
+  "author": "Mashaallah12",
+  "licence": "none stated",
+  "commit": "7de62d9f95bd67ede6f044dcada0d95b77a3a138",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 153,
+  "sha256": "1fc883203db7931ba58ae504ea196070c9d9ffb93b8b761ef9af8b2fc5b52249"
+ },
+ {
+  "id": "p-476",
+  "tier": "pages",
+  "repo": "sarihaddusiddhartha36/-Restaurant-Billing-System",
+  "author": "sarihaddusiddhartha36",
+  "licence": "none stated",
+  "commit": "3701af5cb8ab356ff5f19d45247d224f80b2e197",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 122,
+  "sha256": "5a520be927406701daa7fb55fd9741501d5fbbe021d735c809b6f8fdbdf3a9ff"
+ },
+ {
+  "id": "p-683",
+  "tier": "pages",
+  "repo": "qianbrady/termtideweb",
+  "author": "qianbrady",
+  "licence": "MIT",
+  "commit": "991ddebfb85ac4a98bc346f3654ec27277d2566e",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 167,
+  "sha256": "1eb67b52019c86fd4629c8705cf0b9ea0d3867a5d1a7f006f5d6b1a2b7deb8b0"
+ },
+ {
+  "id": "p-605",
+  "tier": "pages",
+  "repo": "ndayishimiyeeric/odalton-portfolio",
+  "author": "ndayishimiyeeric",
+  "licence": "none stated",
+  "commit": "d19289ecd04a23b8161d6ec590e0260ffa47ef36",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "styles.css"
+  ],
+  "lines": 308,
+  "sha256": "db4c1b9f90fbbff4fe7492e078f6e44e8e1cd92f959d5960df8029d88494d137"
+ },
+ {
+  "id": "p-1284",
+  "tier": "pages",
+  "repo": "AlexRMcKenzie/javascript-basic-projects",
+  "author": "AlexRMcKenzie",
+  "licence": "none stated",
+  "commit": "72c108b34e60a290bc4c252285317783eeb85287",
+  "html": "10-scroll/final/index.html",
+  "scripts": [
+   "10-scroll/final/app.js"
+  ],
+  "css": [
+   "10-scroll/final/styles.css"
+  ],
+  "lines": 54,
+  "sha256": "e8a75d5a69c50c952cda1ce9a0ae0484eb0094de888edfb0c55adf7336186f30"
+ },
+ {
+  "id": "p-1004",
+  "tier": "pages",
+  "repo": "afuzapratama/50-Days-CSS-html-JavaScript-Projects",
+  "author": "afuzapratama",
+  "licence": "none stated",
+  "commit": "5811ee31aeca5bdf2c9a893f70b58c08b2e196be",
+  "html": "Drink-Water/index.html",
+  "scripts": [
+   "Drink-Water/script.js"
+  ],
+  "css": [
+   "Drink-Water/style.css"
+  ],
+  "lines": 41,
+  "sha256": "08c5c29316b53b25329c11de5842c7a18a7a2efe65fd879028f1f46a62c0c37e"
+ },
+ {
+  "id": "p-1101",
+  "tier": "pages",
+  "repo": "halbe/css-lighting-textures",
+  "author": "halbe",
+  "licence": "none stated",
+  "commit": "3aaf93576b9f1d1bcd3a88e5a2352ac4d0622490",
+  "html": "rain.html",
+  "scripts": [
+   "rain.js"
+  ],
+  "css": [
+   "rain.css"
+  ],
+  "lines": 214,
+  "sha256": "99f116cc1bc98f3f9697f44a7b3e32540009e60172cd99b83dee80f6a6807381"
+ },
+ {
+  "id": "p-571",
+  "tier": "pages",
+  "repo": "BlxrryFxce17/looksmax-score-calculator",
+  "author": "BlxrryFxce17",
+  "licence": "none stated",
+  "commit": "fcb7d67085a1c788e3f1d378bb36b6dcbe408f23",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 315,
+  "sha256": "9d0d92944b081e8e69e6a730d9f19394f9ae3ab76e5d420ef385c7dcb4f155c0"
+ },
+ {
+  "id": "p-17",
+  "tier": "pages",
+  "repo": "ARTEMIST06/expense-tracker",
+  "author": "ARTEMIST06",
+  "licence": "none stated",
+  "commit": "b7cff64cd5b9e343f14443480a9c9f6cb82db787",
+  "html": "index.html",
+  "scripts": [
+   "js/expenses.js",
+   "js/app.js"
+  ],
+  "css": [
+   "css/style.css"
+  ],
+  "lines": 262,
+  "sha256": "09002e1896129921b236dc383a72d60a05033459b84a9fbc11914d6366c2ebf9"
+ },
+ {
+  "id": "p-1151",
+  "tier": "pages",
+  "repo": "ayush4828/Javascript-Mini-Projects-",
+  "author": "ayush4828",
+  "licence": "none stated",
+  "commit": "16d7ea1b528364d7b4311c1c81464673b4d1b7c6",
+  "html": "Clicker/index.html",
+  "scripts": [
+   "Clicker/scripts.js"
+  ],
+  "css": [
+   "Clicker/styles.css"
+  ],
+  "lines": 56,
+  "sha256": "6099c22c078f6d92b915cf03e2bc47822fc956e999f2cf09619e23db8ea05c62"
+ },
+ {
+  "id": "p-135",
+  "tier": "pages",
+  "repo": "mafzalkalwardev/logistics-pro-website",
+  "author": "mafzalkalwardev",
+  "licence": "MIT",
+  "commit": "f8a587d4631a0ba3fd22fa221c962caba5466b27",
+  "html": "index.html",
+  "scripts": [
+   "js/script.js"
+  ],
+  "css": [
+   "css/style.css"
+  ],
+  "lines": 182,
+  "sha256": "29ae51cabe28cc095bf4e35bf7c5f7b8b35d6ec490af48fef053d5889bec8851"
+ },
+ {
+  "id": "p-62",
+  "tier": "pages",
+  "repo": "rachnakafle/dataTable",
+  "author": "rachnakafle",
+  "licence": "none stated",
+  "commit": "5b75ea7890cfd68ebd36e8d326b405c1343a0127",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 66,
+  "sha256": "8659c1d41d02bb1470f21166adc8851f4e3f43a6aedd0e88dfb32b60bbabc6bf"
+ },
+ {
+  "id": "p-945",
+  "tier": "pages",
+  "repo": "LornaRoberts/NBAchart",
+  "author": "LornaRoberts",
+  "licence": "none stated",
+  "commit": "cb32cf2e5048ec35018d2b7f4ab9961281866ec1",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "app.css"
+  ],
+  "lines": 115,
+  "sha256": "a4894cdeafd90a188fdde1bba9975174b403ce635e5672e5a007e8015748c18b"
+ },
+ {
+  "id": "p-246",
+  "tier": "pages",
+  "repo": "mubarak-jimoh/task-tracker-dashboard",
+  "author": "mubarak-jimoh",
+  "licence": "MIT",
+  "commit": "748a94eab137e73ce06705be8223bda65aab14f8",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 112,
+  "sha256": "215c4d27c362f9a2b2b329600cfddc235db78684f6dc61aff178bfae90d34222"
+ },
+ {
+  "id": "p-505",
+  "tier": "pages",
+  "repo": "srushin07/mini-shop",
+  "author": "srushin07",
+  "licence": "none stated",
+  "commit": "a670de714266cbc39a31420c3df65f2bb70e3959",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 134,
+  "sha256": "b1ab17c35adebc9ebc04fa88db813e26a4fa3960855cbda6a0178e28d86bdad1"
+ },
+ {
+  "id": "p-35",
+  "tier": "pages",
+  "repo": "tonynicoldev/price-list",
+  "author": "tonynicoldev",
+  "licence": "none stated",
+  "commit": "b3b222201969e9ac2ce696c9375b2aae5d6fe292",
+  "html": "PriceList1/priceList1.html",
+  "scripts": [
+   "PriceList1/priceList1.js"
+  ],
+  "css": [
+   "PriceList1/priceList1.css"
+  ],
+  "lines": 19,
+  "sha256": "f75d3c6bda0638a8ce0be11d702349af3d75e70ea93d7f9d3124c8bfdd6f398b"
+ },
+ {
+  "id": "p-1281",
+  "tier": "pages",
+  "repo": "mina-atallah/vanilla-javascript-projects",
+  "author": "mina-atallah",
+  "licence": "none stated",
+  "commit": "b30f39fa8e219e3c1e0487fe680e78d8b6325b40",
+  "html": "09-scroll/index.html",
+  "scripts": [
+   "09-scroll/app.js"
+  ],
+  "css": [
+   "09-scroll/styles.css"
+  ],
+  "lines": 53,
+  "sha256": "04fbde25cf9c9fa44c5b731480c431a304e0c05bfe97318e80f20ec89b722f38"
+ },
+ {
+  "id": "p-863",
+  "tier": "pages",
+  "repo": "veeteefunk/thermometer",
+  "author": "veeteefunk",
+  "licence": "none stated",
+  "commit": "145817df33a215e6ca2d43f2ac0c24b5376f1abc",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 18,
+  "sha256": "768ec024090087d27f1a20ecba55ce7c390a5d59ddf7a8d49e1791ba30a6d55a"
+ },
+ {
+  "id": "p-497",
+  "tier": "pages",
+  "repo": "Usman868/StoreCart",
+  "author": "Usman868",
+  "licence": "none stated",
+  "commit": "ea7845d7325cdf78adb13e4bdf52426b18dba023",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [],
+  "lines": 30,
+  "sha256": "06b7a87b8dbc3a73913b745ccd34c7a9f22da0e4399317d1f412e063b23be7c5"
+ },
+ {
+  "id": "p-1012",
+  "tier": "pages",
+  "repo": "tinspham209/50projects50days",
+  "author": "tinspham209",
+  "licence": "none stated",
+  "commit": "03cc93310c77384dc4d540f7f719b80f244b1e7d",
+  "html": "16-drink-water/index.html",
+  "scripts": [
+   "16-drink-water/script.js"
+  ],
+  "css": [
+   "16-drink-water/style.css"
+  ],
+  "lines": 48,
+  "sha256": "677d99c6b166cd9ab499ab468284c0323cd7ccf861c83519128ec637e2b81f7b"
+ },
+ {
+  "id": "p-469",
+  "tier": "pages",
+  "repo": "Logan360S/Javascript2",
+  "author": "Logan360S",
+  "licence": "none stated",
+  "commit": "b66aedd940001be92a5718c4daa565292bd05bd3",
+  "html": "index.html",
+  "scripts": [
+   "js2.js"
+  ],
+  "css": [
+   "styles.css"
+  ],
+  "lines": 69,
+  "sha256": "037e9e153151750a3cf05e039ed4731075e0bce08399c7fd43df78e09daf6564"
+ },
+ {
+  "id": "p-188",
+  "tier": "pages",
+  "repo": "sitowebveloce/js-css-svg-clock",
+  "author": "sitowebveloce",
+  "licence": "none stated",
+  "commit": "8f84581d37f67bfec1d713c0e9e016aa32e35cc5",
+  "html": "index.html",
+  "scripts": [
+   "js/main.js"
+  ],
+  "css": [
+   "css/main.css"
+  ],
+  "lines": 19,
+  "sha256": "9fcda436d455d3f520960b231ceccebe1b689f3ffa91110c45a1fb68f7596e29"
+ },
+ {
+  "id": "p-457",
+  "tier": "pages",
+  "repo": "Code-space97/Shopping-Cart",
+  "author": "Code-space97",
+  "licence": "none stated",
+  "commit": "0a80fc8fc7ba25cc01f7ce221ecae81d0faa4ae3",
+  "html": "project/index.html",
+  "scripts": [
+   "project/script.js"
+  ],
+  "css": [],
+  "lines": 179,
+  "sha256": "f8b17a0f36f3f14214bf1fc4044c12cdcccce205c10bcf90442a39355ddc654e"
+ },
+ {
+  "id": "p-478",
+  "tier": "pages",
+  "repo": "gokul2717/Simple_Restaurant_Billing",
+  "author": "gokul2717",
+  "licence": "none stated",
+  "commit": "ad057c751ae4556065e8e0b20eabbe98f8b1f452",
+  "html": "b-fast.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 51,
+  "sha256": "e4602aebf5d0c6c27db599436216976de4a9d9c9b1334aabfb69780246cce1fb"
+ },
+ {
+  "id": "p-71",
+  "tier": "pages",
+  "repo": "Ashik-Mahmud/multiline-invoice",
+  "author": "Ashik-Mahmud",
+  "licence": "none stated",
+  "commit": "997f2ea9d06a887f62d7aee28ffa34f779f17d69",
+  "html": "index.html",
+  "scripts": [
+   "assets/js/app.js"
+  ],
+  "css": [
+   "assets/css/style.css"
+  ],
+  "lines": 150,
+  "sha256": "77eaf78c5f30f5c26cb9afea0bbe5f212e5c07c832a7508ad5cb40104169f176"
+ },
+ {
+  "id": "p-576",
+  "tier": "pages",
+  "repo": "varma077/BMI-Calculator-Web-Application",
+  "author": "varma077",
+  "licence": "none stated",
+  "commit": "6a0863edc9bf346bea7563ed8e4540da79b8af8a",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 157,
+  "sha256": "b98eb87bbc2d0aa3c7bfeae4af56bcc73cdf99e4502baba7426b17ca958f465d"
+ },
+ {
+  "id": "p-108",
+  "tier": "pages",
+  "repo": "bibas-17/Expense-tracker",
+  "author": "bibas-17",
+  "licence": "none stated",
+  "commit": "8598d4b934f0b8ba9700e88026839cb048acd216",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "styles.css"
+  ],
+  "lines": 69,
+  "sha256": "0130642cd71065dc0d784d62bed797b80af8e6cf6f918e9e80e1108d46d2bbfd"
+ },
+ {
+  "id": "p-869",
+  "tier": "pages",
+  "repo": "rahulkr23/Animated-Thermometer-Using-Unicode",
+  "author": "rahulkr23",
+  "licence": "none stated",
+  "commit": "5084d3298ab6c34abc7c3e828f5da23681a6c027",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "index.css"
+  ],
+  "lines": 22,
+  "sha256": "2c5331cb06792ef436fbe950a32aee9d9c37b7f0b3c48e12b9a597dfb64ceeeb"
+ },
+ {
+  "id": "p-547",
+  "tier": "pages",
+  "repo": "salim6x/Interactive-Quiz-Game",
+  "author": "salim6x",
+  "licence": "none stated",
+  "commit": "80d504d3b6c159e762816e1913c2f71b1ad99eb9",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 189,
+  "sha256": "ed3545f580ccc4a76ab9f3d23854904d6d5ecd767207974a9129e3149e9dc8b6"
+ },
+ {
+  "id": "p-491",
+  "tier": "pages",
+  "repo": "CSoC-2020/Project-Budget-Web-app",
+  "author": "CSoC-2020",
+  "licence": "none stated",
+  "commit": "830bd9cca757e7eeb454a5e6f6b5323af82ee452",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 275,
+  "sha256": "fae38f5db93c7922711b44358edd2a912da8d33dade1747077186ad9d3d12fde"
+ },
+ {
+  "id": "p-225",
+  "tier": "pages",
+  "repo": "CyberTekena/KPI-Calculator",
+  "author": "CyberTekena",
+  "licence": "none stated",
+  "commit": "60613caef0778488d17e5832c8e3e9725e97d01d",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "styles.css"
+  ],
+  "lines": 126,
+  "sha256": "ccb24bcf108d2479fe7eb634c3cc6b8a81e57cb768d2c07fb9d3797e18e30398"
+ },
+ {
+  "id": "p-1373",
+  "tier": "pages",
+  "repo": "yigiteryelkovan/svg-data-map-turkey",
+  "author": "yigiteryelkovan",
+  "licence": "none stated",
+  "commit": "b8d89ed6b0e6f2e2879e99edffd8cbd4a2fa1223",
+  "html": "index.html",
+  "scripts": [
+   "js/app.js",
+   "js/polyfill.js"
+  ],
+  "css": [
+   "css/app.css"
+  ],
+  "lines": 49,
+  "sha256": "02a581af382d26bdeee18c6fdabe5430b8e478cef50c47f211bcf639f7be1662"
+ },
+ {
+  "id": "p-424",
+  "tier": "pages",
+  "repo": "jyothiaravind123/Sort-Filter",
+  "author": "jyothiaravind123",
+  "licence": "none stated",
+  "commit": "0f13e62d2bb0e0bab43cfda808a2dae71aac03ef",
+  "html": "Table.html",
+  "scripts": [
+   "Table.js"
+  ],
+  "css": [
+   "Table.css"
+  ],
+  "lines": 32,
+  "sha256": "f1447f2731a9b9989ccff58000b5afaa3a7b0d1f2862f88d8dc8045e6c44a565"
+ },
+ {
+  "id": "p-322",
+  "tier": "pages",
+  "repo": "codingXllama/Loan-Calculator",
+  "author": "codingXllama",
+  "licence": "none stated",
+  "commit": "fb0b437bc470976138863269132e9fcb65a36645",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [],
+  "lines": 30,
+  "sha256": "87fb9be02abc57fabe76dacad0f3684a4790f05523c5b309a65d4fd3a8b93c0c"
+ },
+ {
+  "id": "p-708",
+  "tier": "pages",
+  "repo": "venkateshamatam/sortingVisualizer",
+  "author": "venkateshamatam",
+  "licence": "none stated",
+  "commit": "8857f39f2b402af82348cb0a901058b0302c29a0",
+  "html": "index.html",
+  "scripts": [
+   "scripts/main.js",
+   "scripts/visualizations.js",
+   "scripts/bubble_sort.js",
+   "scripts/selection_sort.js",
+   "scripts/insertion_sort.js",
+   "scripts/merge_sort.js",
+   "scripts/quick_sort.js",
+   "scripts/heap_sort.js"
+  ],
+  "css": [
+   "css/style.css"
+  ],
+  "lines": 400,
+  "sha256": "65a4d4ce1f68bd13ad8b915df59582a5caf641a333c429d6e9a14bbbd83368a6"
+ },
+ {
+  "id": "p-997",
+  "tier": "pages",
+  "repo": "dinomoon/50projects50days",
+  "author": "dinomoon",
+  "licence": "none stated",
+  "commit": "4f895a1516365db4a6e68f8fe0b6089e7c7cc12b",
+  "html": "16. Drink Water/index.html",
+  "scripts": [
+   "16. Drink Water/app.js"
+  ],
+  "css": [
+   "16. Drink Water/style.css"
+  ],
+  "lines": 43,
+  "sha256": "1888a702b9594d42ca274e7f24cbd89fda82384d0adeb32f361246a7a8505b16"
+ },
+ {
+  "id": "p-182",
+  "tier": "pages",
+  "repo": "muhammadjon1605/SVG-clock-in-js",
+  "author": "muhammadjon1605",
+  "licence": "none stated",
+  "commit": "63208e9012f8918e7f0e0f42b1d3b88c418eb978",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 29,
+  "sha256": "318a0f2b360e0c20dbcec106630c23a8499e307c2a86e812c0dd13f289b06a47"
+ },
+ {
+  "id": "p-487",
+  "tier": "pages",
+  "repo": "kristyburge/budget-app",
+  "author": "kristyburge",
+  "licence": "none stated",
+  "commit": "34e302ca5873f96abb42f2f12c41059f622a5c7d",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 291,
+  "sha256": "ddcf21e37e735f48356b9324da5cb6281fe8a59fb8ad9c4ab2f4d2f2223abfc5"
+ },
+ {
+  "id": "p-864",
+  "tier": "pages",
+  "repo": "johnmartinezolarte/Thermometer",
+  "author": "johnmartinezolarte",
+  "licence": "none stated",
+  "commit": "3cd44dd6c41387ebfdef9b694c86c7bfe2514970",
+  "html": "index.html",
+  "scripts": [
+   "main.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 24,
+  "sha256": "d4365ab8525cfd27bc7fb3fbfab6cb6ca8cf4f6f2964551f2482db80f5e8068d"
+ },
+ {
+  "id": "p-173",
+  "tier": "pages",
+  "repo": "njmsaikat/clock",
+  "author": "njmsaikat",
+  "licence": "MIT",
+  "commit": "2255f2b2272d84564b146d111119c37fd624da8a",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 43,
+  "sha256": "b04200926ef71ee11085903d03e76d6783967eb53a09ff9f19befddc955cbad1"
+ },
+ {
+  "id": "p-325",
+  "tier": "pages",
+  "repo": "ludo06000/loanCalculator",
+  "author": "ludo06000",
+  "licence": "none stated",
+  "commit": "1c5433008f2238313f53fe7b6feb6e4e9ef9587b",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 32,
+  "sha256": "fc994bfd8d59299ff311896906dc7874f0da28c6c82b69454a3378f6595a6938"
+ },
+ {
+  "id": "p-1179",
+  "tier": "pages",
+  "repo": "nxr-dine/HTML-CSS-JS-mini-projects",
+  "author": "nxr-dine",
+  "licence": "none stated",
+  "commit": "cfbb81fdfd44c1ed4d0baaa3a3feeeba5f990c43",
+  "html": "Project 1 - Responsive Card Slider/index.html",
+  "scripts": [
+   "Project 1 - Responsive Card Slider/script.js"
+  ],
+  "css": [
+   "Project 1 - Responsive Card Slider/style.css"
+  ],
+  "lines": 123,
+  "sha256": "e3f10610bb841b17620af85db9d27abd519ac660b47388475856ea329e923ffc"
+ },
+ {
+  "id": "p-1353",
+  "tier": "pages",
+  "repo": "adolfintel/hanoi-html5",
+  "author": "adolfintel",
+  "licence": "none stated",
+  "commit": "97830391d4d841d1b7f2683151f9c50aaa80823c",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 81,
+  "sha256": "3deba754b361eeb006d23d490052d77351bebeaf256d30e923256c5e155d7605"
+ },
+ {
+  "id": "p-245",
+  "tier": "pages",
+  "repo": "shakir376/vanilla-js-productivity-dashboard",
+  "author": "shakir376",
+  "licence": "none stated",
+  "commit": "378db31be51d717264ecf43635b5ed22fcc566b3",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 372,
+  "sha256": "15268c7db764e775e9a23b3edc3e880efe9f8f61b3d51051cd2c0ec16e352b72"
+ },
+ {
+  "id": "p-192",
+  "tier": "pages",
+  "repo": "wadityasingh/pulse-metric-bmi-calculator",
+  "author": "wadityasingh",
+  "licence": "none stated",
+  "commit": "c03d775fcff68cb8f907ad46bd2176e254bfef23",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 200,
+  "sha256": "0bc49a175d8735c8639fabd3d3a301220c9605e8adb33ebad90d71e17e8fe8ab"
+ },
+ {
+  "id": "p-129",
+  "tier": "pages",
+  "repo": "DeeMcDonald1981/Pizza-price-Calculator",
+  "author": "DeeMcDonald1981",
+  "licence": "none stated",
+  "commit": "2b2956bdaa0994558eb2805d5df8740c5f2b4456",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "css/style.css"
+  ],
+  "lines": 52,
+  "sha256": "874a2ab2e9fd945be2ced2a2a8f530410c6903a699b2ad33f8474226a5fc8fbf"
+ },
+ {
+  "id": "p-801",
+  "tier": "pages",
+  "repo": "mahaajmal3/Expense-Tracker",
+  "author": "mahaajmal3",
+  "licence": "MIT",
+  "commit": "9f5e0b0bc6c305fc06be201df00351d946113167",
+  "html": "index.html",
+  "scripts": [
+   "index.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 185,
+  "sha256": "3d62f5ca456748ec66edf6759d05b4aac70ded0c3d8705f49aa3a02753b407d1"
+ },
+ {
+  "id": "p-917",
+  "tier": "pages",
+  "repo": "tudorgorgovan/forest-heatmap",
+  "author": "tudorgorgovan",
+  "licence": "MIT",
+  "commit": "ec553f357f63dfb020f68202e4fbbe53cde09e29",
+  "html": "index.html",
+  "scripts": [
+   "scripts/header.js"
+  ],
+  "css": [
+   "styles/style.css",
+   "styles/index.css"
+  ],
+  "lines": 32,
+  "sha256": "e377e4f29ab6414c51d3c94adca7340e10c98347b15c066b7d4a9928cb6eef16"
+ },
+ {
+  "id": "p-535",
+  "tier": "pages",
+  "repo": "MrGoofyDev/BMI-calculator",
+  "author": "MrGoofyDev",
+  "licence": "none stated",
+  "commit": "ebe20bcfb69c50505e41e53de05ca83b2c7acac2",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 200,
+  "sha256": "d4d63ff732bae9ae6e67d3f78367063fe0fcbc5977cc22f168fb6f56a07aa8ff"
+ },
+ {
+  "id": "p-218",
+  "tier": "pages",
+  "repo": "Mythili-Aitha/hotel-kpi-dashboard",
+  "author": "Mythili-Aitha",
+  "licence": "none stated",
+  "commit": "c3e57271b66d927330b63dd892cfa2d097bb6be3",
+  "html": "code.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 74,
+  "sha256": "6b33a54236373f986e15c046e2666a9aaba731dabffbc272535399b7038beae4"
+ },
+ {
+  "id": "p-436",
+  "tier": "pages",
+  "repo": "lorenzgerber/table_calc",
+  "author": "lorenzgerber",
+  "licence": "GPL-3.0",
+  "commit": "1074b7cb4dedb0574f3bbec6ed3c5c1a5bbda67d",
+  "html": "index.html",
+  "scripts": [
+   "scripts/calculate.js"
+  ],
+  "css": [
+   "style/style.css"
+  ],
+  "lines": 106,
+  "sha256": "6b1765dae52119f11b85c70344cfcb7c4c00f5dbf738daba900aa211c0b626ef"
+ },
+ {
+  "id": "p-1285",
+  "tier": "pages",
+  "repo": "gastonNet/vanilla_javascript",
+  "author": "gastonNet",
+  "licence": "none stated",
+  "commit": "43cec5aef0a4e387da7d8a0dfdf48d2c436d59f3",
+  "html": "10-scroll/setup/index.html",
+  "scripts": [
+   "10-scroll/setup/app.js"
+  ],
+  "css": [
+   "10-scroll/setup/styles.css"
+  ],
+  "lines": 49,
+  "sha256": "78478ffd948702401a7027ba9d53e3092f94be0faf2d9c1e9ff2b146774dbc43"
+ },
+ {
+  "id": "p-448",
+  "tier": "pages",
+  "repo": "kashifjafari/-pricing-table",
+  "author": "kashifjafari",
+  "licence": "none stated",
+  "commit": "809b3abe8930d63df0cf92b2b775351a6783de78",
+  "html": "pricing-table.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [
+   "pricing-table.css"
+  ],
+  "lines": 19,
+  "sha256": "826d8fd79888902f9078ecda4151893e5309ae23d12e324a7ebfd10fe72e5194"
+ },
+ {
+  "id": "p-1164",
+  "tier": "pages",
+  "repo": "utk09-NCL/html-css-js-mini-projects",
+  "author": "utk09-NCL",
+  "licence": "none stated",
+  "commit": "b37259df0e115e727a25bcca4d35b0abba4cf8cf",
+  "html": "pomodoro/pomodoro.html",
+  "scripts": [
+   "pomodoro/pomodoro.js"
+  ],
+  "css": [
+   "style.css",
+   "pomodoro/pomodoro.css"
+  ],
+  "lines": 80,
+  "sha256": "10cb4f444939de7a6b687756f53e361f5e0643929dcdb9a43f3ab0fcbdf43bf9"
+ },
+ {
+  "id": "p-865",
+  "tier": "pages",
+  "repo": "jimmytricks/JS-Thermo",
+  "author": "jimmytricks",
+  "licence": "none stated",
+  "commit": "3b897b4aa3c02474d1e345e00906047489de998d",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "css/styles.css"
+  ],
+  "lines": 26,
+  "sha256": "93f2359129af9d58cba48766aee1d417d6003f761c1a96babca4cfa8f276bd33"
+ },
+ {
+  "id": "p-394",
+  "tier": "pages",
+  "repo": "ZoryanaMakeeva/sorting-array-of-employees",
+  "author": "ZoryanaMakeeva",
+  "licence": "none stated",
+  "commit": "47523fa6d216dfc6f3042a7fd38349b6074d06e8",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [],
+  "lines": 102,
+  "sha256": "5160280b4d48b0df89a3caa25e398daecb4c518dafde783172ac6562054ba403"
+ },
+ {
+  "id": "p-420",
+  "tier": "pages",
+  "repo": "Santhoskum/Student-Marks-CRUD-with-Html-CSS-JavaScript",
+  "author": "Santhoskum",
+  "licence": "none stated",
+  "commit": "6eefb2eed5f9393b12846e29d20f39c916998b4d",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 276,
+  "sha256": "7f01d0de87f0700de9126bf6f31339b3add6cd2fbea765a307064a61ae5b8ff6"
+ },
+ {
+  "id": "p-931",
+  "tier": "pages",
+  "repo": "hirschro/color-charts",
+  "author": "hirschro",
+  "licence": "none stated",
+  "commit": "5583990c15c53f5dfc406730f3db07b12655e0b7",
+  "html": "public/index.html",
+  "scripts": [
+   "(inline)",
+   "public/color.js"
+  ],
+  "css": [
+   "public/stylesheet1.css"
+  ],
+  "lines": 84,
+  "sha256": "466605102dd68b56472ed48a64d1091ace50faee847583aabca156be1e53128e"
+ },
+ {
+  "id": "p-929",
+  "tier": "pages",
+  "repo": "danielbodmer/nba_scores_chart",
+  "author": "danielbodmer",
+  "licence": "none stated",
+  "commit": "464a7128c9f8a77a4d55b0a730128bc419790052",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "app.css"
+  ],
+  "lines": 113,
+  "sha256": "f3314246ee8ca81bcf9adfa3dfe32ba57e3d13330cd2e9cb2c3964de1b69ee0a"
+ },
+ {
+  "id": "p-1043",
+  "tier": "pages",
+  "repo": "jd-apprentice/Javascript30Solutions",
+  "author": "jd-apprentice",
+  "licence": "none stated",
+  "commit": "f7dbcc77cfda68d235a4363fa9cc502b935c0354",
+  "html": "28 Video Speed Controller/index.html",
+  "scripts": [
+   "28 Video Speed Controller/js/app.js"
+  ],
+  "css": [
+   "28 Video Speed Controller/css/style.css"
+  ],
+  "lines": 14,
+  "sha256": "ca830e673630f58502384eac1f57606fc891d189549680c702760dc72db58af5"
+ },
+ {
+  "id": "p-73",
+  "tier": "pages",
+  "repo": "mrsaiff/vanilla-js-invoice-app",
+  "author": "mrsaiff",
+  "licence": "none stated",
+  "commit": "9e15abe94e1572a94607a184c850c925b64cb44e",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 126,
+  "sha256": "60bc69563d87985616b127166b38b5baccc807c745d3c7caa6130fbd32d7e48c"
+ },
+ {
+  "id": "p-1082",
+  "tier": "pages",
+  "repo": "VinitChoudhary-A/vanilla-js-lab",
+  "author": "VinitChoudhary-A",
+  "licence": "none stated",
+  "commit": "cc43aea6df68a9b11929858f58f2e01537791c56",
+  "html": "PongClone/index.html",
+  "scripts": [
+   "PongClone/script.js"
+  ],
+  "css": [
+   "PongClone/styles.css"
+  ],
+  "lines": 90,
+  "sha256": "46b93962def6081bed14d9a646aafb2d65f9936fbf7540f50c7fc1b4d2421559"
+ },
+ {
+  "id": "p-803",
+  "tier": "pages",
+  "repo": "aquania225-tech/Exp5nsive",
+  "author": "aquania225-tech",
+  "licence": "none stated",
+  "commit": "634c12d2e4b084383558db8fe15f58fc007862fe",
+  "html": "index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 185,
+  "sha256": "b021e54e04002d87d3f00e5659116b8de8e7eb6ef7d63b117f9b8f49cf70e683"
+ },
+ {
+  "id": "p-1178",
+  "tier": "pages",
+  "repo": "HarshSharmaIN/web-dev-hub-2k25",
+  "author": "HarshSharmaIN",
+  "licence": "none stated",
+  "commit": "2a11e9efd0de6d066fd8430073ec6552dc8841a7",
+  "html": "projects/vanilla-js/HaloTasks/index.html",
+  "scripts": [
+   "projects/vanilla-js/HaloTasks/script.js"
+  ],
+  "css": [
+   "projects/vanilla-js/HaloTasks/style.css"
+  ],
+  "lines": 230,
+  "sha256": "3d7994be512c2e4b482c82dd2a6ca28ca2ec898aea011aef18703e81ff29057b"
+ },
+ {
+  "id": "p-709",
+  "tier": "pages",
+  "repo": "saheriqbaldev-prog/sorting-visualizer",
+  "author": "saheriqbaldev-prog",
+  "licence": "none stated",
+  "commit": "9a323dee3729ee82c8dbe3589e20dcb68cf1b8b1",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 306,
+  "sha256": "5743d577430a4faeeaa135ef50746ffe015549d7d88cffbde37094d558aa6cd7"
+ },
+ {
+  "id": "p-1172",
+  "tier": "pages",
+  "repo": "LoicSanchez/HTML-CSS-VanillaJS",
+  "author": "LoicSanchez",
+  "licence": "none stated",
+  "commit": "efb331fcf2fb5f4fef0aacf7f100dff078153530",
+  "html": "Button Ripple/index.html",
+  "scripts": [
+   "Button Ripple/script.js"
+  ],
+  "css": [
+   "Button Ripple/style.css"
+  ],
+  "lines": 17,
+  "sha256": "49587dd0a218b04c37a91dc2232ae165746166c1ce16c567ea122968702ee3ba"
+ },
+ {
+  "id": "p-703",
+  "tier": "pages",
+  "repo": "Leen-odeh3/Sorting-Algorithms-Visualizer",
+  "author": "Leen-odeh3",
+  "licence": "none stated",
+  "commit": "76136d16c592972a1496f1842741b91bffa21a01",
+  "html": "Sorting/index.html",
+  "scripts": [
+   "Sorting/main.js"
+  ],
+  "css": [
+   "Sorting/style.css"
+  ],
+  "lines": 114,
+  "sha256": "fa3e188610f6aab2cbc8e34e39e419a19dcd18aa3e4428e2503d4a58311f606c"
+ },
+ {
+  "id": "p-893",
+  "tier": "pages",
+  "repo": "Shub782/Pokemon-Card-Game",
+  "author": "Shub782",
+  "licence": "none stated",
+  "commit": "4036b2188f472f0854daaac59f3a4f62c276a94b",
+  "html": "index.html",
+  "scripts": [
+   "pokemon-data.js",
+   "(inline)"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 156,
+  "sha256": "170262e4dfd37a4c75187401ff15e18661672fd8996d120e26638ebc75e3ddce"
+ },
+ {
+  "id": "p-669",
+  "tier": "pages",
+  "repo": "SohailAhmed26/GraphicsFamily-Newsletter-Subscription",
+  "author": "SohailAhmed26",
+  "licence": "none stated",
+  "commit": "8c52a3e5132f2ccb41d51546d42e06e87e0fdfc4",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 239,
+  "sha256": "bf02a567c54f33789874a51757a33541a37b61791fdfdaa3cb3a228192eb046e"
+ },
+ {
+  "id": "p-489",
+  "tier": "pages",
+  "repo": "Gabester0/Budget-App-Project-from-Jonas-Schmed-course",
+  "author": "Gabester0",
+  "licence": "GPL-3.0",
+  "commit": "755c21dadc6d088d5360a9262ef6556fe9712c1f",
+  "html": "index.html",
+  "scripts": [
+   "app.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 273,
+  "sha256": "e317c785852a4bff713f0b882521d7fe500ab922480bd842cb2684af83329eb0"
+ },
+ {
+  "id": "p-1051",
+  "tier": "pages",
+  "repo": "Insidiae/js30",
+  "author": "Insidiae",
+  "licence": "none stated",
+  "commit": "106a0dcf1f26d131ffa71dcbd1fca3d8ff2a20d8",
+  "html": "21-geolocation/index.html",
+  "scripts": [
+   "21-geolocation/app.js"
+  ],
+  "css": [
+   "21-geolocation/style.css"
+  ],
+  "lines": 12,
+  "sha256": "2aca1578154c3b93f56868172687df9ae7fccfd131d656ba36121618244f52eb"
+ },
+ {
+  "id": "p-117",
+  "tier": "pages",
+  "repo": "parham-ab/js-expence-tracker",
+  "author": "parham-ab",
+  "licence": "none stated",
+  "commit": "4f7713f64371f6752743f869114cd8d04a82385a",
+  "html": "src/index.html",
+  "scripts": [
+   "src/scripts/script.js"
+  ],
+  "css": [
+   "src/assets/styles/output.css"
+  ],
+  "lines": 120,
+  "sha256": "373c304e8f2ff20c38c9f76f592291afb823ffda1b8689bd4970cd1d5f184621"
+ },
+ {
+  "id": "p-793",
+  "tier": "pages",
+  "repo": "jstme58/digital-hub",
+  "author": "jstme58",
+  "licence": "none stated",
+  "commit": "1697a70d4b6f290c5cbba9644efb93dfa5a9018f",
+  "html": "index.html",
+  "scripts": [
+   "(inline)",
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 333,
+  "sha256": "be28efc9c34892d59e703b96dd3ba268fcd2dcb43e189871ac754d3fa6590aa0"
+ },
+ {
+  "id": "p-1072",
+  "tier": "pages",
+  "repo": "adhikari-anish/js-experiments",
+  "author": "adhikari-anish",
+  "licence": "none stated",
+  "commit": "2091794b0beb825465ecfbb3bf8c0efc4dbda55b",
+  "html": "ast1 - Ball Collision/index.html",
+  "scripts": [
+   "ast1 - Ball Collision/script.js"
+  ],
+  "css": [],
+  "lines": 132,
+  "sha256": "ae1c39841d1827fb06d28e734db53060b5a15c15dbdef75efe7f597374d5fc38"
+ },
+ {
+  "id": "p-118",
+  "tier": "pages",
+  "repo": "unnatii14/expense-tracker",
+  "author": "unnatii14",
+  "licence": "none stated",
+  "commit": "12baf67d4cd3001a640b350b75565441ee496807",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [
+   "style.css"
+  ],
+  "lines": 43,
+  "sha256": "a24bac95ce0fda02bf28976f39625a7757468e3f0a32d2be0e33ecf94e955729"
+ },
+ {
+  "id": "p-580",
+  "tier": "pages",
+  "repo": "MuhammadIbrahim90/Poll-App",
+  "author": "MuhammadIbrahim90",
+  "licence": "none stated",
+  "commit": "c76def7d205f07d1fdadb5b87b445e59343c447f",
+  "html": "index.html",
+  "scripts": [
+   "script.js"
+  ],
+  "css": [],
+  "lines": 107,
+  "sha256": "22727e5286ea19d93bf0d2dca9c026b7dab1e1c1d77db7d7ff14b1637bfe5ec1"
+ },
+ {
+  "id": "p-1052",
+  "tier": "pages",
+  "repo": "CarolPC/JavaScript30Solutions",
+  "author": "CarolPC",
+  "licence": "none stated",
+  "commit": "415cc925403f01c7de841744219f0707b6215f52",
+  "html": "28 - Video Speed Controller/my-index.html",
+  "scripts": [
+   "(inline)"
+  ],
+  "css": [
+   "28 - Video Speed Controller/style.css"
+  ],
+  "lines": 14,
+  "sha256": "2acc4ddaf4647e3da34958d9a8b67f2309d68fc51e5bd117b1471c5c44997fdf"
+ },
+ {
+  "id": "p-1008",
+  "tier": "pages",
+  "repo": "wentingliuu/50projects50days",
+  "author": "wentingliuu",
+  "licence": "none stated",
+  "commit": "f98fed1d36f058fedeac2dff500ae3fff343970f",
+  "html": "05-blurry-loading/index.html",
+  "scripts": [
+   "05-blurry-loading/script.js"
+  ],
+  "css": [
+   "05-blurry-loading/style.css"
+  ],
+  "lines": 21,
+  "sha256": "4e77359d85bb21f39a408a578d86f47f46389200ef6481312379ff31f4338ef1"
+ },
+ {
+  "id": "p-742",
+  "tier": "pages",
+  "repo": "mitjafelicijan/sparklines",
+  "author": "mitjafelicijan",
+  "licence": "BSD-2-Clause",
+  "commit": "6ab768beb542ff523b99562a66c1e0dd56d81f8e",
+  "html": "kitchensink.html",
+  "scripts": [
+   "(inline)",
+   "(inline)",
+   "(inline)",
+   "(inline)",
+   "sparklines.js"
+  ],
+  "css": [],
+  "lines": 186,
+  "sha256": "d64419be248842cfddfbcb410a0415604ea655f6cf0c0c291ef16d0edcf62218"
+ },
+ {
+  "id": "p-354",
+  "tier": "pages",
+  "repo": "Tapan48/avefold-profile-card",
+  "author": "Tapan48",
+  "licence": "none stated",
+  "commit": "376f88ea4aff03d02f0fc07f0d276c0d375e26e9",
+  "html": "index.html",
+  "scripts": [
+   "(inline)",
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 69,
+  "sha256": "44c5c2adef4ba11ca2ddd1f2ce594f15fb7ce0d4c5dadeb7909e9be88f62ca6b"
+ },
+ {
+  "id": "p-1061",
+  "tier": "pages",
+  "repo": "cragtok/JS30_solutions",
+  "author": "cragtok",
+  "licence": "none stated",
+  "commit": "da5b7f823bfb1ec9e5152af99bd5aa57889dac1d",
+  "html": "12 - Key Sequence Detection/index.html",
+  "scripts": [
+   "12 - Key Sequence Detection/cornify.js",
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 297,
+  "sha256": "3ce2e21b67060e9e412752baa12daf88beb96df73390756e2aa120fd3bc07587"
+ },
+ {
+  "id": "p-978",
+  "tier": "pages",
+  "repo": "azimjonjalilov/javascript30days",
+  "author": "azimjonjalilov",
+  "licence": "none stated",
+  "commit": "ed0c6c6ddab2a7b475cf58f2b01ebe44866b73d8",
+  "html": "12 - Key Sequence Detection/index.html",
+  "scripts": [
+   "12 - Key Sequence Detection/cornify.js",
+   "(inline)"
+  ],
+  "css": [],
+  "lines": 292,
+  "sha256": "799e8c33527bdff0bbdf5d86215f334caa2d2129d479d2eb81de60aaedf591f4"
+ }
+]
