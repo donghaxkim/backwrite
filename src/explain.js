@@ -6,7 +6,7 @@ import { N, OPS, deep, flat, u } from './runtime.js'
 import { clocked, touched } from './datesolve.js'
 import { dateWhy } from './datewhy.js'
 import { tallied } from './tally.js'
-import { calledNote, engineNote, filled, readNote, stepNote, typeNote } from './reasons.js'
+import { byteNote, calledNote, engineNote, filled, readNote, stepNote, typeNote } from './reasons.js'
 import { typedBig } from './bigint.js'
 import { rawText, written } from './functext.js'
 import { readBack, typedNumber } from './formats.js'
@@ -137,6 +137,7 @@ export function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, f
       if (name === 'length' && (typeof v === 'string' || Array.isArray(v) || ArrayBuffer.isView(v))) return origin(r, { kind: 'count', at, letters: typeof v === 'string' })
       if (name === 'size' && (v instanceof Map || v instanceof Set)) return origin(r, { kind: 'count', at })
       const note = readNote(v, name, r, at); if (note) return origin(r, note)
+      const byte = typeof r === 'number' && byteNote(v, name, at); if (byte) return origin(r, byte)
       if (/^(message|name)$/.test(name) && v instanceof Error && !thrown.has(v)) return origin(r, engineNote(at))
       if (v === Math) return origin(r, { kind: 'fixed', at })
       if (fed.has(Object(v))) return origin(r, { kind: 'lost', at })
@@ -254,7 +255,14 @@ function sayOrigin(source, o, direct) {
  * Why can't `node` (from a labelled run) become `value`? Returns null when we don't know.
  * `goal` is { num, target, accept } when a shape was dragged; `only` limits it to one number.
  */
-export function why(source, node, value, { lits, locked, goal, only, dates, raw, fake }) {
+export function why(source, node, value, more) {
+  const r = because(source, node, value, more), v = more.raw ?? node?.v
+  // "true" to "Zebra": whatever the cause, no edit could have done that.
+  if (!r || value === undefined || more.goal || !/^(comparison|branch|fixed)$/.test(r.kind) || !/^(true|false)$/.test(String(v).trim()) || /^(true|false)$/.test(String(value).trim())) return r
+  const w = r.where && snippet(r.where.text), on = r.where && onLine(r.where)
+  return { ...r, reason: r.kind === 'comparison' ? `This is the yes/no answer to ${w} (${on}), so it can only say true or false, not “${around(String(value).trim(), String(v))}”.` : `This is a yes/no answer, so it can only say true or false. ${r.reason}` }
+}
+function because(source, node, value, { lits, locked, goal, only, dates, raw, fake }) {
   const fn = typeof raw === 'function' && written(raw)
   if (fn && source.slice(fn.start, fn.end) === fn.home.source.slice(fn.start, fn.end)) return sayOrigin(source, { kind: 'code', at: fn, own: true })
   if (!(node instanceof N)) return raw instanceof Date && dates.has(raw) ? sayOrigin(source, dates.get(raw), true) : null

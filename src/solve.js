@@ -10,6 +10,7 @@ import { takes, takesAny } from './touching.js'
 import { solveBig } from './bigint.js'
 import { isLetter, single } from './letters.js'
 import { alike, numberGoal, regrouped } from './formats.js'
+import { LEAST, flips, lossy } from './least.js'
 
 export const kids = n => n.t === 'op' || n.t === 'fn' || n.t === 'pick' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
 
@@ -82,14 +83,14 @@ export function plan(root, leaf) {
   }
   // Another value can make a step on the way fail, such as a slice of a text that is no longer there.
   const safely = x => { spend(order.length); try { return run(x) } catch { return undefined } }
-  return { run: safely, dep, size: order.length, big: [leaf, root, ...order].some(n => typeof n.v === 'bigint'), isDep: n => dep.get(n) === true, odd: x => order.some(n => misplaced(n, a => a === leaf || a.t === 'lit' && leaf.t === 'lit' && a.id === leaf.id, x)) }
+  return { run: safely, dep, size: order.length, lossy: () => lossy(order, n => dep.get(n)), big: [leaf, root, ...order].some(n => typeof n.v === 'bigint'), isDep: n => dep.get(n) === true, odd: x => order.some(n => misplaced(n, a => a === leaf || a.t === 'lit' && leaf.t === 'lit' && a.id === leaf.id, x)) }
 }
 
 const turn = (c, half, ...ways) => ways.map(x => x + Math.round((c - x) / (half * Math.PI)) * half * Math.PI).sort((a, b) => Math.abs(a - c) - Math.abs(b - c))[0]
 const INV = {
   '+': (t, i, o) => t - o, '-': (t, i, o) => i ? o - t : t + o, '*': (t, i, o) => t / o, '/': (t, i, o) => i ? o / t : t * o,
   '**': (t, i, o, c) => i ? Math.log(t) / Math.log(o) : (c < 0 && o % 2 === 0 ? -1 : 1) * (t < 0 && Math.abs(o % 2) === 1 ? -((-t) ** (1 / o)) : t ** (1 / o)),
-  '%': (t, i, o, c) => i ? NaN : Math.trunc(c / o) * o + t, '|': (t, i, o) => o === 0 ? t : NaN,
+  ...LEAST, // steps that throw something away
   neg: t => -t, abs: (t, i, o, c) => c < 0 ? -t : t, round: t => t, floor: t => t, ceil: t => t, trunc: t => t, fround: t => t,
   sqrt: t => t * t, 'Date.at': t => t, cbrt: t => t ** 3, exp: t => Math.log(t), log: t => Math.exp(t), log2: t => 2 ** t, log10: t => 10 ** t, expm1: t => Math.log1p(t), log1p: t => Math.expm1(t),
   asin: t => Math.sin(t), acos: t => Math.cos(t), atan: t => Math.tan(t), sinh: t => Math.asinh(t), cosh: (t, i, o, c) => c < 0 ? -Math.acosh(t) : Math.acosh(t), tanh: t => Math.atanh(t), asinh: t => Math.sinh(t), acosh: t => Math.cosh(t), atanh: t => Math.tanh(t),
@@ -173,6 +174,9 @@ export function shortest(x, accept) {
   return accept(x) ? x : null
 }
 
+/** How many digits a number needs, without the zeros at its end. */
+const written = x => String(Math.abs(x)).replace(/0+$/, '').length
+
 /** Find a new value for `leaf` so that `root` becomes acceptable (and `also(x)`, when given, agrees). */
 export function solveLeaf(root, leaf, target, accept, also) {
   const p = plan(root, leaf)
@@ -184,10 +188,16 @@ export function solveLeaf(root, leaf, target, accept, also) {
   const aim = typeof target === 'bigint' ? Number(target) : target
   const run = x => (work -= p.size) > 0 ? p.run(x) : NaN, near = p.big ? x => { const v = run(x); return typeof v === 'bigint' ? Number(v) : v } : run
   const ok = x => { if (p.odd(x)) return false; const v = run(x); return v !== undefined && (typeof v === 'number' ? Number.isFinite(v) && accept(v) : accept(v)) && (!also || also(x)) }
-  for (const [i, get] of [() => algebra(root, leaf, p, target), () => search(near, leaf.v, aim), () => onward(near, leaf.v, aim)].entries()) {
-    const x = get(), y = shortest(x, ok)
+  const loses = p.lossy(), turned = typeof root.v === 'number' && root.v < 0 !== aim < 0
+  const guess = () => onward(near, leaf.v, aim)
+  for (const get of [() => algebra(root, leaf, p, target), ...(loses ? [() => flips(leaf.v, ok) ?? NaN] : []), () => search(near, leaf.v, aim), guess]) {
+    // 200 % 60 is 20 as well, but from 135 the way to it is 140. So making it shorter may not take it much further than the
+    // change itself did, nor to the other side of 0.
+    const x = get(), far = 2 * Math.abs(x - leaf.v), side = y => turned || !leaf.v || y < 0 === leaf.v < 0
+    const plain = Number.isInteger(x) && Number.isInteger(leaf.v) && (loses || written(x) <= written(leaf.v)) && ok(x) // floor(135 / 60), 3 instead of 2: 180 and not 200
+    const y = !loses ? plain ? x : shortest(x, ok) : plain && side(x) ? x : shortest(x, y => Math.abs(y - leaf.v) <= far && side(y) && ok(y))
     // The last way knows nothing of the numbers in between: 675248.001 is not a better seed than 675248.
-    if (y === null || i === 2 && Number.isInteger(leaf.v) && !Number.isInteger(y)) continue
+    if (y === null || get === guess && Number.isInteger(leaf.v) && !Number.isInteger(y)) continue
     // Math.clz32(0.9) is Math.clz32(0): of a whole number make another one where that does it too.
     if (Number.isInteger(leaf.v) && !Number.isInteger(y)) for (const z of [Math.round(y), Math.floor(y), Math.ceil(y)]) if (z !== leaf.v && ok(z)) return z === 0 ? 0 : z
     return y
