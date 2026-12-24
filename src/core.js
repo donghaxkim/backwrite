@@ -469,8 +469,10 @@ export class Program {
       const close = list.filter(o => o !== c && o.score !== undefined && c.score !== undefined && Math.abs(o.score - c.score) < 0.5).length > 0
       return { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw, ...(c.more?.length ? { more: c.more.map(e => { const l = p.lits[e.lit.id]; return { id: l.id, label: l.label, start: l.start, end: l.end, before: e.before, after: l.raw } }) } : {}) }, choices: list, chosen: list.indexOf(c), close, also, key, moved: key !== out.key }
     }
-    for (const c of why || because ? [] : tries.slice(0, 3)) if (Date.now() < until && !late() && (because = attempt(() => this.#flip(c, q => this.#matches(q.find(out.key), value))))) break
-    const slow = late(), back = yield { back: true }
+    // The answer is known; a better reason may take a moment, but not more.
+    const slow = late(), soon = Math.min(until, Date.now() + 1500)
+    for (const c of why || because ? [] : tries.slice(0, 3)) if (Date.now() < soon && (because = within(soon, () => attempt(() => this.#flip(c, q => this.#matches(q.find(out.key), value)))))) break
+    const back = yield { back: true }
     // No one change explained every piece, so say that and not that one of the guesses failed.
     if (!because && !why && tries.every(c => c.guess)) because = this.why(target, value)
     if (because) return { ok: false, ...because, source: this.source, program: back }
