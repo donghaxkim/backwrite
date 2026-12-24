@@ -1,4 +1,4 @@
-// One console program in a process of its own. argv: file, then "check" (plain, twice), "plain" (time and memory) or "run".
+// One console program in a process of its own. argv: file, then "check" (plain, twice), "plain" (time and memory), "why" (what goes wrong) or "run".
 import fs from 'fs'; import { edits, prim, loose, wait } from './edits.mjs'
 const [, , file, mode] = process.argv, src = fs.readFileSync(file, 'utf8'), say = x => { process.stdout.write('\n@@' + JSON.stringify(x) + '\n') }
 const shown = l => l.map(x => prim(x) || typeof x === 'boolean' || x == null ? String(x) : typeof x), mb = () => Math.round(process.resourceUsage().maxRSS / 1024)
@@ -14,8 +14,11 @@ async function plain(src, ms) {
 }
 if (mode === 'check') { const a = await plain(src, 100), b = a.error ? a : await plain(src, 400); say({ error: a.error || b.error, same: JSON.stringify(shown(a.out)) === JSON.stringify(shown(b.out)), n: a.out.filter(prim).length, edits: a.error ? 0 : edits(a.out).length }) }
 else if (mode === 'plain') { const a = await plain(src, 100); say({ plainMs: a.took, plainMB: mb() }) }
-else {
-  const t0 = Date.now(), { run } = await import('../../../src/index.js'), base = await plain(src, 100), list = edits(base.out)
+else if (mode === 'why') { // where a traced run stops, and which outputs differ
+  const { run } = await import('../../../src/index.js'), base = await plain(src, 100), p = run(src); await wait(100); const A = shown(base.out), B = shown(p.logged.map(o => o.value))
+  say({ error: p.error ? String(p.error.stack).split('\n').slice(0, 14) : null, mismatch: p.error ? null : p.mismatch(), n: [A.length, B.length], differ: A.map((x, i) => [i, x.slice(0, 300), B[i]?.slice(0, 300)]).filter(x => x[1] !== B[x[0]]?.slice(0, 300)).slice(0, 6) })
+} else {
+  const { run } = await import('../../../src/index.js'), base = await plain(src, 100), list = edits(base.out)
   let p; const t = Date.now(); try { p = run(src) } catch (e) { say({ load: 'CRASH', said: String(e.stack).slice(0, 600) }); process.exit() }
   const ms = Date.now() - t; await wait(100); const seen = p.logged.map(o => o.value), bad = p.error ? 'traced run fails: ' + p.error.message : p.mismatch(), A = shown(base.out), B = shown(seen), same = JSON.stringify(A) === JSON.stringify(B)
   say({ load: bad ? 'NOTICED' : same ? 'ok' : 'DIFFERENT', said: bad || (same ? undefined : JSON.stringify([A.length, B.length, A.map((x, i) => [i, x, B[i]]).filter(x => x[1] !== x[2]).slice(0, 3)]).slice(0, 600)), ms, tracedMB: mb(), outputs: seen.length, plan: list.length })

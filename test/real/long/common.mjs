@@ -56,8 +56,8 @@ const NODE = new Set(['fs', 'path', 'os', 'http', 'https', 'net', 'child_process
 export async function bundle(repo, entries, { tests = false } = {}) {
   const root = at(repo), deps = `${DIR}/deps/${repo.replace('/', '__')}/node_modules`; let own; try { own = readJSON(root + '/package.json').name } catch {}
   const shim = here + 'expect.js', go = () => build({
-    stdin: { contents: entries.map(e => `import ${JSON.stringify('./' + e)}`).join('\n'), resolveDir: root, sourcefile: 'entry.js' }, absWorkingDir: root, bundle: true, write: false, metafile: true, format: 'iife', platform: 'browser', target: 'esnext', charset: 'utf8', logLevel: 'silent', tsconfigRaw: '{}', nodePaths: [deps], legalComments: 'none',
-    define: { 'process.env.NODE_ENV': '"development"', process: 'undefined', Buffer: 'undefined', global: 'globalThis' }, inject: tests ? [shim] : [],
+    stdin: { contents: entries.map(e => `import ${JSON.stringify('./' + e)}`).join('\n'), resolveDir: root, sourcefile: 'entry.js' }, absWorkingDir: root, bundle: true, write: false, metafile: true, format: 'iife', platform: 'browser', target: 'esnext', charset: 'utf8', logLevel: 'silent', tsconfigRaw: '{}', nodePaths: [deps], legalComments: 'none', inject: tests ? [shim] : [],
+    define: { 'process.env.NODE_ENV': '"development"', process: 'undefined', Buffer: 'undefined', global: 'globalThis' },
     plugins: [{ name: 'ours', setup(b) {
       if (tests) b.onResolve({ filter: /^(vitest|@jest\/globals|chai|assert|node:assert|assert\/strict|node:assert\/strict)$/ }, () => ({ path: shim }))
       if (tests) b.onResolve({ filter: /^node:test$/ }, () => ({ path: here + 'expect-test.js' }))
@@ -72,10 +72,13 @@ export async function bundle(repo, entries, { tests = false } = {}) {
   }
   const outside = Object.keys(r.metafile.inputs).filter(f => { const q = path.resolve(root, f); return !(q.startsWith(root + '/') || q.startsWith(path.dirname(deps) + '/') || q === shim || q === here + 'expect-test.js') && f !== 'entry.js' && !/^<|^\(/.test(f) }); if (outside.length) throw new Error('uses a file outside its repository')
   const used = [...new Set(Object.keys(r.metafile.inputs).map(f => f.match(/node_modules\/((?:@[^/]+\/)?[^/]+)\//)?.[1]).filter(Boolean))]
-  return { src: r.outputFiles[0].text, packages: used, files: Object.keys(r.metafile.inputs).filter(f => !/node_modules/.test(f)).length }
+  // The comment that names our stand-in must not say where this folder is, or the hash would depend on it.
+  return { src: r.outputFiles[0].text.replace(/^(\s*\/\/ )\S*\/(expect(-test)?\.js)$/gm, '$1$2').replace(/"[^"\n]*\/(expect(-test)?\.js)"\(/g, '"$1"('), packages: used, files: Object.keys(r.metafile.inputs).filter(f => !/node_modules/.test(f)).length }
 }
 export const NEEDS = /\brequire\s*\(|^\s*(import|export)\b|\bimport\s*\(|\bmodule\.exports\b|^\s*exports\.\w/m
 export const FORBIDDEN = /\bprompt\s*\(|\balert\s*\(|\bconfirm\s*\(|\bWScript\b|\bnew (Shared)?Worker|XMLHttpRequest|\bfetch\s*\(|\breadline\b|\bDeno\b|\bBun\b|\bWebSocket\b|\bEventSource\b|\bimportScripts\b|\baxios\b|\$\.(ajax|get|post|getJSON)\b|\bd3\.(csv|json|tsv|text|xml)\s*\(|sendBeacon|serviceWorker/
+/** Pages that unpack themselves from scrambled text, or that talk people into running a command. Not something to keep. */
+export const HIDDEN = /paste (it|this|the command)?[^.<]{0,40}(terminal|powershell|command prompt|run dialog)|String\.fromCharCode\(parseInt\(\w+, ?16\)\)|\beval\(\s*(atob|unescape|function\s*\(p,a,c,k)|\bnew Function\(\s*atob/i
 /** Files that may be a console program by themselves, and test files with what they test. */
 export const consoleFiles = files => files.filter(f => /\.(js|mjs|cjs)$/.test(f) && !/(^|\/)(node_modules|dist|build|vendor|bower_components|coverage|lib\/vendor|third_party|\.\w+)\/|[.-]min\.|\.config\.|(^|\/)(gulpfile|Gruntfile|karma|webpack|rollup)|\.d\.js$/i.test(f))
 export const isTest = f => /(\.|-|_)(test|spec)s?\.\w+$|(^|\/)(__tests__|tests?|specs?)\//i.test(f)
@@ -96,7 +99,7 @@ export async function makePage(r) {
     const text = src ? read(join(r.path, src)) : m[2]; if (!text.trim()) continue; if (minified(text)) throw new Error('minified script'); own += text + '\n'
     if (/module/i.test(type || '')) { if (src) modules.push(join(r.path, src)); else { const f = `${path.dirname(r.path)}/__inline${k++}.js`.replace(/^\.\//, ''); fs.writeFileSync(`${root}/${f}`, text); modules.push(f) } } else parts.push(text)
   }
-  if (!own.trim()) throw new Error('no script of its own'); if (FORBIDDEN.test(own)) throw new Error('uses the network, a dialog or a worker')
+  if (!own.trim()) throw new Error('no script of its own'); if (HIDDEN.test(own) || HIDDEN.test(html)) throw new Error('hides its code, or tells people to paste a command'); if (FORBIDDEN.test(own)) throw new Error('uses the network, a dialog or a worker')
   let packages = libs, bundled = false; if (modules.length) { const b = await bundle(r.repo, modules); if (FORBIDDEN.test(b.src)) throw new Error('uses the network, a dialog or a worker'); parts.push(b.src); packages = [...libs, ...b.packages]; bundled = true }
   const css = []; for (const m of clean.matchAll(/<link\b[^>]*>/gi)) { const h = m[0].match(/href\s*=\s*["']?([^"'\s>]+\.css)/i)?.[1]; if (h && !/^(https?:)?\/\//.test(h)) try { css.push(read(join(r.path, h))) } catch {} }
   const body = (clean.match(/<body\b[^>]*>([\s\S]*?)(<\/body>|<\/html>|$)/i)?.[1] ?? clean.replace(/<head[\s\S]*?<\/head>/i, '').replace(/<!doctype[^>]*>|<\/?html[^>]*>/gi, '')).replace(/<script\b[\s\S]*?<\/script>/gi, '')

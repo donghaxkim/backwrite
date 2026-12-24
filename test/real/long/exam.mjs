@@ -1,6 +1,6 @@
 // LONG=<folder> OUT=<file> node test/real/long/exam.mjs A [part of an id or path]      One program at a time, 60 seconds each at most.
 import fs from 'fs'; import { DIR, readJSON, sha, work, wait } from './common.mjs'
-const [, , set, only] = process.argv, LIMIT = 60000, list = readJSON(new URL(`list-${set}.json`, import.meta.url)).filter(r => !only || r.id.includes(only) || r.path.includes(only)), rows = []; let page
+const [, , set, only] = process.argv, LIMIT = 60000, list = readJSON(new URL(`list-${set}.json`, import.meta.url)).filter(r => !only || only.split(',').some(x => r.id.startsWith(x) || r.path.includes(x))), rows = []; let page
 for (const r of list) {
   const d = `${DIR}/programs/${r.id}`, row = { id: r.id, kind: r.kind, tier: r.tier, lines: r.lines, topic: r.topic, path: `${r.repo}/${r.path}` }, src = fs.existsSync(d + '/program.js') ? fs.readFileSync(d + '/program.js', 'utf8') : ''; rows.push(row); const t = Date.now()
   if (sha(src) !== r.sha256) { row.load = 'NOT THE SAME FILE'; row.edits = []; continue }
