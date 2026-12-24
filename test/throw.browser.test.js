@@ -22,6 +22,15 @@ test('into the hoop: angle and speed change, and the plain program goes there', 
   const [x, y] = await bare(75); assert.ok(Math.hypot(x - 473, y - 140) < 1.5); assert.equal(await p.locator('.editor mark').count(), 2); assert.match(await said(), /angle.*speed/s)
   await p.click('#undo'); await idle(p); assert.equal(await value('angle'), 52)
 })
+test('a first try: whatever moment is taken, angle and speed change, the least that does it, and letting go changes nothing', async () => {
+  for (const [f, wait] of [[40, 200], [56, 0], [68, 200], [69, 0], [80, 200], [90, 0]]) {
+    await preset('Throw'); const a = await p.evaluate(f => window.moment(undefined, f), f), r = await p.locator('canvas').boundingBox(), x = r.x + 473 * a.scale, y = r.y + 138 * a.scale
+    await p.mouse.move(a.x, a.y); await p.mouse.down(); for (let k = 1; k <= 20; k++) await p.mouse.move(a.x + (x - a.x) * k / 20, a.y + (y - a.y) * k / 20); await p.waitForTimeout(wait + 60)
+    const held = await code(); await p.mouse.up(); await p.waitForTimeout(80); assert.ok(await p.evaluate(() => window.look().busy), 'the run is shown again'); await idle(p)
+    assert.equal(await value('gravity'), 9.8, `moment ${f}: ${await said()}`); assert.notEqual(await value('angle'), 52); assert.notEqual(await value('speed'), 8); if (wait) assert.equal(await code(), held, `moment ${f}`)
+    const at = await bare(f); assert.ok(Math.hypot(at[0] - 473, at[1] - 138) < 1.5)
+  }
+})
 test('other throws through the same place', async () => {
   await preset('Throw'); await drag(75, [473, 140]); const angle = await value('angle'); await p.click('[data-offer] >> text=higher throw'); await idle(p)
   assert.ok(await value('angle') > angle); const at = await Promise.all(Array.from({ length: 180 }, (_, f) => bare(f + 1))); assert.ok(Math.min(...at.map(([x, y]) => Math.hypot(x - 473, y - 140))) < 2.5)

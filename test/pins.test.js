@@ -117,3 +117,10 @@ test('a program whose drawing goes wrong says so, and endless ones end', () => {
   assert.match(film('const ctx = document.querySelector("canvas").getContext("2d"); requestAnimationFrame(() => { nope() })').error.message, /nope/)
   assert.match(String(film('document.querySelector("canvas"); while (true) {}', { maxLoops: 1e4 }).error.message), /loop/)
 })
+test('of several ways, the one nearest to what is written, and `let` before `const`', () => {
+  const p = film(THROW, { width: 600, height: 400 }), key = `69.${ball(p)}`, r = p.pin([{ key, to: { x: 473, y: 138 } }]); assert.equal(names(r), 'angle,speed', r.source)
+  for (const least of [1, 2]) { const q = p.pin([{ key, to: { x: 473, y: 138 } }], { choices: false, least }); assert.equal(names(q), 'angle,speed'); assert.ok(Math.abs(q.values[0] - r.values[0]) < 1) }
+  assert.ok(r.choices.length > 1); for (const c of r.choices) assert.ok(c.price >= r.price)
+  // A pull so small that one of the two hardly changes says no less about which two are meant.
+  const [x, y] = p.film.get(key).points[0].map(Number); assert.equal(p.pin([{ key, to: { x: x + 24, y: y - 24 } }], { choices: false, least: 2, within: 4 }).numbers.join(), r.numbers.join())
+})
