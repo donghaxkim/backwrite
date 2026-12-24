@@ -3,7 +3,7 @@
 // day after is a Saturday. Neither may be done unasked, since the output would then not read as typed. So the refusal
 // comes with choices that say what the whole output would read, and picking one does exactly that or nothing.
 import { flat } from './runtime.js'
-import { diff } from './solve.js'
+import { diff, human } from './solve.js'
 
 const bits = s => String(s).split(/(\d+(?:\.\d+)?|\p{L}+)/u)
 const number = s => /^\d/.test(s), alike = (a, b) => a === b || number(a) && number(b) && +a === +b
@@ -39,6 +39,14 @@ export function offers(was, asked, tried) {
     const more = along(was, String(asked), says); if (more && !out.has(says)) out.set(says, { ...c, reads: says, more_: more })
   }
   return [...out.values()].sort((a, b) => a.more_ - b.more_).slice(0, 3).map(({ more_, ...c }) => c)
+}
+
+/** "2 day ago" typed over "1 day ago": how the code writes the number that was typed, when only words around it differ. */
+export function spelled(p, now) {
+  const x = human(now), attempt = f => { try { return f() } catch { return undefined } }
+  const ways = p.t === 'fmt' && !p.plain && typeof p.num.v === 'number' ? [p.f] : p.t === 'fn' ? p.args.filter(a => typeof a.v === 'number').map(a => y => p.f(...p.args.map(b => b === a ? y : b.v))) : []
+  if (Number.isFinite(x) && /\p{L}/u.test(p.v)) for (const f of ways) for (const y of [x, -x]) { const s = attempt(() => f(y)); if (typeof s === 'string' && along(p.v, now, s)) return s }
+  return null
 }
 
 /** The number format or literal that a piece was cut or padded from. */

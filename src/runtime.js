@@ -29,6 +29,9 @@ export const u = x => typeof x === 'object' && x instanceof N ? x.v : x
 const most = list => { let d = 0; for (const x of list) if (x instanceof N && x.d > d) d = x.d; return d }
 export const mk = (t, v, props) => { const n = Object.assign(new N(t, v), props); if (props) n.d = props.args ? most(props.args) + 1 : props.parts ? most(props.parts) : (props.num || props.str || props.src)?.d || 0; return n }
 export const K = v => new N('k', v)
+/** A value without a trail that is nevertheless there to be read in the code, so nothing is missing when it is used. */
+const given = v => { const n = K(v); n.given = true; return n }
+const sum = x => x instanceof N && typeof x.v === 'number', plainly = x => typeof x === 'boolean' || x === null
 /** Things a person does on a page. */
 const USED = /^(click|dblclick|auxclick|contextmenu|input|change|submit|reset|focus|blur|key|pointer|mouse|touch|drag|drop|wheel|paste)/
 const isObj = x => x !== null && (typeof x === 'object' || typeof x === 'function') && !(x instanceof N)
@@ -599,6 +602,10 @@ export function createRuntime(lits, opts = {}) {
     /** `x || 0` where x is 0 already: it is x that shows, not the spare 0. */
     zero: (x, z) => Object.is(u(x), 0) ? x : z,
     inc: (x, d) => typeof x === 'number' ? x + d : more(numeric(x), d),
+    /** The same where it can't happen twice (see once.js): a plain sum with a 1 that is written in the code. */
+    once: (x, d) => { x = typeof x === 'number' ? x : numeric(x); return x instanceof N && typeof x.v === 'number' ? step('+', x.v + d, x, given(d)) : rt.inc(x, d) },
+    /** A sum with true, false or null written in it. */
+    sure: (o, a, b) => rt.B(o, sum(b) && plainly(a) ? given(Number(a)) : a, sum(a) && plainly(b) ? given(Number(b)) : b),
     ref: (o, k) => ({ o, k, v: rt.get(o, k) }),
     upd(o, k, d, prefix, s) { const old = numeric(rt.get(o, k)), next = rt.inc(old, d); rt.set(o, k, next, s); return prefix ? next : old },
     opset: (r, o, x, s) => rt.set(r.o, r.k, rt.B(o, r.v, x), s),

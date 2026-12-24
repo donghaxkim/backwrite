@@ -96,7 +96,14 @@ export function readBack(f, typed) {
 /** A number typed over a bare number. NaN when it isn't one. */
 export const typedNumber = text => readBack(String, String(text).trim())?.v ?? exactly(text)
 /** A number is kept to about 17 digits. Typed with that many or more, it is the nearest one that can be kept, though it reads back with another last digit. */
-export const exactly = text => { const t = String(text).trim().replace(/^\u2212/, '-'), v = Number(t); return /^-?\d+\.\d+$/.test(t) && t.replace(/^-?0*\.?0*|\./g, '').length >= 17 ? v : NaN }
+export const exactly = text => { const t = String(text).trim().replace(/^\u2212/, '-'), v = Number(t); return /^-?\d+\.\d+(e[-+]?\d+)?$/i.test(t) && Number.isFinite(v) && t.replace(/e.*$/i, '').replace(/^-?0*\.?0*|\./g, '').length >= 17 ? v : NaN }
+/** Why a text typed over a number can't be read as one. */
+export function unread(text, whole) {
+  const t = plainSigns(text).trim(), v = Number(t.replace(/[,_ ](?=\d{3})/g, ''))
+  if (Math.abs(v) === Infinity && /\d/.test(t)) return `“${t}” is larger than the largest number JavaScript can hold, which is about 1.8e+308.`
+  if (v === 0 && /[1-9]/.test(t.replace(/e.*$/i, ''))) return `“${t}” is closer to 0 than any number JavaScript can hold.`
+  return /^\D{0,3}\d/.test(t) ? `This output is a ${whole ? 'whole ' : ''}number, and Backwrite can't read “${t.slice(0, 60)}” as one.` : `This output is a ${whole ? 'whole ' : ''}number, so it needs a ${whole ? 'whole ' : ''}number.`
+}
 
 /** Goal for a shown number: { target, accept }, with `fair` false when only a real run can tell whether the text comes out as typed. */
 export function numberGoal(n, text) {

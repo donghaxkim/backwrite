@@ -10,7 +10,9 @@ import { calledNote, engineNote, filled, readNote, stepNote, typeNote } from './
 import { typedBig } from './bigint.js'
 import { rawText, written } from './functext.js'
 import { readBack, typedNumber } from './formats.js'
-import { mixed, picked } from './nearly.js'
+import { around, mixed, picked } from './nearly.js'
+import { rest } from './honest.js'
+import { spelled } from './offers.js'
 import { allLits, diff, human, leaves, solveLeaf } from './solve.js'
 
 const isPrim = x => typeof x === 'number' || typeof x === 'bigint' || typeof x === 'string' || typeof x === 'boolean'
@@ -119,6 +121,7 @@ export function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, f
       return origin(decide('m' + m, marks[m], base.B(o, a, b)), { kind: 'comparison', at: marks[m] })
     },
     inc(x, d, m) { const r = base.inc(x, d); if (r instanceof N) r.steps = m === undefined ? counting : marks[m]; return r },
+    once(x, d, m) { const r = base.once(x, d); if (r instanceof N) r.steps = marks[m]; return r },
     upd(o, k, d, prefix, s, m) { const old = counting; counting = marks[m]; try { return base.upd(o, k, d, prefix, s) } finally { counting = old } },
     U: (o, a) => base.U(o, dated(a, 'number')),
     T: (ids, xs) => base.T(ids, xs.map(x => dated(x, 'string'))),
@@ -277,7 +280,11 @@ export function why(source, node, value, { lits, locked, goal, only, dates, raw,
     if (goal || !(typeof p.v === 'number' || p.t === 'fmt') || typeof wanted[i] === 'number' || !Number.isNaN(human(wanted[i])) || p.t === 'fmt' && readBack(p.f, String(wanted[i]))) continue
     const from = [...allLits(p)].map(i => lits[i])
     const one = from.length === 1 ? from[0] : null
-    return { kind: 'number', reason: `This is a number${one ? `, from ${nameLit(source, one)}` : ''}, so it needs a number.`, ...(one ? { where: place(source, one) } : {}) }
+    return { kind: 'number', reason: `This is a number${one ? `, from ${nameLit(source, one)}` : ''}, ${/\d/.test(wanted[i]) ? `and Backwrite can't read “${around(wanted[i], p.v)}” as ${typeof (p.num ?? p).v === 'bigint' ? 'a whole one' : 'one'}` : 'so it needs a number'}.`, ...(one ? { where: place(source, one) } : {}) }
+  }
+  if (parts.length === 1 && value !== undefined && !goal && typeof node.v === 'string' && typeof wanted[0] === 'string') {
+    const s = spelled(parts[0], wanted[0]), at = s === null ? -1 : wholeAt(node, parts[0])
+    if (at >= 0) return { kind: 'format', reason: `With that number the code writes “${around(s, wanted[0])}” here, so type that instead.`, reads: node.v.slice(0, at) + s + node.v.slice(at + parts[0].v.length) }
   }
   const tight = !goal && tooBig(source, parts, wanted); if (tight) return tight
   const goals = goal ? [goal] : parts.map((p, i) => {
@@ -296,6 +303,9 @@ export function why(source, node, value, { lits, locked, goal, only, dates, raw,
   return null
 }
 
+/** Where a piece stands in the text. */
+function wholeAt(node, part) { let at = 0; for (const p of flat(node)) { if (p === part) return at; at += p.v.length } return -1 }
+
 /** The changed text is a name in what JSON.stringify wrote. */
 function jsonName(source, node, text) {
   if (typeof node.v !== 'string') return null
@@ -310,8 +320,7 @@ function jsonName(source, node, text) {
 /** -1.6e-15 where the sum should have been 0. */
 function leftOver(p) {
   const n = p.t === 'fmt' ? p.num : p; if (typeof n.v !== 'number' || !n.v || Math.abs(n.v) > 1e-12) return null
-  const gone = find(n, x => x.t === 'op' && (x.op === '+' || x.op === '-') && x.args.length === 2 && x.v !== 0 && Math.abs(x.v) < 1e-14 * Math.abs(x.args[0].v))[0]
-  return gone ? { kind: 'none', sure: true, reason: 'This is as good as 0. The numbers behind it cancel out, and its digits are only what rounding left over.' } : null
+  return rest(n) ? { kind: 'none', sure: true, reason: 'This is as good as 0. Its digits are only what rounding left over.' } : null
 }
 
 /** A number kept in a few bytes: past a limit it turns into another one. */
@@ -328,13 +337,15 @@ function tooBig(source, parts, wanted) {
 function both(source, all, d, lits) {
   let at = 0
   const hit = all.filter(p => { const a = at, b = at += p.v.length; return b > d.s && a < d.e }).filter(p => allLits(p).size)
-  const [a, b] = [hit[0], hit[hit.length - 1]].map(p => { const ids = p ? [...allLits(p)] : []; return ids.length === 1 && lits[ids[0]].label ? lits[ids[0]] : null })
+  // A number that says how to work something out, such as the 10 of `n *= 10`, is not what this shows.
+  const inner = l => !l.label || l.grows || l.works || l.tally || l.exponent || l.soft || l.never
+  const [a, b] = [hit[0], hit[hit.length - 1]].map(p => { const ids = p ? [...allLits(p)] : []; return ids.length === 1 && !inner(lits[ids[0]]) ? lits[ids[0]] : null })
   return a && b && a !== b ? `: ${nameLit(source, a)} and ${nameLit(source, b)}` : ''
 }
 
 /** A count whose 1 is written down (see tally.js). */
 function mark(x, top) {
-  const t = (x.tally ? x : x.args.find(a => a.tally)).tally, direct = x === top || top.args?.includes(x) && tallied(top)
+  const t = (x.tally ? x : x.args.find(a => a.tally)).tally, direct = x === top || top.args?.includes(x) && tallied(top, true)
   return { kind: 'count', at: t, direct, first: t.first, plus: t.sort === 'plus', ...(t.is !== undefined ? { when: t.is } : { steps: t.sort !== 'given' }) }
 }
 
@@ -342,7 +353,7 @@ function mark(x, top) {
 const LOST = ['lost', 'outside', 'random', 'date', 'name', 'count', 'comparison']
 function sayMissing(source, p, lits, unsure) {
   const rank = o => LOST.indexOf(o.kind) + (o.first ? 0.5 : o.plus ? 0.7 : 0), top = p.t === 'fmt' ? p.num : p
-  const from = find(p, x => x.t === 'origin' && LOST.includes(x.o.kind) || x.steps || tallied(x)).map(x => x.steps ? { kind: 'count', steps: true, at: x.steps, direct: x === top } : x.o || mark(x, top))
+  const from = find(p, x => x.t === 'origin' && LOST.includes(x.o.kind) || x.steps || tallied(x, true)).map(x => x.steps ? { kind: 'count', steps: true, at: x.steps, direct: x === top } : x.o || mark(x, top))
   const o = from.sort((a, b) => rank(a) - rank(b))[0], r = o && sayOrigin(source, o, o.direct)
   // A count is seldom all there is to it: an average is a sum as well. Don't send people off to change how many there are.
   if (r && o.kind === 'count' && !o.direct && leaves(p).some(l => l.t !== 'lit' || l.v !== 0 && !l.tally && !/^(loop|seed|formula)$/.test(lits[l.id].role) && !(lits[l.id].begins && Math.abs(Number(l.v)) <= 1 && !/^(data|setting|arg)$/.test(lits[l.id].role)))) r.reason = r.reason.replace(/\.( It changes when .*| That number is not .*)?$/, '') + ', and from numbers in your code as well. Backwrite can\'t tell which one you would change.'
@@ -374,8 +385,8 @@ function inTheWay(source, goals, { lits, locked, only }) {
   return null
 }
 
-/** Did a condition go the other way? Blame it only if holding it still would have made the edit work. */
-export function flipped(source, change, before, after, again, works) {
+/** Did a condition go the other way? Blame it only if holding it still would have made the edit work. `key` is the output, to say what it reads instead. */
+export function flipped(source, change, before, after, again, works, key, asked) {
   const cands = []
   for (const [k, c] of before.choices) {
     const b = after.choices.get(k)?.seq || [], i = c.seq.findIndex((x, i) => i < b.length && x !== b[i])
@@ -385,7 +396,9 @@ export function flipped(source, change, before, after, again, works) {
   for (const c of cands.slice(0, 6)) {
     if (!works(again(new Map([[c.k, c.seq]])))) continue
     const w = place(source, c.at)
-    return { kind: 'branch', where: w, reason: `Changing ${nameLit(source, change)} would get there, but then ${snippet(w.text)} (line ${w.line}) turns ${c.was ? 'false' : 'true'} and different code runs.` }
+    const now = key === undefined ? undefined : after.error ? 'and the program stops' : after.find(key) ? `and this reads “${around(u(after.find(key).value), asked)}”` : 'and this is no longer shown'
+    const to = !now ? '' : ` to ${change.kind === 'number' ? change.text : `“${around(change.to, change.from)}”`}`
+    return { kind: 'branch', where: w, reason: `Changing ${nameLit(source, change.lit)}${to} turns ${snippet(w.text)} (line ${w.line}) ${c.was ? 'false' : 'true'}. Then different code runs, ${now ?? 'so it would end up somewhere else'}.` }
   }
   return null
 }

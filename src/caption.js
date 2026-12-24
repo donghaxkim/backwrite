@@ -6,6 +6,8 @@
 //  - the number stands in the same statement or one of the next three, up to the next caption. From 10 on also in what the
 //    names in that statement were set to. A smaller number has to count something ("8 letters"), and 0, 1 and 2 have to be
 //    compared or begin a range ("> 0", "[1..7]"): they are everywhere. Twenty may also be written as `i <= 19`;
+//  - a name such as "polygon2" is no chance, so it is looked for in the whole function around it, also as the name of a
+//    property or as a text of its own;
 //  - "polygon2" and "2021-10-27" are looked for whole, as a name and in another text.
 // Changing any word of it is always fine, and so is a number that the code already has: then the caption was out of date.
 import { flat } from './runtime.js'
@@ -36,7 +38,8 @@ function beside(ast, lit) {
   const k = path.findIndex(n => n.type === 'ExpressionStatement' && n.expression === at), body = k > 0 && path[k - 1].body
   const next = []
   if (Array.isArray(body)) for (const s of body.slice(body.indexOf(path[k]) + 1, body.indexOf(path[k]) + 4)) { if (s.type === 'ExpressionStatement' && printing(s.expression) && spoken(s)) break; next.push(s) }
-  return { at, next }
+  const home = path.slice(0, i + 1).findLast(n => /Function(Declaration|Expression)$/.test(n.type)) || ast
+  return { at, next, home }
 }
 
 /** Numbers in `from` that are different in `to`: null when anything else is different too. */
@@ -53,7 +56,7 @@ export function caption(ast, lits, c, root, locked) {
   const { lit, from, to } = c
   if (c.kind !== 'text' || c.more?.length || !/^(str|tpl)$/.test(lit.kind) || typeof from !== 'string' || !words(from) || !root || !flat(root).some(p => p.t === 'lit' && p.id === lit.id)) return null
   const changed = numbers(from, to), place = changed?.length && beside(ast, lit); if (!place) return null
-  const { at, next } = place, near = [at, ...next], names = new Set(all(at, n => n.type === 'Identifier').map(n => n.name))
+  const { at, next, home } = place, near = [at, ...next], names = new Set(all(at, n => n.type === 'Identifier').map(n => n.name))
   const made = all(ast, n => n.type === 'VariableDeclarator' && n.id.type === 'Identifier' && names.has(n.id.name) && !!n.init && !/^(Array|Object)Expression$/.test(n.init.type)).map(n => n.init)
   const layout = new Set(near.concat(made).flatMap(r => all(r, n => n.type === 'CallExpression' && member(n.callee) && LAYOUT.test(n.callee.property.name))).flatMap(n => n.arguments.map(a => a.start)))
   const written = (n, where) => lits.find(l => l !== lit && l.kind === 'num' && Number(l.value) === n && !l.works && !layout.has(l.start) && !locked(l) && where.some(r => inside(l, r)))
@@ -62,8 +65,10 @@ export function caption(ast, lits, c, root, locked) {
   for (const { s, was, now, at: t } of changed) {
     const word = around(from, s), then = around(to, t)
     if (/^[\p{L}_$][\p{L}_$]+\d/u.test(word)) {
-      const find = w => near.flatMap(r => all(r, n => n.type === 'Identifier' && n.name.includes(w)))[0], n = find(word)
-      if (n && !find(then)) return n
+      const find = (w, where) => where.flatMap(r => all(r, n => n.type === 'Identifier' && n.name.includes(w)))[0], n = find(word, near)
+      if (n) { if (!find(then, near)) return n; continue }
+      const own = w => all(home, n => (n.type === 'Identifier' ? n.name : n.type === 'Literal' ? n.value : null) === w)[0], m = own(word), l = m && lits.find(l => l.kind === 'str' && l.start === m.start)
+      if (m && !(l && locked(l)) && !own(then)) return m
     } else if (/^\d+([-/.:]\d+){2,}$/.test(word)) {
       const find = w => lits.find(l => l !== lit && l.kind === 'str' && l.value === w && !locked(l) && near.some(r => inside(l, r))), l = find(word)
       if (l && !find(then)) return l

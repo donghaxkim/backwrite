@@ -1,7 +1,7 @@
 import { compile } from './compile.js'
 import { createRuntime, deep, flat, N, str, u } from './runtime.js'
 import { kids, leaves, allLits, solveLeaf, textGoals, moves, depth, unwritten } from './solve.js'
-import { plainSigns, respell, typedNumber } from './formats.js'
+import { plainSigns, respell, typedNumber, unread } from './formats.js'
 import { isBig, typedBig, writeBig } from './bigint.js'
 import { together } from './together.js'
 import { fakes } from './faking.js'
@@ -216,18 +216,21 @@ export class Program {
     if (typeof n.v === 'number') {
       const t = typeof value === 'number' ? value : typedNumber(value)
       if (typeof value === 'string' && value.trim() && Number(value) === n.v) return { goals: [], list: [], out, reason: `“${value.trim()}” is the same number as ${n.v}, so there is nothing to change.`, kind: 'number' }
-      if (Number.isNaN(t) || typeof value !== 'number' && (extra(value, n.v) || !Number.isFinite(n.v) && /\d/.test(value) && /[a-z]/i.test(value))) return { goals: [], list: [], out, reason: 'This output is a number, so it needs a number.', kind: 'number' }
+      if (Number.isNaN(t) || typeof value !== 'number' && (extra(value, n.v) || !Number.isFinite(n.v) && /\d/.test(value) && /[a-z]/i.test(value))) return { goals: [], list: [], out, reason: unread(String(value)), kind: 'number' }
       goals = dateGoals(n, t, clock) || [{ num: n, target: t, accept: x => x === t }, { num: n, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }]
     } else if (isBig(n.v)) {
       const t = typedBig(value)
-      if (t === null) return { goals: [], list: [], out, reason: 'This output is a whole number, so it needs a whole number.', kind: 'number' }
+      if (t === null) return { goals: [], list: [], out, reason: unread(String(value), true), kind: 'number' }
       goals = [{ num: n, target: t, accept: x => x === t }]
     } else goals = dateGoals(n, String(value), clock) || textGoals(n, String(value), together)
     // Its trail was too long to keep (see budget.js).
     if (goals.some(g => g.num?.d >= LOST)) { goals = goals.filter(g => !(g.num?.d >= LOST)); if (!goals.length) return { goals, out, list: [], reason: MUCH, kind: 'much' } }
     const found = this.solve([...goals, ...measured(goals.filter(g => g.num && g.accept && !g.test && !clocked(g.num, clock)))], n)
     if (found.clocked) return { goals, out, list: [], reason: 'This is measured from the current date and time, not only from numbers in your code.', kind: 'date' }
-    if (found.counted) return { goals, out, list: [], reason: goals.every(g => g.num && touched(n, String(value)).some(p => p === g.num || root(p).num === g.num)) ? 'This number comes from a counting loop, so there is no single value to change.' : 'The only change Backwrite found for this is to where a loop starts or stops, and that would change everything the loop does.', kind: 'formula' }
+    // The first number that a loop shows is where it starts, and that can be read in the code. Only a person can say that it is meant.
+    const starts = found.counted && !found.list.length ? found.loops.filter(c => c.leaf?.t === 'lit' && c.goal === c.leaf && !c.inText) : []
+    if (starts.length) { for (const c of starts) { c.works = true; c.no = this.#silly('loop', c, { name: c.lit.label }) } return { goals, out, ...found, list: starts } }
+    if (found.counted) return { goals, out, list: [], reason: goals.every(g => g.num && touched(n, String(value)).some(p => p === g.num || root(p).num === g.num)) ? 'This number comes from a counting loop. The only change Backwrite found for it is to where the loop starts, and that would change everything the loop does.' : 'The only change Backwrite found for this is to where a loop starts or stops, and that would change everything the loop does.', kind: 'formula' }
     // A count, a date or something lost feeds this: a change that would only fake it is not offered (see faking.js).
     const real = found.list.filter(c => !fakes(c, c.goal))
     const start = !real.length && found.list.find(c => c.lit.nil && c.from === 0 && !empty(n, c.leaf, true, kids))
@@ -247,7 +250,7 @@ export class Program {
     }
     return { goals, out, ...found, list: [...fair.filter(c => !c.works), ...fair.filter(c => c.works)] }
   }
-  #silly(why, c, more) { return { kind: 'formula', reason: says[why](nameLit(this.source, /^(power|other|floor|counter|fold|bottom|memo|split)$/.test(why) ? { ...c.lit, label: '' } : c.lit), more, ([a, b]) => snippet(this.source.slice(a, b))), where: place(this.source, c.lit), silly: true } }
+  #silly(why, c, more) { return { kind: 'formula', reason: says[why](nameLit(this.source, /^(power|other|floor|counter|fold|bottom|memo|split|whole|start|spot|loop)$/.test(why) ? { ...c.lit, label: '' } : c.lit), more, ([a, b]) => snippet(this.source.slice(a, b))), where: place(this.source, c.lit), silly: true, ...(/^(whole|list)$/.test(why) && { sure: true }) } }
   /** Rank every literal change that meets one of these goals. */
   solve(goals, root) {
     const list = [], seen = new Set(), today = goals.filter(g => clocked(g.num || g.lit, this.opts.now ?? 1767225600000))
@@ -279,10 +282,11 @@ export class Program {
     }
     const locked = this.opts.locked || (() => false)
     const counted = list.length > 0 && list.every(c => c.lit.role === 'loop')
-    for (let i = list.length; i--;) if (list[i].lit.role === 'loop') list.splice(i, 1)
-    const held = c => [c, ...(c.more || [])].filter(e => locked(e.lit)), free = list.filter(c => !held(c).length)
-    for (const c of free) Object.assign(c, { role: c.inText ? (!c.leaf.data && /[<>{:=]/.test(c.lit.value) && c.lit.kind === 'tpl' ? 'formula' : 'data') : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf || c.node ? depth(root, c.leaf || c.node) : 0, before: c.lit.raw })
-    return { list: [...rank(free.filter(c => c.kind === 'number' || c.date)), ...free.filter(c => c.kind === 'text' && !c.date)], counted, clocked: today.length > 0 && !list.length, lockedOut: list.length > free.length ? list.flatMap(held).map(c => c.lit) : null }
+    const looped = []
+    for (let i = list.length; i--;) if (list[i].lit.role === 'loop') looped.unshift(...list.splice(i, 1))
+    const held = c => [c, ...(c.more || [])].filter(e => locked(e.lit)), free = list.filter(c => !held(c).length), loops = looped.filter(c => !held(c).length)
+    for (const c of [...free, ...loops]) Object.assign(c, { role: c.inText ? (!c.leaf.data && /[<>{:=]/.test(c.lit.value) && c.lit.kind === 'tpl' ? 'formula' : 'data') : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf || c.node ? depth(root, c.leaf || c.node) : 0, before: c.lit.raw })
+    return { list: [...rank(free.filter(c => c.kind === 'number' || c.date)), ...free.filter(c => c.kind === 'text' && !c.date)], counted, loops, clocked: today.length > 0 && !list.length, lockedOut: list.length > free.length ? list.flatMap(held).map(c => c.lit) : null }
   }
   /** What was asked for, as it will be displayed. */
   #matches(out, value, was) {
@@ -340,10 +344,10 @@ export class Program {
     if (list.length && !lit) return null
     return why(this.source, n, undefined, { lits: this.lits, locked: this.opts.locked, dates: p.dates, goal, only: lit?.id })
   }
-  #flip(c, works) {
+  #flip(c, works, key, asked) {
     if (this.clock) return null // each try would have to be followed to its end as well
     const src = splice(this.source, c), a = this.#labelled(), b = a && this.#labelled(src)
-    return b ? flipped(this.source, c.lit, a, b, force => this.#labelled(src, force), q => !!q && !q.error && works(q)) : null
+    return b ? flipped(this.source, c, a, b, force => this.#labelled(src, force), q => !!q && !q.error && works(q), key, asked) : null
   }
   /** Would changing this name hurt? It must not swallow another one, or leave behind code that still uses the old one. */
   #misnamed(c, p, key, before, after) {
@@ -505,7 +509,7 @@ export class Program {
       if (reads !== undefined) back = yield { back: true }
       return { ...this.#no(no), ...(choices.length && { choices }), program: back }
     }
-    if (!own && mode === 'ask' && pick === undefined && (list.length > 1 || list[0].works)) return { ok: false, ask: true, reason: list.length > 1 ? 'More than one change would work. Pick one.' : list[0].no.kind === 'caption' ? `${list[0].no.reason} Pick it if that is what you mean.` : 'Only a number inside a formula could do this. Pick it if that is what you mean.', choices: list, source: this.source, program: this }
+    if (!own && mode === 'ask' && pick === undefined && (list.length > 1 || list[0].works)) return { ok: false, ask: true, reason: list.length > 1 ? 'More than one change would work. Pick one.' : list[0].no.kind === 'caption' || list[0].lit.role === 'loop' ? `${list[0].no.reason} Pick it if that is what you mean.` : 'Only a number inside a formula could do this. Pick it if that is what you mean.', choices: list, source: this.source, program: this }
     const goal = own?.reads ?? value, tries = own ? [own] : pick !== undefined ? [list[pick]].filter(Boolean) : typeof mode === 'function' ? [mode(list)].filter(Boolean) : list.filter((c, i) => !c.works && list.findIndex(o => o.start === c.start && o.text === c.text) === i).slice(0, 8)
     // Changes that only a person may pick are tried too, but only to know that they would do it before saying so.
     const only = pick !== undefined || typeof mode === 'function' ? [] : list.filter(c => c.works).slice(0, 3)
@@ -515,7 +519,7 @@ export class Program {
     let why = '', because = null, fails = null, broke = null, soft = null
     // A change that works but makes another output go away is kept aside while others of about the same rank are tried: one
     // that loses nothing is better. Only when that costs no time worth mentioning.
-    let kept = null, moved = false
+    let kept = null, moved = false, slowed = false
     const until = Date.now() + 2500, near = c => o => o !== c && (o.score === undefined ? c.score === undefined : Math.abs(o.score - c.score) < 1)
     for (const c of tries) {
       if (kept) { if (Date.now() > kept.until || late() || only.includes(c)) break; if (!near(kept.c)(c)) continue; moved = true }
@@ -525,6 +529,7 @@ export class Program {
         const source = splice(round ? p.source : this.source, edit)
         try { p = yield { from: round ? p : this, source } } catch (e) { if (!round) tried.push({ c, error: String(e?.message ?? e) }); break }
         if (!round) tried.push(this.#seen(c, p, out))
+        if (p.error instanceof TooLong) { slowed = true; break }
         if (p.error) { broke ||= { c, p }; if (!this.error) fails ||= failed(this.source, c, p.error); break }
         const now = p.find(out.key)
         if (own?.reads !== undefined) { ok = !!now && show(now.value) === goal; break }
@@ -533,7 +538,7 @@ export class Program {
         const elsewhere = [...p.outputs.values()].find(o => o.site === out.site && o.kind === out.kind && o.key !== key && o.node && this.#matches(o, value) && allLits(o.node).has(c.lit.id))
         if (elsewhere) { ok = true; key = elsewhere.key; break }
         // A maximum, a branch or a loop moved. Solve again on what really happened.
-        edit = now?.node && c.leaf?.t === 'lit' ? p.options(out.key, value).list.find(o => o.lit.id === c.lit.id) : null
+        edit = now?.node && c.leaf?.t === 'lit' && c.lit.role !== 'loop' ? p.options(out.key, value).list.find(o => o.lit.id === c.lit.id) : null
       }
       if (!ok) { if (c.name) because ||= this.#misnamed(c, null); continue }
       if (only.includes(c)) { soft ||= c; does.push(c); continue }
@@ -555,14 +560,15 @@ export class Program {
       for (const aside of mode !== undefined ? [] : [...(tries.length > only.length ? [false] : []), ...(soft.no.kind !== 'caption' ? [true] : [])]) { const found = yield* this.#guess(out, value, goals, list, Object.assign(ran, { aside })); if (found) return found }
       const back = yield { back: true }
       yield { labels: true }
-      const { silly, ...no } = soft.no, reason = does.length > 1 ? several(no.reason) : no.reason, choices = does.filter(neat)
-      return { ...this.#no(soft.no.kind !== 'caption' && this.#cause('formula', target, value) || { ...no, reason, ...(choices.length && { choices }) }), program: back }
+      const { silly, sure, ...no } = soft.no, reason = does.length > 1 ? several(no.reason) : no.reason, choices = does.filter(neat)
+      return { ...this.#no(!sure && soft.no.kind !== 'caption' && this.#cause('formula', target, value) || { ...no, reason, ...(choices.length && { choices }) }), program: back }
     }
     const found = !why && !because && mode === undefined && pick === undefined && (yield* this.#guess(out, value, goals, list, ran))
     if (found) return found
     // The answer is known; a better reason may take a moment, but not more.
-    const slow = late(), soon = Math.min(until, Date.now() + 1500)
-    for (const c of why || because ? [] : tries.slice(0, 3)) if (Date.now() < soon && (because = within(soon, () => attempt(() => this.#flip(c, q => this.#matches(q.find(out.key), value)))))) break
+    const slow = late() || slowed, soon = Math.min(until, Date.now() + 1500)
+    // With another start, every check in a loop is asked about something else: no single one is to blame.
+    for (const c of why || because ? [] : tries.slice(0, 3).filter(c => c.lit.role !== 'loop')) if (Date.now() < soon && (because = within(soon, () => attempt(() => this.#flip(c, q => this.#matches(q.find(out.key), value), out.key, value))))) break
     const back = yield { back: true }
     // The page saved its own copy, and reads that instead of the code.
     if (!because && !why && !slow && this.opts.held?.()) for (const c of tries.slice(0, 3)) if (attempt(() => this.#matches(this.#labelled(splice(this.source, c), undefined, undefined, true)?.find(out.key), value))) { because = { kind: 'saved', where: place(this.source, c), reason: `Changing ${nameLit(this.source, c.lit)} would do that, but this page has saved a copy of it, and shows what it saved instead of what the code says.` }; break }

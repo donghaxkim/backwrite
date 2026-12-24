@@ -113,6 +113,7 @@ function traceParse(x, reviver, invoke) {
 }
 
 // ---- stringify ----
+const { toJSON, toISOString } = Date.prototype
 let calls = 0
 const salt = Math.random().toString(36).slice(2)
 const jsonNumber = x => Number.isFinite(x) ? String(x) : 'null'
@@ -139,9 +140,16 @@ function traceStringify(a, invoke) {
   const tag = `@bw${salt}${++calls}:`, found = []
   const mark = v => !isNode(v) ? v : typeof v.v === 'string' || typeof v.v === 'number' || typeof v.v === 'boolean' ? tag + (found.push(v) - 1) + '@' : v.v
   let by = a[1], hold = x => x, r
-  if (typeof by === 'function') r = function (k, v) { return mark(invoke(by, this, [k, v])) }
-  else if (Array.isArray(by)) { by = by.map(u); const pick = picker(by); if (pick) r = (k, v) => pick(mark(v)); else { r = by; hold = mark } }
-  else r = (k, v) => mark(v)
+  // A date is asked for its own text before anyone here sees it. Ask again, the same way, for that text with its trail.
+  // Not where that could be noticed: a getter, a proxy, or a date with a text of its own.
+  const seen = (o, k, v) => {
+    const d = typeof v === 'string' && open(o) && !wraps.has(o) ? Object.getOwnPropertyDescriptor(o, k)?.value : null
+    if (!open(d) || wraps.has(d) || !(d instanceof Date) || d.toJSON !== toJSON || d.toISOString !== toISOString) return v
+    const n = invoke(toISOString, d, []); return isNode(n) && n.v === v ? n : v
+  }
+  if (typeof by === 'function') r = function (k, v) { return mark(invoke(by, this, [k, seen(this, k, v)])) }
+  else if (Array.isArray(by)) { by = by.map(u); const pick = picker(by); if (pick) r = function (k, v) { return pick(mark(seen(this, k, v))) }; else { r = by; hold = mark } }
+  else r = function (k, v) { return mark(seen(this, k, v)) }
   const was = N.hold; let out
   N.hold = hold
   try { out = JSON.stringify(a[0], r, u(a[2])) } finally { N.hold = was }

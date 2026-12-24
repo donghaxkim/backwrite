@@ -4,6 +4,8 @@
 // it is added to the old value of the very thing being made. That is read off the code here:
 //   step   added to its own old value, or by a function to what it gives back for the rest (`1 + len(rest)`), or the 1 that
 //          a tally is first set to (`else c[k] = 1`)
+//   once   the same, where it can't happen twice (see once.js). Then it is a plain sum, but its 1 is still only changed when
+//          someone picks it: `if (a) n += 1; if (b) n += 1` counts too
 //   given  the same, by the callback of a reduce
 //   when   the 1 or 0 of `ok ? 1 : 0`. It is a tally mark only once it is added to something
 //   plus   any other `x + 1`. It is a tally mark only if one trail went through that same 1 twice, or adds several in a row
@@ -16,10 +18,10 @@ const calls = (n, name) => n.type === 'CallExpression' && member(n.callee) && !n
 const EACH = /^(map|flatMap|from|fromAsync|forEach|filter|sort|toSorted|some|every|find\w*|then|replace(All)?)$/
 
 /** Which 1s in this program count something: literal node -> { sort, start, end }, the place to show for it. */
-export function scanTallies(ast, src, children) {
+export function scanTallies(ast, src, children, once = new Set()) {
   const found = new Map(), stepped = new Set(), text = n => src.slice(n.start, n.end), path = []
   const within = (n, f) => f(n) || children(n).some(c => within(c, f)), has = (n, t) => some(n, x => (x.type === 'Identifier' || member(x)) && text(x) === t), got = (n, set) => some(n, x => calls(x, /^get$/) && text(x.callee.object) === text(set.callee.object))
-  const put = (n, sort, at, more) => { if (!found.has(n)) found.set(n, { sort, start: at.start, end: at.end, ...more }) }
+  const put = (n, sort, at, more) => { if (!found.has(n)) found.set(n, { sort: sort === 'step' && once.has(at) ? 'once' : sort, start: at.start, end: at.end, ...more }) }
   // `const n = c.get(k) ?? 0; c.set(k, n + 1)` and `const next = n + 1; n = next` are the same with a name in between.
   const made = new Map(), kept = []
   within(ast, n => {
@@ -70,11 +72,11 @@ export function scanTallies(ast, src, children) {
   return found
 }
 
-/** Is this piece of a trail one more on a count? */
-export function tallied(n) {
-  if (n.t === 'lit') return /^(step|given)$/.test(n.tally?.sort)
+/** Is this piece of a trail one more on a count? `any`: also one that is counted only once. */
+export function tallied(n, any) {
+  if (n.t === 'lit') return /^(step|given)$/.test(n.tally?.sort) || !!any && n.tally?.sort === 'once'
   if (n.t !== 'op' || n.op !== '+' && n.op !== '-') return false
-  return n.by !== undefined || n.args.some(a => a.tally && (a.tally.sort !== 'plus' || again(n, a)))
+  return n.by !== undefined || n.args.some(a => a.tally && (any || a.tally.sort !== 'once') && (a.tally.sort !== 'plus' || again(n, a)))
 }
 /** Was this same 1 already added on the way here, or another one with nothing but adding in between? */
 function again(n, one) {
