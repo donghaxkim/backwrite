@@ -58,7 +58,7 @@ export function notes(items, p) {
     if (data) add(x, { kind: 'instead', line: data.line, says: `Without the check on line ${data.line} the code would show ${data.else.shows}, from \`${data.else.label}\`.` })
     if (x.limit && ![0, 1, 100].includes(x.value) && Number.isFinite(x.limit.value)) add(x, { kind: 'limit', line: x.limit.line, says: `The calculation gives ${show(x.limit.value, x.shows)}. A typed-in limit shows ${x.shows} instead.` })
     if (x.dropped) add(x, { kind: 'constant', says: 'It is written as a calculation, but the data in it has no effect.' })
-    else if (x.constant || x.split) add(x, { kind: 'constant', says: x.split ? 'It is put together from typed-in pieces.' : 'It is written as a calculation, but only of typed-in numbers.' })
+    else if ((x.constant || x.split) && x.value !== 0 && !/π|constant|[a-z]\(/.test(x.is || '')) add(x, { kind: 'constant', says: x.split ? 'It is put together from typed-in pieces.' : 'It is written as a calculation, but only of typed-in numbers.' })
     else if (x.alone) add(x, { kind: 'constant', says: 'It is written as a sum, but there is only one number in it.' })
   }
   // One that is typed in among others that are not.
@@ -94,7 +94,7 @@ export function notes(items, p) {
     const noun = x.text.slice(x.at + x.shows.length).match(/^\s+(\p{L}+)/u)?.[1]?.toLowerCase(), list = noun && lists.get(noun)
     if (list && !list.spread && list.n > 1 && list.n !== x.value && x.value <= 3 * list.n && x.value > list.n && [...p.outputs.values()].some(o => o.node && [...allLits(o.node)].some(i => p.lits[i].start > list.start && p.lits[i].end < list.end))) add(x, { kind: 'disagrees', should: list.n, says: `The list \`${list.name}\` has ${list.n}. This says ${x.shows}.` })
   }
-  const said = new Map(); for (const x of live) { const k = x.label.toLowerCase(); if (k.length > 3) said.set(k, [...(said.get(k) || []), x]) }
+  const said = new Map(); for (const x of live) { const k = x.label.toLowerCase(); if (k.length > 3 && (TOTAL.test(k) || MEAN.test(k) || CHANGE.test(k))) said.set(k, [...(said.get(k) || []), x]) }
   for (const g of said.values()) for (const x of g) if (x.kind === 'typed') { const y = !input(x) && g.find(y => y.kind === 'calculated' && y.unit === x.unit && y.site !== x.site && y.value !== x.value); if (y && !out.get(x)?.some(n => n.kind === 'disagrees')) add(x, { kind: 'twice', with: refs([y]), says: `Elsewhere “${x.label}” is calculated, and says ${y.shows}.` }) }
   return out
 }

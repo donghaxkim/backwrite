@@ -9,10 +9,10 @@
 // Nothing on the real page is touched, and with too little time it says how much was tried.
 import { Program, applyEdit } from './core.js'
 import { place, snippet } from './explain.js'
-import { allLits, leaves } from './solve.js'
+import { allLits, kids } from './solve.js'
 import { N, u } from './runtime.js'
 import { notes } from './xraynotes.js'
-import { lineOf, lines, sentence, verdict, works } from './xraytrail.js'
+import { lineOf, lines, pieces, sentence, verdict, works } from './xraytrail.js'
 
 /** The numbers in a text. One glued to a letter (Q3) is part of a word, and a date or a time is one thing. */
 export const numbersIn = text => [...String(text).matchAll(/\d{4}-\d\d?-\d\d?|\d{1,2}([/.])\d{1,2}\1\d{4}|\d{1,2}:\d\d(?::\d\d)?|(?<![\p{L}\d_])(?:\d{1,3}(?:\.\d{3})+,\d\d?(?!\d)|\d+,(?:\d\d(?![\d,])|\d(?=\s?%))|(?:\d{1,3}(?:[,\u202f\u00a0]\d{3})+|\d{1,2}(?:,\d\d)+,\d{3}|\d+)(?:\.\d+)?)/gu)].map(m => ({ text: m[0], at: m.index }))
@@ -28,9 +28,15 @@ function numbers(p, only) {
   for (const o of [...p.outputs.values(), ...p.blind.values()]) {
     if (only !== undefined && o.key !== only || !SHOWN.test(o.kind) || o.el && o.el.isConnected === false || o.el && hidden(o.el)) continue
     const text = String(u(o.value) ?? ''); if (typeof o.value === 'object' && o.value !== null && !(o.value instanceof N)) continue
-    numbersIn(text).forEach((m, i) => out.push({ o, key: o.key, nth: i, text, shows: m.text, at: m.at, value: amount(m.text) * sign(text, m.at) }))
+    numbersIn(text).flatMap(m => apart(o.node, m)).forEach((m, i) => out.push({ o, key: o.key, nth: i, text, shows: m.text, at: m.at, value: amount(m.text) * sign(text, m.at) }))
   }
   return out
+}
+/** `(${x},${y})` reads like 0,80 but shows two numbers: the comma was put between two different ones. */
+function apart(node, m) {
+  if (!(node instanceof N) || !/^\d+,\d+$/.test(m.text)) return [m]
+  const at = m.text.indexOf(','), [a, b] = [[m.at, m.at + at], [m.at + at + 1, m.at + m.text.length]].map(([s, e]) => attempt(() => pieces(node, s, e)) || []), one = l => l.length === 1 && (l[0].num || l[0].lit)
+  return one(a) && one(b) && one(a) !== one(b) ? m.text.split(',').map((text, i) => ({ text, at: m.at + (i ? at + 1 : 0) })) : [m]
 }
 const hidden = el => !!(el.nodeType === 1 ? el : el.parentNode)?.closest?.('script,style,template,title,option,noscript')
 
@@ -66,7 +72,9 @@ function dataOf(p) {
     if (FN.test(n.type)) inside = false
     kidsOf(n).forEach(c => walk(c, inside))
   })(p.ast, false)
-  const texts = new Set(); for (const o of p.outputs.values()) if (o.node && o.node.d < 1e4) for (const l of leaves(o.node)) if (l.t === 'parse') for (const id of allLits(l)) texts.add(id)
+  // Texts that a number is read out of, such as the lines of a table. Every step is seen once, however many numbers share it.
+  const texts = new Set(), seen = new Set(), stack = [...p.outputs.values()].map(o => o.node).filter(Boolean)
+  while (stack.length) { const n = stack.pop(); if (seen.has(n)) continue; seen.add(n); if (n.t === 'parse') for (const id of allLits(n)) texts.add(id); stack.push(...kids(n)) }
   return p.lits.filter(l => l.kind === 'num' ? typeof l.value === 'number' && !works(l) && !skip.has(l.id) && !LOOKS.test((l.label || '').split('.').pop()) : texts.has(l.id) && /\d/.test(l.raw))
 }
 /** A bit more, and not the same bit for each, so that two changes don't cancel out. */
@@ -107,12 +115,12 @@ Program.prototype.xray = function (key, { ms = 1500 } = {}) {
   if (key !== null && typeof key === 'object') { ms = key.ms ?? ms; key = undefined }
   const own = key === undefined ? undefined : typeof key === 'string' && key.startsWith('html:') ? key : this.find(key)?.key
   if (key !== undefined && own === undefined) return { numbers: [], tried: { runs: 0, changed: 0, of: 0, checks: 0, done: true }, late: this.late }
-  const began = Date.now(), until = began + ms, p = attempt(() => this.labelled()), from = p && !p.error === !this.error ? p : null
-  const items = []
+  const p = attempt(() => this.labelled()), from = p && !p.error === !this.error ? p : null
+  const items = [], until = Date.now() + ms
   // The labelled run tells most. What it doesn't have (written later, by a click or a timer) is read from this run's own trail.
   const seen = new Set()
   if (from) for (const x of numbers(from)) { const mine = this.find(x.key); if (mine && String(u(mine.value)) === x.text || x.o.kind === 'return' && !mine) { items.push(judge(from, x)); seen.add(x.key) } }
-  for (const x of numbers(this)) if (!seen.has(x.key)) items.push(judge(this, x))
+  for (const x of numbers(this)) if (!seen.has(x.key)) { const y = judge(this, x); items.push(y); if (y.kind === 'unknown' && !y.via && from && !x.o.late) y.why = 'it came out differently when the program was run a second time' }
   const known = new Set((from ? [...from.outputs.values(), ...from.blind.values()] : []).filter(o => o.kind === 'text').map(o => o.el))
   if (from?.page?.body && this.opts.root) items.push(...given(from, this.opts.page?.() ?? null, known))
   order(items)

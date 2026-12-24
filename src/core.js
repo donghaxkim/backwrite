@@ -144,7 +144,7 @@ export class Program {
     this.lits = c.lits; this.code = c.code; this.ast = c.ast
     opts.reset?.(source)
     const env = x ? x.globals(c.ast) : opts.globals || {}
-    const r = createRuntime(c.lits, { carries: x && (n => n instanceof N && !onlyLabels(n)), source, home: c.home, sites: c.sites, name: c.name, temps: c.temps, clock, maxLoops: most?.loops ?? opts.maxLoops, maxCalls: most?.calls, now: opts.now, window: opts.window, onLog: (k, a) => { if (r.phase.done) r.phase.late = true; this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
+    const r = createRuntime(c.lits, { carries: x && (n => x.all ? n instanceof N : n instanceof N && !onlyLabels(n)), source, home: c.home, sites: c.sites, name: c.name, temps: c.temps, clock, maxLoops: most?.loops ?? opts.maxLoops, maxCalls: most?.calls, now: opts.now, window: opts.window, onLog: (k, a) => { if (r.phase.done) r.phase.late = true; this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
     this.outputs = r.outputs; this.blind = r.blind; this.phase = r.phase; this.dispose = r.dispose
     if (x) Object.assign(this, addLabels(r, { sites: c.sites, marks: c.marks, force: x.force }), { sites: c.sites, page: env.document })
     r.page(env.document)
@@ -302,7 +302,7 @@ export class Program {
   }
   // ---- saying why not ----
   /** The same program run off to one side with labels on. Null when that isn't safe or doesn't work. */
-  #labelled(source = this.source, force, clock, empty) {
+  #labelled(source = this.source, force, clock, empty, all) {
     const o = this.opts
     if (o.verify === false || o.noExplain?.(source)) return null
     if (!force && !empty && source === this.source && this.explained !== undefined) return this.explained
@@ -314,12 +314,13 @@ export class Program {
       return env
     }
     let p = null
-    try { p = new Program(source, { ...o, explain: { force, globals }, page: undefined, reset: undefined, ran: undefined, html: undefined, console: undefined }, clock, this.#most(source)); if (!clock) p.dispose(); if (p.error instanceof TooLong) return null } catch {}
+    try { p = new Program(source, { ...o, explain: { force, globals, all }, page: undefined, reset: undefined, ran: undefined, html: undefined, console: undefined }, clock, this.#most(source)); if (!clock) p.dispose(); if (p.error instanceof TooLong) return null } catch {}
     if (!force && !empty && source === this.source) this.explained = p
     return p
   }
-  /** A run with labels for xray.js, never the kept one. `force` holds checks to other answers. Null when it can't be done off to one side. */
-  labelled(source = this.source, force = new Map()) { return this.#labelled(source, force) }
+  /** A run with labels for xray.js, never the kept one. `force` holds checks to other answers. In it every text is an output, also one with nothing
+   *  from the source in it. Null when it can't be done off to one side. */
+  labelled(source = this.source, force = new Map()) { return this.#labelled(source, force, undefined, undefined, true) }
   /** Why this output can't become `value` (or can't change at all, without one). Null when the cause isn't known. */
   why(target, value) { return attempt(() => this.#why(target, value)) }
   #why(target, value, fake) {

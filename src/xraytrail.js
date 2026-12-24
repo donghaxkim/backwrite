@@ -184,6 +184,7 @@ export function verdict(p, node, s, e) {
   if (each.length === 1) return each[0]
   const from = each.flatMap(x => x.from), kinds = new Set(each.map(x => x.kind))
   if (kinds.size === 1 && kinds.has('typed')) return { kind: 'typed', from, ids: each.flatMap(x => x.ids), split: true, odd: [] }
+  if (kinds.size === 1 && each[0].kind !== 'calculated') return { ...each[0], from, ids: each.flatMap(x => x.ids || []) }
   if (kinds.has('unknown')) return { kind: 'unknown', from, why: 'Backwrite lost the trail of a part of this' }
   return { kind: kinds.size === 1 ? each[0].kind : 'mixed', from, ids: each.flatMap(x => x.ids || []), glued: true, odd: each.flatMap(x => x.odd || []) }
 
@@ -211,6 +212,7 @@ export function verdict(p, node, s, e) {
     const from = inputs.map(i => i.at).sort((a, b) => a.start - b.start), ids = [...new Set(inputs.map(i => i.id))], formula = r.lits.filter(l => works(lits[l.id]) && !l.tally && l.v !== 0)
     if (r.odd.length) return { ...base, ...strange(r), num: n, ...(inputs.length ? { kind: 'mixed', from, ids } : {}), odd: r.odd, is: paint.say(n) }
     if (isCount(n) || r.counts.length && !inputs.length && (r.tally || !r.ops || r.counts.length === 1 && !formula.length)) { const o = r.counts[0]?.o; return { ...base, kind: 'counted', from: [], ids: [], ...(o?.at && { made: place(source, o.at) }), of: o && o.steps === undefined ? paint.what(o) : null, letters: !!o?.letters, placed: !!o?.nth } }
+    if (n.v === 0 && !inputs.length && !r.counts.length && r.lits.some(l => l.v === 0 && lits[l.id].begins)) return { ...base, kind: 'typed', start: true, from: [spot(source, lits[r.lits.find(l => l.v === 0 && lits[l.id].begins).id])], ids: [] }
     if (!inputs.length && !r.counts.length && formula.length) return { ...base, kind: 'typed', constant: true, from: formula.map(l => spot(source, lits[l.id])).sort((a, b) => a.start - b.start), ids: formula.map(l => l.id), is: paint.say(n) }
     if (inputs.length === 1 && !r.counts.length && formula.every(l => isPow(l.v)) && r.lits.length - formula.length <= 1 && Math.abs(Math.log10(Math.abs(n.v / inputs[0].node.v)) % 1) % 1 < 1e-9 && only(n)) return { ...base, kind: 'typed', scaled: true, from, ids }
     // The data may be in the formula and still have no say in it: `sum * 0 + 1400`. That the largest is always 100% of the
@@ -238,6 +240,7 @@ export function sentence(x, source) {
   switch (x.kind) {
     case 'typed': {
       if (x.limit) return `Typed in ${where}. The calculation beside it gives ${short(x.limit.value)}, and ${snippet(x.limit.text || 'Math.' + x.limit.op)} shows the ${x.limit.op === 'max' ? 'larger' : 'smaller'} of the two.`
+      if (x.start) return `Typed in ${where}: the 0 it starts from. Nothing was added to it in this run.`
       if (x.split) return `Typed in ${where}, in ${x.from.length} pieces that the code puts together.`
       if (x.constant) return `Worked out from nothing but numbers typed in the formula ${where}${x.is && x.is.length < 40 && x.is !== String(x.value) ? `: ${x.is}` : ''}. None of the data goes into it.`
       if (x.dropped) return `Typed in ${where}. The formula there also reads data, but that has no effect on the result.`
@@ -245,7 +248,8 @@ export function sentence(x, source) {
       if (x.scaled && one.text.replace(/^\D+/, '') !== x.shows) return `Typed in ${where}${named}, written there as ${one.text.slice(0, 24)}.`
       return `Typed ${one.html ? '' : 'in '}${where}${named}.`
     }
-    case 'calculated': return `Calculated${x.is.length > 110 || /…(?!\])/.test(x.is) ? ' in a longer formula' : ': ' + x.is}${x.rounded ? ', rounded' : ''}${x.made ? at(x.made) : ''}.${x.from.length ? ` It uses ${x.from.length === 1 ? 'the number' : x.from.length + ' numbers'} typed in on ${lines(x.from.map(f => f.line))}.` : ''}`
+    case 'calculated': if (x.glued) return `Calculated, in pieces that the code puts together.${x.from.length ? ` It uses numbers typed in on ${lines(x.from.map(f => f.line))}.` : ''}`
+      return `Calculated${x.is.length > 110 || /…(?!\])/.test(x.is) ? ' in a longer formula' : ': ' + x.is}${x.rounded ? ', rounded' : ''}${x.made ? at(x.made) : ''}.${x.from.length ? ` It uses ${x.from.length === 1 ? 'the number' : x.from.length + ' numbers'} typed in on ${lines(x.from.map(f => f.line))}.` : ''}`
     case 'mixed': return x.glued ? 'Put together from pieces of different kinds.' : `Worked out from numbers typed in on ${lines(x.from.map(f => f.line))} and from ${origins(x.odd, source)}.`
     case 'counted': return x.placed ? `Counted: the place of an item in a list${x.made ? at(x.made) : ''}.` : x.of ? `Counted: how many ${x.letters ? 'letters' : 'items'} there are in \`${x.of}\`${x.made ? at(x.made) : ''}.` : `Counted while the code runs${x.made ? at(x.made) : ''}.`
     case 'random': return `Random: it comes from ${x.via || 'a random number'}${x.made ? at(x.made) : ''} and changes every time.`
