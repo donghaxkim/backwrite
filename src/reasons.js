@@ -35,5 +35,10 @@ export function readNote(v, name, r, at) {
   if (typeof r === 'number' && /^byte(Offset|Length)$|^BYTES_PER_ELEMENT$/.test(name) && (ArrayBuffer.isView(v) || /ArrayBuffer\]$/.test(Object.prototype.toString.call(v)))) return note('outside', (code, on, is) => `${is} ${code}${on}: a number of bytes that JavaScript works out by itself.`)
   return null
 }
+/** One number out of a typed array that nothing followed was written to: often a file or an encoded text that was read. */
+export const byteNote = (v, name, at) => ArrayBuffer.isView(v) && /^\d+$/.test(String(name)) ? { kind: 'lost', at, say(code, on, is, show) {
+  const list = at.of ? show(at.of) : 'a list', what = v.BYTES_PER_ELEMENT === 1 ? 'byte' : 'number'
+  return `${is} ${what} ${name} (counted from 0) of the ${v.length} in ${list}${on}. Backwrite can't follow what was put there, such as a file or an encoded text, back to one place in your code.`
+} } : null
 export const typeNote = (r, at) => ({ kind: 'fixed', at, say: (code, on) => `This is what kind of value it is, asked by ${code}${on}. JavaScript has fixed names for that, such as “${r}”.` })
 export const engineNote = at => ({ kind: 'outside', at, say: (code, on) => `This is JavaScript's own error message, read by ${code}${on}. It isn't written in your code.` })

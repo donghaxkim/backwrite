@@ -1,6 +1,6 @@
 import { compile } from './compile.js'
 import { createRuntime, deep, flat, N, str, u } from './runtime.js'
-import { kids, leaves, allLits, solveLeaf, textGoals, moves, depth, unwritten } from './solve.js'
+import { kids, leaves, allLits, solveLeaf, textGoals, moves, replay, depth, unwritten } from './solve.js'
 import { plainSigns, respell, typedNumber, unread } from './formats.js'
 import { isBig, typedBig, writeBig } from './bigint.js'
 import { together } from './together.js'
@@ -57,7 +57,12 @@ function writeNumber(x, lit) {
   let s = String(x)
   if (/e/.test(s) && !/e/i.test(lit.raw)) s = x.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20, maximumSignificantDigits: 17 }).replace(/^(-?)0?\./, '$10.')
   if (Number(s) !== x) s = String(x)
-  if (/^-?0x/i.test(lit.raw) && Number.isInteger(x)) s = (x < 0 ? '-' : '') + '0x' + Math.abs(x).toString(16)
+  // 0x0f stays two digits long, 0xFFAA00 in capitals, and 0b0101 in ones and zeros.
+  const base = lit.raw.match(/^-?\s*(0([xob]))([\da-f_]+)$/i)
+  if (base && Number.isInteger(x)) {
+    const caps = /[A-F]/.test(base[3]) && !/[a-f]/.test(base[3]), d = Math.abs(x).toString({ x: 16, o: 8, b: 2 }[base[2].toLowerCase()]).padStart(/^0|^[^_]{6}/.test(base[3]) ? base[3].replace(/_/g, '').length : 0, '0')
+    s = (x < 0 ? '-' : '') + base[1] + (caps ? d.toUpperCase() : d)
+  }
   else if (lit.raw.includes('_')) s = s.replace(/^(-?\d+)/, m => m.replace(/\B(?=(\d{3})+$)/g, '_'))
   return x < 0 && lit.tight ? `(${s})` : s
 }
@@ -255,7 +260,7 @@ export class Program {
     }
     return { goals, out, ...found, list: [...fair.filter(c => !c.works), ...fair.filter(c => c.works)] }
   }
-  #silly(why, c, more) { return { kind: 'formula', reason: says[why](nameLit(this.source, /^(power|other|floor|counter|fold|bottom|memo|split|whole|start|spot|loop)$/.test(why) ? { ...c.lit, label: '' } : c.lit), more, ([a, b]) => snippet(this.source.slice(a, b))), where: place(this.source, c.lit), silly: true, ...(/^(whole|list)$/.test(why) && { sure: true }) } }
+  #silly(why, c, more) { return { kind: 'formula', reason: says[why](nameLit(this.source, /^(power|other|floor|counter|tally|sum|product|fold|bottom|memo|split|whole|start|spot|loop)$/.test(why) ? { ...c.lit, label: '' } : c.lit), more, ([a, b]) => snippet(this.source.slice(a, b))), where: place(this.source, c.lit), silly: true, ...(/^(whole|list)$/.test(why) && { sure: true }) } }
   /** Rank every literal change that meets one of these goals. */
   solve(goals, root) {
     const list = [], seen = new Set(), today = goals.filter(g => clocked(g.num || g.lit, this.opts.now ?? 1767225600000))
@@ -292,6 +297,19 @@ export class Program {
     const held = c => [c, ...(c.more || [])].filter(e => locked(e.lit)), free = list.filter(c => !held(c).length), loops = looped.filter(c => !held(c).length)
     for (const c of [...free, ...loops]) Object.assign(c, { role: c.inText ? (!c.leaf.data && /[<>{:=]/.test(c.lit.value) && c.lit.kind === 'tpl' ? 'formula' : 'data') : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf || c.node ? depth(root, c.leaf || c.node) : 0, before: c.lit.raw })
     return { list: [...rank(free.filter(c => c.kind === 'number' || c.date)), ...free.filter(c => c.kind === 'text' && !c.date)], counted, loops, clocked: today.length > 0 && !list.length, lockedOut: list.length > free.length ? list.flatMap(held).map(c => c.lit) : null }
+  }
+  /** Is this number part of a method, such as the 1 that the Game of Life writes for a cell that is born? A price or a rate can
+   *  be used everywhere as well, but then its trail says what every output becomes. A rule of a method changes outputs that
+   *  its trail doesn't lead to, or not to what they became, or it makes most of what is shown say one and the same. Gives how many others changed, or 0 when it isn't one. */
+  #method(c, key, before, after) {
+    if (c.kind !== 'number' || c.inText || c.leaf?.t !== 'lit' || !c.lit.state && c.lit.role !== 'formula' || before.size < 6 || before.size > 2000) return 0
+    const changed = [...before].filter(([k, v]) => k !== key && after.get(k) !== v).map(([k]) => k), others = before.size - 1
+    if (changed.length < 4 || !c.lit.state && changed.length * 2 <= others) return 0
+    const site = this.outputs.get(key)?.site
+    if (c.lit.state && changed.length * 2 > others && [...this.outputs.values()].some(o => o.site === site && show(o.value) === String(c.to))) return changed.length
+    let odd = 0, left = 60
+    for (const k of changed) { if (!left--) break; const n = this.outputs.get(k)?.node; if (!n || show(replay(n, c.leaf, c.to)) !== after.get(k)) odd++ }
+    return odd && (c.lit.state || odd * 2 > Math.min(changed.length, 60)) ? changed.length : 0
   }
   /** For pins.js, which looks for several numbers at once. */
   matches(out, value, was) { return this.#matches(out, value, was) }
@@ -547,7 +565,9 @@ export class Program {
         if (own?.reads !== undefined) { ok = !!now && show(now.value) === goal; break }
         if (this.#matches(now, goal, out.value)) { ok = true; break }
         // Sorted by the value that changed: what was asked for is on the page, in a different place.
-        const elsewhere = [...p.outputs.values()].find(o => o.site === out.site && o.kind === out.kind && o.key !== key && o.node && this.#matches(o, value) && allLits(o.node).has(c.lit.id))
+        // Not something that was there before: "1" is on an axis from 0 to 9 anyway, and also on one from -1.
+        const reads = q => [...q.outputs.values()].filter(o => o.site === out.site && o.kind === out.kind && o.key !== key && o.node && this.#matches(o, value))
+        const there = reads(p), elsewhere = there.length > reads(this).length && there.find(o => allLits(o.node).has(c.lit.id))
         if (elsewhere) { ok = true; key = elsewhere.key; break }
         // A maximum, a branch or a loop moved. Solve again on what really happened.
         edit = now?.node && c.leaf?.t === 'lit' && c.lit.role !== 'loop' ? p.options(out.key, value).list.find(o => o.lit.id === c.lit.id) : null
@@ -558,6 +578,8 @@ export class Program {
       if (bad) { why = 'Refused: tracing this program changes how it behaves (' + bad + ').'; continue }
       const lit = p.lits[c.lit.id], after = p.#snapshot(), no = c.name && this.#misnamed(c, p, { was: out.key, now: key }, before, after)
       if (no) { because ||= no; continue }
+      const wide = !own && pick === undefined && typeof mode !== 'function' && this.#method(c, out.key, before, after)
+      if (wide) { c.works = true; c.no = { kind: 'formula', where: place(this.source, c.lit), sure: true, reason: `Changing ${nameLit(this.source, c.lit)} to ${c.text} would do that, but it is part of how the answers are worked out: ${wide} of the ${before.size - 1} other things shown would change with it.` }; soft ||= c; does.push(c); continue }
       const { also, note: rest } = compare(before, after, out.key, key), loses = also.some(a => a.to === undefined), says = show(p.find(key).value)
       // "5.0" typed where the program writes 5: the same number, but not what was typed.
       const note = [own || typeof value !== 'string' || typeof p.find(key).value !== 'string' || says === value ? '' : `The program writes this as “${says.trim()}”.`, rest].filter(Boolean).join(' ')

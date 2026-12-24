@@ -5,13 +5,20 @@
 //            works its answer out
 //   floor    the 0 of `Math.max(0, left)` and the 1 of `Math.min(1, part)`
 //   counter  the 0 or 1 of a name that a loop outside it steps by one: `let row = 1; while (...) { ...; row++ }`
+//   tally    the 0 of `{ ok: 0, late: 0 }`, a list, a Map, a field or a name that is counted in later (see starts.js)
+//   sum      the same for `totals[k] += price`, and `product` for the 1 of `f *= x`
 //   fold     the 0 or 1 given to a function that hands it on as the start of a reduce: `foldr(f, [0, m], list)`
 //   bottom   the 0 or 1 that a function gives back where it stops calling itself, and the same in a list it fills in
 //   start    the 0 or 1 of names that a loop makes anew from their own old values: `let [a, b] = [0, 1]; while (...) [a, b] = [b, a + b]`,
+//            also `const t = a + b; a = b; b = t`, and the [0, 1] of a list that goes on from its own last entries,
 //            and `let most = 0; for (...) most = Math.max(most, x)`
 //   spot     the 0 that a field of an object starts from, or goes back to, when the code moves it and reads a list at that place
 //   entry    one number out of a long table that the code only looks things up in
-// Two notes are not kinds of their own: `exponent`, and `back` for a number that a function simply gives back.
+// Three notes are not kinds of their own: `exponent`, `back` for a number that a function simply gives back, and `state` for a
+// 0 or 1 that a function or loop hands out again and again, such as the 1 of `if (n === 3) next[y][x] = 1`. That may be an answer
+// like any other, or part of a method. Which of the two is seen from what else changes with it (`method` in core.js).
+import { scanCounts, scanTurns } from './starts.js'
+
 const FN = /Function(Declaration|Expression)$/, LOOP = /^(For|ForOf|ForIn|While|DoWhile)Statement$/
 const member = n => n.type === 'MemberExpression'
 const called = (n, on, names) => n.type === 'CallExpression' && member(n.callee) && !n.callee.computed && names.test(n.callee.property.name) && (!on || n.callee.object.name === on)
@@ -22,7 +29,8 @@ const MANY = 20
 const made = n => FN.test(n.type) ? n : n.type === 'CallExpression' && FN.test(n.callee.type) && n.callee.body.type === 'BlockStatement' ? n.callee.body.body.flatMap(s => s.type === 'ReturnStatement' && s.argument && FN.test(s.argument.type) ? [s.argument] : [])[0] : undefined
 
 export function scanNeutral(ast, children) {
-  const fns = new Map(), steps = [], spots = new Map(), moved = new Set(), turned = new Set(), inits = new Map(), uses = new Map(), sets = [], path = []
+  const counts = scanCounts(ast, children)
+  const fns = new Map(), steps = [], spots = new Map(), moved = new Set(), turned = scanTurns(ast, children), inits = new Map(), uses = new Map(), sets = [], pushed = new Set(), path = []
   const has = (n, f) => f(n) || children(n).some(c => has(c, f)), one = n => number(n) && Number(n.value) === 1
   ;(function scan(n) {
     const p = path[path.length - 1], home = () => path.findLast(q => FN.test(q.type)) || ast
@@ -40,6 +48,7 @@ export function scanNeutral(ast, children) {
     if (n.type === 'AssignmentExpression' && n.operator === '=' && is(n.left) && called(n.right, 'Math', /^(max|min)$/) && n.right.arguments.some(a => is(a) === is(n.left)) && path.some(q => LOOP.test(q.type) || FN.test(q.type))) turned.add(is(n.left))
     if (n.type === 'AssignmentExpression' && n.operator === '=' && n.left.type === 'ArrayPattern' && path.some(q => LOOP.test(q.type))) { const all = n.left.elements.map(e => e && is(e)); for (const x of all) if (x && has(n.right, y => y.type === 'Identifier' && all.includes(y.name))) turned.add(x) }
     if (n.type === 'AssignmentExpression' && member(n.left) && n.left.computed && n.left.object.type === 'Identifier') sets.push({ name: n.left.object.name, right: n.right, fn: home() })
+    if (called(n, null, /^push$/) && n.arguments[0]?.type === 'BinaryExpression' && has(n.arguments[0], x => member(x) && x.computed && x.object.name === n.callee.object.name)) pushed.add(n.callee.object.name)
     if (n.type === 'Identifier' && p && !(p.type === 'VariableDeclarator' && p.id === n) && !(member(p) && !p.computed && p.property === n) && !(p.type === 'Property' && !p.computed && p.key === n && !p.shorthand)) {
       // Read by a place that the code works out, asked for its size or its names: nothing here shows the table itself.
       const only = p.type === 'MemberExpression' && p.object === n && (p.computed ? p.property.type !== 'Literal' && !(path[path.length - 2]?.type === 'AssignmentExpression' && path[path.length - 2].left === p) : p.property.name === 'length') || called(p, 'Object', /^(keys|hasOwn)$/) || p.type === 'BinaryExpression' && p.operator === 'in'
@@ -49,6 +58,8 @@ export function scanNeutral(ast, children) {
   })(ast)
 
   const again = new Set([...fns].filter(([name, f]) => has(f.body, x => x.type === 'CallExpression' && x.callee.type === 'Identifier' && x.callee.name === name)).map(([, f]) => f))
+  /** `f[i] = f[i - 1] + f[i - 2]` and `f.push(f[n - 1] + f[n - 2])`. */
+  const goesOn = name => sets.some(s => s.name === name && s.right.type === 'BinaryExpression' && has(s.right, x => member(x) && x.computed && x.object.name === name)) || pushed.has(name)
   const nameOf = f => [...fns].find(([, g]) => g === f)?.[0]
   /** Is this worked out from what the function gives back for a smaller case, perhaps with names in between? */
   const deeper = (n, name, left = 4) => has(n, x => x.type === 'Identifier' && (x.name === name || left > 0 && inits.get(x.name) && !FN.test(inits.get(x.name).type) && deeper(inits.get(x.name), name, left - 1)))
@@ -87,6 +98,8 @@ export function scanNeutral(ast, children) {
       if (all.length >= MANY && all.every(x => x && number(x)) && uses.get(q.id.name)) out.soft = { why: 'entry', name: q.id.name, many: all.length }
     }
     if (v !== 0 && v !== 1) return out
+    const often = path.some(x => LOOP.test(x.type) || FN.test(x.type))
+    if (often && (out.back || q.type === 'AssignmentExpression' && q.operator === '=' && (q.left.type === 'Identifier' || member(q.left) && q.left.computed) || called(q, null, /^push$/))) out.state = true
     const soft = (why, at, more) => { out.soft = { why, at: at && [at.start, at.end], ...more } }
     if (out.back && again.has(fn) && (q !== fn || child.type === 'ConditionalExpression') && path.slice(path.indexOf(fn)).some(x => /^(If|Switch)Statement$|^ConditionalExpression$/.test(x.type))) soft('bottom', null, { name: nameOf(fn) })
     else if (q.type === 'VariableDeclarator' && memo.has(q.id.name) && child !== node) soft('memo', null, { name: memo.get(q.id.name) })
@@ -104,6 +117,8 @@ export function scanNeutral(ast, children) {
       const name = (q.id || q.left).name, scope = fn || ast
       if (!path.some(x => x.type === 'ForStatement' && x.init && inside(node, x.init)) && steps.some(s => s.name === name && s.loops.some(l => inside(l, scope) && !inside(node, l)))) soft('counter', null, { name })
     }
+    if (!out.soft && q.type === 'VariableDeclarator' && q.id.type === 'Identifier' && child === p && p.type === 'ArrayExpression' && p.elements.length < 4 && p.elements.every(x => x && number(x)) && goesOn(q.id.name)) soft('start', null, { name: q.id.name })
+    if (!out.soft) { const s = counts(node, path); if (s) soft(s.why, null, { name: s.name }) }
     return out
   }
 }
