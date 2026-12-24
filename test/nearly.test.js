@@ -19,6 +19,7 @@ works('character codes', 'const s = "kitten", codes = [];\nfor (let i = 0; i < s
 works('written small, shown in capitals', 'const B = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";\nconst nums = [..."attack".toUpperCase()].map(c => B.indexOf(c));\nconsole.log(nums.map(n => B[n]).join(""));', 0, 'DEFEND', '"defend"')
 works('only the letters of the code', shift + 'console.log(move("hello world", 3));', 0, 'khoor zebra', '"hello wbyox"')
 works('capitals and small letters swapped', 'const s = "Hello";\nlet out = "";\nfor (const c of s) out += c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase();\nconsole.log(out);', 0, 'hELPS', '"Helps"')
+works('a text turned around', 'const s = "stressed";\nconsole.log(s.split("").reverse().join(""));', 0, 'zebra', '"arbez"')
 works('a Symbol.replace of its own', 'const wrap = { [Symbol.replace](s, by) { return `<${s}|${by}>`; } };\nconsole.log("tea".replace(wrap, "cup"));', 0, '<rum|cup>', '"rum"')
 works('a Symbol.split of its own', 'const halves = { [Symbol.split](s) { return [s.slice(0, 2), s.slice(2)]; } };\nconsole.log("abcd".split(halves).join("+"));', 0, 'ab+cx', '"abcx"')
 

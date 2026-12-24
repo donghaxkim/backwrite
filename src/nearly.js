@@ -88,7 +88,7 @@ export function letters(lits, old, text) {
     const v = l.value, n = v.length; if (n < 3 || !LETTER.test(v) || n > old.length || n > 400) continue
     for (let s = Math.max(0, d.e - n); s <= Math.min(d.s, old.length - n) && out.length < 3; s++) for (const turned of [false, true]) {
       const seen = new Map(), back = new Map(), w = turned ? [...old.slice(s, s + n)].reverse().join('') : old.slice(s, s + n)
-      if (w === v || w.length !== n || ![...w].every((c, i) => (seen.get(v[i]) ?? c) === c && (back.get(c) ?? v[i]) === v[i] && (seen.set(v[i], c), back.set(c, v[i])))) continue
+      if (w === v && !turned || w.length !== n || ![...w].every((c, i) => (seen.get(v[i]) ?? c) === c && (back.get(c) ?? v[i]) === v[i] && (seen.set(v[i], c), back.set(c, v[i])))) continue
       if ([...seen.keys()].filter(c => LETTER.test(c)).length < 3) continue
       const after = old.slice(s + n), asked = text.slice(s, text.length - after.length), sets = /[a-z]/.test(v) ? [ABC, ABC.toUpperCase()] : [ABC.toUpperCase(), ABC]
       const probe = [...new Set(v + sets.join('') + '0123456789')].join('')

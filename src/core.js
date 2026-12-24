@@ -418,7 +418,7 @@ export class Program {
     const { goals, list, reason, kind, lockedOut } = out.node ? this.options(target, value) : { goals: [], list: [] }, mode = this.opts.choose
     // With nothing to try, there may still be a guess worth a run (see nearly.js). If not, say why.
     if (!list.length) {
-      const ran = { n: 0 }, found = !lockedOut && mode === undefined && (yield* this.#guess(out, value, goals, [], ran))
+      const ran = { n: 0 }, found = !lockedOut && mode === undefined && !/^(date|number)$/.test(kind) && (yield* this.#guess(out, value, goals, [], ran))
       if (found) return found
       const near = out.node && !lockedOut && !reason && !out.blind && (yield* this.#nearest(out, value, ran)), back = ran.n ? yield { from: this, source: this.source } : this
       yield { labels: true }
