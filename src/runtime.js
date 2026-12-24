@@ -437,7 +437,7 @@ export function createRuntime(lits, opts = {}) {
     if (typeof f !== 'function') throw new TypeError(where(site) + ' is not a function')
     if (ours(f)) return Reflect.apply(f, !(o instanceof N) ? v : FP.toString.call(f).includes(STRICT) ? o : edge.box(o), a)
     const r = f.apply(v, a.map(x => typeof x === 'function' ? (...y) => u(invoke(x, undefined, y)) : deep(x)))
-    if (o instanceof N && t === 'string' && /^(charCodeAt|codePointAt)$/.test(k)) return letterCode(o, u(a[0]), r) ?? r
+    if (o instanceof N && t === 'string' && (k === 'charCodeAt' || k === 'codePointAt')) return letterCode(o, u(a[0]), r) ?? r
     return t === 'string' && edge.word(o, k, a, r) || r
   }
 
@@ -491,7 +491,7 @@ export function createRuntime(lits, opts = {}) {
       const i = k; if (k instanceof N) { if (!(o instanceof N)) names.see(o, k); k = k.v }
       if (o instanceof N) { const i = typeof k === 'number' ? k : /^\d+$/.test(String(k)) ? +k : -1; return typeof o.v === 'string' && i >= 0 && i < o.v.length ? slice(o, i, i + 1) : o.v[k] }
       if (edge.odd(o)) return o[k]
-      if (typeof o === 'object') { const n = edge.unboxed(o); if (n !== o && /^\d+$/.test(String(k))) return rt.get(n, k) }
+      if (typeof o === 'object') { const n = edge.unboxed(o); if (n !== o && String(k >>> 0) === String(k)) return rt.get(n, k) }
       const v = i instanceof N ? dates.pick(o, i, o[k]) : o[k]
       if (k === 'style' && o.nodeType === 1) owner.set(v, o)
       if (k === 'message' && isObj(o)) { const m = message(o, v); if (m instanceof N) return m }

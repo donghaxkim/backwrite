@@ -4,6 +4,7 @@
 // arguments, operators, Math), it is then worked out a second time over the traced text, so that each number in it leads
 // to where it was written. Anything else in the text, and nothing is traced: this never runs a piece of the program twice.
 import { parse } from 'acorn'
+import { exec } from './regex.js'
 import { N, OPS, K, parseNode, slice, u } from './runtime.js'
 
 const read = src => { try { return parse(src, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true }).body } catch { return [] } }
@@ -24,7 +25,7 @@ export function createSums(c) {
   const made = new WeakMap()
   /** `text` is the traced text, `names` what the function was given. Gives `v` back, with a trail if there is one. */
   function again(v, text, names, inside) {
-    if (typeof v !== 'number' && typeof v !== 'string') return v
+    if (typeof v !== 'number' && typeof v !== 'string' || RegExp.prototype.exec !== exec) return v
     const e = sum(u(text), inside); if (!e) return v
     const go = n => {
       switch (n.type) {
