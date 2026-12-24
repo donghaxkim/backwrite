@@ -5821,11 +5821,13 @@ function watch() {
   return {
     // Time between two events of a page is not work, so one stretch never counts for much.
     look() {
-      const now = Date.now(), cpu = spent();
+      const now = Date.now();
+      if (until !== Infinity && now > until) throw new TooLong();
+      if (now - at2 < 10) return;
+      const cpu = spent();
       busy += Math.min(now - at2, cpu - ran, 500);
       at2 = now;
       ran = cpu;
-      if (until !== Infinity && now > until) throw new TooLong();
       if (busy > LOAD) throw new Error(`Stopped: following every step of this program takes more than ${LOAD / 1e3} seconds.`);
       if (now - looked > 100) {
         looked = now;
@@ -5837,6 +5839,7 @@ function watch() {
     fresh() {
       busy = 0;
       at2 = Date.now();
+      ran = spent();
     }
   };
 }
@@ -12599,8 +12602,9 @@ var Program = class _Program {
     }
     const found = !why2 && !because && mode === void 0 && pick === void 0 && (yield* this.#guess(out, value, goals, list2, ran));
     if (found) return found;
-    for (const c of why2 || because ? [] : tries.slice(0, 3)) if (Date.now() < until2 && !late() && (because = attempt6(() => this.#flip(c, (q) => this.#matches(q.find(out.key), value))))) break;
-    const slow = late(), back = yield { back: true };
+    const slow = late(), soon = Math.min(until2, Date.now() + 1500);
+    for (const c of why2 || because ? [] : tries.slice(0, 3)) if (Date.now() < soon && (because = within(soon, () => attempt6(() => this.#flip(c, (q) => this.#matches(q.find(out.key), value)))))) break;
+    const back = yield { back: true };
     if (!because && !why2 && !slow && this.opts.held?.()) {
       for (const c of tries.slice(0, 3)) if (attempt6(() => this.#matches(this.#labelled(splice(this.source, c), void 0, void 0, true)?.find(out.key), value))) {
         because = { kind: "saved", where: place(this.source, c), reason: `Changing ${nameLit(this.source, c.lit)} would do that, but this page has saved a copy of it, and shows what it saved instead of what the code says.` };
