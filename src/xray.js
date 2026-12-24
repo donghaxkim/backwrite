@@ -201,7 +201,7 @@ function experiment(self, p, items, tried, until) {
       const y = now.get(x.key + '#' + x.nth), hit = x.checks.find(h => h.start >= c.at.start && h.start < c.at.end || h.start <= c.at.start && h.end >= c.at.end)
       if (!y || y.shows === x.shows || y.text.replace(y.shows, '') !== x.text.replace(x.shows, '')) continue
       const v = attempt(() => verdict(q, y.o.node, y.at, y.at + y.shows.length)); if (v?.kind === 'typed' && v.ids.join() === x.ids.join()) continue
-      const other = { shows: y.shows, value: y.value, kind: v?.kind || 'unknown', ...(v?.is && { is: v.is }) }
+      const other = { shows: y.shows, value: y.value, kind: v?.kind || 'unknown', ...(v?.is && { is: v.is }), ...(v?.from?.[0]?.label && { label: v.from[0].label }) }
       if (hit) hit.else ??= other; else x.checks.push({ ...place(p.source, c.at), how: c.seq[0], else: other })
     }
   }

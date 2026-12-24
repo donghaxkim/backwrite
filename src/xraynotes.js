@@ -53,6 +53,9 @@ export function notes(items, p) {
     const other = (x.checks || []).find(c => c.else?.kind === 'calculated')
     // `if (pct > 100) return 100` is only an edge, and an empty list has to say something.
     if (other && x.value !== 0 && !(/[<>]/.test(other.text) && new RegExp(`(?<![\\d.])${x.value}(?![\\d.])`).test(other.text))) add(x, { kind: 'instead', line: other.line, says: `Without the check on line ${other.line} the code would calculate ${other.else.shows} here.` })
+    // `if (list.length === 4 && list[0] === 3) return 7.5`, where the code would otherwise pick one from the list.
+    const data = !other && (x.checks || []).find(c => c.else?.kind === 'typed' && /\]/.test(c.else.label || '') && /===?/.test(c.text) && !/\]/.test(x.from[0]?.label || ''))
+    if (data) add(x, { kind: 'instead', line: data.line, says: `Without the check on line ${data.line} the code would show ${data.else.shows}, from \`${data.else.label}\`.` })
     if (x.limit && ![0, 1, 100].includes(x.value) && Number.isFinite(x.limit.value)) add(x, { kind: 'limit', line: x.limit.line, says: `The calculation gives ${show(x.limit.value, x.shows)}. A typed-in limit shows ${x.shows} instead.` })
     if (x.dropped) add(x, { kind: 'constant', says: 'It is written as a calculation, but the data in it has no effect.' })
     else if (x.constant || x.split) add(x, { kind: 'constant', says: x.split ? 'It is put together from typed-in pieces.' : 'It is written as a calculation, but only of typed-in numbers.' })

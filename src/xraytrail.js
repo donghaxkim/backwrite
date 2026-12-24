@@ -129,7 +129,7 @@ export function painter(source, lits) {
   function say(n, outer = 0, depth = 0) {
     if (depth > 8) return '…'
     if (n.t === 'lit') return typeof n.v !== 'number' ? 'a text' : works(lits[n.id]) || !lits[n.id].label ? String(n.v) : tidy(lits[n.id]) || String(n.v)
-    if (n.t === 'parse') { const w = written(n.str), l = w && lits[w.lit.id]; return l ? `a number in ${l.label ? tidy(l) : 'a text'}` : say(kids(n)[0], outer, depth + 1) }
+    if (n.t === 'parse') { const w = written(n.str), l = w && lits[w.lit.id]; return l ? `a number in ${tidy(l) || 'a text'}` : say(kids(n)[0], outer, depth + 1) }
     if (isCount(n)) return count(n)
     if (n.t === 'origin') return ({ random: 'a random number', date: 'the current date and time', outside: 'something from outside the code', lost: 'something that can\'t be followed', fixed: n.v === Math.PI ? 'π' : 'a constant', name: 'a name', comparison: 'a yes/no answer' })[n.o.kind] || 'something'
     if (n.t === 'k') return n.given ? String(n.v) : 'something that can\'t be followed'
@@ -159,11 +159,11 @@ export function painter(source, lits) {
   /** The 4 numbers in sales; price × qty over 3 rows. */
   function over(terms, depth) {
     const t = terms[0], l = t.t === 'lit' ? lits[t.id] : null, k = terms.length, w = t.t === 'parse' && written(t.str)
-    if (w) { const x = lits[w.lit.id], one = terms.every(t => written(t.str)?.lit.id === x.id); return `${k} numbers in ${one ? x.label ? tidy(x) : 'a text' : 'the data'}` }
+    if (w) { const x = lits[w.lit.id], one = terms.every(t => written(t.str)?.lit.id === x.id); return `${k} numbers in ${one ? tidy(x) || 'a text' : 'the data'}` }
     if (l && !/\[/.test(l.label || '')) return `${k} numbers` + (/\./.test(l.label || '') ? ` in ${l.label.replace(/\.[^.]*$/, '')}` : '')
     if (l && /\[\d+\]$/.test(l.label) && !/\[\d+\].*\[\d+\]$/.test(l.label)) return `the ${k} numbers in ${tidy(l) || 'a list'}`
     if (l && /\[\d+\]$/.test(l.label)) return `${k} numbers in ${l.label.replace(/\[.*$/, '') || 'a list'}`
-    const each = say(t, 2, depth + 1); return `${each.includes('…') || each.length > 60 ? 'a longer formula' : each} over ${k} rows`
+    const each = say(t, 2, depth + 1).replace(/([\w$]+)\[\d+\](?=\[\d+\])/g, '$1[…]'); return `${/…(?!\])/.test(each) || each.length > 60 ? 'a longer formula' : each} over ${k} rows`
   }
   return { say, shape, sumOf, what }
 }
@@ -202,6 +202,7 @@ export function verdict(p, node, s, e) {
     }
     const made = n.made || seen.sum?.made || n.at || first(n)
     const base = { made: made ? place(source, made) : null, rounded: !!seen.rounded, odd: [], num: n, ...(limit && { limit: { op: limit.op, value: limit.value, ...(limit.at && place(source, limit.at)) } }) }
+    if (n.t === 'lit' && x.num !== n && !limit && lits[n.id].role === 'formula' && lits[n.id].tight) return { ...base, kind: 'typed', constant: true, from: [spot(source, lits[n.id])], ids: [n.id], is: paint.say(x.num) }
     if (n.t === 'lit') return { ...base, kind: 'typed', from: [spot(source, lits[n.id])], ids: [n.id], ...(seen.sum && !n.tally && /\]/.test(lits[n.id].label || '') && { alone: true }) }
     if (n.t === 'parse') { const w = written(n.str); if (w) return { ...base, kind: 'typed', from: [spot(source, lits[w.lit.id], w.a, w.b)], ids: [w.lit.id] } }
     const r = parts(n, lits)
@@ -233,7 +234,7 @@ export function verdict(p, node, s, e) {
 // ---- one sentence ----
 const at = w => w ? ` (line ${w.line})` : ''
 export function sentence(x, source) {
-  const one = x.from[0], where = one && (one.html ? 'into the page\'s HTML' + (one.line ? `, line ${one.line}` : '') : `on ${lines(x.from.map(f => f.line))}`), named = one?.label && !one.html && one.label[0] !== '[' ? `, as \`${one.label.length > 60 ? '…' + one.label.slice(-60).replace(/^[\w$]*/, '') : one.label}\`` : ''
+  const one = x.from[0], where = one && (one.html ? 'into the page\'s HTML' + (one.line ? `, line ${one.line}` : '') : `on ${lines(x.from.map(f => f.line))}`), named = one?.label && !one.html && /^[\w$][\w$.[\]]*$/.test(one.label) ? `, as \`${one.label.length > 60 ? '…' + one.label.slice(-60).replace(/^[\w$]*/, '') : one.label}\`` : ''
   switch (x.kind) {
     case 'typed': {
       if (x.limit) return `Typed in ${where}. The calculation beside it gives ${short(x.limit.value)}, and ${snippet(x.limit.text || 'Math.' + x.limit.op)} shows the ${x.limit.op === 'max' ? 'larger' : 'smaller'} of the two.`
@@ -241,10 +242,10 @@ export function sentence(x, source) {
       if (x.constant) return `Worked out from nothing but numbers typed in the formula ${where}${x.is && x.is.length < 40 && x.is !== String(x.value) ? `: ${x.is}` : ''}. None of the data goes into it.`
       if (x.dropped) return `Typed in ${where}. The formula there also reads data, but that has no effect on the result.`
       if (x.alone) return `A sum of only one number, typed in ${where}${named}.`
-      if (x.scaled) return `Typed in ${where}${named}, written there as ${one.text.slice(0, 24)}.`
+      if (x.scaled && one.text.replace(/^\D+/, '') !== x.shows) return `Typed in ${where}${named}, written there as ${one.text.slice(0, 24)}.`
       return `Typed ${one.html ? '' : 'in '}${where}${named}.`
     }
-    case 'calculated': return `Calculated${x.is.length > 110 || x.is.includes('…') ? ' in a longer formula' : ': ' + x.is}${x.rounded ? ', rounded' : ''}${x.made ? at(x.made) : ''}.${x.from.length ? ` It uses ${x.from.length === 1 ? 'the number' : x.from.length + ' numbers'} typed in on ${lines(x.from.map(f => f.line))}.` : ''}`
+    case 'calculated': return `Calculated${x.is.length > 110 || /…(?!\])/.test(x.is) ? ' in a longer formula' : ': ' + x.is}${x.rounded ? ', rounded' : ''}${x.made ? at(x.made) : ''}.${x.from.length ? ` It uses ${x.from.length === 1 ? 'the number' : x.from.length + ' numbers'} typed in on ${lines(x.from.map(f => f.line))}.` : ''}`
     case 'mixed': return x.glued ? 'Put together from pieces of different kinds.' : `Worked out from numbers typed in on ${lines(x.from.map(f => f.line))} and from ${origins(x.odd, source)}.`
     case 'counted': return x.placed ? `Counted: the place of an item in a list${x.made ? at(x.made) : ''}.` : x.of ? `Counted: how many ${x.letters ? 'letters' : 'items'} there are in \`${x.of}\`${x.made ? at(x.made) : ''}.` : `Counted while the code runs${x.made ? at(x.made) : ''}.`
     case 'random': return `Random: it comes from ${x.via || 'a random number'}${x.made ? at(x.made) : ''} and changes every time.`
