@@ -1,5 +1,6 @@
 // Values that JavaScript works out or fills in by itself. There is nothing in the code to change for them, and saying what
 // they are is worth more than saying that they are lost. Each is a note for explain.js: the kind of refusal, and `say`.
+import { rawText, written } from './functext.js'
 const AP = Array.prototype, SP = String.prototype, TP = Object.getPrototypeOf(Uint8Array.prototype)
 const all = (names, ...from) => new Set(names.split(' ').flatMap(k => from.map(o => o[k])).filter(Boolean))
 const SEARCH = all('indexOf lastIndexOf search', AP, SP, TP), TEST = all('findIndex findLastIndex', AP, TP), KEYS = all('keys', AP, TP), PARTED = /^(resolvedOptions|formatToParts)$/
@@ -25,6 +26,8 @@ export function readNote(v, name, r, at) {
   const note = (kind, say) => ({ kind, at, say })
   if (typeof v === 'symbol') return name === 'description' && SYMBOLS.has(v) ? note('fixed') : null
   if (v === Number && typeof r === 'number') return note('fixed')
+  if (typeof v === 'function' && typeof r === 'string' && name === 'name') return note('name', (code, on) => /\[native code\]/.test(rawText(v)) && !written(v) ? `This is the name of something built into JavaScript, read by ${code}${on}.` : `This is the name of a function or class in your code, read by ${code}${on}. Backwrite changes values, not those names.`)
+  if (typeof v === 'function' && typeof r === 'number' && name === 'length') return note('count', (code, on, is) => `${is} the number of parameters of a function, read by ${code}${on}.`)
   if (v === null || typeof v !== 'object') return null
   if (v instanceof RegExp) return name === 'lastIndex' ? note('lost', (code, on, is) => `${is} ${code}${on}: the place where the pattern goes on searching. JavaScript moves it after each match.`)
     : name === 'source' || name === 'flags' ? note('fixed', (code, on) => `This is part of a search pattern, read by ${code}${on}. Backwrite doesn't change patterns.`) : null

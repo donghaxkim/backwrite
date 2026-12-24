@@ -3,6 +3,7 @@
 // While the program is on the page, the names that its HTML uses are lent to the window, and given back afterwards.
 import { parse } from 'acorn'
 import { u } from './runtime.js'
+import { rawText, standFor } from './functext.js'
 
 const HANDLER = /\bon[a-z]{3,}\b/
 const names = p => p.type === 'Identifier' ? [p.name] : p.type === 'ObjectPattern' ? p.properties.flatMap(q => names(q.value || q.argument)) : p.type === 'ArrayPattern' ? p.elements.filter(Boolean).flatMap(names) : p.type === 'AssignmentPattern' ? names(p.left) : p.type === 'RestElement' ? names(p.argument) : []
@@ -29,7 +30,7 @@ export function borrow(G, given) {
     const was = Object.getOwnPropertyDescriptor(G, k)
     if (was && (!isFunction || !was.configurable)) continue
     // Such a function is called by the page itself, which wants plain answers.
-    const plain = new WeakMap(), out = v => { if (typeof v !== 'function' || /^class\b/.test(Function.prototype.toString.call(v))) return u(v); if (!plain.has(v)) plain.set(v, function (...a) { return u(Reflect.apply(v, this, a)) }); return plain.get(v) }
+    const plain = new WeakMap(), out = v => { if (typeof v !== 'function' || /^class\b/.test(rawText(v))) return u(v); if (!plain.has(v)) plain.set(v, standFor(function (...a) { return u(Reflect.apply(v, this, a)) }, v)); return plain.get(v) }
     try { Object.defineProperty(G, k, { configurable: true, enumerable: false, get: () => out(get()), set: v => { if (set) set(v); else throw new TypeError('Assignment to constant variable.') } }) } catch { continue }
     back.push(() => { if (was) Object.defineProperty(G, k, was); else delete G[k] })
   }

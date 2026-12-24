@@ -13,10 +13,12 @@ import { Clock, Halt, LIMITS, SAYS, waits, ownTimers, settle } from './later.js'
 import { clocked, dateGoals, measured } from './datesolve.js'
 import { addLabels, flipped, label, lockedReason, nameLit, onlyLabels, place, why } from './explain.js'
 import { chosen, follow, homes, hunt, intact, letters, reader, whyNot } from './nearly.js'
+import { compare } from './also.js'
+import { apart, posing, standFor } from './functext.js'
 import { keysFrom, onlyRenamed, taken, together as sameName, writeName, written } from './names.js'
 
 const same = (a, b) => Object.is(a, b) || a === b
-const show = v => typeof v === 'string' ? v : typeof v === 'object' && v !== null ? safeJson(v) : String(v)
+const show = v => typeof v === 'string' ? v : typeof v === 'function' ? posing(() => String(v)) : typeof v === 'object' && v !== null ? safeJson(v) : String(v)
 const safeJson = v => {
   const seen = new Set()
   const go = x => {
@@ -101,17 +103,20 @@ function execute(source, code, names, values, rt) {
 const failure = e => { e = u(e); return e !== null && typeof e === 'object' && 'message' in e ? e : Object.assign(new Error('Uncaught ' + show(e)), { thrown: e }) }
 
 /** Run the untouched program, to check that tracing changed nothing. With a `clock`, it can also be followed after the first run. */
-function plainRun(source, opts, clock) {
+const plainRun = (...a) => apart(() => plainly(...a))
+function plainly(source, opts, clock) {
   const env = opts.plainGlobals ? opts.plainGlobals() : { ...(opts.globals || {}) }
   const logs = []
   let seed = 0x2f6e2b1
   const start = opts.now ?? 1767225600000, now = () => start + Math.floor(clock?.now() ?? 0)
-  const math = Object.create(Math, { random: { value: () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 } } })
+  // What stands in for a function of the browser reads like it (see functext.js).
+  const math = Object.create(Math, { random: { value: standFor(() => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 }, Math.random) } })
   for (const k of Object.getOwnPropertyNames(Math)) if (k !== 'random') Object.defineProperty(math, k, { value: Math[k] })
   const D = new Proxy(Date, { construct: (T, a, C) => Reflect.construct(T, a.length ? a : [now()], C), get: (T, k) => k === 'now' ? now : Reflect.get(T, k) })
-  const con = new Proxy(console, { get: (c, k) => ['log', 'info', 'warn', 'error', 'debug'].includes(k) ? (...a) => { logs.push(...a.map(show)) } : c[k] })
-  const quiet = () => 0
-  const all = { console: con, Math: math, Date: D, setTimeout: quiet, setInterval: quiet, requestAnimationFrame: quiet, ...env }
+  standFor(now, Date.now); standFor(D, Date)
+  const con = new Proxy(console, { get: (c, k) => ['log', 'info', 'warn', 'error', 'debug'].includes(k) ? standFor((...a) => { logs.push(...a.map(show)) }, c[k]) : c[k] })
+  const quiet = f => typeof f === 'function' ? standFor(() => 0, f) : () => 0
+  const all = { console: con, Math: math, Date: D, setTimeout: quiet(globalThis.setTimeout), setInterval: quiet(globalThis.setInterval), requestAnimationFrame: quiet(globalThis.requestAnimationFrame), ...env }
   if (clock) for (const k of Object.keys(clock)) if (typeof clock.G[k] !== 'undefined' && (env[k] === undefined || env[k] === clock.G[k]) && k !== 'G') all[k] = clock[k]
   delete all.__html
   let value, error = null
@@ -137,7 +142,7 @@ export class Program {
     this.lits = c.lits; this.code = c.code; this.ast = c.ast
     opts.reset?.(source)
     const env = x ? x.globals(c.ast) : opts.globals || {}
-    const r = createRuntime(c.lits, { carries: x && (n => n instanceof N && !onlyLabels(n)), source, sites: c.sites, clock, maxLoops: most?.loops ?? opts.maxLoops, maxCalls: most?.calls, now: opts.now, window: opts.window, onLog: (k, a) => { if (r.phase.done) r.phase.late = true; this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
+    const r = createRuntime(c.lits, { carries: x && (n => n instanceof N && !onlyLabels(n)), source, home: c.home, sites: c.sites, clock, maxLoops: most?.loops ?? opts.maxLoops, maxCalls: most?.calls, now: opts.now, window: opts.window, onLog: (k, a) => { if (r.phase.done) r.phase.late = true; this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
     this.outputs = r.outputs; this.blind = r.blind; this.phase = r.phase; this.dispose = r.dispose
     if (x) Object.assign(this, addLabels(r, { sites: c.sites, marks: c.marks, force: x.force }))
     const G = opts.window, onload = G?.onload, began = Date.now()
@@ -352,7 +357,7 @@ export class Program {
 
   /**
    * Make an output read `value` by rewriting the source.
-   * Returns { ok, source, program, change, choices, also } or { ok:false, reason }.
+   * Returns { ok, source, program, change, choices, also, note } or { ok:false, reason }.
    */
   edit(target, value, how) {
     const out = this.find(target)
@@ -463,7 +468,7 @@ export class Program {
   *#edit(target, value, { pick } = {}) {
     const out = this.find(target)
     if (!out) return this.#no(this.why(target, value) || { kind: 'gone', reason: 'That output no longer exists.' })
-    if (same(out.value, value) || show(out.value) === String(value)) return { ok: true, unchanged: true, source: this.source, program: this, choices: [], also: [] }
+    if (same(out.value, value) || show(out.value) === String(value)) return { ok: true, unchanged: true, source: this.source, program: this, choices: [], also: [], note: '' }
     const unknown = { kind: 'unknown', reason: typeof out.value === 'boolean' ? 'This is a yes/no answer, so there is no single number to change.' : "This did not come from a number or text in your code that Backwrite can find." }
     const { goals, list, reason, kind, lockedOut, silly, where } = out.node ? this.options(target, value) : { goals: [], list: [] }, mode = this.opts.choose
     // With nothing to try, there may still be a guess worth a run (see nearly.js). If not, say why.
@@ -480,8 +485,12 @@ export class Program {
     if (!tries.length && last) { yield { labels: true }; return this.#no(this.#cause('formula', target, value) || formula()) }
     const before = this.#snapshot(), tried = [], ran = { n: 0 }
     let why = '', because = null, fails = null, broke = null
-    const until = Date.now() + 2500
+    // A change that works but makes another output go away is kept aside while others of about the same rank are tried: one
+    // that loses nothing is better. Only when that costs no time worth mentioning.
+    let kept = null, moved = false
+    const until = Date.now() + 2500, near = c => o => o !== c && (o.score === undefined ? c.score === undefined : Math.abs(o.score - c.score) < 1)
     for (const c of tries) {
+      if (kept) { if (Date.now() > kept.until || late()) break; if (!near(kept.c)(c)) continue; moved = true }
       if (Date.now() > until || late()) { const back = yield { back: true }; return { ...this.#no({ kind: 'slow', reason: SAYS.slow }), program: back } }
       let edit = c, p, ok = false, key = out.key
       for (let round = 0; round < 4 && edit && (!round || Date.now() < until); round++) {
@@ -502,10 +511,15 @@ export class Program {
       if (bad) { why = 'Refused: tracing this program changes how it behaves (' + bad + ').'; continue }
       const lit = p.lits[c.lit.id], after = p.#snapshot(), no = c.name && this.#misnamed(c, p, { was: out.key, now: key }, before, after)
       if (no) { because ||= no; continue }
-      const also = [...after].filter(([k, v]) => k !== key && before.has(k) && before.get(k) !== v).map(([k, v]) => ({ key: k, from: before.get(k), to: v }))
+      const { also, note } = compare(before, after, out.key, key), loses = also.some(a => a.to === undefined)
+      if (kept && loses) continue
       const close = list.filter(o => o !== c && o.score !== undefined && c.score !== undefined && Math.abs(o.score - c.score) < 0.5).length > 0
-      return { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw, ...(c.more?.length ? { more: c.more.map(e => { const l = p.lits[e.lit.id]; return { id: l.id, label: l.label, start: l.start, end: l.end, before: e.before, after: l.raw } }) } : {}) }, choices: list, chosen: list.indexOf(c), close, also, key, moved: key !== out.key }
+      const r = { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw, ...(c.more?.length ? { more: c.more.map(e => { const l = p.lits[e.lit.id]; return { id: l.id, label: l.label, start: l.start, end: l.end, before: e.before, after: l.raw } }) } : {}) }, choices: list, chosen: list.indexOf(c), close, also, note, key, moved: key !== out.key }
+      if (!loses || this.took > 100 || !tries.slice(tries.indexOf(c) + 1).some(near(c))) return r
+      kept = { c, r, until: Math.min(until, Date.now() + 500) }
     }
+    // Nothing better: the first one after all. It has been checked, but others have run since.
+    if (kept) return moved ? { ...kept.r, program: yield { from: this, source: kept.r.source } } : kept.r
     const found = !why && !because && mode === undefined && pick === undefined && (yield* this.#guess(out, value, goals, list, ran))
     if (found) return found
     // The answer is known; a better reason may take a moment, but not more.
@@ -542,9 +556,9 @@ export class Program {
       done.add(key)
       const p = yield* run(c, home), now = p?.find(out.key); if (!now || show(now.value) !== text) return null
       const after = p.#snapshot(); if (!intact(before, after) || (yield { check: p })) return null
-      const lit = p.lits[c.lit.id], also = [...after].filter(([k, v]) => k !== out.key && before.get(k) !== v).map(([k, v]) => ({ key: k, from: before.get(k), to: v }))
+      const lit = p.lits[c.lit.id], { also, note } = compare(before, after, out.key)
       c = { ...c, label: c.lit.label, role: c.lit.role, before: c.lit.raw }
-      return { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw }, choices: [c, ...list], chosen: 0, close: false, also, key: out.key, moved: false }
+      return { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw }, choices: [c, ...list], chosen: 0, close: false, also, note, key: out.key, moved: false }
     }.bind(this)
     // A text that is shown just as it is written has been judged by the trail already (see touching.js).
     const inPlace = new Set(out.node ? flat(out.node).filter(p => p.t === 'lit').map(p => p.id) : [])
@@ -587,7 +601,12 @@ export class Program {
   /** What a try showed, for `whyNot`. */
   #seen(c, p, out) { return { c, turns: p.phase.ticks !== this.phase.ticks, count: p.outputs.size !== this.outputs.size, ...(p.error ? { error: String(p.error.message) } : { says: p.find(out.key)?.value }) } }
   #no(because) { return { ok: false, ...because, source: this.source, program: this } }
-  #snapshot() { return new Map([...this.outputs].map(([k, o]) => [k, show(o.value)])) }
+  /** What every output reads. `there` maps those that are on show now, and not only after a click, to their kind. */
+  #snapshot() {
+    const m = new Map([...this.outputs].map(([k, o]) => [k, show(o.value)]))
+    m.there = new Map([...this.outputs].filter(([, o]) => (!o.late || this.clock && this.after?.quiet) && o.el?.isConnected !== false).map(([k, o]) => [k, o.kind]))
+    return m
+  }
 }
 
 /** The change that would do it, and what the program says to it. */

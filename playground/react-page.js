@@ -17,7 +17,7 @@ function show(source, mode = 'edit') {
       last = r; area.value = r.source
       const c = r.changes[0]
       if (!r.ok) return say(r.reason)
-      if (c) { say(`${c.label ? c.label + ': ' : ''}${c.before} is now `, code(c.after)); if (document.activeElement !== area) { area.setSelectionRange(c.start, c.end) } }
+      if (c) { say(`${c.label ? c.label + ': ' : ''}${c.before} is now `, code(c.after), r.note ? '. ' + r.note : ''); if (document.activeElement !== area) { area.setSelectionRange(c.start, c.end) } }
     } })
     const p = app.program, bad = p.error ? p.error.message : p.mismatch()
     if (bad) say(p.error ? bad : 'Backwrite cannot trace this safely: ' + bad)

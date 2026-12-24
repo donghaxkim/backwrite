@@ -8,13 +8,14 @@ import { dateWhy } from './datewhy.js'
 import { tallied } from './tally.js'
 import { calledNote, engineNote, filled, readNote, stepNote, typeNote } from './reasons.js'
 import { typedBig } from './bigint.js'
+import { rawText, written } from './functext.js'
 import { readBack, typedNumber } from './formats.js'
 import { mixed, picked } from './nearly.js'
 import { allLits, diff, human, leaves, solveLeaf } from './solve.js'
 
 const isPrim = x => typeof x === 'number' || typeof x === 'bigint' || typeof x === 'string' || typeof x === 'boolean'
 const isObj = x => x !== null && typeof x === 'object' && !(x instanceof N)
-const isNative = f => { try { return /\[native code\]/.test(Function.prototype.toString.call(f)) } catch { return false } }
+const isNative = f => { try { return /\[native code\]/.test(rawText(f)) } catch { return false } }
 const AP = Array.prototype
 // These hand back something they were given, so they are never where a value got lost.
 const PASS = new Set([AP.pop, AP.shift, AP.find, AP.findLast, AP.at, AP.reduce, AP.reduceRight, AP.join, Map.prototype.get, WeakMap.prototype.get, Reflect.get, Reflect.apply, Function.prototype.call, Function.prototype.apply, Object.prototype.valueOf])
@@ -204,9 +205,10 @@ function sayOrigin(source, o, direct) {
   const is = direct ? 'This is' : 'This is worked out from'
   let reason
   if (o.far) return { kind: 'lost', reason: `${is} so many steps, each using the last one again, that no single number leads to it.`.replace('This is so', 'This took so') }
-  if (!w) return null
+  if (!w) return o.kind === 'code' ? { kind: 'code', reason: 'This is the text of a function that is not in your code.' } : null
   if (o.say) { const reason = o.say(code, on, is, ([a, b]) => snippet(source.slice(a, b))); return { kind: o.kind, reason, where: w } }
   switch (o.kind) {
+    case 'code': reason = o.own ? `This is the text of a function in your code (line ${w.line}). Change it there; here Backwrite only changes numbers and text inside it.` : `This is the text of a function that is not in your code, asked for by ${code}${on}.`; break
     case 'count': {
       const of = o.at.of ? snippet(source.slice(...o.at.of).replace(o.onto ? /\s*\??\.\s*(push|unshift)$/ : /$^/, '')) : null
       reason = o.nth ? `${is} the place of an item in the list, counted by \`${o.nth}\`${on}. That number is not written in your code.`
@@ -235,6 +237,8 @@ function sayOrigin(source, o, direct) {
  * `goal` is { num, target, accept } when a shape was dragged; `only` limits it to one number.
  */
 export function why(source, node, value, { lits, locked, goal, only, dates, raw, fake }) {
+  const fn = typeof raw === 'function' && written(raw)
+  if (fn && source.slice(fn.start, fn.end) === fn.home.source.slice(fn.start, fn.end)) return sayOrigin(source, { kind: 'code', at: fn, own: true })
   if (!(node instanceof N)) return raw instanceof Date && dates.has(raw) ? sayOrigin(source, dates.get(raw), true) : null
   const now = clocked(node) && find(node, x => x.o?.now)[0]
   if (now) return sayOrigin(source, now.o)
