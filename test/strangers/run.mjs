@@ -128,6 +128,7 @@ async function one(r) {
         const open = await f.evaluate(() => document.querySelector('input[data-backwrite]')?.value ?? null)
         if (open === null) { e.result = 'no editor'; continue }
         e.opened = open; await p.keyboard.press('Control+A'); await p.keyboard.type(j.to.trim()); await p.keyboard.press('Enter'); await wait(200)
+        for (let k = 0; k < 60 && !await within(f.evaluate(() => H.edits.some(x => x.commit)), 20000, 'edit'); k++) await wait(200)
       }
       const got = await within(f.evaluate(() => ({ edits: H.edits, source: H.app.source, error: H.app.program.error && String(H.app.program.error.message) })), 20000, 'edit'), last = got.edits.filter(x => x.commit).pop()
       await wait(SETTLE); const T = await f.evaluate(() => H.list())
