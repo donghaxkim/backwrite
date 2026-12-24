@@ -55,11 +55,11 @@ function draw() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height)
   paint(ctx, seen(frame), base)
   ctx.setTransform(...base); ctx.lineCap = 'round'
-  if (film.frames > 2) for (const { index: i, way } of film.paths) {
+  if (film.frames > 2) for (const { index: i, way, box } of film.paths) {
     if (dots && drag && i !== index) continue
     // Where it has been and will be: a ghost now and then, and small steps in between.
     ctx.fillStyle = '#3546d6'; let from = null
-    way.forEach((p, f) => { if (!p) return; if (!from || Math.hypot(p[0] - from[0], p[1] - from[1]) > 9 / scale) { ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.arc(p[0], p[1], 1.5 / Math.sqrt(scale), 0, 7); ctx.fill(); from = p } })
+    way.forEach((p, f) => { if (!p) return; if (!from || Math.hypot(p[0] - from[0], p[1] - from[1]) > 9 / scale) { ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.arc(p[0] + box[0], p[1] + box[1], 1.5 / Math.sqrt(scale), 0, 7); ctx.fill(); from = p } })
     let g = null; way.forEach((p, f) => { if (!p || f === frame) return; if (!g || Math.hypot(p[0] - g[0], p[1] - g[1]) > 46) { g = p; const s = shapesOf(f)[i]; if (s) paint(ctx, [s], base, c => { c.globalAlpha *= 0.22 }) } }); ctx.setTransform(...base)
   }
   if (dots) {
@@ -70,7 +70,7 @@ function draw() {
   ctx.globalAlpha = 1
   for (const h of holds) { const [f, i] = h.key.split('.').map(Number), p = at(f, i); if (!p) continue; pinMark(p, h.place) }
   const p = at(frame), on = hover || (drag && p ? { p } : null) || (document.activeElement === cv && p ? { p } : null)
-  if (on && on.p) { ctx.lineWidth = 2.5 / scale; ctx.strokeStyle = '#3546d6'; ctx.beginPath(); ctx.arc(on.p[0], on.p[1], 17 / Math.max(scale, 0.7), 0, 7); ctx.stroke() }
+  if (on && on.p) { ctx.lineWidth = 2.5 / scale; ctx.strokeStyle = '#3546d6'; ctx.beginPath(); const box = film.paths.find(p => p.index === (hover?.i ?? index))?.box || [0, 0]; ctx.arc(on.p[0] + box[0], on.p[1] + box[1], 17 / Math.max(scale, 0.7), 0, 7); ctx.stroke() }
   if (target && p) { ctx.strokeStyle = '#c92a2a'; ctx.lineWidth = 2 / scale; ctx.setLineDash([5 / scale, 5 / scale]); ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(target.x, target.y); ctx.stroke(); ctx.setLineDash([]); const d = 6 / scale; ctx.beginPath(); ctx.moveTo(target.x - d, target.y - d); ctx.lineTo(target.x + d, target.y + d); ctx.moveTo(target.x + d, target.y - d); ctx.lineTo(target.x - d, target.y + d); ctx.stroke() }
 }
 function pinMark([x, y], place) {
@@ -124,10 +124,12 @@ $('#hold').onclick = () => {
 
 // ---- dragging ----
 const place = e => { const b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) / scale, y: (e.clientY - b.top) / scale } }
+/** How far a place is from a box, or inside one a little for how far it is from the middle. */
+const beside = (x, y, [w, h]) => Math.hypot(Math.max(Math.abs(x) - Math.abs(w), 0), Math.max(Math.abs(y) - Math.abs(h), 0)) + (w ? Math.hypot(x, y) / 1e3 : 0)
 /** The nearest moment on any path. What is on show now wins when it is about as near. */
 function find(p, reach) {
   let best = null
-  for (const { index: i, way } of film?.paths || []) way.forEach((q, f) => { if (!q) return; const d = Math.hypot(q[0] - p.x, q[1] - p.y) - (f === frame ? 9 / scale : 0); if (d < (best?.d ?? reach / scale)) best = { d, f, i, p: q } })
+  for (const { index: i, way, box } of film?.paths || []) way.forEach((q, f) => { if (!q) return; const d = beside(q[0] + box[0] - p.x, q[1] + box[1] - p.y, box) - (f === frame ? 9 / scale : 0); if (d < (best?.d ?? reach / scale)) best = { d, f, i, p: q } })
   return best
 }
 function begin(got, from) {
@@ -227,7 +229,7 @@ function draw() {
 draw();
 `
 // For the tests: where things are.
-window.moment = (i, f) => { const p = at(f, i ?? film.paths[0].index), b = cv.getBoundingClientRect(); return p && { x: b.left + p[0] * scale, y: b.top + p[1] * scale, scale } }; window.look = () => ({ frame, index, frames: film?.frames, busy: !!drag || waiting.size > 0 || !!playing, paths: film?.paths.map(p => p.index), top: top() })
+window.moment = (i, f) => { const p = at(f, i ?? film.paths[0].index), { box } = film.paths.find(q => q.index === (i ?? film.paths[0].index)) ?? {}, b = cv.getBoundingClientRect(); return p && { x: b.left + (p[0] + box[0]) * scale, y: b.top + (p[1] + box[1]) * scale, scale } }; window.look = () => ({ frame, index, frames: film?.frames, busy: !!drag || waiting.size > 0 || !!playing, paths: film?.paths.map(p => p.index), top: top() })
 hire()
 for (const [k, src] of [...Object.entries(PRESETS), ['Your own code', OWN]]) { const b = document.createElement('button'); b.textContent = k; b.onclick = () => load(src, { name: k, rest: MOMENT[k] ?? 0 }).then(ok => ok && !calm && film.frames > 2 && k !== 'Your own code' && play(0, MOMENT[k])); nav.append(b) }
 const MOMENT = { Throw: 66, Orbit: 40, Easing: 50 }

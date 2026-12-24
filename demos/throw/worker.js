@@ -17,7 +17,9 @@ function paths(p) {
     for (let k = 0; k < f.frames; k++) { const s = f.get(k + '.' + i), at = s?.points[s.main]; if (!at) { way.push(null); continue } if (at.some(v => typeof v === 'object')) any = true; way.push(at.map(u)) }
     const on = way.filter(Boolean); if (!on.length || !any) continue
     const wide = Math.max(...[0, 1].map(j => Math.max(...on.map(a => a[j])) - Math.min(...on.map(a => a[j]))))
-    if (f.frames < 3 || wide > 2) out.push({ index: i, way })
+    // A box is placed by its corner, but a hand goes to its middle.
+    const s = f.get(way.findIndex(Boolean) + '.' + i), box = s.kind === 'rect' && s.m.every((v, j) => u(v) === [1, 0, 0, 1, 0, 0][j]) ? [Number(u(s.args[2])) / 2, Number(u(s.args[3])) / 2] : [0, 0]
+    if (f.frames < 3 || wide > 2) out.push({ index: i, way, box })
   }
   return out
 }
