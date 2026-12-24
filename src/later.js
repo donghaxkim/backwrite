@@ -117,6 +117,7 @@ export function ownTimers(source, ast) {
 export const SAYS = {
   late: 'This appears only after the first run, so it needs an edit that waits (editLater).',
   outside: 'This appears only after waiting for something outside your code, so an edit to it cannot be checked.',
+  used: 'This appeared after something was done on the page, such as a click. An edit starts the program again from the beginning, where this is not shown yet, so it cannot be checked.',
   endless: 'This program never stops, and this did not come up again in the part that was checked, so an edit to it cannot be checked.',
   moving: 'This keeps changing on its own, so there is no settled value to edit.',
   differs: 'This came out differently when the program was run again, so an edit to it cannot be checked.',

@@ -8,7 +8,8 @@
 // Still fair with an input missing: any number with a name that is never counted up (`const fee = 0`), and a start
 // someone chose (`let score = 100`). `let balance = 0` can't be told from an empty sum, so it is refused, and the reason
 // says what was lost. With nothing missing ranking decides, except that the 1 of a count (see tally.js) and the 0 that a sum
-// or a count starts from are never offered: what was added is the real source. "10 - attempts" stays open: someone chose the 10.
+// or a count starts from are never offered: what was added is the real source. The 0 handed to a reduce is always such a
+// start, so it is not offered either when the list was empty and nothing was added. "10 - attempts" stays open: someone chose the 10.
 import { flat } from './runtime.js'
 import { kids, unwritten } from './solve.js'
 import { countedFrom, empty } from './tally.js'
@@ -16,6 +17,7 @@ import { countedFrom, empty } from './tally.js'
 /** `c` is a candidate change to a number, `root` the number being edited. */
 export function fakes(c, root) {
   if (c.kind === 'number' && root && empty(root, c.leaf, c.lit.begins, kids)) return true
+  if (c.kind === 'number' && c.lit.nil && c.from === 0) return true
   if (c.kind !== 'number' || !root || !unwritten(root)) return false
   const { lit } = c
   if (/^(step|given)$/.test(lit.tally?.sort)) return true
@@ -58,6 +60,7 @@ export function belongsToLost(parts, d) {
   return false
 }
 
+const FN = /^(Arrow)?Function/
 const keyOf = n => n.type === 'Identifier' || n.type === 'PrivateIdentifier' ? n.name : n.type === 'MemberExpression' ? keyOf(n.computed ? n.object : n.property) : undefined
 
 /** Names that are counted up, added to or otherwise built from their own old value, and names that a loop checks. */
@@ -74,14 +77,14 @@ export function scanStarts(ast, src, children) {
   })(ast)
   grown.delete(undefined)
   /** What the place a number is written in says about it. `direct`: nothing between the two. */
-  return (p, direct) => {
+  return (p, direct, child) => {
     switch (p.type) {
       case 'Property': case 'PropertyDefinition': return { begins: grown.has(keyOf(p.key)) }
       case 'VariableDeclarator': return { begins: grown.has(p.id.name), turns: direct && grown.has(p.id.name) && tested.has(p.id.name) }
       case 'AssignmentExpression': { const k = keyOf(p.left); return p.operator === '=' ? { begins: grown.has(k), turns: direct && p.left.type === 'Identifier' && tested.has(k) } : {} }
       case 'AssignmentPattern': return { begins: direct }
       case 'NewExpression': return { begins: direct }
-      case 'CallExpression': return { begins: direct || /^reduce(Right)?$/.test(p.callee.property?.name), bare: direct && p.callee.type === 'MemberExpression' && p.callee.object.name === 'Math' && !/^(max|min)$/.test(p.callee.property.name) }
+      case 'CallExpression': return { begins: direct || /^reduce(Right)?$/.test(p.callee.property?.name), nil: child === p.arguments[1] && /^reduce(Right)?$/.test(p.callee.property?.name) && !FN.test(child.type), bare: direct && p.callee.type === 'MemberExpression' && p.callee.object.name === 'Math' && !/^(max|min)$/.test(p.callee.property.name) }
     }
     return {}
   }

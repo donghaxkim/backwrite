@@ -3,7 +3,8 @@
 // the values that normally carry none (counts, dates, random numbers...). Normal runs never use
 // any of this, so it cannot change what a program does.
 import { N, OPS, deep, flat, u } from './runtime.js'
-import { clocked, dateWhy } from './datesolve.js'
+import { clocked, touched } from './datesolve.js'
+import { dateWhy } from './datewhy.js'
 import { tallied } from './tally.js'
 import { readBack, typedNumber } from './formats.js'
 import { allLits, diff, human, leaves, solveLeaf } from './solve.js'
@@ -215,6 +216,9 @@ export function why(source, node, value, { lits, locked, goal, only, dates, raw,
   if (now) return sayOrigin(source, now.o)
   const day = value !== undefined && !goal && dateWhy(node, typeof node.v === 'number' ? typeof value === 'number' ? value : human(value) : String(value))
   if (day) { const w = place(source, day.at); return { kind: 'date', reason: `This comes from a date, ${snippet(w.text)} (line ${w.line}). ${day.reason}`, where: w } }
+  // Every piece of the text that was changed comes from the clock, such as months[now.getMonth()] + now.getFullYear().
+  const clock = value === undefined || goal ? [] : touched(node, String(value)).map(p => find(p, x => x.o?.now)[0] || !(typeof p.v === 'string' && (!/\p{L}/u.test(p.v) || String(value).includes(p.v))) && null).filter(x => x !== false)
+  if (clock.length && clock.every(Boolean)) return sayOrigin(source, clock[0].o)
   let parts = [node], wanted = [value]
   if (typeof node.v === 'string' && value !== undefined && !goal) {
     const text = String(value), d = diff(node.v, text), all = flat(node)

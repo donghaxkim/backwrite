@@ -69,11 +69,13 @@ The reason names the cause and its line, such as "This is a count of `list` (lin
 | `fixed` | `true`, `false`, or a constant such as `Math.PI` |
 | `limit` | A maximum or minimum is in the way |
 | `locked` | Everything that could change it is locked |
+| `saved` | The page has saved its own copy and shows that |
+| `html` | The text is in the page's HTML, not made by the code |
 | `number` | Text was typed where a number is needed |
 | `several` | The edit changes more than one part at once |
 | `none`, `unknown`, `moved`, `unsafe`, `gone` | General refusals, with no `where` |
 
-To find the cause, a refused edit runs your program again, off to one side. This is skipped with `verify: false`, and in a page for code that uses saved data such as `localStorage`. Outputs made later, by a timer or a click, get the general message.
+To find the cause, a refused edit runs your program again, off to one side. This is skipped with `verify: false`, and in a page for code that uses cookies, `indexedDB` or `window.localStorage`. Code that uses `localStorage` by its own name gets a copy of it there, and before each run what the last run saved while starting up is taken back, so an old saved copy does not hide an edit. Outputs made later, by a timer or a click, get the general message.
 
 ## Remove or duplicate a row
 

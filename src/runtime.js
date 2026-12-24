@@ -5,6 +5,7 @@ import { keepJson } from './json.js'
 import { createEdge, shy, twins } from './edge.js'
 import { dateOps, trackDates } from './dates.js'
 import { createNames } from './names.js'
+import { borrow } from './inline.js'
 import { cutOf, note, rejoined, shownText, unpadded } from './whole.js'
 
 /** A traced value: `v` is the plain value; the rest says how it was made. */
@@ -21,6 +22,8 @@ const chars = x => { let at = 0; return Array.from(x.v, c => slice(x, at, at += 
 export const u = x => x instanceof N ? x.v : x
 export const mk = (t, v, props) => Object.assign(new N(t, v), props)
 export const K = v => mk('k', v)
+/** Things a person does on a page. */
+const USED = /^(click|dblclick|auxclick|contextmenu|input|change|submit|reset|focus|blur|key|pointer|mouse|touch|drag|drop|wheel|paste)/
 const isObj = x => x !== null && (typeof x === 'object' || typeof x === 'function') && !(x instanceof N)
 /** Proxies made by the program: they look like what they wrap, but can't be cloned. */
 export const wraps = new WeakSet()
@@ -164,7 +167,7 @@ export function createRuntime(lits, opts = {}) {
   function record(site, info, node) {
     const n = counts.get(site) || 0; counts.set(site, n + 1)
     const key = site + ':' + n
-    if (phase.done) { phase.late = true; info = { ...info, late: true } }
+    if (phase.done) { phase.late = true; info = { ...info, late: true, used: USED.test(G.event?.isTrusted && G.event.type) } }
     // Only the last thing written to an element is on the page.
     if (info.el) {
       let was = written.get(info.el); if (!was) written.set(info.el, was = new Map())
@@ -470,6 +473,9 @@ export function createRuntime(lits, opts = {}) {
       if (!(a instanceof N)) return o === '-' ? -a : o === '+' ? +a : ~a
       return o === '+' ? num(a) : op(o === '-' ? 'neg' : '~', num(a))
     },
+    lend: given => { cleanup.push(borrow(G, given)) },
+    /** `x || 0` where x is 0 already: it is x that shows, not the spare 0. */
+    zero: (x, z) => Object.is(u(x), 0) ? x : z,
     inc: (x, d) => typeof u(x) === 'bigint' ? u(x) + BigInt(d) : step(numeric(x), d),
     ref: (o, k) => ({ o, k, v: rt.get(o, k) }),
     upd(o, k, d, prefix, s) { const old = numeric(rt.get(o, k)), next = rt.inc(old, d); rt.set(o, k, next, s); return prefix ? next : old },

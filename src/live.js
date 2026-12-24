@@ -6,13 +6,15 @@ import { fakes } from './faking.js'
 import { editFor, applyEdit } from './core.js'
 import { rough, spread } from './choose.js'
 import { selection } from './select.js'
+import { REACHED, savedData } from './saved.js'
+import { SAYS } from './later.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
-const MEASURES = /getBoundingClientRect|getComputedStyle|(client|offset|scroll)(Width|Height|Left|Top)|innerWidth|innerHeight|getBBox|localStorage|measureText/
+const MEASURES = /getBoundingClientRect|getComputedStyle|(client|offset|scroll)(Width|Height|Left|Top)|innerWidth|innerHeight|getBBox|measureText/
 const GEOMETRY = /^([xy][12]?|c[xy]|r[xy]?|width|height|left|top|right|bottom|transform)$/
 
 // Running these a second time to explain a refusal could change the real page or saved data.
-const OUTSIDE = /localStorage|sessionStorage|indexedDB|\.cookie|\b(window|self|globalThis|parent|top|frames|defaultView)\s*(\?\.|\.|\[)\s*['"`]?document/
+const OUTSIDE = /indexedDB|\.cookie|\b(window|self|globalThis|parent|top|frames|defaultView)\s*(\?\.|\.|\[)\s*['"`]?document/
 
 /** The number inside a traced string such as "120px", as something we can solve for. */
 function numberIn(n) {
@@ -33,26 +35,30 @@ function translateIn(n) {
 export function live(source, opts = {}) {
   const win = opts.window || window, doc = win.document, root = opts.root || doc.body
   const first = root.innerHTML, headCount = doc.head.childNodes.length, bodyAttrs = [...doc.body.attributes].map(a => [a.name, a.value])
+  const saved = savedData(win)
+  let was = null
   let lastHover = null, program = null, drag = null, offer = null, box, input = null, dead = false, busy = null
 
   const ids = d => Object.fromEntries([...d.querySelectorAll('[id]')].filter(e => /^[a-zA-Z_$][\w$]*$/.test(e.id)).map(e => [e.id, e]))
   const runOpts = {
     window: win, root, choose: opts.choose, locked: opts.locked, maxLoops: opts.maxLoops, console: opts.console,
-    reset() {
+    reset(source) {
+      saved.rewind(source)
       root.innerHTML = first
       while (doc.head.childNodes.length > headCount) doc.head.lastChild.remove()
       for (const a of [...doc.body.attributes]) doc.body.removeAttribute(a.name)
       for (const [k, v] of bodyAttrs) doc.body.setAttribute(k, v)
     },
+    page: () => first, ran: saved.note, held: () => saved.held,
     html: () => root.innerHTML,
-    skipCheck: s => MEASURES.test(s),
-    noExplain: s => OUTSIDE.test(s),
-    plainGlobals() {
+    skipCheck: s => MEASURES.test(s) || REACHED.test(s),
+    noExplain: s => OUTSIDE.test(s) || REACHED.test(s),
+    plainGlobals(empty) {
       const d = doc.implementation.createHTMLDocument('')
       let r = d.body
       if (root !== doc.body) { r = d.createElement(root.tagName); for (const a of root.attributes) r.setAttribute(a.name, a.value); d.body.append(r) }
       r.innerHTML = first
-      return { document: d, ...ids(d), __html: () => r.innerHTML }
+      return { document: d, ...ids(d), ...saved.copies(empty), __html: () => r.innerHTML }
     },
   }
   /** Stop an edit that is still being checked: the page is about to be used for something else. */
@@ -210,9 +216,9 @@ export function live(source, opts = {}) {
   /** The program goes on after its first run, so the check has to wait for the rest of it. Until then the page takes no input. */
   function later(key, value, o, from) {
     const mine = busy = { stopped: false }
-    return mine.done = program.editLater(key, value, { pick: o?.pick, was: o?.was, signal: mine })
+    return mine.done = program.editLater(key, value, { pick: o?.pick, was: o?.was, out: o?.out, signal: mine })
       .catch(e => { opts.onError?.(e); return { ok: false, kind: 'unsafe', reason: 'This edit could not be checked, so nothing was changed.', source: from, program: mine.stopped ? program : program.rerun(from) } })
-      .then(r => { if (mine.stopped) return null; busy = null; return finish(r, { key, value, from }) })
+      .then(r => { if (mine.stopped) return null; busy = null; return finish(r, { key: r.asked ?? key, value, from }) })
   }
 
   function openText(o) {
@@ -227,13 +233,21 @@ export function live(source, opts = {}) {
     input.focus()
     const m = shown.match(/-?\d[\d,. ]*\d|\d/); if (m) input.setSelectionRange(m.index, m.index + m[0].length); else input.select()
     let done = false
-    const close = save => { if (done) return; done = true; const v = input.value; input.remove(); input = null; if (save && v !== shown) edit(o.key, lead + v + tail, { el: o.el, was: text }) }
+    const close = save => { if (done) return; done = true; const v = input.value; input.remove(); input = null; if (save && v !== shown) edit(o.key, lead + v + tail, { el: o.el, was: text, out: o }) }
     input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') close(true); if (e.key === 'Escape') close(false) })
     input.addEventListener('blur', () => close(true))
     hide()
   }
 
   // ---- pointer ----
+  /** Is there text under the pointer that was in the page before the program ran, and nothing there to press? */
+  function given(e) {
+    if (e.target.closest?.('a,button,input,select,textarea,label,summary,option,[onclick],[role=button],[tabindex],[contenteditable]') || win.getComputedStyle(e.target).cursor === 'pointer') return false
+    const t = [...e.target.childNodes].find(n => n.nodeType === 3 && n.data.trim() && inside(rectOf({ el: n }), e.clientX, e.clientY))
+    if (!t) return false
+    if (was === null) { const d = doc.implementation.createHTMLDocument(''); d.body.innerHTML = first; was = d.body.textContent }
+    return was.includes(t.data.trim())
+  }
   const ours = e => e.target.closest?.('[data-backwrite]')
   function down(e) {
     if (e.button || dead || ours(e)) return
@@ -243,6 +257,7 @@ export function live(source, opts = {}) {
     if (!text && !shape) {
       const flat = textAt(e.target, e.clientX, e.clientY, blind()), hs = stuckAt(e.target, e.clientX, e.clientY)
       if (flat || hs) drag = { x: e.clientX, y: e.clientY, flat, hs }
+      else if (e.isTrusted !== false && given(e)) drag = { x: e.clientX, y: e.clientY, html: true }
       return
     }
     drag = { x: e.clientX, y: e.clientY, text, shape, base: program, on: null, from: program.source, id: e.pointerId }
@@ -250,7 +265,7 @@ export function live(source, opts = {}) {
   }
   function move(e) {
     if (busy) return
-    if (!drag || drag.flat || drag.hs) return hover(e)
+    if (!drag || drag.flat || drag.hs || drag.html) return hover(e)
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y
     if (!drag.on) {
       if (Math.hypot(dx, dy) < 4 || !drag.shape) return
@@ -412,11 +427,12 @@ export function live(source, opts = {}) {
   }
   function up(e) {
     if (!drag) return
+    if (drag.html) { const far = Math.hypot(e.clientX - drag.x, e.clientY - drag.y); drag = null; if (e.type === 'pointerup' && far < 4) explain({ kind: 'html', reason: 'This text is written in the HTML, not in this code, so there is nothing here to change.' }); return }
     if (drag.flat || drag.hs) {
       const { flat, hs } = drag, dx = e.clientX - drag.x, dy = e.clientY - drag.y, far = Math.hypot(dx, dy)
       drag = null
       if (e.type !== 'pointerup') return
-      if (flat && far < 4) return program.late ? void program.whyLater(flat.key).then(b => { if (!busy && !dead) explain(b) }) : explain(program.why(flat.key))
+      if (flat && far < 4) return program.late ? void program.whyLater(flat.key).then(b => { if (!busy && !dead) explain(b || flat.used && { kind: 'late', reason: SAYS.used }) }) : explain(program.why(flat.key))
       return hs && far >= 6 && explain(whyStill(hs, dx, dy))
     }
     if (drag.late) { drag = null; return explain({ kind: 'late', reason: 'This is drawn after the first run, so it cannot be dragged yet. Its text can still be edited.' }) }
@@ -440,7 +456,10 @@ export function live(source, opts = {}) {
     }
     const text = !drag.on && e.type === 'pointerup' && drag.text
     drag = null
-    if (text && text.el.isConnected) openText(text)
+    if (!text) return
+    // Drawn again between press and release, as a running clock does: take the text that is there now.
+    const now = text.el.isConnected ? text : outs().find(o => o.kind === 'text' && o.key === text.key) || textAt(e.target, e.clientX, e.clientY)
+    if (now) openText(now); else explain({ kind: 'moving', reason: SAYS.moving })
   }
   function whyStill(hs, dx, dy) {
     const axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y', h = hs.find(h => h.axis === axis)
