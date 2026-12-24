@@ -5,6 +5,8 @@ import { scanStarts } from './faking.js'
 import { scanTallies } from './tally.js'
 
 export const MARK = '/*backwrite*/'
+/** The same in strict code, where `this` stays a bare number or text. */
+export const STRICT = MARK + '/*strict*/'
 const T = '__t'
 const FN = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'])
 const SKIP = new Set(['type', 'start', 'end', 'loc', 'range', 'raw', 'regex', 'bigint', 'value_'])
@@ -23,7 +25,7 @@ function children(node) {
   }
   return out
 }
-const isNum = n => n.type === 'Literal' && typeof n.value === 'number'
+const isNum = n => n.type === 'Literal' && (typeof n.value === 'number' || typeof n.value === 'bigint')
 const isStr = n => n.type === 'Literal' && typeof n.value === 'string'
 const isNeg = n => n.type === 'UnaryExpression' && n.operator === '-' && isNum(n.argument)
 
@@ -109,7 +111,7 @@ export function compile(src, explain = false) {
   // `strict`: is this code strict? `parent`: where the class being written keeps its parent. `gives`: is this a toString or valueOf, and what are its answers wrapped in?
   let temps = [], tempN = 0, strict = ast.body.some(s => s.directive === 'use strict'), parent = null, gives = null, special = null
   const temp = () => { const t = T + ++tempN; temps.push(t); return t }
-  const site = n => { sites.push({ start: n.start, end: n.end, strict, ...(n.type === 'CallExpression' && { of: [n.callee.start, n.callee.end] }) }); return sites.length - 1 }
+  const site = n => { sites.push({ start: n.start, end: n.end, strict, ...(n.type === 'CallExpression' && { of: [n.callee.start, n.callee.end], ...(n.callee.object && { on: [n.callee.object.start, n.callee.object.end] }), ...(n.arguments[0] && { arg: [n.arguments[0].start, n.arguments[0].end] }) }) }); return sites.length - 1 }
   const mark = (n, extra) => explain ? ',' + (marks.push({ start: n.start, end: n.end, ...extra }) - 1) : ''
   const member = n => mark(n, { of: [n.object.start, n.object.end] })
   const decl = list => list.length ? `let ${list.join(',')};` : ''
@@ -149,7 +151,7 @@ export function compile(src, explain = false) {
     const outer = temps, was = [strict, gives]
     strict ||= n.body.type === 'BlockStatement' && n.body.body.some(s => s.directive === 'use strict')
     gives = n.generator || n.async ? null : special; special = null
-    const mine = gives; gives = null
+    const mine = gives, own = strict ? STRICT : MARK; gives = null
     const params = n.params.map(p => rep(p, pattern(p)))
     temps = []; gives = mine
     let text
@@ -157,15 +159,15 @@ export function compile(src, explain = false) {
       const dirs = n.body.body.filter(s => s.directive)
       const cut = dirs.length ? dirs[dirs.length - 1].end : n.body.start + 1
       const stmts = n.body.body.filter(s => !s.directive).map(s => rep(s, gen(s)))
-      const head = [cut, cut, (dirs.length ? ';' : MARK) + (gives && gives !== 'plain' ? `const ${T}g=${T}.asked();` : '') + decl(temps)]
-      const first = dirs.length ? [[n.body.start + 1, n.body.start + 1, MARK]] : []
+      const head = [cut, cut, (dirs.length ? ';' : own) + (gives && gives !== 'plain' ? `const ${T}g=${T}.asked();` : '') + decl(temps)]
+      const first = dirs.length ? [[n.body.start + 1, n.body.start + 1, own]] : []
       text = splice(n, [...params, ...(n.computed ? [] : []), ...first, head, ...stmts])
     } else {
       const from = n.params.length ? n.params[n.params.length - 1].end : n.start
       const arrow = src.slice(from, n.body.start).lastIndexOf('=>') + from + 2
       const body = gen(n.body)
       const inner = (gives ? `${T}.give(${gives === 'plain' ? 0 : T + '.asked()'},` : '') + splice(n, [rep(n.body, body)], arrow, n.end) + (gives ? ')' : '')
-      text = splice(n, [...params, [arrow, n.end, `{${MARK}${decl(temps)}return (${inner});}`]])
+      text = splice(n, [...params, [arrow, n.end, `{${own}${decl(temps)}return (${inner});}`]])
     }
     temps = outer; [strict, gives] = was
     return text
@@ -272,7 +274,7 @@ export function compile(src, explain = false) {
       }
       case 'ConditionalExpression': return `(${test(n.test)}?${gen(n.consequent)}:${gen(n.alternate)})`
       case 'UnaryExpression':
-        if (n.operator === 'typeof') return n.argument.type === 'Identifier' ? `(typeof ${n.argument.name}==="undefined"?"undefined":${T}.type(${n.argument.name}))` : `${T}.type(${gen(n.argument)})`
+        if (n.operator === 'typeof') return n.argument.type === 'Identifier' ? `(typeof ${n.argument.name}==="undefined"?"undefined":${T}.type(${n.argument.name}${mark(n)}))` : `${T}.type(${gen(n.argument)}${mark(n)})`
         if (n.operator === '!' && explain) return `${T}.not(${test(n.argument)}${mark(n)})`
         if (n.operator === '!') return `(!${test(n.argument)})`
         if (n.operator === 'delete') {

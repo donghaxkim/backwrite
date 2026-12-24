@@ -4,6 +4,7 @@
 // only ever a proposal: the edit still has to run and show the new text exactly.
 import { N, cat } from './runtime.js'
 import { readBack, respell } from './formats.js'
+import { typedBig } from './bigint.js'
 import { depth, diff, human, kids, leaves, plan, solveLeaf, textGoals, textSource, unwritten } from './solve.js'
 
 const STEPS = 3000, WAYS = 8, WORK = 2e6
@@ -75,7 +76,7 @@ export function together(root, text) {
     for (const g of gaps) {
       const x = g.node = g.of.length > 1 ? cat(g.of) : g.of[0]
       g.v = x.v; g.key = x.t === 'lit' ? x.id : g.of.length > 1 ? g : x.t === 'fmt' && x.plain ? x.num : x
-      g.fits = x.t !== 'fmt' ? () => true : x.plain ? w => w !== '' && String(human(w)) === w : (seen => w => { if (!seen.has(w)) seen.set(w, readBack(x.f, w) !== null); return seen.get(w) })(new Map())
+      g.fits = x.t !== 'fmt' ? () => true : x.plain ? w => w !== '' && String(typeof x.num.v === 'bigint' ? typedBig(w) : human(w)) === w : (seen => w => { if (!seen.has(w)) seen.set(w, readBack(x.f, w) !== null); return seen.get(w) })(new Map())
     }
     const works = x => p.run(x) === text, seen = new Set()
     const add = (x, more, far) => {
@@ -112,5 +113,6 @@ export function together(root, text) {
 
 /** The text a number was read from, with another number in it. */
 function inside(leaf, y) {
-  return textGoals(leaf.str, respell(leaf.str.v, y, leaf.f))[0]?.text
+  const s = respell(leaf.str.v, y, leaf.f)
+  return s === null ? undefined : textGoals(leaf.str, s)[0]?.text
 }

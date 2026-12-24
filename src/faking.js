@@ -11,12 +11,15 @@
 // or a count starts from are never offered: what was added is the real source. "10 - attempts" stays open: someone chose the 10.
 import { flat } from './runtime.js'
 import { kids, unwritten } from './solve.js'
+import { isLetter } from './letters.js'
 import { countedFrom, empty } from './tally.js'
 
 /** `c` is a candidate change to a number, `root` the number being edited. */
 export function fakes(c, root) {
   if (c.kind === 'number' && root && empty(root, c.leaf, c.lit.begins, kids)) return true
   if (c.kind !== 'number' || !root || !unwritten(root)) return false
+  // A letter is a fair thing to change, unless something is missing besides.
+  if (c.leaf && isLetter(c.leaf)) return unwritten(root, false, true)
   const { lit } = c
   if (/^(step|given)$/.test(lit.tally?.sort)) return true
   if (c.role === 'formula' && countedFrom(root, c.leaf, kids)) return false

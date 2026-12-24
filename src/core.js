@@ -2,12 +2,13 @@ import { compile } from './compile.js'
 import { createRuntime, deep, flat, N, u } from './runtime.js'
 import { leaves, allLits, solveLeaf, textGoals, moves, depth, unwritten } from './solve.js'
 import { plainSigns, respell, typedNumber } from './formats.js'
+import { isBig, typedBig, writeBig } from './bigint.js'
 import { together } from './together.js'
 import { fakes } from './faking.js'
 import { rank } from './choose.js'
 import { Clock, Halt, LIMITS, SAYS, WAITS, ownTimers, settle } from './later.js'
 import { clocked, dateGoals, measured } from './datesolve.js'
-import { addLabels, flipped, label, lockedReason, onlyLabels, place, why } from './explain.js'
+import { addLabels, flipped, label, lockedReason, nameLit, onlyLabels, place, why } from './explain.js'
 import { keysFrom, onlyRenamed, taken, together as sameName, writeName, written } from './names.js'
 
 const same = (a, b) => Object.is(a, b) || a === b
@@ -41,6 +42,7 @@ function extra(text, shown) {
 
 // ---- writing literals back ----
 function writeNumber(x, lit) {
+  if (isBig(x)) { const s = writeBig(x, lit.raw); return x < 0n && lit.tight ? `(${s})` : s }
   let s = String(x)
   if (/e/.test(s) && !/e/i.test(lit.raw)) s = x.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20, maximumSignificantDigits: 17 }).replace(/^(-?)0?\./, '$10.')
   if (Number(s) !== x) s = String(x)
@@ -75,7 +77,7 @@ function editFor(leaf, x, lits) {
   }
   // "03" stays two digits long, and so does the 14 of "2026-03-14".
   const was = leaf.str.v.match(/[-+]?(\d[\d.]*|\.\d+)(e[-+]?\d+)?/i)?.[0] ?? ''
-  const write = date => textGoals(leaf.str, respell(leaf.str.v, x, leaf.f, (date || /^0\d+$/.test(was)) && Number.isInteger(x) && x >= 0 ? String(x).padStart(was.length, '0') : String(x)))[0]
+  const write = date => { const s = respell(leaf.str.v, x, leaf.f, (date || /^0\d+$/.test(was)) && Number.isInteger(x) && x >= 0 ? String(x).padStart(was.length, '0') : String(x)); return s === null ? null : textGoals(leaf.str, s)[0] }
   let goal = write()
   if (!goal || !goal.lit) return null
   if (/^\d{4}-\d\d\b/.test(lits[goal.lit.id].value)) goal = write(true)
@@ -190,12 +192,17 @@ export class Program {
       const t = typeof value === 'number' ? value : typedNumber(value)
       if (Number.isNaN(t) || typeof value !== 'number' && (extra(value, n.v) || !Number.isFinite(n.v) && /\d/.test(value) && /[a-z]/i.test(value))) return { goals: [], list: [], out, reason: 'This output is a number, so it needs a number.', kind: 'number' }
       goals = dateGoals(n, t, clock) || [{ num: n, target: t, accept: x => x === t }, { num: n, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }]
+    } else if (isBig(n.v)) {
+      const t = typedBig(value)
+      if (t === null) return { goals: [], list: [], out, reason: 'This output is a whole number, so it needs a whole number.', kind: 'number' }
+      goals = [{ num: n, target: t, accept: x => x === t }]
     } else goals = dateGoals(n, String(value), clock) || textGoals(n, String(value), together)
     const found = this.solve([...goals, ...measured(goals.filter(g => g.num && g.accept && !g.test && !clocked(g.num, clock)))], n)
     if (found.clocked) return { goals, out, list: [], reason: 'This is measured from the current date and time, not only from numbers in your code.', kind: 'date' }
     if (found.counted) return { goals, out, list: [], reason: 'This number comes from a counting loop, so there is no single value to change.', kind: 'formula' }
     // A count, a date or something lost feeds this: a change that would only fake it is not offered (see faking.js).
     const real = found.list.filter(c => !fakes(c, c.goal))
+    if (found.list.length && !real.length && !unwritten(n, false, true)) return { goals, out, list: [], reason: 'This is worked out from the numbers that letters have, and no one letter in your code makes it say that.', kind: 'none' }
     if (found.list.length && !real.length)
       return { goals, out, list: [], reason: 'This is worked out from a count or another value that is not written in your code. The numbers left to change would only fake the answer.', kind: 'formula' }
     return { goals, out, ...found, list: real }
@@ -241,6 +248,7 @@ export class Program {
     if (!out) return false
     const v = out.value
     if (typeof v === 'number') { return v === (typeof value === 'number' ? value : extra(value, v) ? NaN : typedNumber(value)) }
+    if (isBig(v)) return v === typedBig(value)
     if (v === String(value)) return true
     // "$600" is fine where the program prints "$600.00", but nothing looser than that.
     if (extra(String(value), v)) return false
@@ -421,7 +429,7 @@ export class Program {
     if (mode === 'ask' && pick === undefined && list.length > 1) return { ok: false, ask: true, reason: 'More than one change would work. Pick one.', choices: list, source: this.source, program: this }
     const tries = pick !== undefined ? [list[pick]] : typeof mode === 'function' ? [mode(list)].filter(Boolean) : list.slice(0, 8)
     const before = this.#snapshot()
-    let why = '', because = null
+    let why = '', because = null, fails = null
     const until = Date.now() + 2500
     for (const c of tries) {
       if (Date.now() > until) { yield { from: this, source: this.source }; return this.#no({ kind: 'slow', reason: SAYS.slow }) }
@@ -429,7 +437,7 @@ export class Program {
       for (let round = 0; round < 4 && edit && (!round || Date.now() < until); round++) {
         const source = splice(round ? p.source : this.source, edit)
         try { p = yield { from: round ? p : this, source } } catch { break }
-        if (p.error) break
+        if (p.error) { if (!this.error) fails ||= failed(this.source, c, p.error); break }
         const now = p.find(out.key)
         if (this.#matches(now, value)) { ok = true; break }
         // Sorted by the value that changed: what was asked for is on the page, in a different place.
@@ -451,12 +459,16 @@ export class Program {
     const back = yield { from: this, source: this.source }
     // No one change explained every piece, so say that and not that one of the guesses failed.
     if (!because && !why && tries.every(c => c.guess)) because = this.why(target, value)
+    if (!because && !why) { const w = this.why(target, value); because = w?.sure ? w : fails }
     if (because) return { ok: false, ...because, source: this.source, program: back }
     return { ok: false, kind: why ? 'unsafe' : 'moved', reason: why || 'Changing the code to do that would also move something this output depends on, so it cannot reach that value.', source: this.source, program: back }
   }
   #no(because) { return { ok: false, ...because, source: this.source, program: this } }
   #snapshot() { return new Map([...this.outputs].map(([k, o]) => [k, show(o.value)])) }
 }
+
+/** The change that would do it, and what the program says to it. */
+const failed = (source, c, e) => c.kind === 'number' && !c.more?.length && !/^Stopped/.test(e.message) ? { kind: 'moved', where: place(source, c.lit), reason: `Changing ${nameLit(source, c.lit)} to ${String(c.text).slice(0, 40)} would do it, but then the program stops: ${String(e.message).replace(/\.$/, '').slice(0, 120)}.` } : null
 
 /** Failing to find a reason must never turn a refusal into a crash. */
 const attempt = f => { try { return f() } catch { return null } }

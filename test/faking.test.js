@@ -2,9 +2,9 @@ import test from 'node:test'; import assert from 'node:assert/strict'
 import { run } from '../src/index.js'
 // With an input missing, a nearby number must not be bent to fit. See src/faking.js for the rule.
 const plain = src => { const out = []; new Function('console', src)({ log: (...a) => out.push(...a) }); return out }
-// JSON.parse was the example of a lost value here until it kept its trail. Bytes read through a DataView, and text through TextDecoder, are still lost.
-const byte = (...xs) => xs.length > 1 ? `[${xs.map((_, i) => `new DataView(Uint8Array.of(${xs}).buffer).getUint8(${i})`)}]` : `new DataView(Uint8Array.of(${xs}).buffer).getUint8(0)`
-const words = t => `new TextDecoder().decode(new TextEncoder().encode(${t}))`
+// JSON.parse was the example of a lost value here until it kept its trail. Then bytes read through a DataView, and text through TextDecoder, were, until they kept theirs too. A list of bytes that was turned around still forgets.
+const byte = (...xs) => xs.length > 1 ? `[${xs.map((_, i) => `new DataView(Uint8Array.of(${xs}).reverse().reverse().buffer).getUint8(${i})`)}]` : `new DataView(Uint8Array.of(${xs}).reverse().reverse().buffer).getUint8(0)`
+const words = t => `new TextDecoder().decode(new TextEncoder().encode(${t}).reverse().reverse())`
 const lost = 'const d = ' + byte(40) + ';\n'
 
 const refuses = (name, src, value, kind, says, text, opts) => test('refused: ' + name, () => {

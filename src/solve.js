@@ -6,21 +6,25 @@ import { misplaced } from './dates.js'
 import { once, uncut, unpad, wholes } from './whole.js'
 import { tallied } from './tally.js'
 import { takes, takesAny } from './touching.js'
+import { solveBig } from './bigint.js'
+import { isLetter, single } from './letters.js'
 import { alike, numberGoal, regrouped } from './formats.js'
 
 export const kids = n => n.t === 'op' || n.t === 'fn' || n.t === 'pick' ? n.args : n.t === 'cat' ? n.parts : n.t === 'fmt' ? [n.num] : n.t === 'parse' ? [n.str] : n.src ? [n.src] : []
 
 /** Every literal (and every number written inside a string) that feeds a value. */
 export function leaves(root) {
-  const seen = new Set(), out = new Map(), stack = [root]
+  const seen = new Set(), out = new Map(), stack = [root], letters = []
   while (stack.length) {
     const n = stack.pop()
     if (!(n instanceof N) || seen.has(n)) continue
     seen.add(n)
-    if (n.t === 'lit' && typeof n.v === 'number') out.set(n, n)
-    else if (n.t === 'parse' && textSource(n.str) && Number.isFinite(n.v)) { out.set(n, n); continue }
+    if (isLetter(n)) { if (textSource(n.str)) letters.push(n); continue }
+    if (n.t === 'lit' && (typeof n.v === 'number' || typeof n.v === 'bigint')) out.set(n, n)
+    else if (n.t === 'parse' && textSource(n.str) && (Number.isFinite(n.v) || typeof n.v === 'bigint')) { out.set(n, n); continue }
     stack.push(...kids(n))
   }
+  for (const l of single(letters)) out.set(l, l)
   return [...out.values()]
 }
 export function allLits(root) {
@@ -67,7 +71,7 @@ export function plan(root, leaf) {
   }
   // Another value can make a step on the way fail, such as a slice of a text that is no longer there.
   const safely = x => { try { return run(x) } catch { return undefined } }
-  return { run: safely, dep, size: order.length, isDep: n => dep.get(n) === true, odd: x => order.some(n => misplaced(n, a => a === leaf || a.t === 'lit' && leaf.t === 'lit' && a.id === leaf.id, x)) }
+  return { run: safely, dep, size: order.length, big: [leaf, root, ...order].some(n => typeof n.v === 'bigint'), isDep: n => dep.get(n) === true, odd: x => order.some(n => misplaced(n, a => a === leaf || a.t === 'lit' && leaf.t === 'lit' && a.id === leaf.id, x)) }
 }
 
 const INV = {
@@ -138,6 +142,7 @@ export function shortest(x, accept) {
 export function solveLeaf(root, leaf, target, accept, also) {
   const p = plan(root, leaf)
   if (!p.isDep(root) && root !== leaf) return null
+  if (p.big) return solveBig(root, leaf, target, x => accept(x) && (!also || also(x)), p, INV)
   // A long trail and a target nothing can reach would otherwise take many seconds.
   let work = 1.2e7
   const run = x => (work -= p.size) > 0 ? p.run(x) : NaN
@@ -235,13 +240,13 @@ function joined(parts, whole, text, d) {
 }
 const KNOWN = new Set([Math, Number].flatMap(o => Object.getOwnPropertyNames(o).map(k => o[k])).filter(v => typeof v === 'number' && v !== 1))
 /** Is part of this number a count, an index, a date or anything else that isn't written in the code? `lost` leaves out counts. */
-export function unwritten(root, lost) {
+export function unwritten(root, lost, letters) {
   const seen = new Set(), stack = [root]
   while (stack.length) {
     const n = stack.pop(); if (seen.has(n)) continue; seen.add(n)
-    if (n.now) return true
+    if (n.now || !letters && isLetter(n)) return true
     if (!lost && tallied(n)) return true
-    if (n.t === 'op' && !(lost && n.by !== undefined) && n.args.some(a => a.t === 'k' && /^(number|string|boolean)$/.test(typeof a.v) && !KNOWN.has(a.v))) return true
+    if (n.t === 'op' && !(lost && n.by !== undefined) && n.args.some(a => a.t === 'k' && /^(number|string|boolean|bigint)$/.test(typeof a.v) && !KNOWN.has(a.v))) return true
     stack.push(...kids(n))
   }
   return false
