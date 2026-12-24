@@ -9,7 +9,7 @@
 // Memory and echo can only be wrong about where a value came from, never about the value itself. An edit is still
 // checked by running the new source, so a wrong trail ends in a refusal. A recipe is never replayed with functions,
 // getters or class instances among its arguments, so replaying it cannot run any of the program's own code.
-import { N, deep, slice, cat, num, op, str, u } from './runtime.js'
+import { N, deep, slice, cat, num, op, original, str, u } from './runtime.js'
 import { LOW, byteMethods, createBytes, kindOf } from './bytes.js'
 import { codesFor, numberWith, partOf } from './intl.js'
 import { createSums } from './evaluate.js'
@@ -184,7 +184,7 @@ export function createEdge(c) {
   function measure(x, [first, from, count]) {
     const each = x.BYTES_PER_ELEMENT || 1, all = isPrim(first) || has(first) ? null : sizes.get(first)?.byteLength, by = (n, k) => k === 1 ? n : make('fn', n.v * k, { args: [n], f: v => v * k }), m = {}
     if (has(first) && typeof first.v === 'number') { m.byteLength = by(first, each); if (each > 1 || ArrayBuffer.isView(x)) m.length = first }
-    else if (all || has(from) || has(count)) {
+    else if ((first instanceof ArrayBuffer || first instanceof G.SharedArrayBuffer) && (all || has(from) || has(count))) {
       if (has(from)) m.byteOffset = from
       if (has(count)) { m.length = count; m.byteLength = by(count, each) } else if (count === undefined) { const n = all && has(from) ? op('-', all, from) : all || op('-', first.byteLength, from); m.byteLength = n; m.length = by(n, 1 / each) }
     }
@@ -212,7 +212,7 @@ export function createEdge(c) {
   def(TP, 'filter', (self, a, s, f) => { const got = [], r = f.call(self, seeing(self, a[0], (x, i) => { if (u(x)) got.push(at(self, i)); return !!u(x) }), a[1]); got.forEach((n, i) => put(r, i, n)); return r })
   def(TP, 'slice subarray', (self, a, s, f) => { const r = f.apply(self, a.map(u)); if (shadow.has(self)) { const i = Math.trunc(u(a[0])) || 0, from = i < 0 ? Math.max(self.length + i, 0) : i; for (let j = 0; j < r.length; j++) put(r, j, at(self, from + j)) } return r })
   def(TP, 'set', (self, a, s, f) => { f.apply(self, a.map(plain)); const from = a[0], off = Math.trunc(u(a[1])) || 0; if (Array.isArray(from) && !shy.has(from) || !isPrim(from) && shadow.has(from)) for (let i = 0; i < from.length; i++) put(self, off + i, Array.isArray(from) ? from[i] : at(from, i)); else shadow.delete(self) })
-  def(TP, 'fill', (self, a, s, f) => { const r = f.apply(self, a.map(u)), at = (x, d) => x === undefined ? d : (x = Math.trunc(u(x)) || 0) < 0 ? Math.max(self.length + x, 0) : x; if (has(a[0]) || shadow.has(self)) for (let i = at(a[1], 0), e = Math.min(at(a[2], self.length), self.length); i < e; i++) put(self, i, a[0]); return r })
+  def(TP, 'fill', (self, a, s, f) => { const r = f.apply(self, a.map(u)), at = (x, d) => x === undefined || !isPrim(u(x)) ? d : (x = Math.trunc(u(x)) || 0) < 0 ? Math.max(self.length + x, 0) : x; if (has(a[0]) || shadow.has(self)) for (let i = at(a[1], 0), e = Math.min(at(a[2], self.length), self.length); i < e; i++) put(self, i, a[0]); return r })
   def(TP, 'sort', (self, a, s, f) => { shadow.delete(self); return f.call(self, typeof a[0] === 'function' ? (x, y) => u(invoke(a[0], undefined, [x, y])) : a[0]) })
   def(TP, 'reverse copyWithin', (self, a, s, f) => { shadow.delete(self); return f.apply(self, a.map(u)) })
   // Reading one after another. The list itself stays the browser's own.
@@ -275,7 +275,7 @@ export function createEdge(c) {
   const boxes = new WeakMap(); let boxed = false
   const box = n => { const o = Object(n.v); boxes.set(o, n); boxed = true; return o }
   const unboxed = o => boxed && boxes.get(o) || o
-  for (const C of [String, Number, BigInt]) def(C.prototype, 'valueOf toString', (self, a, s, f, k) => { const n = isPrim(self) ? self : unboxed(self); return n instanceof N && (!a.length || k === 'valueOf') ? k === 'valueOf' ? n : str(n) : f.apply(u(n), a.map(plain)) })
+  for (const C of [String, Number, BigInt]) def(C.prototype, 'valueOf toString', (self, a, s, f, k) => { const n = isPrim(self) ? self : unboxed(self); return n instanceof N && typeof n.v === C.name.toLowerCase() && (!a.length || k === 'valueOf') ? k === 'valueOf' ? n : str(n) : f.apply(u(self), a.map(plain)) })
   const labels = new Map(), known = x => typeof x === 'symbol' && labels.get(x)
   const labelled = (x, a) => { if (has(a[0]) && labels.size < 1e4) labels.set(x, str(a[0])); return x }
   special.set(Symbol, (self, a, s, f) => labelled(f(...a.map(plain)), a)); def(Symbol, 'for', (self, a, s, f) => { const x = f.call(Symbol, plain(a[0])); return known(x) ? x : labelled(x, a) })
@@ -331,8 +331,8 @@ export function createEdge(c) {
   /** Call a function that is not the program's own. */
   function call(f, self, a) {
     // These turn whatever they get into text. Do that here, so that a toString of the program's own keeps its trail.
-    if (wordy.has(f)) a = a.map(worded)
-    const o = u(self), args = a.map(plain), r = Reflect.apply(f, o, args)
+    if (wordy.has(f)) a = a.slice(0, 1).map(worded)
+    const o = u(self), args = a.map(plain), r = original(Reflect.apply(f, o, args))
     const traced = self instanceof N || args.some((x, i) => x !== a[i] && !(x !== x)), m = made.get(o)
     if (f === G.eval && has(a[0])) return sums.evaluated(r, a[0])
     if (f === Function) return sums.keep(r, a)
@@ -355,17 +355,23 @@ export function createEdge(c) {
     if (BYTES.has(C)) return measure(bytes(C, a), a)
     if (C === G.ArrayBuffer || C === G.SharedArrayBuffer || C === G.DataView) { const x = measure(new C(...a.map(plain)), a); if (C !== G.DataView) keep(x, a.slice(1)); return x }
     if (C === Function) return sums.keep(new C(...a.map(plain)), a)
+    if (C === Object && !has(a[0])) return Object(a[0])
     if ((C === String || C === Number || C === Object) && has(a[0])) { const n = C === String ? str(a[0]) : C === Number ? num(a[0]) : a[0]; return typeof n.v === 'bigint' && C === Number ? new C(n.v) : box(n) }
     if (FORMED.has(C)) { const x = new C(...a.map(plain)), s = snap(a); if (s?.ns.length) formed.set(x, { C, ...s }); return x }
     if (errors.has(C)) a = a.map((y, i) => i ? y : worded(y))
-    if (C === G.WeakRef) return new C(...a)
+    if (C === G.WeakRef) return new C(...a.map(u))
+    // Both hold on to the very things that were in the list.
+    if (C === WeakSet) return a[0] == null ? new C() : new C((function* () { for (const x of c.rt.it(a[0])) yield u(x) })())
+    if (C === WeakMap) return a[0] == null ? new C() : new C((function* () { for (const e of c.rt.it(a[0])) yield isPrim(e) || has(e) ? u(e) : [u(e[0]), e[1]] })())
+    if (C === G.AggregateError) return new C(...[c.rt.it(a[0]), a[1] === undefined ? undefined : worded(a[1]), a[2]].slice(0, a.length).map((x, i) => i === 1 ? u(x) : x))
     // These only carry something along, so they get the thing itself and not a copy.
     const x = new C(...a.map((y, i) => i && isRecord(y) && 'cause' in y ? y : i === 1 && C === G.CustomEvent && isRecord(y) && 'detail' in y ? { ...deep(y), detail: y.detail } : plain(y)))
     if (x?.nodeType) { const t = x.nodeType === 3 ? x : x.firstChild; if (t?.nodeType === 3 && a.length && has(a[0]) && t.data === String(a[0].v)) record('new', { kind: 'text', el: t }, str(a[0])) } else keep(x, a)
     return x
   }
   const errors = new Set([Error, EvalError, RangeError, ReferenceError, SyntaxError, TypeError, URIError])
-  for (const C of errors) special.set(C, (self, a) => build(C, a))
+  for (const C of [...errors, G.AggregateError].filter(Boolean)) special.set(C, (self, a) => build(C, a))
+  def(G.Iterator, 'from', (self, a, s, f) => f.call(self, u(a[0])))
 
   // ---- proxies ----
   const YES = new Set(['has', 'set', 'deleteProperty', 'defineProperty', 'isExtensible', 'preventExtensions'])
@@ -387,8 +393,8 @@ export function createEdge(c) {
     } })
   }
   function hide(p, target) { anyShy = true; shy.add(p); front(p, target); if (typeof target === 'function') mine.set(p, true); return p }
-  function proxy(target, handler) { return isPrim(target) || isPrim(handler) ? new Proxy(u(target), u(handler)) : hide(new Proxy(target, guard(target, handler)), target) }
-  def(Proxy, 'revocable', (self, [target, handler], s, f) => { if (isPrim(target) || isPrim(handler)) return f.call(self, target, handler); const r = f.call(self, target, guard(target, handler)); hide(r.proxy, target); return r })
+  function proxy(target, handler) { target = u(target); handler = u(handler); return isPrim(target) || isPrim(handler) ? new Proxy(target, handler) : hide(new Proxy(target, guard(target, handler)), target) }
+  def(Proxy, 'revocable', (self, [target, handler], s, f) => { target = u(target); handler = u(handler); if (isPrim(target) || isPrim(handler)) return f.call(self, target, handler); const r = f.call(self, target, guard(target, handler)); hide(r.proxy, target); return r })
   /** Is this a proxy, or does it inherit from one? */
   function odd(o) { if (!anyShy || isPrim(o)) return false; for (; o; o = Object.getPrototypeOf(o)) if (shy.has(o)) return true; return false }
 
@@ -430,7 +436,7 @@ export function createEdge(c) {
   function got(o, k, v) {
     const t = typeof v
     if (t === 'function') { if (k === 'format' && Intl.NumberFormat.prototype.isPrototypeOf(o)) bound.set(v, o); return v }
-    if (t === 'object') { const m = k === 'searchParams' && made.get(o); if (m && !made.has(v)) made.set(v, { root: m.root, path: [...m.path, k], kind: kinds.get(G.URLSearchParams) }); return v }
+    if (t === 'object') { const m = k === 'searchParams' && made.get(o); if (m && !made.has(v)) made.set(v, { root: m.root, path: [...m.path, k], kind: kinds.get(G.URLSearchParams) }); return v === null ? v : original(v) }
     if (k === 'description' && typeof o === 'symbol') return known(o) || v
     if (t !== 'string' && t !== 'number' && t !== 'bigint' || isPrim(o)) return v
     if (t === 'number' && typeof k === 'string') { const n = sizes.get(o)?.[k]; if (n && n.v === v) return n }
@@ -451,7 +457,7 @@ export function createEdge(c) {
     else if (ArrayBuffer.isView(o)) { if (typeof k === 'number' || /^\d+$/.test(String(k))) put(o, +k, v) }
     else if (has(v) && typeof k === 'string' && !forgets(o)) keep(o, [v], k)
   }
-  const it = x => isPrim(x) ? x : boxed && boxes.has(x) ? boxes.get(x) : made.has(x) && kinds.get(G.URLSearchParams) === made.get(x).kind ? pairs(x) : shadow.has(x) ? walk(x) : cutUp.has(x) ? words(x) : x
+  const it = x => isPrim(x) ? x : boxed && typeof boxes.get(x)?.v === 'string' ? boxes.get(x) : made.has(x) && kinds.get(G.URLSearchParams) === made.get(x).kind ? pairs(x) : shadow.has(x) ? walk(x) : cutUp.has(x) ? words(x) : x
 
   // ---- tagged templates ----
   const pieces = new Map()

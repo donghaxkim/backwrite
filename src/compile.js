@@ -176,6 +176,8 @@ function make(src, explain, page, inner, unit) {
   const sites = inner ? inner.sites : unit ? [...unit.sites] : [], marks = unit ? [...unit.marks] : [], doc = unit?.lib ? { doc: src } : null
   // `strict`: is this code strict? `parent`: where the class being written keeps its parent. `gives`: is this a toString or valueOf, and what are its answers wrapped in?
   const own = ast.body.some(s => s.directive === 'use strict')
+  // Functions that can't be called with `new`: methods, getters and setters.
+  const plainMethods = new Set(); let maker = false
   let temps = [], tempN = inner ? inner.from : unit ? unit.from : 0, strict = own || !!inner?.strict, parent = inner?.parent ?? null, gives = null, special = null
   const temp = () => { const t = T + ++tempN; temps.push(t); return t }
   // Inside an eval the place in the source is that of the eval; `text` is where it really stands.
@@ -220,8 +222,13 @@ function make(src, explain, page, inner, unit) {
     }
   }
 
+  /** Can this be called with `new`, and could it then give back a number or text? The language drops that and gives the new
+   *  object, but it would take a traced value for one. */
+  const makes = n => n.type !== 'ArrowFunctionExpression' && !n.generator && !n.async && !plainMethods.has(n)
+  const OBJECTS = /^(Object|Array|Function|ArrowFunction|Class|New)Expression$|^ThisExpression$/
   function fn(n) {
-    const outer = temps, was = [strict, gives, valued]
+    const outer = temps, was = [strict, gives, valued], before = maker
+    maker = makes(n)
     valued = false
     strict ||= n.body.type === 'BlockStatement' && n.body.body.some(s => s.directive === 'use strict')
     gives = n.generator || n.async ? null : special; special = null
@@ -243,7 +250,7 @@ function make(src, explain, page, inner, unit) {
       const inner = (gives ? `${T}.give(${gives === 'plain' ? 0 : T + '.asked()'},` : '') + splice(n, [rep(n.body, body)], arrow, n.end) + (gives ? ')' : '')
       text = splice(n, [...params, [arrow, n.end, `{${own}${decl(temps)}return (${inner});${note(n)}}`]])
     }
-    temps = outer; [strict, gives, valued] = was
+    temps = outer; [strict, gives, valued] = was; maker = before
     return text
   }
 
@@ -346,10 +353,12 @@ function make(src, explain, page, inner, unit) {
       case 'VariableDeclaration': return semi(splice(n, n.declarations.map(d => rep(d, gen(d)))))
       case 'VariableDeclarator': return splice(n, [rep(n.id, pattern(n.id)), ...(n.init ? [rep(n.init, gen(n.init))] : [])])
       case 'ReturnStatement': if (gives && n.argument) return semi(splice(n, [rep(n.argument, `${T}.give(${gives === 'plain' ? 0 : T + 'g'},${gen(n.argument)})`)]))
+        if (maker && n.argument && !OBJECTS.test(n.argument.type) && !(n.argument.type === 'Literal' && !byNode.has(n.argument))) { const t = temp(); return semi(splice(n, [rep(n.argument, `(${t}=${gen(n.argument)},new.target?${T}.u(${t}):${t})`)])) }
       // falls through
       case 'ThrowStatement': return semi(generic(n))
       case 'PropertyDefinition': return semi(splice(n, [...(n.computed ? [rep(n.key, `${T}.u(${gen(n.key)})`)] : []), ...(n.value ? [rep(n.value, owned(n))] : [])]))
-      case 'MethodDefinition': return splice(n, [...(n.computed ? [rep(n.key, `${T}.u(${gen(n.key)})`)] : []), rep(n.value, owned(n))])
+      case 'MethodDefinition': if (n.kind !== 'constructor') plainMethods.add(n.value)
+        return splice(n, [...(n.computed ? [rep(n.key, `${T}.u(${gen(n.key)})`)] : []), rep(n.value, owned(n))])
       case 'ClassDeclaration': case 'ClassExpression': {
         const was = [strict, parent]; strict = true
         try {
@@ -361,6 +370,7 @@ function make(src, explain, page, inner, unit) {
       case 'FunctionDeclaration': case 'FunctionExpression': case 'ArrowFunctionExpression': return fn(n)
       case 'Property': {
         if (n.shorthand) return src.slice(n.start, n.end)
+        if (n.method || n.kind !== 'init') plainMethods.add(n.value)
         return splice(n, [...(n.computed ? [rep(n.key, `${T}.u(${gen(n.key)})`)] : []), rep(n.value, !n.computed && !n.method && (n.key.name ?? n.key.value) === '__proto__' ? `${T}.u(${gen(n.value)})` : owned(n))])
       }
       case 'ObjectExpression': {

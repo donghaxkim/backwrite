@@ -177,6 +177,8 @@ function strip(x, plain, kept) {
   if (plain.has(x)) return plain.get(x)
   const map = x instanceof Map, set = x instanceof Set, arr = Array.isArray(x)
   if (wraps.has(x) || !map && !set && !arr && !ordinary(x)) return x
+  // The browser has its own answer to these.
+  if (Object.prototype.toString.call(x) === '[object Arguments]') return deep(x)
   const copy = map ? new Map() : set ? new Set() : arr ? new Array(x.length) : {}, note = []
   plain.set(x, copy)
   if (map) for (const [k, v] of Map.prototype.entries.call(x)) { note.push([k, v]); copy.set(strip(k, plain, kept), strip(v, plain, kept)) }

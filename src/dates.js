@@ -76,7 +76,7 @@ export function trackDates({ N, mk, op, u, deep, numeric, prim: plainly, def, sp
   })
   def(P, names(/^set/).join(' '), (self, a, s, f, k) => {
     if (!isDate(self)) return f.apply(self, a.map(x => deep(x)))
-    const was = timeOf(self), v = time.call(self), p = a.map(numeric), r = f.apply(self, p.map(u))
+    const was = timeOf(self), v = time.call(self), p = a.slice(0, f.length).map(numeric), r = f.apply(self, p.map(u))
     keep(self, k === 'setTime' ? op('Date.at', p[0]) : op('Date.' + k, was ?? v, ...p), k === 'setTime' ? p : [was, ...p], k !== 'setTime')
     return timeOf(self) ?? r
   })
