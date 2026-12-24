@@ -137,6 +137,42 @@ The reason names the cause and its line, such as "This is a count of `list` (lin
 
 To find the cause, a refused edit runs your program again, off to one side. This is skipped with `verify: false`, and in a page for code that uses cookies, `indexedDB` or `window.localStorage`. Code that uses `localStorage` by its own name gets a copy of it there, and before each run what the last run saved while starting up is taken back, so an old saved copy does not hide an edit. Outputs made later, by a timer or a click, get the general message.
 
+## Several outputs at once
+
+`pin` says what several outputs have to be, or that some stay as they are, and looks for the fewest numbers that do it together (up to three):
+
+```js
+const p = run(`const price = 20, qty = 3;
+console.log("$" + price * qty);
+console.log(qty + " pieces");`);
+
+const r = p.pin([{ key: 0, value: "$120" }], { keep: [1] });
+r.source        // const price = 40, qty = 3; ...
+r.changes       // [{ label: "price", before: "20", after: "40", line: 1, ... }]
+r.choices       // other sets of numbers that do it too, each of them tried
+r.conflicts     // when nothing does it: which pin, left out, makes it possible
+r.nearest       // and for places and numbers: the nearest it found, with its source
+```
+
+On a page, `{ key: element, to: { cx: 180, cy: 120 } }` puts a shape somewhere, to within half a pixel (`within`). Text and other numbers have to be exact. All options are at the top of `src/pins.js`. If one number does it but hardly anybody would think of that one, two are used.
+
+### Canvas animations
+
+`film(source, { width, height, frames })` runs a canvas program frame by frame without a page and remembers where every shape of every frame came from. Then a later moment can be pinned:
+
+```js
+import { film, paint, still } from "./backwrite.js";
+
+const p = film(source);
+p.film.of(80);                                             // the shapes of frame 80: { key, kind, points, ... }
+p.pin([{ key: "80.2", to: { x: 473, y: 140 } }]);          // the third shape of frame 80 goes there
+paint(ctx, p.film.seen(80).map(still));                    // draws that frame
+```
+
+`dist/throw.html` (`demos/throw/`) shows it: take hold of a ball anywhere on its path and put it somewhere else. The idea of dragging a moving object at a later moment goes back to Popović et al. (2000).
+
+It follows drawing calls, timers and `requestAnimationFrame`. It does not follow images, pixels, the mouse, promises, or a canvas in a page run by `live`. A bounce falls on whole frames, so near one there can be places that no numbers reach.
+
 ## Remove or duplicate a row
 
 Click a bar (or any shape or row) and press Delete, and its row disappears from the list in your code. Ctrl+D, or Cmd+D on a Mac, adds a copy after it. Escape clears the selection and the arrow keys move it. Clicking text still opens it for typing; press Escape once to go back to the row.
@@ -172,7 +208,7 @@ It works on lists written as `[...]` and on the lines of a text table. It refuse
 
 - `run` and `live` in `backwrite.js` take plain scripts only. For `import`, TypeScript and libraries, see [Whole projects](#whole-projects). Every edit reads and runs the whole project again: usually under a second for a few dozen files, several seconds for a very large one.
 - The plain run that checks an edit to a project uses the files joined into one program, not the browser's own module loader.
-- It changes one number or piece of text at a time (a name used in several places changes in all of them), or removes or duplicates one row of a list. It adds no other code.
+- An edit or a drag changes one number or piece of text at a time, except with `pin` (a name used in several places changes in all of them), or removes or duplicates one row of a list. It adds no other code.
 - Output that arrives later, from a promise or a timer, can be edited but not dragged. Use `editLater` instead of `edit` for it. Waiting on a real network is not supported.
 - What a program writes with `document.write` while it starts is put at the end of the page, as if its script stood there. Scripts written that way are not run.
 - `eval("...")` runs where it stands and sees the names around it, but a number written inside its text can only be changed when the text is one plain sum. In code run by `(0, eval)(...)` or `new Function`, too, only plain sums are followed. A function that calls itself more than about 3,000 deep may be stopped.
@@ -182,7 +218,7 @@ It works on lists written as `[...]` and on the lines of a text table. It refuse
 - Counts and lengths (`list.length`), yes/no results and data from outside have no trail back.
 - Several changes often give the same result. It makes a reasonable guess, shows the others, and can be told to ask.
 - "Exact" means the output reads as you typed it. A number may be written the program's own way: type "5.0" where it prints whole numbers without a point, and it shows "5" and says so in `note`. If the program shows two decimals, the number behind it may have more.
-- Dragging works on HTML and SVG shapes, not canvas. SVG paths can't be reshaped, and shapes that keep moving by themselves are hard to catch.
+- On a page, dragging works on HTML and SVG shapes, not canvas (for that, see `film`). SVG paths can't be reshaped, and shapes that keep moving by themselves are hard to catch.
 - If one end of a shape is fixed by the page, pulling that end moves the other one.
 - An edit reruns the program from the start, so anything a user had clicked or typed is lost.
 - Code that measures the page (such as `getBoundingClientRect`) skips the comparison with the original program.
@@ -211,6 +247,7 @@ Results on 24 December 2026:
 | 201 real snippets from MDN and Rosetta Code that no fix had seen: 396 edits | 231 right, 165 refused, 0 wrong. An AI reader found 18 of the 231 silly, though exact. 8 programs did not load. The engine from before the last round of fixes gets 215 right. More in `docs/testing.md` |
 | Drag exam, 13 new strangers' programs, pulled up, down, left and right | First run found two bugs that misplaced or half-finished 18 pulls. Now 89 pulls: 17 followed the pointer, 10 moved the shape's other end because the near one is fixed, 62 did nothing or were refused, 0 wrong |
 | The same pulls on 7 earlier programs | Found one more bug. Now 62 pulls: 12, 12, 38 and 0 wrong |
+| 14 kinds of canvas animation, each pulled at 3 moments in 6 directions (`test/pins.measure.mjs`) | 251 of 252 found, 0 wrong when run without backwrite |
 | Browser tests in Chrome, Firefox 162 and WebKit 27 (Safari's engine) | All pass in all three |
 
 ## Credit

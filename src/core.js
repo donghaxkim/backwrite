@@ -113,7 +113,7 @@ function plainly(source, opts, clock) {
   const env = opts.plainGlobals ? opts.plainGlobals() : { ...(opts.globals || {}) }
   const logs = []
   let seed = 0x2f6e2b1
-  const start = opts.now ?? 1767225600000, now = () => start + Math.floor(clock?.now() ?? 0)
+  const start = opts.now ?? 1767225600000, now = () => start + Math.floor((clock ?? opts.time)?.now() ?? 0)
   // What stands in for a function of the browser reads like it (see functext.js).
   const math = Object.create(Math, { random: { value: standFor(() => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 }, Math.random) } })
   for (const k of Object.getOwnPropertyNames(Math)) if (k !== 'random') Object.defineProperty(math, k, { value: Math[k] })
@@ -123,7 +123,7 @@ function plainly(source, opts, clock) {
   const quiet = f => typeof f === 'function' ? standFor(() => 0, f) : () => 0
   const all = { console: con, Math: math, Date: D, setTimeout: quiet(globalThis.setTimeout), setInterval: quiet(globalThis.setInterval), requestAnimationFrame: quiet(globalThis.requestAnimationFrame), ...env, ...opts.build?.env() }
   if (clock) for (const k of Object.keys(clock)) if (typeof clock.G[k] !== 'undefined' && (env[k] === undefined || env[k] === clock.G[k]) && k !== 'G') all[k] = clock[k]
-  delete all.__html
+  delete all.__html; delete all.__play
   let value, error = null
   // The page is shared, so start-up handlers are collected here and other listeners are left out.
   const G = opts.window, ready = [], listen = (type, f) => { if (/^(DOMContentLoaded|load|pageshow)$/.test(type)) ready.push([type, f]) }
@@ -131,6 +131,7 @@ function plainly(source, opts, clock) {
   if (G) { G.addEventListener = listen; G.onload = null; if (env.document) env.document.addEventListener = listen }
   try {
     value = execute(source, opts.build ? opts.build.plain(source) : source.replace(/^#!/, '//'), Object.keys(all), Object.values(all))
+    env.__play?.()
     if (G) {
       if (typeof G.onload === 'function') ready.push(['onload', G.onload])
       ready.sort((a, b) => (a[0] !== 'DOMContentLoaded') - (b[0] !== 'DOMContentLoaded'))
@@ -147,7 +148,7 @@ export class Program {
     this.lits = c.lits; this.code = c.code; this.ast = c.ast
     opts.reset?.(source)
     const env = { ...(x ? x.globals(c.ast) : opts.globals), ...b?.env() }
-    const r = createRuntime(c.lits, { carries: x && (n => n instanceof N && !onlyLabels(n)), source, home: c.home, sites: c.sites, name: c.name, temps: c.temps, clock, text: c.text, acts: c.acts, maxLoops: most?.loops ?? opts.maxLoops, maxCalls: most?.calls, now: opts.now, window: opts.window, onLog: (k, a) => { if (r.phase.done) r.phase.late = true; this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
+    const r = createRuntime(c.lits, { carries: x && (n => n instanceof N && !onlyLabels(n)), source, home: c.home, sites: c.sites, name: c.name, temps: c.temps, clock, text: c.text, acts: c.acts, maxLoops: most?.loops ?? opts.maxLoops, maxCalls: most?.calls, now: opts.now, time: opts.time, window: opts.window, onLog: (k, a) => { if (r.phase.done) r.phase.late = true; this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
     let left = null; this.outputs = r.outputs; this.blind = r.blind; this.phase = r.phase; this.dispose = () => { left?.leave(); r.dispose() }
     if (x) Object.assign(this, addLabels(r, { sites: c.sites, marks: c.marks, force: x.force }))
     r.page(env.document)
@@ -156,6 +157,7 @@ export class Program {
       if (G) G.onload = null
       // Also when it fails, what it left behind has to go.
       let v; noted(G || globalThis, own => { left = own; v = execute(source, c.code, Object.keys(env), Object.values(env), r.rt); r.start(G?.onload) })
+      opts.play?.(this)
       this.traced = v
       this.value = deep(v)
       this.#returned(v, 'return', r.record)
@@ -291,6 +293,10 @@ export class Program {
     for (const c of [...free, ...loops]) Object.assign(c, { role: c.inText ? (!c.leaf.data && /[<>{:=]/.test(c.lit.value) && c.lit.kind === 'tpl' ? 'formula' : 'data') : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf || c.node ? depth(root, c.leaf || c.node) : 0, before: c.lit.raw })
     return { list: [...rank(free.filter(c => c.kind === 'number' || c.date)), ...free.filter(c => c.kind === 'text' && !c.date)], counted, loops, clocked: today.length > 0 && !list.length, lockedOut: list.length > free.length ? list.flatMap(held).map(c => c.lit) : null }
   }
+  /** For pins.js, which looks for several numbers at once. */
+  matches(out, value, was) { return this.#matches(out, value, was) }
+  snapshot() { return this.#snapshot() }
+  back() { return this.#back() }
   /** What was asked for, as it will be displayed. */
   #matches(out, value, was) {
     if (!out) return false

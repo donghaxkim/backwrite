@@ -209,7 +209,7 @@ export function createRuntime(lits, opts = {}) {
   begin(look)
   const busy = () => { stop(new Error('Stopped: it called its functions more than ' + most.toLocaleString('en-US') + ' times.')) }
   let ticks = 0, seed = 0x2f6e2b1, superArgs = null
-  const today = () => (opts.now ?? 1767225600000) + Math.floor(opts.clock?.now() ?? 0)
+  const today = () => (opts.now ?? 1767225600000) + Math.floor((opts.clock ?? opts.time)?.now() ?? 0)
 
   function record(site, info, node) {
     const n = counts.get(site) || 0; counts.set(site, n + 1)
