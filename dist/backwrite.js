@@ -1202,9 +1202,9 @@ pp$8.parseThrowStatement = function(node) {
 var empty$1 = [];
 pp$8.parseCatchClauseParam = function() {
   var param = this.parseBindingAtom();
-  var simple = param.type === "Identifier";
-  this.enterScope(simple ? SCOPE_SIMPLE_CATCH : 0);
-  this.checkLValPattern(param, simple ? BIND_SIMPLE_CATCH : BIND_LEXICAL);
+  var simple2 = param.type === "Identifier";
+  this.enterScope(simple2 ? SCOPE_SIMPLE_CATCH : 0);
+  this.checkLValPattern(param, simple2 ? BIND_SIMPLE_CATCH : BIND_LEXICAL);
   this.expect(types$1.parenR);
   return param;
 };
@@ -2053,9 +2053,9 @@ pp$7.parseBindingList = function(close, allowEmpty, allowTrailingComma, allowMod
     } else if (allowTrailingComma && this.afterTrailingComma(close)) {
       break;
     } else if (this.type === types$1.ellipsis) {
-      var rest = this.parseRestBinding();
-      this.parseBindingListItem(rest);
-      elts.push(rest);
+      var rest2 = this.parseRestBinding();
+      this.parseBindingListItem(rest2);
+      elts.push(rest2);
       if (this.type === types$1.comma) {
         this.raiseRecoverable(this.start, "Comma is not permitted after the rest element");
       }
@@ -5754,6 +5754,9 @@ Parser.acorn = {
 function parse3(input, options) {
   return Parser.parse(input, options);
 }
+function tokenizer2(input, options) {
+  return Parser.tokenizer(input, options);
+}
 
 // src/budget.js
 var LOAD = 4500;
@@ -5893,9 +5896,9 @@ var from = (c, text, i2) => {
 };
 var wide = FLAGS.filter(([f]) => f === "u" || f === "v");
 var next = (c, text, i2) => i2 + (wide.some(([, get]) => get.call(c)) && text.codePointAt(i2) > 65535 ? 2 : 1);
-function spans(p, text, at2, whole) {
+function spans(p, text, at2, whole2) {
   const c = copy(p, "dy", /[gy]/g), m = c && from(c, text, at2);
-  return m && m[0] === whole ? m.indices : [[at2, at2 + whole.length]];
+  return m && m[0] === whole2 ? m.indices : [[at2, at2 + whole2.length]];
 }
 function trace(m, groups, p, text, at2, cut2) {
   const s = typeof p === "string" ? [[at2, at2 + m[0].length]] : spans(p, text, at2, m[0]);
@@ -6198,6 +6201,7 @@ function traceParse(x, reviver, invoke) {
   });
   return revive(root3, reviver, notes, invoke);
 }
+var { toJSON, toISOString } = Date.prototype;
 var calls = 0;
 var salt = Math.random().toString(36).slice(2);
 var jsonNumber = (x) => Number.isFinite(x) ? String(x) : "null";
@@ -6223,18 +6227,28 @@ function traceStringify(a, invoke) {
   const tag = `@bw${salt}${++calls}:`, found = [];
   const mark2 = (v) => !isNode(v) ? v : typeof v.v === "string" || typeof v.v === "number" || typeof v.v === "boolean" ? tag + (found.push(v) - 1) + "@" : v.v;
   let by = a[1], hold = (x) => x, r;
+  const seen = (o, k, v) => {
+    const d = typeof v === "string" && open(o) && !wraps.has(o) ? Object.getOwnPropertyDescriptor(o, k)?.value : null;
+    if (!open(d) || wraps.has(d) || !(d instanceof Date) || d.toJSON !== toJSON || d.toISOString !== toISOString) return v;
+    const n = invoke(toISOString, d, []);
+    return isNode(n) && n.v === v ? n : v;
+  };
   if (typeof by === "function") r = function(k, v) {
-    return mark2(invoke(by, this, [k, v]));
+    return mark2(invoke(by, this, [k, seen(this, k, v)]));
   };
   else if (Array.isArray(by)) {
     by = by.map(u);
     const pick = picker(by);
-    if (pick) r = (k, v) => pick(mark2(v));
+    if (pick) r = function(k, v) {
+      return pick(mark2(seen(this, k, v)));
+    };
     else {
       r = by;
       hold = mark2;
     }
-  } else r = (k, v) => mark2(v);
+  } else r = function(k, v) {
+    return mark2(seen(this, k, v));
+  };
   const was = N.hold;
   let out;
   N.hold = hold;
@@ -6655,9 +6669,9 @@ function split(text, k) {
   k.shape ??= new RegExp(`^(\\D*?)(${d ? `(?:[${d}])?` : ""}\\d(?:[\\d${g}${d}]*\\d)?)(?:(?:[eE]${k.power ? "|" + k.power.replace(/[^\p{L}\d]/gu, "\\$&") : ""})([-+]?\\d+))?(\\D*)$`);
   const m = latin(plainSigns(text), k).match(k.shape);
   if (!m) return null;
-  const [whole, part = "", more] = k.dec ? m[2].split(k.dec) : [m[2]];
+  const [whole2, part = "", more] = k.dec ? m[2].split(k.dec) : [m[2]];
   if (more !== void 0 || /\D/.test(part)) return null;
-  return { before: m[1], whole, part, exp: m[3] === void 0 ? null : +m[3], after: m[4] };
+  return { before: m[1], whole: whole2, part, exp: m[3] === void 0 ? null : +m[3], after: m[4] };
 }
 var three = /^[1-9]\d{0,2}(\D\d{3})+$/;
 function agree(t, p, k, drop) {
@@ -6705,8 +6719,14 @@ function readBack(f, typed) {
 var typedNumber = (text) => readBack(String, String(text).trim())?.v ?? exactly(text);
 var exactly = (text) => {
   const t = String(text).trim().replace(/^\u2212/, "-"), v = Number(t);
-  return /^-?\d+\.\d+$/.test(t) && t.replace(/^-?0*\.?0*|\./g, "").length >= 17 ? v : NaN;
+  return /^-?\d+\.\d+(e[-+]?\d+)?$/i.test(t) && Number.isFinite(v) && t.replace(/e.*$/i, "").replace(/^-?0*\.?0*|\./g, "").length >= 17 ? v : NaN;
 };
+function unread(text, whole2) {
+  const t = plainSigns(text).trim(), v = Number(t.replace(/[,_ ](?=\d{3})/g, ""));
+  if (Math.abs(v) === Infinity && /\d/.test(t)) return `\u201C${t}\u201D is larger than the largest number JavaScript can hold, which is about 1.8e+308.`;
+  if (v === 0 && /[1-9]/.test(t.replace(/e.*$/i, ""))) return `\u201C${t}\u201D is closer to 0 than any number JavaScript can hold.`;
+  return /^\D{0,3}\d/.test(t) ? `This output is a ${whole2 ? "whole " : ""}number, and Backwrite can't read \u201C${t.slice(0, 60)}\u201D as one.` : `This output is a ${whole2 ? "whole " : ""}number, so it needs a ${whole2 ? "whole " : ""}number.`;
+}
 function numberGoal(n, text) {
   const goal = (r2, fair) => ({ num: n.num, target: r2.v, accept: (x) => x !== void 0 && attempt2(() => n.f(x)) === r2.shown, ...!fair && { fair } });
   const read3 = isBig(n.num.v) ? readBig : readBack, r = read3(n.f, text);
@@ -6780,7 +6800,7 @@ var two = AZ.flatMap((a) => AZ.map((b) => a + b));
 var listed = (k) => attempt3(() => Intl.supportedValuesOf(k)) || [];
 var SCRIPTS = "Arab Armn Beng Cyrl Deva Ethi Geor Grek Gujr Guru Hang Hani Hans Hant Hebr Hira Jpan Kana Khmr Knda Kore Laoo Latn Mlym Mong Mymr Orya Sinh Taml Telu Thaa Thai Tibt".split(" ");
 var CODES = { region: () => two.map((c) => c.toUpperCase()), language: () => two, currency: () => listed("currency"), calendar: () => listed("calendar"), script: () => SCRIPTS };
-var codesFor = (text, names3) => (CODES[names3.resolvedOptions().type]?.() || []).filter((c) => names3.of(c) === text).slice(0, 3);
+var codesFor = (text, names4) => (CODES[names4.resolvedOptions().type]?.() || []).filter((c) => names4.of(c) === text).slice(0, 3);
 var real = (p) => p.type !== "literal";
 var partOf = (now2, i2, was) => now2?.length === was.length && now2.every((p, j) => p.type === was[j].type && (j === i2 || !real(p) || p.value === was[j].value)) ? now2[i2].value : void 0;
 var numberWith = (format, parts, i2, text) => readBack((x) => format.format(x), parts.map((p, j) => j === i2 ? text : p.value).join(""))?.v;
@@ -6807,7 +6827,7 @@ function sum(src, inside5) {
 }
 function createSums(c) {
   const made2 = /* @__PURE__ */ new WeakMap();
-  function again2(v, text, names3, inside5) {
+  function again2(v, text, names4, inside5) {
     if (typeof v !== "number" && typeof v !== "string" || RegExp.prototype.exec !== exec) return v;
     const e = sum(u(text), inside5);
     if (!e) return v;
@@ -6823,8 +6843,8 @@ function createSums(c) {
           break;
         }
         case "Identifier":
-          if (names3.has(n.name)) {
-            const x = names3.get(n.name);
+          if (names4.has(n.name)) {
+            const x = names4.get(n.name);
             if (x === null || !/^(object|function)$/.test(typeof u(x))) return x;
           }
           break;
@@ -6850,7 +6870,7 @@ function createSums(c) {
       }
       throw 0;
     };
-    const ofMath = (n) => n.type === "MemberExpression" && !n.computed && n.object.type === "Identifier" && n.object.name === "Math" && !names3.has("Math");
+    const ofMath = (n) => n.type === "MemberExpression" && !n.computed && n.object.type === "Identifier" && n.object.name === "Math" && !names4.has("Math");
     try {
       const r = go(e);
       return r instanceof N && Object.is(r.v, v) ? r : v;
@@ -6901,7 +6921,7 @@ function misplaced(n, isLeaf, x) {
     return r && (less || isLeaf(a)) && a.v >= r[0] && a.v <= r[1] && !(Number.isInteger(x) && x - less >= r[0] && x - less <= r[1]);
   });
 }
-function trackDates({ N: N2, mk: mk2, op: op2, u: u2, deep: deep2, numeric, prim: plainly2, def, special, invoke, clock }) {
+function trackDates({ N: N2, mk: mk2, op: op2, u: u2, deep: deep2, numeric, prim: plainly3, def, special, invoke, clock }) {
   const isNow = (t) => typeof t === "number" && t >= clock() - 6e4 && t <= clock();
   let any = false;
   const times = /* @__PURE__ */ new WeakMap(), time = P.getTime;
@@ -7023,7 +7043,7 @@ function trackDates({ N: N2, mk: mk2, op: op2, u: u2, deep: deep2, numeric, prim
         const n = timeOf(a[0]), d2 = new D(time.call(a[0]));
         return n ? keep(d2, n, [n]) : d2;
       }
-      const x = plainly2(a[0]), v = u2(x), d = new D(v);
+      const x = plainly3(a[0]), v = u2(x), d = new D(v);
       return typeof v === "string" || typeof v === "number" ? keep(d, op2(typeof v === "string" ? "Date.parse" : "Date.at", x), [x]) : d;
     },
     /** What an Intl.DateTimeFormat makes of a date. */
@@ -7059,8 +7079,8 @@ var attempt4 = (f) => {
     return void 0;
   }
 };
-var note = (n, whole) => {
-  n.whole = whole;
+var note = (n, whole2) => {
+  n.whole = whole2;
   n.holds = true;
   return n;
 };
@@ -7242,14 +7262,14 @@ function wholes(root3, text, goals) {
   }
   return [before2, after];
 }
-function uncut(parts, whole, text) {
-  const d = diff(whole, text);
+function uncut(parts, whole2, text) {
+  const d = diff(whole2, text);
   let at2 = 0;
   for (const [i2, p] of parts.entries()) {
     const a = at2, mark2 = parts[i2 + 1];
     at2 += p.v.length;
     if (p.t !== "sub" || p.s !== 0 || p.e >= p.src.v.length || p.src.t !== "lit" || !mark2 || !/^\s*(…|\.{2,})$/.test(mark2.v)) continue;
-    const end = at2 + mark2.v.length, now2 = text.slice(a, text.length - (whole.length - end));
+    const end = at2 + mark2.v.length, now2 = text.slice(a, text.length - (whole2.length - end));
     if (a > d.s || end < d.e || !now2 || now2.endsWith(mark2.v)) continue;
     const more = now2.startsWith(p.v) ? now2.slice(p.v.length) : "x";
     if (more && WORD.test(more)) return now2 === p.src.v ? [] : [{ lit: p.src, text: now2 }];
@@ -7263,11 +7283,11 @@ var size = (n) => n.type === "UnaryExpression" && n.operator === "-" ? size(n.ar
 var member = (n) => n.type === "MemberExpression";
 var calls2 = (n, name) => n.type === "CallExpression" && member(n.callee) && !n.callee.computed && name.test(n.callee.property.name);
 var EACH = /^(map|flatMap|from|fromAsync|forEach|filter|sort|toSorted|some|every|find\w*|then|replace(All)?)$/;
-function scanTallies(ast, src, children3) {
+function scanTallies(ast, src, children3, once2 = /* @__PURE__ */ new Set()) {
   const found = /* @__PURE__ */ new Map(), stepped = /* @__PURE__ */ new Set(), text = (n) => src.slice(n.start, n.end), path = [];
   const within5 = (n, f) => f(n) || children3(n).some((c) => within5(c, f)), has = (n, t) => some(n, (x) => (x.type === "Identifier" || member(x)) && text(x) === t), got = (n, set) => some(n, (x) => calls2(x, /^get$/) && text(x.callee.object) === text(set.callee.object));
   const put = (n, sort, at2, more) => {
-    if (!found.has(n)) found.set(n, { sort, start: at2.start, end: at2.end, ...more });
+    if (!found.has(n)) found.set(n, { sort: sort === "step" && once2.has(at2) ? "once" : sort, start: at2.start, end: at2.end, ...more });
   };
   const made2 = /* @__PURE__ */ new Map(), kept = [];
   within5(ast, (n) => {
@@ -7334,17 +7354,17 @@ function scanTallies(ast, src, children3) {
   }
   return found;
 }
-function tallied(n) {
-  if (n.t === "lit") return /^(step|given)$/.test(n.tally?.sort);
+function tallied(n, any) {
+  if (n.t === "lit") return /^(step|given)$/.test(n.tally?.sort) || !!any && n.tally?.sort === "once";
   if (n.t !== "op" || n.op !== "+" && n.op !== "-") return false;
-  return n.by !== void 0 || n.args.some((a) => a.tally && (a.tally.sort !== "plus" || again(n, a)));
+  return n.by !== void 0 || n.args.some((a) => a.tally && (any || a.tally.sort !== "once") && (a.tally.sort !== "plus" || again(n, a)));
 }
 function again(n, one) {
   const stack = n.args.filter((a) => a !== one).map((a) => [a, true]);
   for (let left2 = 40; stack.length && left2--; ) {
-    const [x, sum2] = stack.pop();
-    if (x === one || sum2 && x.tally) return true;
-    if (x.t === "op") for (const a of x.args) stack.push([a, sum2 && (x.op === "+" || x.op === "-")]);
+    const [x, sum3] = stack.pop();
+    if (x === one || sum3 && x.tally) return true;
+    if (x.t === "op") for (const a of x.args) stack.push([a, sum3 && (x.op === "+" || x.op === "-")]);
   }
   return false;
 }
@@ -7443,6 +7463,10 @@ function textSource(n) {
   return n.t === "lit" ? n : n.t === "sub" || n.t === "map" || n.t === "key" ? textSource(n.src) : n.t === "fn" && n.args.length === 1 && typeof n.args[0].v === "string" ? textSource(n.args[0]) : null;
 }
 var GONE = {};
+var power = (a, b) => {
+  if (typeof a === "bigint" && typeof b === "bigint" && a.toString(16).length * Number(b) > 25e4) throw GONE;
+  return a ** b;
+};
 function plan(root3, leaf) {
   const dep = /* @__PURE__ */ new Map(), order = [], stack = [[root3, 0]];
   while (stack.length) {
@@ -7478,7 +7502,7 @@ function plan(root3, leaf) {
     return v;
   };
   const run2 = (x) => {
-    if (!steps.length) for (const n of order) steps.push({ n, k: kind[n.t] || 0, f: n.t === "op" ? OPS[n.op] : n.f, from: kids(n).map(where) });
+    if (!steps.length) for (const n of order) steps.push({ n, k: kind[n.t] || 0, f: n.t !== "op" ? n.f : n.op === "**" ? power : OPS[n.op], from: kids(n).map(where) });
     val[0] = x;
     for (let i2 = 0; i2 < steps.length; i2++) {
       const { n, k, f, from: from2 } = steps[i2];
@@ -7659,7 +7683,11 @@ function solveLeaf(root3, leaf, target, accept, also) {
   };
   for (const [i2, get] of [() => algebra(root3, leaf, p, target), () => search(near2, leaf.v, aim), () => onward(near2, leaf.v, aim)].entries()) {
     const x = get(), y = shortest(x, ok);
-    if (y !== null && !(i2 === 2 && Number.isInteger(leaf.v) && !Number.isInteger(y))) return y;
+    if (y === null || i2 === 2 && Number.isInteger(leaf.v) && !Number.isInteger(y)) continue;
+    if (Number.isInteger(leaf.v) && !Number.isInteger(y)) {
+      for (const z of [Math.round(y), Math.floor(y), Math.ceil(y)]) if (z !== leaf.v && ok(z)) return z === 0 ? 0 : z;
+    }
+    return y;
   }
   return null;
 }
@@ -7754,7 +7782,7 @@ function depth(root3, leaf) {
   }
   return d;
 }
-function joined(parts, whole, text, d) {
+function joined(parts, whole2, text, d) {
   const home2 = (n) => {
     if (n.t === "map") return n.src.v === n.v ? home2(n.src) : null;
     if (n.t === "case") {
@@ -7784,7 +7812,7 @@ function joined(parts, whole, text, d) {
     const homes4 = parts.slice(i2, j + 1).map(home2);
     if (homes4.length < 2 || homes4.some((h, k) => !h || h.lit !== homes4[0].lit || k && h.s !== homes4[k - 1].e)) continue;
     const lit = homes4[0].lit, end = homes4[homes4.length - 1].e;
-    let now2 = text.slice(starts[i2], text.length - (whole.length - starts[j] - parts[j].v.length));
+    let now2 = text.slice(starts[i2], text.length - (whole2.length - starts[j] - parts[j].v.length));
     const n = homes4[0].e - homes4[0].s;
     if (homes4[0].up && homes4[0].up.v !== homes4[0].up.src.v) now2 = homes4[0].up.v === homes4[0].up.v.toUpperCase() ? now2.slice(0, n).toLowerCase() + now2.slice(n) : now2.slice(0, n).toUpperCase() + now2.slice(n);
     return [{ lit, text: lit.v.slice(0, homes4[0].s) + now2 + lit.v.slice(end) }];
@@ -7800,7 +7828,7 @@ function unwritten(root3, lost2, letters3) {
     seen.add(n);
     if (n.now || !letters3 && isLetter(n)) return true;
     if (!lost2 && tallied(n)) return true;
-    if (n.t === "op" && !(lost2 && n.by !== void 0) && n.args.some((a) => a.t === "k" && /^(number|string|boolean|bigint)$/.test(typeof a.v) && !KNOWN.has(a.v))) return true;
+    if (n.t === "op" && !(lost2 && n.by !== void 0) && n.args.some((a) => a.t === "k" && !a.given && /^(number|string|boolean|bigint)$/.test(typeof a.v) && !KNOWN.has(a.v))) return true;
     stack.push(...kids(n));
   }
   spend(seen.size);
@@ -7932,8 +7960,8 @@ function createEdge(c) {
   const plain2 = (x) => typeof x === "function" ? x : deep(x);
   const same2 = (a, b) => Object.is(a, b) || typeof a === "object" && a && JSON.stringify(a) === JSON.stringify(b);
   const has = (n) => n instanceof N;
-  const pure = /* @__PURE__ */ new Map(), recipe = (o, names3, arity, back2) => {
-    for (const k of names3.split(" ")) if (typeof o?.[k] === "function") pure.set(o[k], { arity, back: back2 });
+  const pure2 = /* @__PURE__ */ new Map(), recipe = (o, names4, arity, back2) => {
+    for (const k of names4.split(" ")) if (typeof o?.[k] === "function") pure2.set(o[k], { arity, back: back2 });
   };
   recipe(G, "encodeURIComponent", 1, (t) => decodeURIComponent(t));
   recipe(G, "encodeURI", 1, (t) => decodeURI(t));
@@ -7963,9 +7991,9 @@ function createEdge(c) {
     const s = snap([self instanceof N || isPrim(self) ? self : null, ...a.slice(0, arity)]);
     if (!s || !s.ns.length || typeof r !== "string" && !Array.isArray(r)) return r;
     const me = u(self), n = lift(r, s.ns, (val) => {
-      const [x, ...rest] = fill(s.shape, val);
-      if (f === SP3.repeat && String(self instanceof N ? x : me).length * rest[0] > 1e5 + 20 * r.length) return void 0;
-      return Reflect.apply(f, self instanceof N ? x : me, rest);
+      const [x, ...rest2] = fill(s.shape, val);
+      if (f === SP3.repeat && String(self instanceof N ? x : me).length * rest2[0] > 1e5 + 20 * r.length) return void 0;
+      return Reflect.apply(f, self instanceof N ? x : me, rest2);
     });
     for (const x of [n].flat()) x.back = back2 && ((...y) => back2(...y, me));
     return n;
@@ -8182,15 +8210,15 @@ function createEdge(c) {
     return bytes(self, [typeof a[1] === "function" && k === "from" ? list2.map((x, i2) => invoke(a[1], u(a[2]), [x, i2])) : list2]);
   });
   if (typeof G.Buffer?.from === "function") {
-    const B = G.Buffer, told = /* @__PURE__ */ new WeakMap(), whole = (f) => Object.is(f, void 0) || typeof f === "string";
+    const B = G.Buffer, told = /* @__PURE__ */ new WeakMap(), whole2 = (f) => Object.is(f, void 0) || typeof f === "string";
     def(B, "from", (self, a, s, f) => {
       const p = a.map(plain2), r = f.apply(self, p);
-      if (has(a[0]) && typeof p[0] === "string" && whole(p[1]) && r.length <= 1e5) told.set(r, { n: a[0], code: p[1], was: r.toString("latin1") });
+      if (has(a[0]) && typeof p[0] === "string" && whole2(p[1]) && r.length <= 1e5) told.set(r, { n: a[0], code: p[1], was: r.toString("latin1") });
       return r;
     });
     def(B.prototype, "toString", (self, a, s, f) => {
       const p = a.map(plain2), r = f.apply(self, p), m = told.get(self);
-      if (!m || p.length > 1 || !whole(p[0]) || f.call(self, "latin1") !== m.was) return r;
+      if (!m || p.length > 1 || !whole2(p[0]) || f.call(self, "latin1") !== m.was) return r;
       return r === m.n.v ? m.n : make("fn", r, { args: [m.n], f: (t) => attempt5(() => f.call(B.from(t, m.code), p[0])), back: (t) => B.from(t, p[0]).toString(m.code) });
     });
   }
@@ -8346,7 +8374,7 @@ function createEdge(c) {
     }
     if (!traced) return r;
     if (bound.has(f) && has(a[0]) && (typeof a[0].v === "number" || typeof a[0].v === "bigint")) return make("fmt", r, { num: a[0], f: (x) => bound.get(f).format(x) });
-    const p = pure.get(f);
+    const p = pure2.get(f);
     if (p) return again2(f, self, a, r, p);
     if (typeof r === "string") return echo(r, a);
     keep(o, a);
@@ -8568,6 +8596,7 @@ function createEdge(c) {
     return s;
   }
   return {
+    evaluated: sums.evaluated,
     call,
     build,
     box,
@@ -8589,7 +8618,7 @@ function createEdge(c) {
     },
     /** Methods of text that change it as a whole. */
     word: (o, k, a, r) => {
-      const p = pure.get(SP3[k]);
+      const p = pure2.get(SP3[k]);
       return p && typeof r === "string" ? again2(SP3[k], o, a, r, p) : void 0;
     }
   };
@@ -8746,8 +8775,8 @@ function createNames(lits, L) {
     return o;
   };
   function builtins(special, cb) {
-    const after = (o, names3, g) => {
-      for (const k of names3.split(" ")) {
+    const after = (o, names4, g) => {
+      for (const k of names4.split(" ")) {
         const f = o?.[k], old = special.get(f) || ((self, a) => f.apply(self, a.map(u)));
         if (f) special.set(f, (self, a, s) => g(old(self, a, s, f), self, a));
       }
@@ -8859,12 +8888,12 @@ function together(key, text, first, lits) {
   return out;
 }
 var writeName = (text, lit, quote2) => text === "__proto__" ? null : (lit.raw[0] !== '"' && lit.raw[0] !== "'" && (/^[\p{ID_Start}$_][\p{ID_Continue}$\u200c\u200d]*$/u.test(text) || /^(0|[1-9]\d{0,14})$/.test(text)) ? text : quote2(text)) + (lit.short ? ": " + lit.raw : "");
-function written3(p, names3, changed) {
-  const out = p.lits.filter((l) => names3.includes(String(l.value)) && !changed.has(l.id)).map((l) => ({ start: l.start, end: l.end, name: String(l.value) }));
+function written3(p, names4, changed) {
+  const out = p.lits.filter((l) => names4.includes(String(l.value)) && !changed.has(l.id)).map((l) => ({ start: l.start, end: l.end, name: String(l.value) }));
   (function walk3(n) {
-    if (n.type === "MemberExpression" && !n.computed && names3.includes(n.property.name)) out.push({ start: n.start, end: n.end, name: n.property.name });
+    if (n.type === "MemberExpression" && !n.computed && names4.includes(n.property.name)) out.push({ start: n.start, end: n.end, name: n.property.name });
     if (n.type === "ObjectPattern") {
-      for (const q of n.properties) if (q.key && !q.computed && names3.includes(String(q.key.name ?? q.key.value))) out.push({ start: q.start, end: q.end, name: String(q.key.name ?? q.key.value) });
+      for (const q of n.properties) if (q.key && !q.computed && names4.includes(String(q.key.name ?? q.key.value))) out.push({ start: q.start, end: q.end, name: String(q.key.name ?? q.key.value) });
     }
     for (const k in n) {
       const v = n[k];
@@ -8900,9 +8929,9 @@ function lend(ast, texts3, call) {
   }
   return out.length ? `${call}({${out.join(",")}});` : "";
 }
-function borrow(G, given) {
+function borrow(G, given2) {
   const back = [];
-  for (const [k, [isFunction, get, set]] of Object.entries(given)) {
+  for (const [k, [isFunction, get, set]] of Object.entries(given2)) {
     const was = Object.getOwnPropertyDescriptor(G, k);
     if (was && (!isFunction || !was.configurable)) continue;
     const plain2 = /* @__PURE__ */ new WeakMap(), out = (v) => {
@@ -9005,6 +9034,77 @@ function writes(doc, root3) {
   };
 }
 
+// src/direct.js
+var EVAL = globalThis.eval;
+var SPREADS = (() => {
+  try {
+    return new Function('var a = 1; return eval(...["typeof a"])')() === "number";
+  } catch {
+    return false;
+  }
+})();
+var SUM = /^[\d\s.+*/%()<>=!&|^~?:,-]*$/;
+function strictly(text) {
+  try {
+    for (const t of tokenizer2(text, { ecmaVersion: "latest" })) {
+      if (t.type.label === "string") {
+        if (text.slice(t.start + 1, t.end - 1) === "use strict") return true;
+      } else if (t.type.label !== ";") return false;
+    }
+  } catch {
+  }
+  return false;
+}
+function createEval({ opts, stop, look: look3, count: count2, compile: compile2, call, evaluated }) {
+  const { sites, name: T } = opts, known3 = /* @__PURE__ */ new Map(), homes4 = [];
+  let temps = opts.temps ?? 0, next2 = null;
+  const ours = T && new RegExp(`(?<![\\w$])${T}([a-z]?\\d*)(?![\\w$])`);
+  function made2(text, s) {
+    if (SUM.test(text)) return text;
+    const key = s + "\n" + text;
+    let code2 = known3.get(key);
+    if (code2 !== void 0) return code2;
+    look3();
+    if (ours.test(text)) stop(new Error(`Stopped: the text given to eval uses the name ${ours.exec(text)[0]}, which Backwrite needs for itself.`));
+    const { strict, parent, spread: spread3, text: at2, ...where } = sites[s];
+    let c = null;
+    try {
+      c = compile2(text, { name: T, strict, parent, from: temps, sites, call: where, at: s, tells: !!opts.carries });
+    } catch (e) {
+      if (!(e instanceof SyntaxError)) throw e;
+    }
+    if (c) {
+      temps = c.temps;
+      code2 = c.code;
+      if (code2.includes("/*backwrite*/")) homes4.push(c.home);
+    } else code2 = (strictly(text) ? '"use strict";' : "") + `${T}.odd();` + text.replace(/^#!/, "//");
+    if (known3.size > 500) known3.clear();
+    known3.set(key, code2);
+    return code2;
+  }
+  return {
+    ask(f, a, s) {
+      count2();
+      const text = u(a[0]);
+      if (f === EVAL && typeof text === "string" && !(sites[s].spread && !SPREADS)) {
+        next2 = { text: a[0], s, code: made2(text, s) };
+        return true;
+      }
+      next2 = () => f === EVAL && typeof text !== "string" ? a[0] : call(f, a, s);
+      return false;
+    },
+    now: () => next2,
+    code: () => next2.code,
+    other: () => next2(),
+    did(h, r) {
+      if (r instanceof N && !opts.carries) return r;
+      const v = evaluated(u(r), h.text);
+      return v instanceof N ? v : r;
+    },
+    odd: () => stop(new Error("Stopped: a text given to eval is written in a way that Backwrite cannot read yet."))
+  };
+}
+
 // src/runtime.js
 var N = class _N {
   constructor(t, v) {
@@ -9049,6 +9149,13 @@ var mk = (t, v, props) => {
   return n;
 };
 var K = (v) => new N("k", v);
+var given = (v) => {
+  const n = K(v);
+  n.given = true;
+  return n;
+};
+var sum2 = (x) => x instanceof N && typeof x.v === "number";
+var plainly = (x) => typeof x === "boolean" || x === null;
 var USED = /^(click|dblclick|auxclick|contextmenu|input|change|submit|reset|focus|blur|key|pointer|mouse|touch|drag|drop|wheel|paste)/;
 var isObj = (x) => x !== null && (typeof x === "object" || typeof x === "function") && !(x instanceof N);
 var wraps = /* @__PURE__ */ new WeakSet();
@@ -9365,7 +9472,7 @@ function createRuntime(lits, opts = {}) {
       return u(node);
     } });
   }
-  const names3 = createNames(lits, (id2) => rt.L(id2));
+  const names4 = createNames(lits, (id2) => rt.L(id2));
   const ours = (f) => {
     let r = mine.get(f);
     if (r === void 0) mine.set(f, r = rawText(f).includes(MARK));
@@ -9408,8 +9515,8 @@ function createRuntime(lits, opts = {}) {
     return x instanceof N ? str(x) : `${x}`;
   };
   const special = /* @__PURE__ */ new Map();
-  const def = (o, names4, f) => {
-    for (const k of names4.split(" ")) {
+  const def = (o, names5, f) => {
+    for (const k of names5.split(" ")) {
       const g = o && o[k];
       if (g) special.set(g, typeof f === "function" ? (self, a, s) => f(self, a, s, g, k) : f);
     }
@@ -9478,7 +9585,7 @@ function createRuntime(lits, opts = {}) {
     if (a[0] == null || a[0] instanceof N) return f.apply(self, a.map(u));
     const t = Object(a[0]);
     for (const o of a.slice(1)) if (o instanceof N ? typeof o.v === "string" : o) {
-      for (const k of Object.keys(u(o))) rt.set(t, names3.name(o, k), rt.get(o, k), "assign");
+      for (const k of Object.keys(u(o))) rt.set(t, names4.name(o, k), rt.get(o, k), "assign");
       if (typeof o === "object" && !(o instanceof N)) {
         for (const k of Object.getOwnPropertySymbols(o)) if (Object.prototype.propertyIsEnumerable.call(o, k)) t[k] = o[k];
       }
@@ -9595,8 +9702,8 @@ function createRuntime(lits, opts = {}) {
         ticks = 0;
         watched.fresh();
         return g.apply(this, x);
-      }, rest = [...a.slice(1, extra2).map(u), ...a.slice(extra2)];
-      const id2 = own4 ? own4[k](go, ...rest) : f.call(G, go, ...rest);
+      }, rest2 = [...a.slice(1, extra2).map(u), ...a.slice(extra2)];
+      const id2 = own4 ? own4[k](go, ...rest2) : f.call(G, go, ...rest2);
       if (!own4) cleanup.push(() => G[clear]?.(id2));
       return id2;
     });
@@ -9625,7 +9732,7 @@ function createRuntime(lits, opts = {}) {
     const name = self.name === void 0 ? "Error" : text(self.name);
     return u(name) === "" ? m : m.v === "" ? name : cat([name, ": ", m]);
   });
-  names3.builtins(special, cb);
+  names4.builtins(special, cb);
   if (G.EventTarget) special.set(G.EventTarget.prototype.addEventListener, (self, a) => {
     self ??= G;
     const when = String(u(a[0]));
@@ -9666,7 +9773,7 @@ function createRuntime(lits, opts = {}) {
       record(s, { kind: "style", el: owner2.get(self), name: String(u(a[0])) }, str(a[1]));
     });
   }
-  const edge = createEdge({ tells: !!opts.carries, G, def, special, invoke, text, truthy, ours, mine, record, written: written5, outputs, blind, owner: owner2, html, front: names3.front, get rt() {
+  const edge = createEdge({ tells: !!opts.carries, G, def, special, invoke, text, truthy, ours, mine, record, written: written5, outputs, blind, owner: owner2, html, front: names4.front, get rt() {
     return rt;
   } });
   function attr(el, name, node, site2) {
@@ -9684,10 +9791,14 @@ function createRuntime(lits, opts = {}) {
     return edge.call(f, self, a);
   }
   const where = (s) => {
-    const x = opts.sites?.[s];
+    let x = opts.sites?.[s];
     if (!x) return "That value";
-    let out = "", depth2 = 0;
-    for (const c of opts.source.slice(...x.of || [x.start, x.end])) {
+    let out = "", depth2 = 0, src = opts.source;
+    if (x.text) {
+      x = x.text;
+      src = x.src;
+    }
+    for (const c of src.slice(...x.of || [x.start, x.end])) {
       if (c === ")" && !--depth2) out += "(...)";
       else if (c === "(") depth2++;
       else if (!depth2) out += c;
@@ -9795,16 +9906,16 @@ function createRuntime(lits, opts = {}) {
               continue;
             }
             for (const { s, e, c, d, name } of marks) {
-              let r2, rest = "";
+              let r2, rest2 = "";
               if (c) r2 = c === "$" ? "$" : c === "&" ? here : c === "`" ? slice(n, 0, i2) : slice(n, at2, L);
               else if (d) {
                 const g = +d <= groups.length && +d ? +d : +d[0] && +d[0] <= groups.length ? +d[0] : 0;
                 if (!g) continue;
                 r2 = groups[g - 1] ?? "";
-                rest = String(g) === d || "0" + g === d ? "" : d.slice(1);
+                rest2 = String(g) === d || "0" + g === d ? "" : d.slice(1);
               } else if (named) r2 = named[name] ?? "";
               else continue;
-              out.push(slice(as2, from2, s), r2, rest);
+              out.push(slice(as2, from2, s), r2, rest2);
               from2 = e;
             }
             out.push(slice(as2, from2, as2.v.length));
@@ -9840,7 +9951,7 @@ function createRuntime(lits, opts = {}) {
     const c = COMPARE[o];
     if (c) {
       const x2 = u(a), y2 = u(b);
-      if (o === "in") names3.see(y2, a);
+      if (o === "in") names4.see(y2, a);
       if (o === "instanceof") return edge.lineage(() => c(x2, y2));
       if (o === "===" || o === "!==" || o === "in") return c(x2, y2);
       const ox = isObj(x2), oy = isObj(y2);
@@ -9857,7 +9968,7 @@ function createRuntime(lits, opts = {}) {
     if (isBig(x) || isBig(y)) return big(o, num(a), num(b));
     return op(o, num(a), num(b));
   }
-  const simple = (o) => {
+  const simple2 = (o) => {
     if (typeof o !== "object" || o === null) return false;
     const p = Object.getPrototypeOf(o);
     if (p === AP3) return Array.isArray(o);
@@ -9955,12 +10066,19 @@ function createRuntime(lits, opts = {}) {
       if (isBig(a.v)) return o === "+" ? +a.v : big(o === "-" ? "neg" : "~", a);
       return o === "+" ? num(a) : op(o === "-" ? "neg" : "~", num(a));
     },
-    lend: (given) => {
-      cleanup.push(borrow(G, given));
+    lend: (given2) => {
+      cleanup.push(borrow(G, given2));
     },
     /** `x || 0` where x is 0 already: it is x that shows, not the spare 0. */
     zero: (x, z) => Object.is(u(x), 0) ? x : z,
     inc: (x, d) => typeof x === "number" ? x + d : more(numeric(x), d),
+    /** The same where it can't happen twice (see once.js): a plain sum with a 1 that is written in the code. */
+    once: (x, d) => {
+      x = typeof x === "number" ? x : numeric(x);
+      return x instanceof N && typeof x.v === "number" ? step("+", x.v + d, x, given(d)) : rt.inc(x, d);
+    },
+    /** A sum with true, false or null written in it. */
+    sure: (o, a, b) => rt.B(o, sum2(b) && plainly(a) ? given(Number(a)) : a, sum2(a) && plainly(b) ? given(Number(b)) : b),
     ref: (o, k) => ({ o, k, v: rt.get(o, k) }),
     upd(o, k, d, prefix, s) {
       const old = numeric(rt.get(o, k)), next2 = rt.inc(old, d);
@@ -9971,10 +10089,10 @@ function createRuntime(lits, opts = {}) {
     /** Is this a list, where the way to a place in it doesn't matter? See dates.pick for when it does. */
     list: (o) => Array.isArray(o) && !dates.any() && !edge.odd(o),
     get(o, k) {
-      if (typeof k !== "object" && !edge.odd(o) && simple(o)) return o[k];
+      if (typeof k !== "object" && !edge.odd(o) && simple2(o)) return o[k];
       const i2 = k;
       if (k instanceof N) {
-        if (!(o instanceof N)) names3.see(o, k);
+        if (!(o instanceof N)) names4.see(o, k);
         k = k.v;
       }
       if (o instanceof N) {
@@ -10002,7 +10120,7 @@ function createRuntime(lits, opts = {}) {
     set(o, k, v, site2) {
       const key = k;
       k = u(k);
-      if (typeof key !== "object" && !edge.odd(o) && simple(o)) {
+      if (typeof key !== "object" && !edge.odd(o) && simple2(o)) {
         if (typeof site2 !== "number" || opts.sites?.[site2]?.strict) o[k] = v;
         else loosely(o, k, v);
         return v;
@@ -10020,7 +10138,7 @@ function createRuntime(lits, opts = {}) {
       }
       if (!hostSetter(o, k)) {
         put(o, k, v);
-        if (key instanceof N) names3.keep(o, key);
+        if (key instanceof N) names4.keep(o, key);
         if (ArrayBuffer.isView(o) || edge.rebuilds(o)) edge.set(o, k, v);
         return v;
       }
@@ -10051,7 +10169,7 @@ function createRuntime(lits, opts = {}) {
     call: (f, a, s) => called2() ? busy() : mine.get(f) === true ? Reflect.apply(f, void 0, a) : invoke(f, void 0, a, s),
     tag: (f, ids, raws, xs, s) => rt.call(f, [edge.strings(ids, raws), ...xs], s),
     tagm: (o, k, ids, raws, xs, s) => rt.callm(o, k, [edge.strings(ids, raws), ...xs], s),
-    built: (x, a) => a.names ? names3.gave(x, a) : x instanceof Date ? dates.built(x, a) : edge.built(noted(x, a), a),
+    built: (x, a) => a.names ? names4.gave(x, a) : x instanceof Date ? dates.built(x, a) : edge.built(noted(x, a), a),
     sup: (f, self, a, s) => typeof f === "function" && /^(toString|valueOf)$/.test(f.name) ? directly(f, self, a, s) : invoke(f, self, a, s),
     asked: () => {
       const d = direct;
@@ -10064,7 +10182,7 @@ function createRuntime(lits, opts = {}) {
     },
     /** What goes to a built-in parent class. It would take a traced value for an object. */
     base(P2, a) {
-      if (P2 === Map || P2 === Set) return names3.bare(P2, a);
+      if (P2 === Map || P2 === Set) return names4.bare(P2, a);
       if (P2 === Date && !a.length) return [today()];
       if (P2 === Array) return a.length === 1 && a[0] instanceof N && typeof a[0].v === "number" ? [a[0].v] : a;
       return P2 === Number || P2 === String || P2 === Boolean || P2?.BYTES_PER_ELEMENT ? a.map((x) => deep(x)) : a;
@@ -10100,8 +10218,8 @@ function createRuntime(lits, opts = {}) {
         return x instanceof Error ? noted(x, superArgs ? [...superArgs, ...a] : a) : x;
       }
       if (C === Array) return a.length === 1 ? new Array(typeof u(a[0]) === "number" ? u(a[0]) : a[0]) : Array.of(...a);
-      if (C === Map) return names3.newMap(rt.it(a[0]));
-      if (C === Set) return names3.newSet(rt.it(a[0]));
+      if (C === Map) return names4.newMap(rt.it(a[0]));
+      if (C === Set) return names4.newSet(rt.it(a[0]));
       if (C === Promise && typeof a[0] === "function") {
         const f = a[0];
         return new Promise((yes, no) => {
@@ -10122,13 +10240,26 @@ function createRuntime(lits, opts = {}) {
     sa: (a) => superArgs = a,
     it: (x) => {
       if (edge.odd(x)) return x;
-      const y = names3.it(x);
+      const y = names4.it(x);
       return y === x ? edge.it(x) : y;
     },
-    O: names3.made,
-    nm: names3.name,
-    gone: names3.gone
+    O: names4.made,
+    nm: names4.name,
+    gone: names4.gone,
+    /** A template inside an eval: `tmpl` hands over its fixed pieces. */
+    tmpl: (list2) => list2,
+    X: (l, xs) => {
+      const p = [];
+      l.forEach((s, i2) => {
+        p.push(s);
+        if (i2 < xs.length) p.push(text(xs[i2]));
+      });
+      return p.some((x) => x instanceof N) ? cat(p) : p.join("");
+    }
   };
+  Object.assign(rt, { as: opts.name, ...createEval({ opts, stop, look: look3, count: () => {
+    if (called2()) busy();
+  }, compile: compileInner, call: (f, a, s) => rt.call(f, a, s), evaluated: edge.evaluated }) });
   function reread(el, k, v) {
     if (!v || !el.ownerDocument || !outputs.size) return v;
     const node = (x2, slot) => {
@@ -10312,16 +10443,16 @@ var FN2 = /^(Arrow)?Function/;
 var keyOf = (n) => n.type === "Identifier" || n.type === "PrivateIdentifier" ? n.name : n.type === "MemberExpression" ? keyOf(n.computed ? n.object : n.property) : void 0;
 function scanStarts(ast, src, children3) {
   const grown = /* @__PURE__ */ new Set(), tested = /* @__PURE__ */ new Set(), text = (n) => src.slice(n.start, n.end);
-  const names3 = (n) => {
+  const names4 = (n) => {
     if (n.type === "Identifier") tested.add(n.name);
-    children3(n).forEach(names3);
+    children3(n).forEach(names4);
   };
   (function scan(n) {
     if (n.type === "UpdateExpression") grown.add(keyOf(n.argument));
     else if (n.type === "AssignmentExpression") {
       if (n.operator === "=" ? n.left.type === "Identifier" || n.left.type === "MemberExpression" && text(n.right).includes(text(n.left)) : !/^(&&|\|\||\?\?)=$/.test(n.operator)) grown.add(keyOf(n.left));
     } else if (n.type === "Property" && !n.computed && !n.shorthand && /^(Binary|Call)Expression$/.test(n.value.type) && text(n.value).includes("." + n.key.name)) grown.add(n.key.name);
-    else if (/^(For|While|DoWhile)Statement$/.test(n.type) && n.test) names3(n.test);
+    else if (/^(For|While|DoWhile)Statement$/.test(n.type) && n.test) names4(n.test);
     children3(n).forEach(scan);
   })(ast);
   grown.delete(void 0);
@@ -10351,13 +10482,13 @@ function scanStarts(ast, src, children3) {
 var FN3 = /Function(Declaration|Expression)$/;
 var LOOP = /^(For|ForOf|ForIn|While|DoWhile)Statement$/;
 var member2 = (n) => n.type === "MemberExpression";
-var called = (n, on, names3) => n.type === "CallExpression" && member2(n.callee) && !n.callee.computed && names3.test(n.callee.property.name) && (!on || n.callee.object.name === on);
+var called = (n, on, names4) => n.type === "CallExpression" && member2(n.callee) && !n.callee.computed && names4.test(n.callee.property.name) && (!on || n.callee.object.name === on);
 var number2 = (n) => n.type === "Literal" && /^(number|bigint)$/.test(typeof n.value) || n.type === "UnaryExpression" && n.argument.type === "Literal";
 var inside2 = (a, b) => a.start >= b.start && a.end <= b.end;
 var MANY2 = 20;
 var made = (n) => FN3.test(n.type) ? n : n.type === "CallExpression" && FN3.test(n.callee.type) && n.callee.body.type === "BlockStatement" ? n.callee.body.body.flatMap((s) => s.type === "ReturnStatement" && s.argument && FN3.test(s.argument.type) ? [s.argument] : [])[0] : void 0;
 function scanNeutral(ast, children3) {
-  const fns = /* @__PURE__ */ new Map(), steps = [], inits = /* @__PURE__ */ new Map(), uses2 = /* @__PURE__ */ new Map(), sets = [], path = [];
+  const fns = /* @__PURE__ */ new Map(), steps = [], spots2 = /* @__PURE__ */ new Map(), moved = /* @__PURE__ */ new Set(), turned = /* @__PURE__ */ new Set(), inits = /* @__PURE__ */ new Map(), uses2 = /* @__PURE__ */ new Map(), sets = [], path = [];
   const has = (n, f) => f(n) || children3(n).some((c) => has(c, f)), one = (n) => number2(n) && Number(n.value) === 1;
   (function scan(n) {
     const p = path[path.length - 1], home2 = () => path.findLast((q) => FN3.test(q.type)) || ast;
@@ -10370,6 +10501,18 @@ function scanNeutral(ast, children3) {
     const is = (x) => x.type === "Identifier" && x.name;
     const step2 = n.type === "UpdateExpression" ? is(n.argument) : n.type !== "AssignmentExpression" ? false : /^[-+]=$/.test(n.operator) && one(n.right) ? is(n.left) : n.operator === "=" && is(n.left) && n.right.type === "BinaryExpression" && /^[-+]$/.test(n.right.operator) && (one(n.right.right) && is(n.right.left) === is(n.left) || n.right.operator === "+" && one(n.right.left) && is(n.right.right) === is(n.left)) && is(n.left);
     if (step2) steps.push({ name: step2, loops: path.filter((q) => LOOP.test(q.type)) });
+    const field = (x) => member2(x) && !x.computed && x.property.type === "Identifier" ? x.property.name : void 0;
+    if (n.type === "UpdateExpression" && field(n.argument)) moved.add(n.argument.property.name);
+    if (n.type === "AssignmentExpression" && field(n.left) && (n.operator !== "=" || !number2(n.right))) moved.add(n.left.property.name);
+    if (member2(n) && n.computed) has(n.property, (x) => {
+      if (field(x) && !spots2.has(field(x))) spots2.set(field(x), n);
+      return x.type === "CallExpression";
+    });
+    if (n.type === "AssignmentExpression" && n.operator === "=" && is(n.left) && called(n.right, "Math", /^(max|min)$/) && n.right.arguments.some((a) => is(a) === is(n.left)) && path.some((q) => LOOP.test(q.type) || FN3.test(q.type))) turned.add(is(n.left));
+    if (n.type === "AssignmentExpression" && n.operator === "=" && n.left.type === "ArrayPattern" && path.some((q) => LOOP.test(q.type))) {
+      const all3 = n.left.elements.map((e) => e && is(e));
+      for (const x of all3) if (x && has(n.right, (y) => y.type === "Identifier" && all3.includes(y.name))) turned.add(x);
+    }
     if (n.type === "AssignmentExpression" && member2(n.left) && n.left.computed && n.left.object.type === "Identifier") sets.push({ name: n.left.object.name, right: n.right, fn: home2() });
     if (n.type === "Identifier" && p && !(p.type === "VariableDeclarator" && p.id === n) && !(member2(p) && !p.computed && p.property === n) && !(p.type === "Property" && !p.computed && p.key === n && !p.shorthand)) {
       const only = p.type === "MemberExpression" && p.object === n && (p.computed ? p.property.type !== "Literal" && !(path[path.length - 2]?.type === "AssignmentExpression" && path[path.length - 2].left === p) : p.property.name === "length") || called(p, "Object", /^(keys|hasOwn)$/) || p.type === "BinaryExpression" && p.operator === "in";
@@ -10384,16 +10527,31 @@ function scanNeutral(ast, children3) {
   const deeper = (n, name, left2 = 4) => has(n, (x) => x.type === "Identifier" && (x.name === name || left2 > 0 && inits.get(x.name) && !FN3.test(inits.get(x.name).type) && deeper(inits.get(x.name), name, left2 - 1)));
   const memo2 = /* @__PURE__ */ new Map();
   for (const { name, right, fn } of sets) for (const f of again2) if ((f === fn || inside2(fn, f)) && deeper(right, nameOf(f))) memo2.set(name, nameOf(f));
+  const answers = (f, but) => {
+    let any = false;
+    (function look3(n) {
+      if (n.type === "ReturnStatement") {
+        if (n !== but && n.argument && !(n.argument.type === "Literal") && !number2(n.argument) && !(n.argument.type === "Identifier" && /^(undefined|NaN|Infinity)$/.test(n.argument.name))) any = true;
+      } else if (!FN3.test(n.type)) children3(n).forEach(look3);
+    })(f.body);
+    return any;
+  };
   const folds = /* @__PURE__ */ new Map();
   for (const [name, f] of fns) for (let g = f, depth2 = 0; g && FN3.test(g.type); depth2++) {
-    const names3 = g.params.map((p) => p.name);
+    const names4 = g.params.map((p) => p.name);
     has(f.body, (x) => {
-      if (called(x, null, /^reduce(Right)?$/) && x.arguments[1]?.type === "Identifier" && names3.includes(x.arguments[1].name)) folds.set(name + "/" + depth2 + "/" + names3.indexOf(x.arguments[1].name), true);
+      if (called(x, null, /^reduce(Right)?$/) && x.arguments[1]?.type === "Identifier" && names4.includes(x.arguments[1].name)) folds.set(name + "/" + depth2 + "/" + names4.indexOf(x.arguments[1].name), true);
       return false;
     });
     const b = g.body;
     g = b.type !== "BlockStatement" ? b : b.body.length === 1 && b.body[0].type === "ReturnStatement" ? b.body[0].argument : null;
   }
+  const guard = (path2, q, fn, v) => {
+    const i2 = path2.indexOf(q), at2 = path2[i2 - 1]?.type === "BlockStatement" && path2[i2 - 1].body.length === 1 ? i2 - 1 : i2, up = path2[at2 - 1];
+    if (!fn || up?.type !== "IfStatement" || path2.indexOf(fn) > at2 || !answers(fn, q)) return null;
+    if (v === 1 && !(up.test.type === "BinaryExpression" && /^(===?|<=?)$/.test(up.test.operator) && (number2(up.test.right) || number2(up.test.left)) && [up.test.left, up.test.right].some((x) => x.type === "Identifier"))) return null;
+    return { test: up.test, when: up.consequent === path2[at2] };
+  };
   return (node, value, path2, named) => {
     const out = {}, p = path2[path2.length - 1], v = Number(value);
     if (!p) return out;
@@ -10413,7 +10571,10 @@ function scanNeutral(ast, children3) {
     if (out.back && again2.has(fn) && (q !== fn || child.type === "ConditionalExpression") && path2.slice(path2.indexOf(fn)).some((x) => /^(If|Switch)Statement$|^ConditionalExpression$/.test(x.type))) soft("bottom", null, { name: nameOf(fn) });
     else if (q.type === "VariableDeclarator" && memo2.has(q.id.name) && child !== node) soft("memo", null, { name: memo2.get(q.id.name) });
     else if (v === 0 && p.type === "ConditionalExpression" && p.test !== node && !number2(p.consequent === node ? p.alternate : p.consequent)) soft("other", p.test, { when: p.consequent === node });
-    else if (called(p, "Math", /^(max|min)$/) && p.arguments.includes(node) && (v === 0 || p.callee.property.name === "min") && p.arguments.some((a) => a !== node && named(a))) soft("floor", p, { least: p.callee.property.name === "max" });
+    else if (q.type === "ReturnStatement" && child === node && guard(path2, q, fn, v)) {
+      const { test, when } = guard(path2, q, fn, v);
+      soft("other", test, { when });
+    } else if (called(p, "Math", /^(max|min)$/) && p.arguments.includes(node) && (v === 0 || p.callee.property.name === "min") && p.arguments.some((a) => a !== node && named(a))) soft("floor", p, { least: p.callee.property.name === "max" });
     else if (q.type === "CallExpression" && q.callee !== child) {
       let f = q.callee, depth2 = 0;
       while (f.type === "CallExpression") {
@@ -10421,7 +10582,10 @@ function scanNeutral(ast, children3) {
         depth2++;
       }
       if (f.type === "Identifier" && folds.has(f.name + "/" + depth2 + "/" + q.arguments.indexOf(child))) soft("fold", null, { name: f.name });
-    } else if (child === node && (q.type === "VariableDeclarator" && q.id.type === "Identifier" || q.type === "AssignmentExpression" && q.operator === "=" && q.left.type === "Identifier")) {
+    } else if (q.type === "VariableDeclarator" && q.id.type === "ArrayPattern" && p === q.init && p.type === "ArrayExpression" && turned.has(q.id.elements[p.elements.indexOf(node)]?.name)) soft("start", null, { name: q.id.elements[p.elements.indexOf(node)].name });
+    else if (q.type === "VariableDeclarator" && child === node && turned.has(q.id.name)) soft("start", null, { name: q.id.name });
+    else if (v === 0 && child === node && q.type === "AssignmentExpression" && q.operator === "=" && member2(q.left) && !q.left.computed && moved.has(q.left.property.name) && spots2.has(q.left.property.name)) soft("spot", spots2.get(q.left.property.name).object, { name: q.left.property.name });
+    else if (child === node && (q.type === "VariableDeclarator" && q.id.type === "Identifier" || q.type === "AssignmentExpression" && q.operator === "=" && q.left.type === "Identifier")) {
       const name = (q.id || q.left).name, scope = fn || ast;
       if (!path2.some((x) => x.type === "ForStatement" && x.init && inside2(node, x.init)) && steps.some((s) => s.name === name && s.loops.some((l) => inside2(l, scope) && !inside2(node, l)))) soft("counter", null, { name });
     }
@@ -10429,19 +10593,136 @@ function scanNeutral(ast, children3) {
   };
 }
 
+// src/wholly.js
+var FN4 = /Function(Declaration|Expression)$/;
+var BITS = /^(%|&|\||\^|<<|>>>?)$/;
+var member3 = (n) => n.type === "MemberExpression";
+var COUNTS = /^(repeat|charAt|charCodeAt|codePointAt|at|slice|splice|substring|substr|padStart|padEnd|toFixed|toPrecision)$/;
+var whole = (n) => n?.type === "Literal" ? !/\./.test(n.raw) && (Number.isInteger(n.value) || typeof n.value === "bigint") : n?.type === "UnaryExpression" && /^[-+]$/.test(n.operator) && whole(n.argument);
+function scanWhole(ast, children3) {
+  const fns = /* @__PURE__ */ new Map(), params = (f) => f.params.map((p) => p.type === "AssignmentPattern" ? p.left.name : p.name);
+  const each = (n, f) => {
+    f(n);
+    for (const c of children3(n)) each(c, f);
+  };
+  each(ast, (n) => {
+    if (n.type === "FunctionDeclaration" && n.id) fns.set(n.id.name, n);
+    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init && FN4.test(n.init.type)) fns.set(n.id.name, n.init);
+  });
+  const rounds2 = (n) => /^(\||\^|>>>?|<<)$/.test(n.operator) && n.right.type === "Literal" && n.right.value === 0;
+  const step2 = (n) => n?.type === "UpdateExpression" || n?.type === "AssignmentExpression" && /^([-+*]|<<|>>>?)=$/.test(n.operator) && whole(n.right) || n?.type === "SequenceExpression" && n.expressions.some(step2);
+  const parts = (n) => n.type === "Identifier" ? [n.name] : n.type === "BinaryExpression" && /^([-+*%&|^]|<<|>>>?)$/.test(n.operator) || n.type === "UnaryExpression" && /^[-+]$/.test(n.operator) ? children3(n).flatMap(parts) : [];
+  function* spots2(scope) {
+    const list2 = [];
+    each(scope, (n) => list2.push(n));
+    for (const n of list2) {
+      if (n.type === "ForStatement" && step2(n.update) && n.test) {
+        const t = [];
+        each(n.test, (c) => {
+          if (c.type === "BinaryExpression" && /^[<>]=?$/.test(c.operator)) t.push(c.left, c.right);
+        });
+        yield* t;
+      } else if (member3(n) && n.computed) yield n.property;
+      else if ((n.type === "BinaryExpression" && BITS.test(n.operator) || n.type === "AssignmentExpression" && BITS.test(n.operator.slice(0, -1))) && !rounds2(n)) {
+        yield n.left;
+        yield n.right;
+      } else if (/^(Call|New)Expression$/.test(n.type)) {
+        if (/^(BigInt|Array)$/.test(n.callee.name) && n.arguments.length === 1) yield n.arguments[0];
+        else if (member3(n.callee) && !n.callee.computed && COUNTS.test(n.callee.property.name)) yield* n.arguments;
+      }
+    }
+  }
+  const used = /* @__PURE__ */ new Map();
+  for (const f of [ast, ...fns.values()]) used.set(f, new Set([...spots2(f)].flatMap(parts)));
+  const calls3 = new Map([ast, ...fns.values()].map((f) => {
+    const l = [];
+    each(f, (n) => {
+      if (n.type === "CallExpression" && n.callee.type === "Identifier" && fns.has(n.callee.name)) l.push(n);
+    });
+    return [f, l];
+  }));
+  for (let more = true, left2 = 5; more && left2--; ) {
+    more = false;
+    for (const [f, l] of calls3) for (const c of l) {
+      const g = fns.get(c.callee.name), own4 = params(g);
+      c.arguments.forEach((a, i2) => {
+        if (used.get(g).has(own4[i2])) {
+          for (const x of parts(a)) if (!used.get(f).has(x)) {
+            used.get(f).add(x);
+            more = true;
+          }
+        }
+      });
+    }
+  }
+  const places = new Set(spots2(ast));
+  return (node, value, path) => {
+    if (!whole(node)) return void 0;
+    let i2 = path.length - 1, child = node;
+    while (i2 >= 0 && !places.has(child) && path[i2].type === "BinaryExpression" && /^[-+*]$/.test(path[i2].operator)) child = path[i2--];
+    const p = path[i2];
+    if (!p) return void 0;
+    if (places.has(child)) return "use";
+    if (p.type === "CallExpression" && p.callee.type === "Identifier" && fns.has(p.callee.name)) {
+      const g = fns.get(p.callee.name);
+      const own4 = params(g);
+      if (used.get(g).has(own4[p.arguments.indexOf(child)])) return "use";
+      return p.arguments.length > 1 && p.arguments.every(whole) && own4.some((x) => used.get(g).has(x)) ? "with" : void 0;
+    }
+    if (p.type === "VariableDeclarator" && p.id.type === "Identifier") {
+      const f = path.findLast((q) => used.has(q)) || ast;
+      if (used.get(f).has(p.id.name)) return "use";
+    }
+    if (p.type !== "ArrayExpression") return void 0;
+    const up = path[i2 - 1], rows = up?.type === "ArrayExpression" ? up.elements.filter((e) => e?.type === "ArrayExpression").flatMap((e) => e.elements) : p.elements;
+    return rows.length > 2 && rows.every(whole) ? "list" : void 0;
+  };
+}
+function pure(root3, leaf) {
+  const p = plan(root3, leaf), seen = /* @__PURE__ */ new Set(), stack = [root3];
+  while (stack.length) {
+    const n = stack.pop();
+    if (seen.has(n) || n === leaf || !p.isDep(n) || n.t === "lit") continue;
+    seen.add(n);
+    if (n.t !== "op" || !/^([-+*]|neg|max|min)$/.test(n.op)) return false;
+    stack.push(...kids(n));
+  }
+  return true;
+}
+function halved(root3, leaf) {
+  const seen = /* @__PURE__ */ new Map(), is = (n) => n === leaf || n.t === "lit" && leaf.t === "lit" && n.id === leaf.id, stack = [[root3, 0]];
+  while (stack.length) {
+    const top = stack[stack.length - 1], [n, i2] = top, below = kids(n);
+    if (seen.has(n) || is(n)) {
+      if (!seen.has(n)) seen.set(n, 1);
+      stack.pop();
+      continue;
+    }
+    if (i2 < below.length) {
+      top[1]++;
+      if (!seen.has(below[i2])) stack.push([below[i2], 0]);
+      continue;
+    }
+    const from2 = below.filter((k) => seen.get(k));
+    stack.pop();
+    seen.set(n, !from2.length ? 0 : from2.some((k) => seen.get(k) === 2) || n.t === "op" && (BITS.test(n.op) || /^(clz32|imul)$/.test(n.op)) && !(n.args.length === 2 && /^[|^<>]/.test(n.op) && n.args[1].v === 0) && from2.some((k) => Number.isInteger(k.v)) ? 2 : 1);
+  }
+  return seen.get(root3) === 2;
+}
+
 // src/honest.js
 var MATH = /^(\+|-|\*|\/|%|\*\*|<<|>>|>>>|&|\||\^)$/;
 var TABLE = /0123456789|abcdefghijklmnopqrstuvwxyz/i;
 var inOrder = (t) => (/^\d{5,}$/.test(t) || /^([a-z]{10,}|[A-Z]{10,})$/.test(t)) && [...t].every((c, i2) => !i2 || c > t[i2 - 1]);
 var table = (t) => inOrder(t) || TABLE.test(t) && /^[\w+/=.-]+$/.test(t) && new Set(t).size === t.length;
-var FN4 = /Function(Declaration|Expression)$/;
-var member3 = (n) => n.type === "MemberExpression";
-var owner = (n) => member3(n) ? owner(n.object) : n.type === "Identifier" ? n.name : void 0;
+var FN5 = /Function(Declaration|Expression)$/;
+var member4 = (n) => n.type === "MemberExpression";
+var owner = (n) => member4(n) ? owner(n.object) : n.type === "Identifier" ? n.name : void 0;
 function scanTables(ast, children3) {
   const made2 = /* @__PURE__ */ new Map(), sets = [], out = /* @__PURE__ */ new Set(), has = (n, name) => n.type === "Identifier" && n.name === name || children3(n).some((c) => has(c, name));
   (function scan(n) {
     if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init) made2.set(n.id.name, n.init);
-    if (n.type === "AssignmentExpression" && member3(n.left) && n.left.computed && owner(n.left)) sets.push([owner(n.left), n.right]);
+    if (n.type === "AssignmentExpression" && member4(n.left) && n.left.computed && owner(n.left)) sets.push([owner(n.left), n.right]);
     children3(n).forEach(scan);
   })(ast);
   for (const [name, right] of sets) if (has(right.type === "Identifier" && made2.get(right.name) || right, name)) out.add(name);
@@ -10449,14 +10730,15 @@ function scanTables(ast, children3) {
 }
 function scanPlaces(ast, children3) {
   const tables = scanTables(ast, children3), neutral = scanNeutral(ast, children3);
-  const named = (n) => member3(n) && !n.computed && /^(Math|Number)$/.test(n.object.name) ? false : n.type === "Identifier" ? !/^(Infinity|NaN|undefined|Math|Number)$/.test(n.name) : children3(n).some(named);
+  const named = (n) => member4(n) && !n.computed && /^(Math|Number)$/.test(n.object.name) ? false : n.type === "Identifier" ? !/^(Infinity|NaN|undefined|Math|Number)$/.test(n.name) : children3(n).some(named);
   return (node, value, path) => {
     const p = path[path.length - 1], out = /^(number|bigint)$/.test(typeof value) ? neutral(node, value, path, named) : {};
     if (!p) return out;
+    if (p.type === "AssignmentExpression" && p.operator !== "=") out.grows = true;
     if (p.type === "LogicalExpression" && p.operator !== "&&" && p.right === node && (value === 0 || value === "")) out.never = "blank";
     else if (typeof value !== "number") return out;
-    else if (p.type === "CallExpression" && Math.abs(value) <= 1 && Number.isInteger(value) && p.arguments[1] === node && member3(p.callee) && /^reduce(Right)?$/.test(p.callee.property.name)) out.never = "first";
-    else if (value === 0 && p.type === "AssignmentExpression" && p.operator === "=" && member3(p.left) && p.left.computed && tables.has(owner(p.left))) out.never = "base";
+    else if (p.type === "CallExpression" && Math.abs(value) <= 1 && Number.isInteger(value) && p.arguments[1] === node && member4(p.callee) && /^reduce(Right)?$/.test(p.callee.property.name)) out.never = "first";
+    else if (value === 0 && p.type === "AssignmentExpression" && p.operator === "=" && member4(p.left) && p.left.computed && tables.has(owner(p.left))) out.never = "base";
     for (let i2 = path.length - 1, child = node; i2 >= 0; child = path[i2--]) {
       const q = path[i2];
       if (q.type === "UnaryExpression") continue;
@@ -10466,7 +10748,7 @@ function scanPlaces(ast, children3) {
         break;
       }
     }
-    if (!Number.isInteger(value) && String(value).replace(/e.*|^-?0?\.0*|\D/g, "").length >= 14 && path.some((q) => FN4.test(q.type)) && !path.some((q) => q.type === "Property")) out.works = true;
+    if (!Number.isInteger(value) && String(value).replace(/e.*|^-?0?\.0*|\D/g, "").length >= 14 && path.some((q) => FN5.test(q.type)) && !path.some((q) => q.type === "Property")) out.works = true;
     return out;
   };
 }
@@ -10481,6 +10763,10 @@ function within3(root3, f, stop) {
   }
   return false;
 }
+function rest(root3) {
+  if (typeof root3.v !== "number" || !root3.v || Math.abs(root3.v) > 1e-12) return false;
+  return within3(root3, (x) => x.t === "op" && x.v !== 0 && (/^[-+]$/.test(x.op) && x.args.length === 2 && Math.abs(x.v) < 1e-14 * Math.abs(x.args[0].v) || x.op === "*" && x.args.some((a) => /^(k|origin)$/.test(a.t) && a.v && Math.abs(a.v) < 1e-15 && a.v !== Number.EPSILON && a.v !== Number.MIN_VALUE) || /^(sin|cos|tan)$/.test(x.op) && Math.abs(x.args[0].v) > 1 && Math.abs(x.v) < 4e-16 * Math.abs(x.args[0].v)));
+}
 function never(c, root3) {
   const { lit } = c;
   if (typeof lit.value === "string" && table(lit.value) && within3(root3, (n) => n.t === "sub" && n.v.length === 1 && textSource(n)?.id === lit.id)) return "table";
@@ -10494,6 +10780,7 @@ function never(c, root3) {
   if (split2 && lit.back && little <= 1e-9 * Math.max(1, Math.abs(c.from))) return "noise";
   if (c.kind !== "number" || !c.leaf || !c.goal || c.goal === c.leaf) return null;
   const was = c.goal.v, now2 = replay(c.goal, c.leaf, c.to);
+  if (rest(c.goal) && (Math.abs(now2) < 1e-9 || Math.abs(c.to) > 1e6 * Math.max(1, Math.abs(c.from)))) return "rest";
   if (split2 && little <= 1e-6 && Number.isInteger(was) && Number.isInteger(now2) && Math.abs(now2 - was) >= 1) return "dust";
   return typeof was === "number" && typeof now2 === "number" && !Number.isInteger(was) && Math.abs(now2 - was) < 5e-14 * Math.abs(was) && Math.abs(c.to - c.from) * Math.abs(was) > 100 * Math.abs(now2 - was) * Math.abs(c.from) ? "noise" : null;
 }
@@ -10502,11 +10789,17 @@ function works(c, root3) {
   const goesIn = c.goal ? leaves(c.goal).filter((l) => l !== c.leaf && l.id !== c.lit.id) : [];
   return !goesIn.length || !goesIn.every((l) => within3(root3, (n) => n !== c.goal && (n === l || n.t === "lit" && n.id === l.id), (n) => n.t === "op" || n === c.goal));
 }
+var nearly = (x) => typeof x === "number" && Math.abs(x - Math.round(x)) <= 1e-9 * Math.max(1, Math.abs(x));
 function onlyPicked(c, root3) {
   if (works(c, root3)) return { why: "works" };
   if (c.kind !== "number" || c.inText) return null;
-  const { soft } = c.lit, whole = c.goal || root3, sums = () => within3(whole, (n) => n.t === "op");
-  if (soft && (soft.why !== "entry" || sums())) return soft;
+  const { soft } = c.lit, whole2 = c.goal || root3, sums = () => within3(whole2, (n) => n.t === "op");
+  if (soft && (!/^(entry|start)$/.test(soft.why) || sums())) return soft;
+  if (c.lit.tally?.sort === "once") return { why: "works" };
+  if (Number.isInteger(c.from) && !Number.isInteger(c.to) && typeof c.to === "number" && Number.isInteger(c.goal?.v) && nearly(replay(c.goal, c.leaf, c.to))) {
+    if (c.lit.whole === "use" || halved(c.goal, c.leaf)) return { why: "whole", to: String(c.to) };
+    if ((c.lit.whole === "with" || c.lit.whole === "list" && pure(c.goal, c.leaf)) && (String(c.to).split(".")[1] || "").length > 3) return { why: "list", to: String(c.to) };
+  }
   if (c.from === 1 && !Number.isInteger(c.to) && String(c.to).length > 11 && c.goal && Number.isInteger(c.goal.v) && Number.isInteger(replay(c.goal, c.leaf, c.to)) && sums() && !within3(c.goal, (n) => n.t === "op" && n.op !== "+" || n.t === "fn")) return { why: "split", to: String(c.to) };
   return null;
 }
@@ -10527,14 +10820,76 @@ var says = {
   memo: (code2, o) => `The only change Backwrite found for this is to ${code2}, which \`${o.name}\` begins from. All its other answers are built on that.`,
   entry: (code2, o) => `The only change Backwrite found for this is to ${code2}, one of the ${o.many} numbers in \`${o.name}\`. The code only looks things up in that table.`,
   split: (code2, o) => `The only change Backwrite found for this is to ${code2}, making it ${o.to}, a fraction that happens to come out right.`,
+  whole: (code2, o) => `The only change Backwrite found for this is to ${code2}, making it ${o.to}, but the code uses it where only whole numbers make sense.`,
+  list: (code2, o) => `The only change Backwrite found for this is to ${code2}, making it ${o.to}, but it stands among whole numbers.`,
+  start: (code2, o) => `The only change Backwrite found for this is to ${code2}, which \`${o.name}\` begins from. Everything the loop makes of it is built on that.`,
+  spot: (code2, o, quote2) => `The only change Backwrite found for this is to ${code2}, where \`${o.name}\` starts as a place in ${quote2(o.at)}. Everything read from there would move as well.`,
+  loop: (code2, o) => `This is ${code2}, where the loop starts to count \`${o.name}\`. Changing it would change everything the loop does.`,
+  rest: () => "This is as good as 0, so its digits look like what rounding left over, not like something to change.",
   works: (code2) => `The only change Backwrite found for this is to ${code2}, which is part of how the answer is worked out, not something that goes in.`
 };
+
+// src/once.js
+var FN6 = /^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression)$/;
+var LOOP2 = /^(For|ForOf|ForIn|While|DoWhile)Statement$/;
+var simple = (n) => n?.type === "Identifier";
+var names3 = (n) => !n ? [] : n.type === "Identifier" ? [n.name] : n.type === "ObjectPattern" ? n.properties.flatMap((p) => names3(p.value || p)) : n.type === "ArrayPattern" ? n.elements.flatMap(names3) : n.type === "AssignmentPattern" ? names3(n.left) : n.type === "RestElement" ? names3(n.argument) : [];
+function scanOnce(ast, children3) {
+  const found = /* @__PURE__ */ new Set(), frames = [];
+  const lets = (list2) => list2.flatMap((s) => s.type === "VariableDeclaration" && s.kind !== "var" ? s.declarations.flatMap((d) => names3(d.id)) : s.type === "ClassDeclaration" || s.type === "FunctionDeclaration" ? names3(s.id) : []);
+  const vars = (n) => (n.type === "VariableDeclaration" && n.kind === "var" ? n.declarations.flatMap((d) => names3(d.id)) : []).concat(children3(n).filter((c) => !FN6.test(c.type) && c.type !== "ClassBody").flatMap(vars));
+  const inside5 = (kind, list2, go) => {
+    frames.push({ kind, names: new Set(list2) });
+    go();
+    frames.pop();
+  };
+  const single2 = (name) => {
+    for (let i2 = frames.length - 1; i2 >= 0; i2--) {
+      const f = frames[i2];
+      if (f.names.has(name) || !i2) return true;
+      if (f.kind) return false;
+    }
+    return false;
+  };
+  function walk3(n) {
+    const target = n.type === "UpdateExpression" ? n.argument : n.type === "AssignmentExpression" ? n.left : null;
+    if (simple(target) && single2(target.name)) found.add(n);
+    const all3 = (list2) => list2.filter(Boolean).forEach(walk3);
+    if (FN6.test(n.type)) return inside5("function", [...n.params.flatMap(names3), ...vars(n.body)], () => all3([...n.params, n.body]));
+    if (n.type === "ForStatement") return inside5(null, n.init?.type === "VariableDeclaration" ? lets([n.init]) : [], () => {
+      all3([n.init]);
+      inside5("loop", [], () => all3([n.test, n.update, n.body]));
+    });
+    if (n.type === "ForOfStatement" || n.type === "ForInStatement") {
+      all3([n.right]);
+      return inside5("loop", n.left.type === "VariableDeclaration" ? lets([n.left]) : [], () => all3([n.left, n.body]));
+    }
+    if (LOOP2.test(n.type)) return inside5("loop", [], () => all3([n.test, n.body]));
+    if (n.type === "BlockStatement" || n.type === "SwitchStatement") return inside5(null, lets(n.body || n.cases.flatMap((c) => c.consequent)), () => all3(children3(n)));
+    all3(children3(n));
+  }
+  frames.push({ kind: "function", names: /* @__PURE__ */ new Set() });
+  walk3(ast);
+  return found;
+}
 
 // src/compile.js
 var MARK = "/*backwrite*/";
 var STRICT = MARK + "/*strict*/";
-var T = "__t";
-var FN5 = /* @__PURE__ */ new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
+var nameFor = (src) => {
+  let t = "__t";
+  while (src.includes(t)) t += "_";
+  return t;
+};
+var Inner = class extends Parser {
+  get allowNewDotTarget() {
+    return true;
+  }
+  get allowDirectSuper() {
+    return true;
+  }
+};
+var FN7 = /* @__PURE__ */ new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
 var SKIP = /* @__PURE__ */ new Set(["type", "start", "end", "loc", "range", "raw", "regex", "bigint", "value_"]);
 var COMPARES = /^([!=]==?|[<>]=?|in|instanceof)$/;
 var checks = (n) => n.type === "BinaryExpression" && COMPARES.test(n.operator) || n.type === "LogicalExpression" || n.type === "UnaryExpression" && n.operator === "!";
@@ -10552,15 +10907,16 @@ function children(node) {
 var isNum = (n) => n.type === "Literal" && (typeof n.value === "number" || typeof n.value === "bigint");
 var isStr = (n) => n.type === "Literal" && typeof n.value === "string";
 var isNeg = (n) => n.type === "UnaryExpression" && n.operator === "-" && isNum(n.argument);
-function annotate(ast, src) {
-  const whole = /* @__PURE__ */ new Map(), method = (n) => n.type === "MethodDefinition" || n.type === "Property" && (n.method || n.kind !== "init");
-  const lits = [], byNode = /* @__PURE__ */ new Map(), reassigned = /* @__PURE__ */ new Set(), names3 = [];
+var wholeOf = (n, src) => [n.start + (n.static ? /^static(\s|\/\*[^]*?\*\/|\/\/.*)*/.exec(src.slice(n.start, n.end))[0].length : 0), n.end];
+function annotate(ast, src, once2) {
+  const whole2 = /* @__PURE__ */ new Map(), method = (n) => n.type === "MethodDefinition" || n.type === "Property" && (n.method || n.kind !== "init");
+  const lits = [], byNode = /* @__PURE__ */ new Map(), reassigned = /* @__PURE__ */ new Set(), names4 = [];
   (function scan(n) {
     if (n.type === "AssignmentExpression" && n.left.type === "Identifier") reassigned.add(n.left.name);
     if (n.type === "UpdateExpression" && n.argument.type === "Identifier") reassigned.add(n.argument.name);
     children(n).forEach(scan);
   })(ast);
-  const path = [], says2 = scanStarts(ast, src, children), tallies = scanTallies(ast, src, children), places = scanPlaces(ast, children);
+  const path = [], says2 = scanStarts(ast, src, children), tallies = scanTallies(ast, src, children, once2), places = scanPlaces(ast, children), wholly = scanWhole(ast, children);
   function describe(node) {
     let role = null, label2 = "", begins = false, turns = false, bare2 = false, nil = false;
     let child = node;
@@ -10607,55 +10963,73 @@ function annotate(ast, src) {
   }
   function add(node, kind, value, start, end) {
     const d = describe(node), parent = path[path.length - 1];
-    const lit = { id: lits.length, kind, value, start, end, raw: src.slice(start, end), ...d, ...places(node, value, path), tally: tallies.get(node), tight: !!parent && (parent.type === "BinaryExpression" || parent.type === "UnaryExpression" || parent.type === "MemberExpression") };
+    const lit = { id: lits.length, kind, value, start, end, raw: src.slice(start, end), ...d, ...places(node, value, path), tally: tallies.get(node), whole: kind === "num" ? wholly(node, value, path) : void 0, tight: !!parent && (parent.type === "BinaryExpression" || parent.type === "UnaryExpression" || parent.type === "MemberExpression") };
     lits.push(lit);
     byNode.set(node, lit);
   }
   ;
   (function walk3(n, parent) {
     if (n.directive) return;
-    if (method(n)) whole.set(n.value, [n.start + (n.static ? /^static(\s|\/\*[^]*?\*\/|\/\/.*)*/.exec(src.slice(n.start, n.end))[0].length : 0), n.end]);
-    if (n.type === "ClassBody") whole.set(n, [parent.start, parent.end]);
+    if (method(n)) whole2.set(n.value, wholeOf(n, src));
+    if (n.type === "ClassBody") whole2.set(n, [parent.start, parent.end]);
     if (isNeg(n)) return add(n, "num", -n.argument.value, n.start, n.end);
     if (isNum(n)) return add(n, "num", n.value, n.start, n.end);
     if (isStr(n)) return add(n, "str", n.value, n.start, n.end);
     if (n.type === "TemplateElement") return add(n, "tpl", n.value.cooked, n.start, n.end);
     path.push(n);
     for (const c of children(n)) {
-      if (n.type === "Property" && parent.type === "ObjectExpression" && c === n.key && !n.computed && (n.shorthand || n.method || (c.name ?? c.value) !== "__proto__")) names3.push([c, { kind: "key", value: String(c.name ?? c.value), start: c.start, end: c.end, raw: src.slice(c.start, c.end), short: n.shorthand, ...describe(c) }]);
+      if (n.type === "Property" && parent.type === "ObjectExpression" && c === n.key && !n.computed && (n.shorthand || n.method || (c.name ?? c.value) !== "__proto__")) names4.push([c, { kind: "key", value: String(c.name ?? c.value), start: c.start, end: c.end, raw: src.slice(c.start, c.end), short: n.shorthand, ...describe(c) }]);
       if ((n.type === "Property" || n.type === "PropertyDefinition" || n.type === "MethodDefinition") && c === n.key && !n.computed) continue;
       if (n.type === "Property" && n.shorthand && c === n.key) continue;
       walk3(c, n);
     }
     path.pop();
   })(ast, null);
-  const nameIds = new Map(names3.map(([node, l]) => [node, lits.push({ id: lits.length, ...l }) - 1]));
-  return { lits, byNode, nameIds, whole };
+  const nameIds = new Map(names4.map(([node, l]) => [node, lits.push({ id: lits.length, ...l }) - 1]));
+  return { lits, byNode, nameIds, whole: whole2 };
+}
+function unwritten2(ast, src) {
+  const whole2 = /* @__PURE__ */ new Map();
+  (function walk3(n, parent) {
+    if (n.type === "MethodDefinition" || n.type === "Property" && (n.method || n.kind !== "init")) whole2.set(n.value, wholeOf(n, src));
+    if (n.type === "ClassBody") whole2.set(n, [parent.start, parent.end]);
+    for (const c of children(n)) walk3(c, n);
+  })(ast, null);
+  return { lits: [], byNode: /* @__PURE__ */ new Map(), nameIds: /* @__PURE__ */ new Map(), whole: whole2 };
 }
 function compile(src, explain = false, page = null) {
+  return make2(src, explain, page, null);
+}
+var compileInner = (src, at2) => make2(src, false, null, at2);
+function make2(src, explain, page, inner) {
+  const T = inner ? inner.name : nameFor(src);
   let ast;
   try {
-    ast = parse3(src, { ecmaVersion: "latest", sourceType: "script", allowReturnOutsideFunction: true, allowHashBang: true });
+    ast = inner ? new Inner({ ecmaVersion: "latest", sourceType: "script", strict: inner.strict, allowSuperOutsideMethod: true, checkPrivateFields: false, allowHashBang: true }, src).parse() : parse3(src, { ecmaVersion: "latest", sourceType: "script", allowReturnOutsideFunction: true, allowHashBang: true });
   } catch (e) {
     if (/'import' and 'export'/.test(e.message)) e.message = "import and export are not supported yet. Paste a plain script.";
     throw e;
   }
-  const { lits, byNode, nameIds, whole } = annotate(ast, src), here = home(src);
-  const note2 = (n) => noteFor(here, ...whole.get(n) || [n.start, n.end]);
+  const once2 = scanOnce(ast, children);
+  const { lits, byNode, nameIds, whole: whole2 } = inner ? unwritten2(ast, src) : annotate(ast, src, once2), here = home(src);
+  const note2 = (n) => noteFor(here, ...whole2.get(n) || [n.start, n.end]);
   const named = /\b(?:keys|entries|ownKeys|getOwnPropertyNames|in)\b/.test(src);
-  const sites = [], marks = [];
-  let temps = [], tempN = 0, strict = ast.body.some((s) => s.directive === "use strict"), parent = null, gives = null, special = null;
+  const sites = inner ? inner.sites : [], marks = [];
+  const own4 = ast.body.some((s) => s.directive === "use strict");
+  let temps = [], tempN = inner ? inner.from : 0, strict = own4 || !!inner?.strict, parent = inner?.parent ?? null, gives = null, special = null;
   const temp = () => {
     const t = T + ++tempN;
     temps.push(t);
     return t;
   };
+  const spots2 = (n) => ({ start: n.start, end: n.end, ...n.type === "CallExpression" && { of: [n.callee.start, n.callee.end], ...n.callee.object && { on: [n.callee.object.start, n.callee.object.end] }, ...n.arguments[0] && { arg: [n.arguments[0].start, n.arguments[0].end] } } });
   const site2 = (n) => {
-    sites.push({ start: n.start, end: n.end, strict, ...n.type === "CallExpression" && { of: [n.callee.start, n.callee.end], ...n.callee.object && { on: [n.callee.object.start, n.callee.object.end] }, ...n.arguments[0] && { arg: [n.arguments[0].start, n.arguments[0].end] } } });
+    sites.push(inner ? { ...inner.call, strict, text: { src, ...spots2(n) } } : { ...spots2(n), strict });
     return sites.length - 1;
   };
+  let valued = !!inner;
   const mark2 = (n, extra2) => explain ? "," + (marks.push({ start: n.start, end: n.end, ...extra2 }) - 1) : "";
-  const member5 = (n) => mark2(n, { of: [n.object.start, n.object.end] });
+  const member6 = (n) => mark2(n, { of: [n.object.start, n.object.end] });
   const decl = (list2) => list2.length ? `let ${list2.join(",")};` : "";
   function splice2(node, reps, from2 = node.start, to = node.end) {
     reps.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -10693,11 +11067,12 @@ function compile(src, explain = false, page = null) {
     }
   }
   function fn(n) {
-    const outer = temps, was = [strict, gives];
+    const outer = temps, was = [strict, gives, valued];
+    valued = false;
     strict ||= n.body.type === "BlockStatement" && n.body.body.some((s) => s.directive === "use strict");
     gives = n.generator || n.async ? null : special;
     special = null;
-    const mine = gives, own4 = strict ? STRICT : MARK;
+    const mine = gives, own5 = strict ? STRICT : MARK;
     gives = null;
     const params = n.params.map((p) => rep(p, pattern(p)));
     temps = [];
@@ -10707,38 +11082,39 @@ function compile(src, explain = false, page = null) {
       const dirs2 = n.body.body.filter((s) => s.directive);
       const cut2 = dirs2.length ? dirs2[dirs2.length - 1].end : n.body.start + 1;
       const stmts = n.body.body.filter((s) => !s.directive).map((s) => rep(s, gen(s)));
-      const head = [cut2, cut2, (dirs2.length ? ";" : own4) + (gives && gives !== "plain" ? `const ${T}g=${T}.asked();` : "") + decl(temps)];
-      const first = dirs2.length ? [[n.body.start + 1, n.body.start + 1, own4]] : [];
+      const head = [cut2, cut2, (dirs2.length ? ";" : own5) + (gives && gives !== "plain" ? `const ${T}g=${T}.asked();` : "") + decl(temps)];
+      const first = dirs2.length ? [[n.body.start + 1, n.body.start + 1, own5]] : [];
       text = splice2(n, [...params, ...first, head, ...stmts, [n.body.end - 1, n.body.end - 1, note2(n)]]);
     } else {
       const from2 = n.params.length ? n.params[n.params.length - 1].end : n.start;
       const arrow = src.slice(from2, n.body.start).lastIndexOf("=>") + from2 + 2;
       const body2 = gen(n.body);
-      const inner = (gives ? `${T}.give(${gives === "plain" ? 0 : T + ".asked()"},` : "") + splice2(n, [rep(n.body, body2)], arrow, n.end) + (gives ? ")" : "");
-      text = splice2(n, [...params, [arrow, n.end, `{${own4}${decl(temps)}return (${inner});${note2(n)}}`]]);
+      const inner2 = (gives ? `${T}.give(${gives === "plain" ? 0 : T + ".asked()"},` : "") + splice2(n, [rep(n.body, body2)], arrow, n.end) + (gives ? ")" : "");
+      text = splice2(n, [...params, [arrow, n.end, `{${own5}${decl(temps)}return (${inner2});${note2(n)}}`]]);
     }
     temps = outer;
-    [strict, gives] = was;
+    [strict, gives, valued] = was;
     return text;
   }
   const key = (m) => m.computed ? gen(m.property) : JSON.stringify(m.property.name);
   const native3 = (m) => m.object.type === "Super" || m.property.type === "PrivateIdentifier";
   const args = (list2) => "[" + list2.map(gen).join(",") + "]";
   const test = (n) => explain ? `${T}.t(${gen(n)}${checks(n) ? "" : mark2(n)})` : sure(n);
-  const SUM = /^(\*\*|[-+*/%&|^]|<<|>>>?)$/, RANK = /^([!=]==?|[<>]=?)$/;
+  const SUM2 = /^(\*\*|[-+*/%&|^]|<<|>>>?)$/, RANK = /^([!=]==?|[<>]=?)$/;
   const bare2 = (n) => {
     if (n.type === "Literal" && (typeof n.value === "number" || typeof n.value === "string")) return ` ${src.slice(n.start, n.end)}`;
-    if (n.type === "BinaryExpression" && (SUM.test(n.operator) || RANK.test(n.operator))) return `(${bare2(n.left)}${n.operator} ${bare2(n.right)})`;
+    if (n.type === "BinaryExpression" && (SUM2.test(n.operator) || RANK.test(n.operator))) return `(${bare2(n.left)}${n.operator} ${bare2(n.right)})`;
     if (n.type === "UnaryExpression" && /^[-+~]$/.test(n.operator)) return `(${n.operator} ${bare2(n.argument)})`;
     if (n.type === "UnaryExpression" && /^(typeof|!)$/.test(n.operator)) return gen(n);
     return `${T}.u(${gen(n)})`;
   };
-  const sure = (n) => n.type === "LogicalExpression" && n.operator !== "??" ? `(${sure(n.left)}${n.operator}${sure(n.right)})` : n.type === "UnaryExpression" && n.operator === "!" ? `(!${sure(n.argument)})` : n.type === "BinaryExpression" && (SUM.test(n.operator) || RANK.test(n.operator)) ? bare2(n) : `${T}.t(${gen(n)})`;
+  const known3 = (n) => n.type === "Literal" && (typeof n.value === "boolean" || n.raw === "null");
+  const sure = (n) => n.type === "LogicalExpression" && n.operator !== "??" ? `(${sure(n.left)}${n.operator}${sure(n.right)})` : n.type === "UnaryExpression" && n.operator === "!" ? `(!${sure(n.argument)})` : n.type === "BinaryExpression" && (SUM2.test(n.operator) || RANK.test(n.operator)) ? bare2(n) : `${T}.t(${gen(n)})`;
   let twice = false;
   const within5 = (n, re) => re.test(n.type) || children(n).some((c) => within5(c, re));
   function spot3(m) {
     const p = m.property, o = gen(m.object);
-    if (explain || twice || !m.computed || p.type !== "BinaryExpression" || !SUM.test(p.operator) || p.end - p.start > 60 || within5(p, /^(Call|New|TaggedTemplate|Class|Function|ArrowFunction)Expression$/)) return [o, key(m)];
+    if (explain || twice || !m.computed || p.type !== "BinaryExpression" || !SUM2.test(p.operator) || p.end - p.start > 60 || within5(p, /^(Call|New|TaggedTemplate|Class|Function|ArrowFunction)Expression$/)) return [o, key(m)];
     twice = true;
     try {
       const t = temp();
@@ -10746,6 +11122,12 @@ function compile(src, explain = false, page = null) {
     } finally {
       twice = false;
     }
+  }
+  const direct = (n) => n.callee.type === "Identifier" && n.callee.name === "eval" && !n.optional;
+  function evaluate(n) {
+    const a = args(n.arguments), s = site2(n);
+    Object.assign(sites[s], { parent, spread: n.arguments.length === 1 && n.arguments[0].type === "SpreadElement" });
+    return `(${T}.ask(eval,${a},${s})?${T}.did(${T}.now(),eval(${T}.code())):${T}.other())`;
   }
   function chain(n) {
     const conds = [];
@@ -10759,10 +11141,11 @@ function compile(src, explain = false, page = null) {
         let o = walk3(n2.object);
         if (n2.optional) o = guard(o);
         if (n2.property.type === "PrivateIdentifier") return `${o}.#${n2.property.name}`;
-        return `${T}.get(${o},${key(n2)}${member5(n2)})`;
+        return `${T}.get(${o},${key(n2)}${member6(n2)})`;
       }
       if (n2.type === "CallExpression") {
         const c = n2.callee;
+        if (direct(n2)) return evaluate(n2);
         if (c.type === "MemberExpression" && !native3(c)) {
           let o = walk3(c.object);
           if (c.optional) o = guard(o);
@@ -10781,19 +11164,21 @@ function compile(src, explain = false, page = null) {
     const body2 = walk3(n);
     return conds.reduceRight((acc, [t, text, ref2]) => `((${t}=${text})${ref2 ? ".v" : ""}==null?undefined:${acc})`, body2);
   }
+  const tick = () => valued ? `const ${T}z=${T}.tick();` : `${T}.tick();`;
   function loop(n, reps) {
-    reps.push(rep(n.body, `{${T}.tick();${gen(n.body)}}`));
+    reps.push(rep(n.body, `{${tick()}${gen(n.body)}}`));
     return splice2(n, reps);
   }
   const semi = (text) => /;\s*$/.test(text) ? text : text + ";";
   const branch = /* @__PURE__ */ new Map();
   if (explain) (function walk3(n, b) {
     if (n.type === "Literal" && typeof n.value === "boolean" && b) branch.set(n, b);
-    for (const c of children(n)) walk3(c, FN5.has(c.type) ? null : (n.type === "IfStatement" || n.type === "ConditionalExpression") && c !== n.test ? { test: n.test, was: c === n.consequent } : b);
+    for (const c of children(n)) walk3(c, FN7.has(c.type) ? null : (n.type === "IfStatement" || n.type === "ConditionalExpression") && c !== n.test ? { test: n.test, was: c === n.consequent } : b);
   })(ast, null);
   function gen(n) {
     const lit = byNode.get(n);
     if (lit) return `${T}.L(${lit.id})`;
+    if (inner?.tells && n.type === "Literal" && /^(number|bigint|string|boolean)$/.test(typeof n.value)) return `${T}.lost(${src.slice(n.start, n.end)},${inner.at})`;
     if (explain && n.type === "Literal" && typeof n.value === "boolean") {
       const b = branch.get(n);
       return `${T}.fixed(${n.value}${mark2(n)}${b ? `${mark2(b.test)},${b.was}` : ""})`;
@@ -10801,7 +11186,7 @@ function compile(src, explain = false, page = null) {
     switch (n.type) {
       case "ExpressionStatement":
         if (n.directive) return src.slice(n.start, n.end);
-        if (n.expression.type === "UpdateExpression" && n.expression.argument.type === "Identifier") return update(n.expression, true) + ";";
+        if (!valued && n.expression.type === "UpdateExpression" && n.expression.argument.type === "Identifier") return update(n.expression, true) + ";";
         return semi(splice2(n, [rep(n.expression, gen(n.expression))]));
       case "VariableDeclaration":
         return semi(splice2(n, n.declarations.map((d) => rep(d, gen(d)))));
@@ -10855,16 +11240,19 @@ function compile(src, explain = false, page = null) {
       case "SequenceExpression":
         return `(${generic(n)})`;
       case "TemplateLiteral":
+        if (inner) return `${T}.X(${T}.tmpl${splice2(n, n.expressions.map((e) => rep(e, "0")))},[${n.expressions.map(gen).join(",")}])`;
         return `${T}.T([${n.quasis.map((q) => byNode.get(q).id)}],[${n.expressions.map(gen).join(",")}])`;
       case "TaggedTemplateExpression":
         if (n.tag.type !== "MemberExpression" || !native3(n.tag)) {
           const q = n.quasi, m = n.tag.type === "MemberExpression";
+          if (inner) return `${T}.call${m ? "m" : ""}(${m ? gen(n.tag.object) + "," + key(n.tag) : gen(n.tag)},[${T}.tmpl${splice2(q, q.expressions.map((e) => rep(e, "0")))}${q.expressions.map((e) => "," + gen(e)).join("")}],${site2(n)})`;
           return `${T}.tag${m ? "m" : ""}(${m ? gen(n.tag.object) + "," + key(n.tag) : gen(n.tag)},[${q.quasis.map((e) => byNode.get(e).id)}],${JSON.stringify(q.quasis.map((e) => e.value.raw))},${args(q.expressions)},${site2(n)})`;
         }
         return splice2(n, [rep(n.tag, gen(n.tag)), ...n.quasi.expressions.map((e) => rep(e, `${T}.u(${gen(e)})`))]);
       case "BinaryExpression":
         if (n.left.type === "PrivateIdentifier") return splice2(n, [rep(n.right, gen(n.right))]);
         if (!explain && RANK.test(n.operator)) return bare2(n);
+        if (!explain && SUM2.test(n.operator) && (known3(n.left) || known3(n.right))) return `${T}.sure(${JSON.stringify(n.operator)},${gen(n.left)},${gen(n.right)})`;
         return `${T}.B(${JSON.stringify(n.operator)},${gen(n.left)},${gen(n.right)}${COMPARES.test(n.operator) ? mark2(n) : ""})`;
       case "LogicalExpression": {
         const t = temp(), l = `${t}=${gen(n.left)}`, m = n.operator === "??" || checks(n.left) ? "" : mark2(n.left);
@@ -10896,12 +11284,13 @@ function compile(src, explain = false, page = null) {
         if (native3(n)) return splice2(n, [...n.object.type === "Super" ? [] : [rep(n.object, gen(n.object))], ...n.computed ? [rep(n.property, `${T}.u(${gen(n.property)})`)] : []]);
         {
           const [o, k] = spot3(n);
-          return `${T}.get(${o},${k}${member5(n)})`;
+          return `${T}.get(${o},${k}${member6(n)})`;
         }
       case "ChainExpression":
         return chain(n.expression);
       case "CallExpression": {
         const c = n.callee;
+        if (direct(n)) return evaluate(n);
         if (c.type === "MemberExpression" && c.object.type === "Super") return `${T}.sup(${gen(c)},this,${args(n.arguments)},${site2(n)})`;
         if (c.type === "Super" && n.arguments.length) {
           const t = temp();
@@ -10935,7 +11324,7 @@ function compile(src, explain = false, page = null) {
         const v = n.left.type === "VariableDeclaration" ? n.left.declarations[0] : null, id2 = v ? v.id : n.left;
         if (n.type === "ForInStatement" && id2.type === "Identifier" && !v?.init) {
           const k = T + "k" + ++tempN, o = temp(), name = `${T}.nm(${o},${k})`;
-          return splice2(n, [rep(n.left, `const ${k}`), rep(n.right, `${o}=${T}.u(${gen(n.right)})`), rep(n.body, `{${T}.tick();${v ? n.left.kind + " " : ""}${id2.name}=${explain ? `${T}.name(${name}${mark2(n.right)})` : name};${gen(n.body)}}`)]);
+          return splice2(n, [rep(n.left, `const ${k}`), rep(n.right, `${o}=${T}.u(${gen(n.right)})`), rep(n.body, `{${tick()}${v ? n.left.kind + " " : valued ? `const ${T}y=` : ""}${id2.name}=${explain ? `${T}.name(${name}${mark2(n.right)})` : name};${gen(n.body)}}`)]);
         }
         const left2 = n.left.type === "VariableDeclaration" ? splice2(n.left, n.left.declarations.map((d) => rep(d.id, pattern(d.id)))) : pattern(n.left);
         return loop(n, [rep(n.left, left2), rep(n.right, `${T}.${n.type === "ForOfStatement" ? "it" : "u"}(${gen(n.right)}${n.type === "ForOfStatement" ? mark2(n.right) : ""})`)]);
@@ -10965,7 +11354,7 @@ function compile(src, explain = false, page = null) {
   }
   const PRIMS = /^(toString|valueOf|Symbol\.toPrimitive)$/;
   function owned(n) {
-    const k = n.computed ? src.slice(n.key.start, n.key.end) : n.key.name ?? n.key.value, f = FN5.has(n.value.type);
+    const k = n.computed ? src.slice(n.key.start, n.key.end) : n.key.name ?? n.key.value, f = FN7.has(n.value.type);
     if (k === "Symbol.toStringTag" && n.computed) {
       if (!f) return `${T}.u(${gen(n.value)})`;
       if (n.kind === "get") special = "plain";
@@ -10973,28 +11362,28 @@ function compile(src, explain = false, page = null) {
     return gen(n.value);
   }
   function update(n, discard) {
-    const d = n.operator === "++" ? 1 : -1, a = n.argument;
+    const d = n.operator === "++" ? 1 : -1, a = n.argument, inc = once2.has(n) ? "once" : "inc";
     if (a.type === "Identifier") {
-      if (n.prefix || discard) return `(${a.name}=${T}.inc(${a.name},${d}${mark2(n)}))`;
+      if (n.prefix || discard) return `(${a.name}=${T}.${inc}(${a.name},${d}${mark2(n)}))`;
       const t = temp();
-      return `(${t}=${T}.num(${a.name}),${a.name}=${T}.inc(${t},${d}${mark2(n)}),${t})`;
+      return `(${t}=${T}.num(${a.name}),${a.name}=${T}.${inc}(${t},${d}${mark2(n)}),${t})`;
     }
     if (native3(a)) return splice2(n, [rep(a, gen(a))]);
     return `${T}.upd(${gen(a.object)},${key(a)},${d},${n.prefix},${site2(n)}${mark2(n)})`;
   }
   function assign(n) {
     const { left: left2, right, operator: op2 } = n;
-    const member6 = left2.type === "MemberExpression";
+    const member7 = left2.type === "MemberExpression";
     if (op2 === "=") {
-      if (member6 && !native3(left2)) {
+      if (member7 && !native3(left2)) {
         const [o, k] = spot3(left2);
-        return `${T}.set(${o},${k},${member6 && FN5.has(right.type) && PRIMS.test(src.slice(left2.property.start, left2.property.end)) ? (special = "asked", gen(right)) : gen(right)},${site2(n)})`;
+        return `${T}.set(${o},${k},${member7 && FN7.has(right.type) && PRIMS.test(src.slice(left2.property.start, left2.property.end)) ? (special = "asked", gen(right)) : gen(right)},${site2(n)})`;
       }
-      return `(${splice2(n, [rep(left2, member6 ? gen(left2) : pattern(left2)), rep(right, gen(right))])})`;
+      return `(${splice2(n, [rep(left2, member7 ? gen(left2) : pattern(left2)), rep(right, gen(right))])})`;
     }
     const bin = op2.slice(0, -1), logical = bin === "&&" || bin === "||" || bin === "??";
-    if (!member6 || native3(left2)) {
-      const L = member6 ? gen(left2) : left2.name;
+    if (!member7 || native3(left2)) {
+      const L = member7 ? gen(left2) : left2.name;
       if (!logical) return `(${L}=${T}.B(${JSON.stringify(bin)},${L},${gen(right)}))`;
       const set2 = `(${L}=${gen(right)})`;
       return bin === "&&" ? `(${T}.t(${L})?${set2}:${L})` : bin === "||" ? `(${T}.t(${L})?${L}:${set2})` : `(${L}!=null?${L}:${set2})`;
@@ -11006,8 +11395,8 @@ function compile(src, explain = false, page = null) {
   }
   const dirs = ast.body.filter((s) => s.directive);
   const body = splice2(ast, ast.body.map((s) => rep(s, gen(s))), 0, src.length);
-  const names3 = page === null ? "" : lend(ast, [page, ...lits.filter((l) => typeof l.value === "string").map((l) => l.value)], T + ".lend");
-  return { code: (strict ? '"use strict";' : "") + decl(temps) + names3 + body.replace(/^#!/, "//"), lits, sites, marks, ast, home: here };
+  const names4 = page === null ? "" : lend(ast, [page, ...lits.filter((l) => typeof l.value === "string").map((l) => l.value)], T + ".lend");
+  return { name: T, temps: tempN, code: (own4 ? '"use strict";' : "") + decl(temps) + names4 + body.replace(/^#!/, "//"), lits, sites, marks, ast, home: here };
 }
 
 // src/together.js
@@ -11163,10 +11552,10 @@ function inside3(leaf, y) {
 }
 
 // src/caption.js
-var member4 = (n) => n.type === "MemberExpression";
+var member5 = (n) => n.type === "MemberExpression";
 var TEXT = /^(textContent|innerText|innerHTML)$/;
 var LAYOUT = /^(pad(Start|End)|repeat|to(Fixed|Precision|String))$/;
-var printing = (n) => n.type === "CallExpression" && member4(n.callee) && (n.callee.object.name === "console" || n.callee.object.name === "document" && /^write/.test(n.callee.property.name));
+var printing = (n) => n.type === "CallExpression" && member5(n.callee) && (n.callee.object.name === "console" || n.callee.object.name === "document" && /^write/.test(n.callee.property.name));
 var words = (s) => /\p{L}{2}/u.test(s);
 var inside4 = (a, b) => a.start >= b.start && a.end <= b.end;
 var children2 = (n) => Object.values(n).flatMap((v) => Array.isArray(v) ? v : [v]).filter((c) => c && typeof c.type === "string");
@@ -11188,7 +11577,7 @@ function beside(ast, lit) {
     const p = path[i2];
     if (printing(p)) at2 = p;
     else if (p.type === "AssignmentExpression") {
-      if (p.right !== child || !member4(p.left) || !TEXT.test(p.left.property.name)) return null;
+      if (p.right !== child || !member5(p.left) || !TEXT.test(p.left.property.name)) return null;
       at2 = p;
     } else if (p.type === "CallExpression") {
       if (p.callee !== child) passed = true;
@@ -11201,7 +11590,8 @@ function beside(ast, lit) {
     if (s.type === "ExpressionStatement" && printing(s.expression) && spoken(s)) break;
     next2.push(s);
   }
-  return { at: at2, next: next2 };
+  const home2 = path.slice(0, i2 + 1).findLast((n) => /Function(Declaration|Expression)$/.test(n.type)) || ast;
+  return { at: at2, next: next2, home: home2 };
 }
 function numbers(from2, to) {
   if (from2.replace(/\d+/g, "#") !== to.replace(/\d+/g, "#")) return null;
@@ -11219,16 +11609,21 @@ function caption(ast, lits, c, root3, locked) {
   if (c.kind !== "text" || c.more?.length || !/^(str|tpl)$/.test(lit.kind) || typeof from2 !== "string" || !words(from2) || !root3 || !flat(root3).some((p) => p.t === "lit" && p.id === lit.id)) return null;
   const changed = numbers(from2, to), place3 = changed?.length && beside(ast, lit);
   if (!place3) return null;
-  const { at: at2, next: next2 } = place3, near2 = [at2, ...next2], names3 = new Set(all(at2, (n) => n.type === "Identifier").map((n) => n.name));
-  const made2 = all(ast, (n) => n.type === "VariableDeclarator" && n.id.type === "Identifier" && names3.has(n.id.name) && !!n.init && !/^(Array|Object)Expression$/.test(n.init.type)).map((n) => n.init);
-  const layout = new Set(near2.concat(made2).flatMap((r) => all(r, (n) => n.type === "CallExpression" && member4(n.callee) && LAYOUT.test(n.callee.property.name))).flatMap((n) => n.arguments.map((a) => a.start)));
+  const { at: at2, next: next2, home: home2 } = place3, near2 = [at2, ...next2], names4 = new Set(all(at2, (n) => n.type === "Identifier").map((n) => n.name));
+  const made2 = all(ast, (n) => n.type === "VariableDeclarator" && n.id.type === "Identifier" && names4.has(n.id.name) && !!n.init && !/^(Array|Object)Expression$/.test(n.init.type)).map((n) => n.init);
+  const layout = new Set(near2.concat(made2).flatMap((r) => all(r, (n) => n.type === "CallExpression" && member5(n.callee) && LAYOUT.test(n.callee.property.name))).flatMap((n) => n.arguments.map((a) => a.start)));
   const written5 = (n, where) => lits.find((l) => l !== lit && l.kind === "num" && Number(l.value) === n && !l.works && !layout.has(l.start) && !locked(l) && where.some((r) => inside4(l, r)));
   const upTo = (n, where) => where.flatMap((r) => all(r, (x) => x.type === "BinaryExpression" && x.right.type === "Literal" && (x.operator === "<=" && x.right.value === n - 1 || x.operator === "<" && x.right.value === n + 1)))[0];
   for (const { s, was, now: now2, at: t } of changed) {
     const word = around2(from2, s), then = around2(to, t);
     if (/^[\p{L}_$][\p{L}_$]+\d/u.test(word)) {
-      const find2 = (w) => near2.flatMap((r) => all(r, (n2) => n2.type === "Identifier" && n2.name.includes(w)))[0], n = find2(word);
-      if (n && !find2(then)) return n;
+      const find2 = (w, where) => where.flatMap((r) => all(r, (n2) => n2.type === "Identifier" && n2.name.includes(w)))[0], n = find2(word, near2);
+      if (n) {
+        if (!find2(then, near2)) return n;
+        continue;
+      }
+      const own4 = (w) => all(home2, (n2) => (n2.type === "Identifier" ? n2.name : n2.type === "Literal" ? n2.value : null) === w)[0], m = own4(word), l = m && lits.find((l2) => l2.kind === "str" && l2.start === m.start);
+      if (m && !(l && locked(l)) && !own4(then)) return m;
     } else if (/^\d+([-/.:]\d+){2,}$/.test(word)) {
       const find2 = (w) => lits.find((l2) => l2 !== lit && l2.kind === "str" && l2.value === w && !locked(l2) && near2.some((r) => inside4(l2, r))), l = find2(word);
       if (l && !find2(then)) return l;
@@ -11448,10 +11843,10 @@ async function settle(clock, { steps, until: until2, strict, signal }) {
   return { errors, steps: n, quiet: !clock.waiting };
 }
 function ownTimers(source2, ast) {
-  const made2 = /* @__PURE__ */ new Set(), at2 = [], names3 = (n) => {
+  const made2 = /* @__PURE__ */ new Set(), at2 = [], names4 = (n) => {
     if (!n) return;
     if (n.type === "Identifier") made2.add(n.name);
-    each(n, names3);
+    each(n, names4);
   };
   const each = (n, f) => {
     for (const k in n) {
@@ -11460,12 +11855,12 @@ function ownTimers(source2, ast) {
     }
   };
   (function walk3(n) {
-    if (n.type === "VariableDeclarator") names3(n.id);
+    if (n.type === "VariableDeclarator") names4(n.id);
     if (/Function|^Class/.test(n.type)) {
-      names3(n.id);
-      n.params?.forEach(names3);
+      names4(n.id);
+      n.params?.forEach(names4);
     }
-    if (n.type === "CatchClause") names3(n.param);
+    if (n.type === "CatchClause") names4(n.param);
     if (n.type === "MemberExpression" && !n.computed && n.object.type === "Identifier" && /^(window|self|globalThis)$/.test(n.object.name) && NAMES.includes(n.property.name)) at2.push(n);
     each(n, walk3);
   })(ast);
@@ -11648,9 +12043,9 @@ var rewrite = (q, to) => {
   const s = respell3(q.args[0].v, to), g = s === null ? [] : textGoals(q.args[0], s);
   return g.length === 1 && g[0].lit ? { ...g[0], date: true } : null;
 };
-function* written4(T2, t, test) {
-  for (const q of texts(T2)) {
-    const p = q === T2 ? null : plan(T2, q), go = (x) => p ? p.run(x) : x, gap = t - T2.v, l = local.of(q.v), steps = [0, 1, -1, 2, -2, 3, -3];
+function* written4(T, t, test) {
+  for (const q of texts(T)) {
+    const p = q === T ? null : plan(T, q), go = (x) => p ? p.run(x) : x, gap = t - T.v, l = local.of(q.v), steps = [0, 1, -1, 2, -2, 3, -3];
     const tries = p ? uniq(steps.flatMap((k) => [q.v + gap + k * 864e5, +new Date(l[0], l[1], l[2] + Math.round(gap / 864e5) + k, ...l.slice(3))])) : [t];
     const to = tries.find((x) => go(x) === t) ?? tries.find((x) => test(go(x)));
     const g = to === void 0 ? null : rewrite(q, to);
@@ -11678,9 +12073,9 @@ function measured(goals) {
 }
 function wanted(n, want) {
   const out = [];
-  for (const T2 of new Set(touched(n, want).flatMap((p) => [...reads(p)]))) {
-    const p = plan(n, T2), test = (t) => p.run(t) === want;
-    if (Number.isFinite(T2.v)) for (const t of moments(T2.v, test, String(want))) out.push({ T: T2, t, test });
+  for (const T of new Set(touched(n, want).flatMap((p) => [...reads(p)]))) {
+    const p = plan(n, T), test = (t) => p.run(t) === want;
+    if (Number.isFinite(T.v)) for (const t of moments(T.v, test, String(want))) out.push({ T, t, test });
   }
   return out;
 }
@@ -11688,10 +12083,10 @@ function dateGoals(n, want, clock) {
   const parts = touched(n, want), today = parts.filter((p) => clocked(p, clock));
   if (today.length) return today.map((num2) => ({ num: num2 }));
   if (!parts.some((p) => reads(p).size)) return null;
-  const found = wanted(n, want), at2 = found.map(({ T: T2, t, test }) => ({ num: T2, target: t, accept: (x) => x === t, test }));
+  const found = wanted(n, want), at2 = found.map(({ T, t, test }) => ({ num: T, target: t, accept: (x) => x === t, test }));
   const near2 = at2.map((g) => ({ ...g, accept: (x) => Math.abs(x - g.target) < 31 * 864e5 && g.test(x) }));
   const goals = [...at2.map((g) => ({ ...g, whole: true })), ...near2.map((g) => ({ ...g, whole: true })), ...near2];
-  for (const { T: T2, t, test } of found) goals.push(...written4(T2, t, test));
+  for (const { T, t, test } of found) goals.push(...written4(T, t, test));
   if (goals.length) return goals;
   return (typeof n.v === "number" ? [{ num: n, target: want, accept: (x) => x === want }] : textGoals(n, want)).filter((g) => g.lit || reads(g.num).size !== 1);
 }
@@ -11701,27 +12096,27 @@ var bits = (s) => String(s).split(/(\d+|\p{L}+)/u);
 var digits3 = (s) => /^\d+$/.test(s);
 var alike2 = (a, b) => digits3(a) && digits3(b) ? +a === +b : a.toLowerCase() === b.toLowerCase();
 var UNITS = ["year", "month", "day of the month", "hour", "minutes", "seconds", "milliseconds"];
-function meant(T2, p, was, want) {
+function meant(T, p, was, want) {
   const a = bits(was), w = bits(want);
   if (a.length !== w.length || a.some((x, i2) => !(i2 % 2) && x !== w[i2])) return null;
   const typed = (i2) => !alike2(a[i2], w[i2]);
   if (!a.some((_, i2) => i2 % 2 && typed(i2))) return String(was) === want ? null : { reads: String(was), same: true };
-  const words3 = a.every((x, i2) => !(i2 % 2) || !typed(i2) || !digits3(w[i2]) && !digits3(x)), month = a.map((x, i2) => i2 % 2 === 1 && !digits3(x) && !typed(i2) && unit(T2, p, was, i2)?.k === 1);
+  const words3 = a.every((x, i2) => !(i2 % 2) || !typed(i2) || !digits3(w[i2]) && !digits3(x)), month = a.map((x, i2) => i2 % 2 === 1 && !digits3(x) && !typed(i2) && unit(T, p, was, i2)?.k === 1);
   const loose2 = words3 ? () => true : (i2) => !digits3(a[i2]) && !month[i2];
   const fits = (v) => {
     if (v === void 0) return false;
     const b = bits(v);
     return b.length === w.length && b.every((x, i2) => !(i2 % 2) || alike2(x, w[i2]) || !typed(i2) && loose2(i2));
   };
-  const t = moments(T2.v, (t2) => fits(p.run(t2)), want)[0];
+  const t = moments(T.v, (t2) => fits(p.run(t2)), want)[0];
   return t === void 0 ? null : { reads: String(p.run(t)), others: bits(p.run(t)).some((x, i2) => i2 % 2 && !typed(i2) && !alike2(x, a[i2])) };
 }
-function unit(T2, p, was, i2) {
+function unit(T, p, was, i2) {
   const a = bits(was)[i2], n = +a, hits = [];
   for (const z of ZONES) {
-    const f = z.of(T2.v);
+    const f = z.of(T.v);
     for (let k = 0; k < 7; k++) for (const d of k === 3 ? [1, -1, 12, -12] : [1, -1, 2, -2]) {
-      const t = z.to(f.map((x, j) => j === k ? x + d : x)), b = Number.isFinite(t) && t !== T2.v && z.of(t).every((x, j) => j === k || x === f[j]) ? bits(p.run(t))[i2] : void 0;
+      const t = z.to(f.map((x, j) => j === k ? x + d : x)), b = Number.isFinite(t) && t !== T.v && z.of(t).every((x, j) => j === k || x === f[j]) ? bits(p.run(t))[i2] : void 0;
       if (b === void 0 || b === a) continue;
       if (!digits3(a)) hits.push({ k: k === 1 ? 1 : k === 2 ? 7 : k === 3 ? 3 : -1, f });
       else if (k === 1 && (n === f[1] || n === f[1] + 1)) hits.push({ k, f, from: n - f[1], to: n - f[1] + 11 });
@@ -11737,8 +12132,8 @@ function unit(T2, p, was, i2) {
   return hits.sort((x, y) => y.k - x.k)[0] || null;
 }
 var near = (s, i2) => s.length <= 90 ? s : (i2 > 30 ? "\u2026" : "") + s.slice(i2 > 30 ? i2 - 30 : 0, i2 + 60) + (i2 + 60 < s.length ? "\u2026" : "");
-function impossible(T2, p, was, want) {
-  const m = meant(T2, p, was, want), s = String(was);
+function impossible(T, p, was, want) {
+  const m = meant(T, p, was, want), s = String(was);
   let c = 0;
   while (c < s.length && s[c] === want[c]) c++;
   if (m) return !m.others ? `A date like that reads \u201C${near(m.reads, c)}\u201D here, so type that instead.` : { reads: m.reads, reason: `Its parts have to agree. A date like that reads \u201C${near(m.reads, c)}\u201D here, so type that instead.` };
@@ -11746,7 +12141,7 @@ function impossible(T2, p, was, want) {
   if (a.length !== w.length) return like2;
   let day = 0;
   for (let i2 = 1; i2 < a.length; i2 += 2) if (!alike2(a[i2], w[i2])) {
-    const x = unit(T2, p, was, i2);
+    const x = unit(T, p, was, i2);
     if (!x) return `The \u201C${a[i2]}\u201D is not the day, the month or any other part of the date itself, so a new date can\u2019t change it.`;
     if (!digits3(a[i2])) return x.k === 7 ? `\u201C${w[i2]}\u201D is not a day of the week here.` : x.k === 1 ? `\u201C${w[i2]}\u201D is not a month here.` : x.k === 3 ? `\u201C${w[i2]}\u201D is not a half of the day here, like \u201C${a[i2]}\u201D.` : like2;
     if (!digits3(w[i2])) return like2;
@@ -11767,13 +12162,13 @@ function dateWhy(n, want) {
   if (!at2) return null;
   const found = wanted(n, want);
   if (!found.length) {
-    const T2 = from2.find((T3) => Number.isFinite(T3.v));
-    const no = T2 && impossible(T2, plan(n, T2), n.v, String(want));
+    const T = from2.find((T2) => Number.isFinite(T2.v));
+    const no = T && impossible(T, plan(n, T), n.v, String(want));
     if (no?.reads) return { at: at2, ...no };
     return { at: at2, reason: no || "This is not a valid date, so there is no day to change." };
   }
-  const moved = found.map(({ T: T2, t }) => Math.min(...ZONES.map((z) => {
-    const a = z.of(T2.v), b = z.of(t);
+  const moved = found.map(({ T, t }) => Math.min(...ZONES.map((z) => {
+    const a = z.of(T.v), b = z.of(t);
     return a.filter((x, i2) => x !== b[i2]).length;
   })));
   return { at: at2, reason: Math.min(...moved) > 1 ? "That moves more than one part of it, and Backwrite found no single number or text in your code that does that. Try changing one part at a time." : "Backwrite found no single number or text in your code that moves it there." };
@@ -11783,7 +12178,7 @@ function dateWhy(n, want) {
 var AP = Array.prototype;
 var SP2 = String.prototype;
 var TP = Object.getPrototypeOf(Uint8Array.prototype);
-var all2 = (names3, ...from2) => new Set(names3.split(" ").flatMap((k) => from2.map((o) => o[k])).filter(Boolean));
+var all2 = (names4, ...from2) => new Set(names4.split(" ").flatMap((k) => from2.map((o) => o[k])).filter(Boolean));
 var SEARCH = all2("indexOf lastIndexOf search", AP, SP2, TP);
 var TEST = all2("findIndex findLastIndex", AP, TP);
 var KEYS = all2("keys", AP, TP);
@@ -11857,6 +12252,21 @@ function offers(was, asked, tried) {
     if (more && !out.has(says2)) out.set(says2, { ...c, reads: says2, more_: more });
   }
   return [...out.values()].sort((a, b) => a.more_ - b.more_).slice(0, 3).map(({ more_, ...c }) => c);
+}
+function spelled(p, now2) {
+  const x = human(now2), attempt8 = (f) => {
+    try {
+      return f();
+    } catch {
+      return void 0;
+    }
+  };
+  const ways = p.t === "fmt" && !p.plain && typeof p.num.v === "number" ? [p.f] : p.t === "fn" ? p.args.filter((a) => typeof a.v === "number").map((a) => (y) => p.f(...p.args.map((b) => b === a ? y : b.v))) : [];
+  if (Number.isFinite(x) && /\p{L}/u.test(p.v)) for (const f of ways) for (const y of [x, -x]) {
+    const s = attempt8(() => f(y));
+    if (typeof s === "string" && along(p.v, now2, s)) return s;
+  }
+  return null;
 }
 var root2 = (n) => {
   while (n.src && n.t !== "fmt") n = n.src;
@@ -12049,13 +12459,13 @@ function* numeral(v, now2, want) {
   if (!base) return null;
   let ways = /* @__PURE__ */ new Map([[0, ["", 0]]]);
   for (const [i2, c] of [...v].entries()) {
-    const next2 = /* @__PURE__ */ new Map(), put = (sum2, text, n) => {
-      const old = next2.get(sum2);
-      if (!old || old[1] > n) next2.set(sum2, [text, n]);
+    const next2 = /* @__PURE__ */ new Map(), put = (sum3, text, n) => {
+      const old = next2.get(sum3);
+      if (!old || old[1] > n) next2.set(sum3, [text, n]);
     };
-    for (const [sum2, [text, n]] of ways) {
-      put(sum2, text + c, n);
-      for (const [s, w] of worth[i2]) put(sum2 + w, text + s, n + 1);
+    for (const [sum3, [text, n]] of ways) {
+      put(sum3, text + c, n);
+      for (const [s, w] of worth[i2]) put(sum3 + w, text + s, n + 1);
     }
     if (next2.size > 2e4) return null;
     ways = next2;
@@ -12122,7 +12532,7 @@ function whyNot(root3, old, asked, tried, name) {
   return `${change2(t.c)} ${n > 1 ? `changes more than that, because it is used in ${n} parts of this text` : more ? "changes more than that" : "cannot reach that"}: it would read \u201C${around3(says2, text)}\u201D.${rounds(t)}`;
 }
 var rounds = (t) => t.turns ? " The loops in the code would also run a different number of times." : "";
-var BITS = /^(&|\||\^|<<|>>|>>>|~)$/;
+var BITS2 = /^(&|\||\^|<<|>>|>>>|~)$/;
 function mixed(parts) {
   parts = parts.filter((p) => p.t !== "lit" && p.t !== "k").slice(0, 8);
   if (parts.length < 2) return false;
@@ -12134,7 +12544,7 @@ function mixed(parts) {
     const n = stack.pop();
     if (!(n instanceof N) || seen.has(n)) continue;
     seen.add(n);
-    if (n.t === "op" && BITS.test(n.op)) bits3++;
+    if (n.t === "op" && BITS2.test(n.op)) bits3++;
     stack.push(...kids(n));
   }
   if (bits3 < 8) return false;
@@ -12306,6 +12716,11 @@ function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, force })
       if (r instanceof N) r.steps = m === void 0 ? counting : marks[m];
       return r;
     },
+    once(x, d, m) {
+      const r = base.once(x, d);
+      if (r instanceof N) r.steps = marks[m];
+      return r;
+    },
     upd(o, k, d, prefix, s, m) {
       const old = counting;
       counting = marks[m];
@@ -12336,6 +12751,10 @@ function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, force })
       return (typeof v === "object" || typeof v === "function") && hostGetter(v, name) ? origin(r, { kind: "outside", at: at2 }) : r;
     },
     it: (x, m) => isObj2(x) && (fed.get(x)?.start ?? fed.get(x)?.say) !== void 0 ? handed(x, lostAt(fed.get(x))) : /^\[object (Set|Map)( Iterator)?\]$/.test(Object.prototype.toString.call(x)) ? marked(x, mark2(m)) : base.it(x),
+    // A text handed to eval: what is written in it is not in the source as code.
+    did: (h, r) => called2(base.did(h, r), eval, void 0, [h.text], sites[h.s]),
+    lost: (v, s) => origin(v, { kind: "lost", at: sites[s] }),
+    X: (l, xs) => base.X(l, xs.map((x) => dated(x, "string"))),
     call: (f, a, s) => during(sites[s], () => called2(base.call(f, a, s), f, void 0, a, sites[s])),
     callm(o, k, a, s) {
       return during(sites[s], () => {
@@ -12550,7 +12969,11 @@ function why(source2, node, value, { lits, locked, goal, only, dates, raw, fake 
     if (goal || !(typeof p.v === "number" || p.t === "fmt") || typeof wanted2[i2] === "number" || !Number.isNaN(human(wanted2[i2])) || p.t === "fmt" && readBack(p.f, String(wanted2[i2]))) continue;
     const from2 = [...allLits(p)].map((i3) => lits[i3]);
     const one = from2.length === 1 ? from2[0] : null;
-    return { kind: "number", reason: `This is a number${one ? `, from ${nameLit(source2, one)}` : ""}, so it needs a number.`, ...one ? { where: place(source2, one) } : {} };
+    return { kind: "number", reason: `This is a number${one ? `, from ${nameLit(source2, one)}` : ""}, ${/\d/.test(wanted2[i2]) ? `and Backwrite can't read \u201C${around3(wanted2[i2], p.v)}\u201D as ${typeof (p.num ?? p).v === "bigint" ? "a whole one" : "one"}` : "so it needs a number"}.`, ...one ? { where: place(source2, one) } : {} };
+  }
+  if (parts.length === 1 && value !== void 0 && !goal && typeof node.v === "string" && typeof wanted2[0] === "string") {
+    const s = spelled(parts[0], wanted2[0]), at2 = s === null ? -1 : wholeAt(node, parts[0]);
+    if (at2 >= 0) return { kind: "format", reason: `With that number the code writes \u201C${around3(s, wanted2[0])}\u201D here, so type that instead.`, reads: node.v.slice(0, at2) + s + node.v.slice(at2 + parts[0].v.length) };
   }
   const tight = !goal && tooBig(source2, parts, wanted2);
   if (tight) return tight;
@@ -12571,6 +12994,14 @@ function why(source2, node, value, { lits, locked, goal, only, dates, raw, fake 
     if (r) return { ...r, unsure: true };
   }
   return null;
+}
+function wholeAt(node, part) {
+  let at2 = 0;
+  for (const p of flat(node)) {
+    if (p === part) return at2;
+    at2 += p.v.length;
+  }
+  return -1;
 }
 function jsonName(source2, node, text) {
   if (typeof node.v !== "string") return null;
@@ -12593,8 +13024,7 @@ function jsonName(source2, node, text) {
 function leftOver(p) {
   const n = p.t === "fmt" ? p.num : p;
   if (typeof n.v !== "number" || !n.v || Math.abs(n.v) > 1e-12) return null;
-  const gone = find(n, (x) => x.t === "op" && (x.op === "+" || x.op === "-") && x.args.length === 2 && x.v !== 0 && Math.abs(x.v) < 1e-14 * Math.abs(x.args[0].v))[0];
-  return gone ? { kind: "none", sure: true, reason: "This is as good as 0. The numbers behind it cancel out, and its digits are only what rounding left over." } : null;
+  return rest(n) ? { kind: "none", sure: true, reason: "This is as good as 0. Its digits are only what rounding left over." } : null;
 }
 function tooBig(source2, parts, wanted2) {
   for (const [i2, p] of parts.entries()) {
@@ -12611,20 +13041,21 @@ function both(source2, all3, d, lits) {
     const a2 = at2, b2 = at2 += p.v.length;
     return b2 > d.s && a2 < d.e;
   }).filter((p) => allLits(p).size);
+  const inner = (l) => !l.label || l.grows || l.works || l.tally || l.exponent || l.soft || l.never;
   const [a, b] = [hit[0], hit[hit.length - 1]].map((p) => {
     const ids = p ? [...allLits(p)] : [];
-    return ids.length === 1 && lits[ids[0]].label ? lits[ids[0]] : null;
+    return ids.length === 1 && !inner(lits[ids[0]]) ? lits[ids[0]] : null;
   });
   return a && b && a !== b ? `: ${nameLit(source2, a)} and ${nameLit(source2, b)}` : "";
 }
 function mark(x, top) {
-  const t = (x.tally ? x : x.args.find((a) => a.tally)).tally, direct = x === top || top.args?.includes(x) && tallied(top);
+  const t = (x.tally ? x : x.args.find((a) => a.tally)).tally, direct = x === top || top.args?.includes(x) && tallied(top, true);
   return { kind: "count", at: t, direct, first: t.first, plus: t.sort === "plus", ...t.is !== void 0 ? { when: t.is } : { steps: t.sort !== "given" } };
 }
 var LOST2 = ["lost", "outside", "random", "date", "name", "count", "comparison"];
 function sayMissing(source2, p, lits, unsure) {
   const rank2 = (o2) => LOST2.indexOf(o2.kind) + (o2.first ? 0.5 : o2.plus ? 0.7 : 0), top = p.t === "fmt" ? p.num : p;
-  const from2 = find(p, (x) => x.t === "origin" && LOST2.includes(x.o.kind) || x.steps || tallied(x)).map((x) => x.steps ? { kind: "count", steps: true, at: x.steps, direct: x === top } : x.o || mark(x, top));
+  const from2 = find(p, (x) => x.t === "origin" && LOST2.includes(x.o.kind) || x.steps || tallied(x, true)).map((x) => x.steps ? { kind: "count", steps: true, at: x.steps, direct: x === top } : x.o || mark(x, top));
   const o = from2.sort((a, b) => rank2(a) - rank2(b))[0], r = o && sayOrigin(source2, o, o.direct);
   if (r && o.kind === "count" && !o.direct && leaves(p).some((l) => l.t !== "lit" || l.v !== 0 && !l.tally && !/^(loop|seed|formula)$/.test(lits[l.id].role) && !(lits[l.id].begins && Math.abs(Number(l.v)) <= 1 && !/^(data|setting|arg)$/.test(lits[l.id].role)))) r.reason = r.reason.replace(/\.( It changes when .*| That number is not .*)?$/, "") + ", and from numbers in your code as well. Backwrite can't tell which one you would change.";
   if (r && /^This comes/.test(r.reason)) r.reason = r.reason.replace("This", "Part of this") + (unsure ? "" : " Changing the numbers around it would only fake the answer.");
@@ -12661,7 +13092,7 @@ function inTheWay(source2, goals, { lits, locked, only }) {
   }
   return null;
 }
-function flipped(source2, change2, before2, after, again2, works2) {
+function flipped(source2, change2, before2, after, again2, works2, key, asked) {
   const cands = [];
   for (const [k, c] of before2.choices) {
     const b = after.choices.get(k)?.seq || [], i2 = c.seq.findIndex((x, i3) => i3 < b.length && x !== b[i3]);
@@ -12671,7 +13102,9 @@ function flipped(source2, change2, before2, after, again2, works2) {
   for (const c of cands.slice(0, 6)) {
     if (!works2(again2(/* @__PURE__ */ new Map([[c.k, c.seq]])))) continue;
     const w = place(source2, c.at);
-    return { kind: "branch", where: w, reason: `Changing ${nameLit(source2, change2)} would get there, but then ${snippet(w.text)} (line ${w.line}) turns ${c.was ? "false" : "true"} and different code runs.` };
+    const now2 = key === void 0 ? void 0 : after.error ? "and the program stops" : after.find(key) ? `and this reads \u201C${around3(u(after.find(key).value), asked)}\u201D` : "and this is no longer shown";
+    const to = !now2 ? "" : ` to ${change2.kind === "number" ? change2.text : `\u201C${around3(change2.to, change2.from)}\u201D`}`;
+    return { kind: "branch", where: w, reason: `Changing ${nameLit(source2, change2.lit)}${to} turns ${snippet(w.text)} (line ${w.line}) ${c.was ? "false" : "true"}. Then different code runs, ${now2 ?? "so it would end up somewhere else"}.` };
   }
   return null;
 }
@@ -12746,14 +13179,14 @@ var short2 = (s) => {
 };
 function words2(keys, mine, other, own4, what) {
   const still = new Set([...other.there.keys()].filter((k) => k !== own4).map((k) => other.get(k))), edited = other.get(own4);
-  const names3 = keys.filter((k) => /^(text|log|return)$/.test(mine.there.get(k)) && (mine.get(k).trim() || mine.there.get(k) === "log")).map((k) => {
+  const names4 = keys.filter((k) => /^(text|log|return)$/.test(mine.there.get(k)) && (mine.get(k).trim() || mine.there.get(k) === "log")).map((k) => {
     const t = mine.get(k);
     return !t.trim() ? "an empty line" : (still.has(t) || t === edited ? "one " : "") + `\u201C${short2(t)}\u201D`;
   });
-  if (!names3.length) return "";
-  const list2 = names3.length > 3 ? [...names3.slice(0, 2), `${names3.length - 2} other outputs`] : names3;
+  if (!names4.length) return "";
+  const list2 = names4.length > 3 ? [...names4.slice(0, 2), `${names4.length - 2} other outputs`] : names4;
   const said = (list2.length > 1 ? list2.slice(0, -1).join(", ") + " and " : "") + list2[list2.length - 1];
-  return said[0].toUpperCase() + said.slice(1) + (names3.length > 1 ? " are " : " is ") + what + ".";
+  return said[0].toUpperCase() + said.slice(1) + (names4.length > 1 ? " are " : " is ") + what + ".";
 }
 
 // src/core.js
@@ -12840,16 +13273,16 @@ function editFor(leaf, x, lits) {
   const lit = lits[goal.lit.id], e = { lit, start: lit.start, end: lit.end, text: writeText(goal.text, lit), from: leaf.v, to: x, kind: "number", inText: true };
   return goal.key ? spread2(e, goal.key, goal.name, { id: lit.id, at: goal.at, to: goal.text }, lits) : e;
 }
-function execute(source2, code2, names3, values, rt) {
-  const f = new Function(...rt ? ["__t"] : [], ...names3, "return (function () {" + code2 + "\n}).call(this)");
+function execute(source2, code2, names4, values, rt) {
+  const f = new Function(...rt ? [rt.as] : [], ...names4, "return (function () {" + code2 + "\n}).call(this)");
   return f.call(void 0, ...rt ? [rt] : [], ...values);
 }
 var failure = (e) => {
   e = u(e);
   return e !== null && typeof e === "object" && "message" in e ? e : Object.assign(new Error("Uncaught " + show(e)), { thrown: e });
 };
-var plainRun = (...a) => apart(() => plainly(...a));
-function plainly(source2, opts, clock) {
+var plainRun = (...a) => apart(() => plainly2(...a));
+function plainly2(source2, opts, clock) {
   const env = opts.plainGlobals ? opts.plainGlobals() : { ...opts.globals || {} };
   const logs = [];
   let seed = 49734321;
@@ -12859,7 +13292,7 @@ function plainly(source2, opts, clock) {
     return seed / 4294967296;
   }, Math.random) } });
   for (const k of Object.getOwnPropertyNames(Math)) if (k !== "random") Object.defineProperty(math, k, { value: Math[k] });
-  const D2 = new Proxy(Date, { construct: (T2, a, C) => Reflect.construct(T2, a.length ? a : [now2()], C), get: (T2, k) => k === "now" ? now2 : Reflect.get(T2, k) });
+  const D2 = new Proxy(Date, { construct: (T, a, C) => Reflect.construct(T, a.length ? a : [now2()], C), get: (T, k) => k === "now" ? now2 : Reflect.get(T, k) });
   standFor(now2, Date.now);
   standFor(D2, Date);
   const con = new Proxy(console, { get: (c, k) => ["log", "info", "warn", "error", "debug"].includes(k) ? standFor((...a) => {
@@ -12916,7 +13349,7 @@ var Program = class _Program {
     this.ast = c.ast;
     opts.reset?.(source2);
     const env = x ? x.globals(c.ast) : opts.globals || {};
-    const r = createRuntime(c.lits, { carries: x && ((n) => n instanceof N && !onlyLabels(n)), source: source2, home: c.home, sites: c.sites, clock, maxLoops: most2?.loops ?? opts.maxLoops, maxCalls: most2?.calls, now: opts.now, window: opts.window, onLog: (k, a) => {
+    const r = createRuntime(c.lits, { carries: x && ((n) => n instanceof N && !onlyLabels(n)), source: source2, home: c.home, sites: c.sites, name: c.name, temps: c.temps, clock, maxLoops: most2?.loops ?? opts.maxLoops, maxCalls: most2?.calls, now: opts.now, window: opts.window, onLog: (k, a) => {
       if (r.phase.done) r.phase.late = true;
       this.logs.push(...a.map(show));
       if (opts.console) (opts.console[k] || opts.console.log)(...a);
@@ -13013,11 +13446,11 @@ var Program = class _Program {
     if (typeof n.v === "number") {
       const t = typeof value === "number" ? value : typedNumber(value);
       if (typeof value === "string" && value.trim() && Number(value) === n.v) return { goals: [], list: [], out, reason: `\u201C${value.trim()}\u201D is the same number as ${n.v}, so there is nothing to change.`, kind: "number" };
-      if (Number.isNaN(t) || typeof value !== "number" && (extra(value, n.v) || !Number.isFinite(n.v) && /\d/.test(value) && /[a-z]/i.test(value))) return { goals: [], list: [], out, reason: "This output is a number, so it needs a number.", kind: "number" };
+      if (Number.isNaN(t) || typeof value !== "number" && (extra(value, n.v) || !Number.isFinite(n.v) && /\d/.test(value) && /[a-z]/i.test(value))) return { goals: [], list: [], out, reason: unread(String(value)), kind: "number" };
       goals = dateGoals(n, t, clock) || [{ num: n, target: t, accept: (x) => x === t }, { num: n, target: t, accept: (x) => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }];
     } else if (isBig(n.v)) {
       const t = typedBig(value);
-      if (t === null) return { goals: [], list: [], out, reason: "This output is a whole number, so it needs a whole number.", kind: "number" };
+      if (t === null) return { goals: [], list: [], out, reason: unread(String(value), true), kind: "number" };
       goals = [{ num: n, target: t, accept: (x) => x === t }];
     } else goals = dateGoals(n, String(value), clock) || textGoals(n, String(value), together2);
     if (goals.some((g) => g.num?.d >= LOST)) {
@@ -13026,7 +13459,15 @@ var Program = class _Program {
     }
     const found = this.solve([...goals, ...measured(goals.filter((g) => g.num && g.accept && !g.test && !clocked(g.num, clock)))], n);
     if (found.clocked) return { goals, out, list: [], reason: "This is measured from the current date and time, not only from numbers in your code.", kind: "date" };
-    if (found.counted) return { goals, out, list: [], reason: goals.every((g) => g.num && touched(n, String(value)).some((p) => p === g.num || root2(p).num === g.num)) ? "This number comes from a counting loop, so there is no single value to change." : "The only change Backwrite found for this is to where a loop starts or stops, and that would change everything the loop does.", kind: "formula" };
+    const starts = found.counted && !found.list.length ? found.loops.filter((c) => c.leaf?.t === "lit" && c.goal === c.leaf && !c.inText) : [];
+    if (starts.length) {
+      for (const c of starts) {
+        c.works = true;
+        c.no = this.#silly("loop", c, { name: c.lit.label });
+      }
+      return { goals, out, ...found, list: starts };
+    }
+    if (found.counted) return { goals, out, list: [], reason: goals.every((g) => g.num && touched(n, String(value)).some((p) => p === g.num || root2(p).num === g.num)) ? "This number comes from a counting loop. The only change Backwrite found for it is to where the loop starts, and that would change everything the loop does." : "The only change Backwrite found for this is to where a loop starts or stops, and that would change everything the loop does.", kind: "formula" };
     const real2 = found.list.filter((c) => !fakes(c, c.goal));
     const start = !real2.length && found.list.find((c) => c.lit.nil && c.from === 0 && !empty2(n, c.leaf, true, kids));
     if (start) {
@@ -13053,7 +13494,7 @@ var Program = class _Program {
     return { goals, out, ...found, list: [...fair.filter((c) => !c.works), ...fair.filter((c) => c.works)] };
   }
   #silly(why2, c, more) {
-    return { kind: "formula", reason: says[why2](nameLit(this.source, /^(power|other|floor|counter|fold|bottom|memo|split)$/.test(why2) ? { ...c.lit, label: "" } : c.lit), more, ([a, b]) => snippet(this.source.slice(a, b))), where: place(this.source, c.lit), silly: true };
+    return { kind: "formula", reason: says[why2](nameLit(this.source, /^(power|other|floor|counter|fold|bottom|memo|split|whole|start|spot|loop)$/.test(why2) ? { ...c.lit, label: "" } : c.lit), more, ([a, b]) => snippet(this.source.slice(a, b))), where: place(this.source, c.lit), silly: true, .../^(whole|list)$/.test(why2) && { sure: true } };
   }
   /** Rank every literal change that meets one of these goals. */
   solve(goals, root3) {
@@ -13088,10 +13529,11 @@ var Program = class _Program {
     }
     const locked = this.opts.locked || (() => false);
     const counted = list2.length > 0 && list2.every((c) => c.lit.role === "loop");
-    for (let i2 = list2.length; i2--; ) if (list2[i2].lit.role === "loop") list2.splice(i2, 1);
-    const held = (c) => [c, ...c.more || []].filter((e) => locked(e.lit)), free = list2.filter((c) => !held(c).length);
-    for (const c of free) Object.assign(c, { role: c.inText ? !c.leaf.data && /[<>{:=]/.test(c.lit.value) && c.lit.kind === "tpl" ? "formula" : "data" : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf || c.node ? depth(root3, c.leaf || c.node) : 0, before: c.lit.raw });
-    return { list: [...rank(free.filter((c) => c.kind === "number" || c.date)), ...free.filter((c) => c.kind === "text" && !c.date)], counted, clocked: today.length > 0 && !list2.length, lockedOut: list2.length > free.length ? list2.flatMap(held).map((c) => c.lit) : null };
+    const looped = [];
+    for (let i2 = list2.length; i2--; ) if (list2[i2].lit.role === "loop") looped.unshift(...list2.splice(i2, 1));
+    const held = (c) => [c, ...c.more || []].filter((e) => locked(e.lit)), free = list2.filter((c) => !held(c).length), loops = looped.filter((c) => !held(c).length);
+    for (const c of [...free, ...loops]) Object.assign(c, { role: c.inText ? !c.leaf.data && /[<>{:=]/.test(c.lit.value) && c.lit.kind === "tpl" ? "formula" : "data" : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf || c.node ? depth(root3, c.leaf || c.node) : 0, before: c.lit.raw });
+    return { list: [...rank(free.filter((c) => c.kind === "number" || c.date)), ...free.filter((c) => c.kind === "text" && !c.date)], counted, loops, clocked: today.length > 0 && !list2.length, lockedOut: list2.length > free.length ? list2.flatMap(held).map((c) => c.lit) : null };
   }
   /** What was asked for, as it will be displayed. */
   #matches(out, value, was) {
@@ -13166,10 +13608,10 @@ var Program = class _Program {
     if (list2.length && !lit) return null;
     return why(this.source, n, void 0, { lits: this.lits, locked: this.opts.locked, dates: p.dates, goal, only: lit?.id });
   }
-  #flip(c, works2) {
+  #flip(c, works2, key, asked) {
     if (this.clock) return null;
     const src = splice(this.source, c), a = this.#labelled(), b = a && this.#labelled(src);
-    return b ? flipped(this.source, c.lit, a, b, (force) => this.#labelled(src, force), (q) => !!q && !q.error && works2(q)) : null;
+    return b ? flipped(this.source, c, a, b, (force) => this.#labelled(src, force), (q) => !!q && !q.error && works2(q), key, asked) : null;
   }
   /** Would changing this name hurt? It must not swallow another one, or leave behind code that still uses the old one. */
   #misnamed(c, p, key, before2, after) {
@@ -13377,14 +13819,14 @@ var Program = class _Program {
       if (reads2 !== void 0) back2 = yield { back: true };
       return { ...this.#no(no), ...choices.length && { choices }, program: back2 };
     }
-    if (!own4 && mode === "ask" && pick === void 0 && (list2.length > 1 || list2[0].works)) return { ok: false, ask: true, reason: list2.length > 1 ? "More than one change would work. Pick one." : list2[0].no.kind === "caption" ? `${list2[0].no.reason} Pick it if that is what you mean.` : "Only a number inside a formula could do this. Pick it if that is what you mean.", choices: list2, source: this.source, program: this };
+    if (!own4 && mode === "ask" && pick === void 0 && (list2.length > 1 || list2[0].works)) return { ok: false, ask: true, reason: list2.length > 1 ? "More than one change would work. Pick one." : list2[0].no.kind === "caption" || list2[0].lit.role === "loop" ? `${list2[0].no.reason} Pick it if that is what you mean.` : "Only a number inside a formula could do this. Pick it if that is what you mean.", choices: list2, source: this.source, program: this };
     const goal = own4?.reads ?? value, tries = own4 ? [own4] : pick !== void 0 ? [list2[pick]].filter(Boolean) : typeof mode === "function" ? [mode(list2)].filter(Boolean) : list2.filter((c, i2) => !c.works && list2.findIndex((o) => o.start === c.start && o.text === c.text) === i2).slice(0, 8);
     const only = pick !== void 0 || typeof mode === "function" ? [] : list2.filter((c) => c.works).slice(0, 3);
     tries.push(...only);
     const before2 = this.#snapshot(), tried = [], ran = { n: 0 };
     const does = [];
     let why2 = "", because = null, fails = null, broke = null, soft = null;
-    let kept = null, moved = false;
+    let kept = null, moved = false, slowed = false;
     const until2 = Date.now() + 2500, near2 = (c) => (o) => o !== c && (o.score === void 0 ? c.score === void 0 : Math.abs(o.score - c.score) < 1);
     for (const c of tries) {
       if (kept) {
@@ -13406,6 +13848,10 @@ var Program = class _Program {
           break;
         }
         if (!round) tried.push(this.#seen(c, p, out));
+        if (p.error instanceof TooLong) {
+          slowed = true;
+          break;
+        }
         if (p.error) {
           broke ||= { c, p };
           if (!this.error) fails ||= failed(this.source, c, p.error);
@@ -13426,7 +13872,7 @@ var Program = class _Program {
           key = elsewhere.key;
           break;
         }
-        edit = now2?.node && c.leaf?.t === "lit" ? p.options(out.key, value).list.find((o) => o.lit.id === c.lit.id) : null;
+        edit = now2?.node && c.leaf?.t === "lit" && c.lit.role !== "loop" ? p.options(out.key, value).list.find((o) => o.lit.id === c.lit.id) : null;
       }
       if (!ok) {
         if (c.name) because ||= this.#misnamed(c, null);
@@ -13465,13 +13911,13 @@ var Program = class _Program {
       }
       const back2 = yield { back: true };
       yield { labels: true };
-      const { silly: silly2, ...no } = soft.no, reason2 = does.length > 1 ? several(no.reason) : no.reason, choices = does.filter(neat);
-      return { ...this.#no(soft.no.kind !== "caption" && this.#cause("formula", target, value) || { ...no, reason: reason2, ...choices.length && { choices } }), program: back2 };
+      const { silly: silly2, sure, ...no } = soft.no, reason2 = does.length > 1 ? several(no.reason) : no.reason, choices = does.filter(neat);
+      return { ...this.#no(!sure && soft.no.kind !== "caption" && this.#cause("formula", target, value) || { ...no, reason: reason2, ...choices.length && { choices } }), program: back2 };
     }
     const found = !why2 && !because && mode === void 0 && pick === void 0 && (yield* this.#guess(out, value, goals, list2, ran));
     if (found) return found;
-    const slow = late(), soon = Math.min(until2, Date.now() + 1500);
-    for (const c of why2 || because ? [] : tries.slice(0, 3)) if (Date.now() < soon && (because = within(soon, () => attempt6(() => this.#flip(c, (q) => this.#matches(q.find(out.key), value)))))) break;
+    const slow = late() || slowed, soon = Math.min(until2, Date.now() + 1500);
+    for (const c of why2 || because ? [] : tries.slice(0, 3).filter((c2) => c2.lit.role !== "loop")) if (Date.now() < soon && (because = within(soon, () => attempt6(() => this.#flip(c, (q) => this.#matches(q.find(out.key), value), out.key, value))))) break;
     const back = yield { back: true };
     if (!because && !why2 && !slow && this.opts.held?.()) {
       for (const c of tries.slice(0, 3)) if (attempt6(() => this.#matches(this.#labelled(splice(this.source, c), void 0, void 0, true)?.find(out.key), value))) {
@@ -14397,8 +14843,8 @@ function numberIn(n) {
   if (!(n instanceof N)) return null;
   if (typeof n.v === "number") return { num: n, unit: "" };
   const parts = flat(n), nums = parts.filter((p) => p.t === "fmt");
-  const rest = parts.filter((p) => p.t !== "fmt").map((p) => p.v).join("").trim();
-  if (nums.length === 1 && !/\d/.test(rest)) return { num: nums[0].num, unit: rest };
+  const rest2 = parts.filter((p) => p.t !== "fmt").map((p) => p.v).join("").trim();
+  if (nums.length === 1 && !/\d/.test(rest2)) return { num: nums[0].num, unit: rest2 };
   if (!nums.length && /^-?[\d.]+[a-z%]*$/i.test(n.v.trim())) return { num: parseNode(n, parseFloat), unit: n.v.trim().replace(/^[-\d.]+/, "") };
   return null;
 }
@@ -14725,7 +15171,7 @@ function live(source2, opts = {}) {
     input.addEventListener("blur", () => close(true));
     hide();
   }
-  function given(e) {
+  function given2(e) {
     if (e.target.closest?.("a,button,input,select,textarea,label,summary,option,[onclick],[role=button],[tabindex],[contenteditable]") || win.getComputedStyle(e.target).cursor === "pointer") return false;
     const t = [...e.target.childNodes].find((n) => n.nodeType === 3 && n.data.trim() && inside5(rectOf({ el: n }), e.clientX, e.clientY));
     if (!t) return false;
@@ -14745,7 +15191,7 @@ function live(source2, opts = {}) {
     if (!text && !shape) {
       const flat2 = textAt(e.target, e.clientX, e.clientY, blind()), hs = stuckAt(e.target, e.clientX, e.clientY);
       if (flat2 || hs) drag = { x: e.clientX, y: e.clientY, flat: flat2, hs };
-      else if (e.isTrusted !== false && given(e)) drag = { x: e.clientX, y: e.clientY, html: true };
+      else if (e.isTrusted !== false && given2(e)) drag = { x: e.clientX, y: e.clientY, html: true };
       return;
     }
     drag = { x: e.clientX, y: e.clientY, text, shape, base: program, on: null, from: program.source, id: e.pointerId };
