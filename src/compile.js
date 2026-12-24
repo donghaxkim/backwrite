@@ -5,6 +5,7 @@ import { scanStarts } from './faking.js'
 import { scanTallies } from './tally.js'
 import { scanPlaces } from './honest.js'
 import { lend } from './inline.js'
+import { home, noteFor } from './functext.js'
 
 export const MARK = '/*backwrite*/'
 /** The same in strict code, where `this` stays a bare number or text. */
@@ -33,6 +34,8 @@ const isNeg = n => n.type === 'UnaryExpression' && n.operator === '-' && isNum(n
 
 /** Find every editable literal, with a role (how likely a person means it) and a label. */
 function annotate(ast, src) {
+  // What a function's text is when that is more than the function itself: `get x() { }`, or a whole class for its body.
+  const whole = new Map(), method = n => n.type === 'MethodDefinition' || n.type === 'Property' && (n.method || n.kind !== 'init')
   const lits = [], byNode = new Map(), reassigned = new Set(), names = []
   ;(function scan(n) {
     if (n.type === 'AssignmentExpression' && n.left.type === 'Identifier') reassigned.add(n.left.name)
@@ -78,6 +81,8 @@ function annotate(ast, src) {
   }
   ;(function walk(n, parent) {
     if (n.directive) return
+    if (method(n)) whole.set(n.value, [n.start + (n.static ? /^static(\s|\/\*[^]*?\*\/|\/\/.*)*/.exec(src.slice(n.start, n.end))[0].length : 0), n.end])
+    if (n.type === 'ClassBody') whole.set(n, [parent.start, parent.end])
     if (isNeg(n)) return add(n, 'num', -n.argument.value, n.start, n.end)
     if (isNum(n)) return add(n, 'num', n.value, n.start, n.end)
     if (isStr(n)) return add(n, 'str', n.value, n.start, n.end)
@@ -94,7 +99,7 @@ function annotate(ast, src) {
   })(ast, null)
   // Last, so that every other literal keeps its number.
   const nameIds = new Map(names.map(([node, l]) => [node, lits.push({ id: lits.length, ...l }) - 1]))
-  return { lits, byNode, nameIds }
+  return { lits, byNode, nameIds, whole }
 }
 
 /** `explain` adds the places of checks, counts and so on; see explain.js. Without it nothing extra is written.
@@ -107,7 +112,9 @@ export function compile(src, explain = false, page = null) {
     if (/'import' and 'export'/.test(e.message)) e.message = 'import and export are not supported yet. Paste a plain script.'
     throw e
   }
-  const { lits, byNode, nameIds } = annotate(ast, src)
+  const { lits, byNode, nameIds, whole } = annotate(ast, src), here = home(src)
+  /** Goes right before the last } of a function or class; see functext.js. */
+  const note = n => noteFor(here, ...(whole.get(n) || [n.start, n.end]))
   // Most programs never read names back, and then nothing has to be remembered about each object.
   const named = /\b(?:keys|entries|ownKeys|getOwnPropertyNames|in)\b/.test(src)
   const sites = [], marks = []
@@ -164,13 +171,13 @@ export function compile(src, explain = false, page = null) {
       const stmts = n.body.body.filter(s => !s.directive).map(s => rep(s, gen(s)))
       const head = [cut, cut, (dirs.length ? ';' : own) + (gives && gives !== 'plain' ? `const ${T}g=${T}.asked();` : '') + decl(temps)]
       const first = dirs.length ? [[n.body.start + 1, n.body.start + 1, own]] : []
-      text = splice(n, [...params, ...(n.computed ? [] : []), ...first, head, ...stmts])
+      text = splice(n, [...params, ...first, head, ...stmts, [n.body.end - 1, n.body.end - 1, note(n)]])
     } else {
       const from = n.params.length ? n.params[n.params.length - 1].end : n.start
       const arrow = src.slice(from, n.body.start).lastIndexOf('=>') + from + 2
       const body = gen(n.body)
       const inner = (gives ? `${T}.give(${gives === 'plain' ? 0 : T + '.asked()'},` : '') + splice(n, [rep(n.body, body)], arrow, n.end) + (gives ? ')' : '')
-      text = splice(n, [...params, [arrow, n.end, `{${own}${decl(temps)}return (${inner});}`]])
+      text = splice(n, [...params, [arrow, n.end, `{${own}${decl(temps)}return (${inner});${note(n)}}`]])
     }
     temps = outer; [strict, gives] = was
     return text
@@ -268,7 +275,7 @@ export function compile(src, explain = false, page = null) {
           return splice(n, [...(up ? [rep(n.superClass, `(${parent}=${up})`)] : []), rep(n.body, gen(n.body))])
         } finally { [strict, parent] = was }
       }
-      case 'ClassBody': return splice(n, [[n.start + 1, n.start + 1, MARK + (parent && !n.body.some(b => b.kind === 'constructor') ? `constructor(...a){${MARK}${T}.built(super(...(a=${T}.base(${parent},a))),a)}` : '')], ...n.body.map(b => rep(b, gen(b)))])
+      case 'ClassBody': return splice(n, [[n.start + 1, n.start + 1, MARK + (parent && !n.body.some(b => b.kind === 'constructor') ? `constructor(...a){${MARK}${T}.built(super(...(a=${T}.base(${parent},a))),a)}` : '')], ...n.body.map(b => rep(b, gen(b))), [n.end - 1, n.end - 1, note(n)]])
       case 'FunctionDeclaration': case 'FunctionExpression': case 'ArrowFunctionExpression': return fn(n)
       case 'Property': {
         if (n.shorthand) return src.slice(n.start, n.end)
@@ -401,5 +408,5 @@ export function compile(src, explain = false, page = null) {
   const dirs = ast.body.filter(s => s.directive)
   const body = splice(ast, ast.body.map(s => rep(s, gen(s))), 0, src.length)
   const names = page === null ? '' : lend(ast, [page, ...lits.filter(l => typeof l.value === 'string').map(l => l.value)], T + '.lend')
-  return { code: (strict ? '"use strict";' : '') + decl(temps) + names + body.replace(/^#!/, '//'), lits, sites, marks, ast }
+  return { code: (strict ? '"use strict";' : '') + decl(temps) + names + body.replace(/^#!/, '//'), lits, sites, marks, ast, home: here }
 }

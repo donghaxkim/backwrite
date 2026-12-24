@@ -9,6 +9,7 @@ import { bigOp, bigOps, isBig } from './bigint.js'
 import { letterCode } from './letters.js'
 import { borrow } from './inline.js'
 import { LOST, TURNS, begin, count, trail, watch } from './budget.js'
+import { asBound, pose, rawText, written as placeOf } from './functext.js'
 import { cutOf, note, rejoined, shownText, unpadded } from './whole.js'
 
 /** A traced value: `v` is the plain value; the rest says how it was made. `d` is how many steps lie under it at most (see budget.js). */
@@ -123,7 +124,7 @@ export const parseNode = (n, f) => {
   if (p.length === 1 && p[0].t === 'fmt' && p[0].plain && Object.is(p[0].num.v, v)) return p[0].num
   return mk('parse', v, { str: n, f })
 }
-export const num = x => x instanceof N ? (typeof x.v === 'string' ? parseNode(x, Number) : x) : x
+export const num = x => x instanceof N ? (typeof x.v === 'string' ? parseNode(x, Number) : typeof x.v === 'boolean' ? mk(x.t, Number(x.v), { o: x.o }) : x) : x
 
 /** Remove every trail, copying arrays and records only when they contain one. */
 export function deep(x, seen = new Map()) {
@@ -146,7 +147,7 @@ export function deep(x, seen = new Map()) {
 
 /** For showing: like `deep`, but instances of the program's own classes are copied too, since a console looks inside them. */
 function shown(root) {
-  const looks = x => typeof x === 'object' && x !== null && !shy.has(x) && !wraps.has(x) && (Array.isArray(x) || x instanceof Map || Object.prototype.toString.call(x) === '[object Object]' || !(x instanceof N) && typeof Object.getPrototypeOf(x)?.constructor === 'function' && String(Object.getPrototypeOf(x).constructor).includes(MARK) && !(x instanceof Error || x instanceof Date || x instanceof Set || x instanceof Promise || ArrayBuffer.isView(x)))
+  const looks = x => typeof x === 'object' && x !== null && !shy.has(x) && !wraps.has(x) && (Array.isArray(x) || x instanceof Map || Object.prototype.toString.call(x) === '[object Object]' || !(x instanceof N) && typeof Object.getPrototypeOf(x)?.constructor === 'function' && rawText(Object.getPrototypeOf(x).constructor).includes(MARK) && !(x instanceof Error || x instanceof Date || x instanceof Set || x instanceof Promise || ArrayBuffer.isView(x)))
   const each = (x, f) => { if (x instanceof Map) Map.prototype.forEach.call(x, f); else for (const k of Object.keys(x)) { const d = Object.getOwnPropertyDescriptor(x, k); if ('value' in d) f(d.value) } }
   if (root instanceof N || typeof root !== 'object' || root === null) return u(root)
   const seen = new Set([root]), list = [root]; let any = false
@@ -178,7 +179,7 @@ function hostSetter(o, k) {
   let r = false
   for (let q = p; q; q = Object.getPrototypeOf(q)) {
     const d = Object.getOwnPropertyDescriptor(q, k)
-    if (d) { r = !!d.set && /\[native code\]/.test(Function.prototype.toString.call(d.set)); break }
+    if (d) { r = !!d.set && /\[native code\]/.test(rawText(d.set)); break }
   }
   m.set(k, r)
   return r
@@ -218,7 +219,7 @@ export function createRuntime(lits, opts = {}) {
   const names = createNames(lits, id => rt.L(id))
   const ours = f => {
     let r = mine.get(f)
-    if (r === undefined) mine.set(f, r = Function.prototype.toString.call(f).includes(MARK))
+    if (r === undefined) mine.set(f, r = rawText(f).includes(MARK))
     return r
   }
   const cb = f => typeof f !== 'function' || ours(f) ? f : function (...a) { return invoke(f, this, a) }
@@ -247,7 +248,10 @@ export function createRuntime(lits, opts = {}) {
   const items = x => !(x instanceof N) ? edge.unboxed(x) : typeof x.v === 'string' ? Array.from(x.v.split(''), (_, i) => slice(x, i, i + 1)) : x.v
   const raw = (self, a, s, f) => f.apply(items(self), a.map(cb))
   const AP = Array.prototype
-  def(AP, 'push unshift splice concat slice map forEach reduce reduceRight flat flatMap reverse fill pop shift entries values at sort toSorted toReversed toSpliced with copyWithin', raw)
+  /** What is only put somewhere has to come out as the same thing, also when it is a function. */
+  const kept = (self, a, s, f) => f.apply(items(self), a)
+  def(AP, 'map forEach reduce reduceRight flatMap sort toSorted', raw)
+  def(AP, 'push unshift splice concat slice flat reverse fill pop shift entries values at toReversed toSpliced with copyWithin', kept)
   { const f = AP.push, old = special.get(f); special.set(f, (self, a, s) => a.length === 1 && typeof a[0] !== 'function' && Array.isArray(self) ? f.call(self, a[0]) : old(self, a, s, f)) }
   def(AP, 'filter find findIndex findLast findLastIndex some every', (self, a, s, f) => f.call(items(self), truthy(a[0]), a[1]))
   def(AP, 'includes indexOf lastIndexOf', (self, a, s, f) => { self = items(self); const l = new Array(self?.length >>> 0); for (let i = 0; i < l.length; i++) if (i in self) l[i] = u(self[i]); return f.apply(l, a.map(u)) })
@@ -264,14 +268,17 @@ export function createRuntime(lits, opts = {}) {
     Array.from({ length: u(self.length) }, (_, i) => self[i]).forEach((x, i) => { if (i) parts.push(sep); parts.push(x == null ? '' : text(x)) })
     return parts.some(p => p instanceof N) ? rejoined(cat(parts), parts.filter((x, i) => i % 2 === 0), u(sep)) : parts.join('')
   }
-  def(Array, 'from of', (self, a, s, f, k) => k === 'from' ? f.call(self, rt.it(a[0]), ...a.slice(1).map(cb)) : raw(self, a, s, f))
-  const plainArgs = (self, a, s, f) => f.apply(self, a.map(x => x instanceof N ? x.v : cb(x)))
+  def(Array, 'from of', (self, a, s, f, k) => k === 'from' ? f.call(self, rt.it(a[0]), ...a.slice(1).map(cb)) : kept(self, a, s, f))
+  const plainArgs = (self, a, s, f) => f.apply(self, a.map(x => u(x)))
   def(Object, Object.getOwnPropertyNames(Object).filter(k => typeof Object[k] === 'function').join(' '), plainArgs)
   def(Object.prototype, 'hasOwnProperty isPrototypeOf propertyIsEnumerable', plainArgs)
-  def(Reflect, Reflect.ownKeys(Reflect).filter(k => typeof k === 'string').join(' '), (self, a, s, f, k) => f.apply(self, a.map((x, i) => k === 'set' && i === 2 || k === 'apply' ? x : x instanceof N ? x.v : x)))
+  // The program's own Symbol.toStringTag is asked by the language itself, which gets a plain answer; `tag` is what it was.
+  let tag = null
+  def(Object.prototype, 'toString', (self, a, s, f) => { tag = null; const r = f.call(u(self)), t = tag; tag = null; return t instanceof N && r === `[object ${t.v}]` ? cat(['[object ', str(t), ']']) : r })
+  def(Reflect, Reflect.ownKeys(Reflect).filter(k => typeof k === 'string').join(' '), (self, a, s, f, k) => k === 'apply' && typeof a[0] === 'function' && isObj(a[2]) && !shy.has(a[2]) ? invoke(a[0], a[1], Array.from(edge.it(a[2])), s) : f.apply(self, a.map((x, i) => k === 'set' && i === 2 || k === 'apply' ? x : x instanceof N ? x.v : x)))
   def(WeakSet.prototype, 'add has delete', plainArgs)
   def(WeakMap.prototype, 'get has delete', plainArgs)
-  def(Object, 'values entries fromEntries keys freeze create defineProperty groupBy isFrozen getPrototypeOf', (self, a, s, f) => f.apply(self, a.map((x, i) => cb(i ? x : u(x)))))
+  def(Object, 'values entries fromEntries keys freeze create defineProperty groupBy isFrozen getPrototypeOf', (self, a, s, f) => f.apply(self, a.map((x, i) => i ? x : u(x))))
   def(Object, 'defineProperty', (self, a, s, f) => f.call(self, a[0], u(a[1]), Object.fromEntries(Object.entries(a[2]).map(([k, v]) => [k, k === 'value' ? v : u(v)]))))
   keepJson(special, { invoke, text, window: opts.window })
   def(Object, 'assign', (self, a, s, f) => {
@@ -291,9 +298,10 @@ export function createRuntime(lits, opts = {}) {
   def(Map.prototype, 'forEach', raw)
   def(Set.prototype, 'add has delete', (self, a, s, f) => f.call(self, u(a[0])))
   def(Set.prototype, 'forEach', raw)
-  def(WeakMap.prototype, 'set', raw)
+  def(WeakMap.prototype, 'set', kept)
   def(Promise.prototype, 'then catch finally', raw)
-  def(Promise, 'resolve reject all allSettled race any try', raw)
+  def(Promise, 'resolve reject all allSettled race any', kept)
+  def(Promise, 'try', (self, a, s, f) => f.call(self, cb(a[0]), ...a.slice(1)))
   def(Promise, 'withResolvers', (self, a, s, f) => { const r = f.call(self); takes.add(r.resolve).add(r.reject); return r })
   def(Array, 'fromAsync', (self, a, s, f) => f.call(self, a[0], ...a.slice(1).map(cb)))
   def(Object.getPrototypeOf(async function* () {}).prototype, 'next return throw', raw)
@@ -322,13 +330,30 @@ export function createRuntime(lits, opts = {}) {
   const numeric = x => { x = prim(x, 'number'); return x instanceof N ? num(x) : typeof x === 'bigint' ? x : Number(x) }
   const dates = trackDates({ N, mk, op, u, deep, numeric, prim, def, special, invoke, clock: today })
   const FP = Function.prototype
+  cleanup.push(pose()) // before anything asks for FP.toString
+  def(FP, 'toString', (self, a, s, f) => typeof self === 'function' ? code(self, f, s) : f.apply(u(self), a))
   special.set(FP.call, (self, a, s) => invoke(self, a[0], a.slice(1), s))
   special.set(FP.apply, (self, a, s) => invoke(self, a[0], Array.from(edge.it(a[1] || [])), s))
   special.set(FP.bind, (self, a) => {
     if (!ours(self) && !special.has(self)) return FP.bind.apply(self, a)
     const b = function (...r) { return new.target ? Reflect.construct(self, [...a.slice(1), ...r]) : invoke(self, a[0], [...a.slice(1), ...r]) }
-    mine.set(b, true); Object.defineProperty(b, 'name', { value: 'bound ' + self.name, configurable: true }); Object.defineProperty(b, 'length', { value: Math.max(0, self.length - Math.max(a.length - 1, 0)), configurable: true }); return b
+    asBound(b); mine.set(b, true); Object.defineProperty(b, 'name', { value: 'bound ' + self.name, configurable: true }); Object.defineProperty(b, 'length', { value: Math.max(0, self.length - Math.max(a.length - 1, 0)), configurable: true }); return b
   })
+  /** The text of a function. A number or text written inside it can be changed there. */
+  const texts = new WeakMap()
+  function code(f, ask, s) {
+    if (texts.has(f)) return texts.get(f)
+    const v = ask.call(f), at = placeOf(f), note = opts.carries && (text => mk('origin', text, { o: { kind: 'code', at: at?.home === opts.home ? at : opts.sites?.[s], own: !!at } }))
+    if (at?.home !== opts.home || v !== opts.source.slice(at.start, at.end)) return note ? note(v) : v
+    const inside = lits.filter(l => l.start >= at.start && l.end <= at.end && l.role !== 'loop' && l.value !== '' && (l.kind === 'num' ? l.raw === String(l.value) && typeof l.value === 'number' : l.kind === 'str' ? l.raw.slice(1, -1) === l.value : l.kind === 'tpl' && l.raw === l.value))
+    let r = note ? note(v) : v
+    if (inside.length && inside.length <= 500) {
+      const parts = [], put = to => { if (to > from) parts.push(note ? note(opts.source.slice(from, to)) : opts.source.slice(from, to)); from = to }; let from = at.start
+      for (const l of inside.sort((a, b) => a.start - b.start)) { const q = l.kind === 'str' ? 1 : 0; put(l.start + q); parts.push(rt.L(l.id)); from = l.end - q }
+      put(at.end); r = cat(parts)
+    }
+    texts.set(f, r); return r
+  }
   const G = opts.window || globalThis
   // A checking run has a clock of its own; see later.js. What is passed along to the callback keeps its trail.
   for (const [k, clear, extra = 1] of [['setTimeout', 'clearTimeout', 2], ['setInterval', 'clearInterval', 2], ['setImmediate', 'clearImmediate'], ['requestAnimationFrame', 'cancelAnimationFrame'], ['requestIdleCallback', 'cancelIdleCallback']]) {
@@ -475,8 +500,8 @@ export function createRuntime(lits, opts = {}) {
     }
     const f = v[k]
     if (typeof f !== 'function') throw new TypeError(where(site) + ' is not a function')
-    if (ours(f)) return Reflect.apply(f, !(o instanceof N) ? v : FP.toString.call(f).includes(STRICT) ? o : edge.box(o), a)
-    const r = f.apply(v, a.map(x => typeof x === 'function' ? (...y) => u(invoke(x, undefined, y)) : deep(x)))
+    if (ours(f)) return Reflect.apply(f, !(o instanceof N) ? v : rawText(f).includes(STRICT) ? o : edge.box(o), a)
+    const r = f.apply(v, a.map((x, i) => typeof x === 'function' && i === 1 && /^replace/.test(k) ? (...y) => u(invoke(x, undefined, y)) : deep(x)))
     if (o instanceof N && t === 'string' && (k === 'charCodeAt' || k === 'codePointAt')) return letterCode(o, u(a[0]), r) ?? r
     return t === 'string' && edge.word(o, k, a, r) || r
   }
@@ -609,7 +634,7 @@ export function createRuntime(lits, opts = {}) {
     built: (x, a) => a.names ? names.gave(x, a) : edge.built(noted(x, a), a),
     sup: (f, self, a, s) => typeof f === 'function' && /^(toString|valueOf)$/.test(f.name) ? directly(f, self, a, s) : invoke(f, self, a, s),
     asked: () => { const d = direct; direct = false; return d },
-    give: (d, x) => d ? x : u(x),
+    give: (d, x) => { if (d === 0) tag = x; return d ? x : u(x) },
     /** What goes to a built-in parent class. It would take a traced value for an object. */
     base(P, a) {
       if (P === Map || P === Set) return names.bare(P, a)

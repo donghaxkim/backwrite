@@ -206,3 +206,14 @@ test('text inside a label can be retyped, though a click on it also focuses its 
   await own('document.body.innerHTML = ["Lima", "Quito"].map(o => `<label><input type="radio" name="q"> ${o}</label>`).join("");')
   await f.locator('label').nth(1).click({ position: { x: 40, y: 10 } }); await p.keyboard.press('ControlOrMeta+A'); await p.keyboard.type('Cusco'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); assert.match(await code(), /"Cusco"/)
 })
+test('what an edit takes off the page is said in words', async () => {
+  await own('const score = 15, tax = score * 2;\nlet h = "<h2>Score " + score + "</h2><p>" + tax + "</p>";\nif (score > 10) h += "<b>High!</b>";\ndocument.body.innerHTML = h;')
+  await retype('h2', 'Score 5'); assert.match(await code(), /score = 5/); await honest()
+  assert.match(await said(), /1 other output changed too\. “High!” is no longer shown\./); assert.equal(await f.locator('b').count(), 0)
+  await retype('h2', 'Score 20'); assert.match(await said(), /1 other output changed too\. “High!” is now shown as well\./)
+})
+test('a page that shows its own code, through every door of the browser', async () => {
+  await own('const cube = x => x * 3;\nclass Box { open() { return "lid" } }\ndocument.body.innerHTML = `<pre>${cube}</pre><i></i>`;\ndocument.querySelector("i").textContent = Box;\nconst b = document.createElement("b"); b.append(Box.prototype.open); b.title = cube; document.body.append(b);')
+  assert.doesNotMatch(await said(), /cannot trace/); assert.deepEqual([await f.innerText('i'), await f.innerText('b'), await f.getAttribute('b', 'title')], ['class Box { open() { return "lid" } }', 'open() { return "lid" }', 'x => x * 3'])
+  await retype('pre', 'x => x * 4'); assert.match(await code(), /cube = x => x \* 4/); assert.equal(await f.getAttribute('b', 'title'), 'x => x * 4')
+})

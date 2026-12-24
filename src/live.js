@@ -204,7 +204,7 @@ export function live(source, opts = {}) {
     if (r.program) program = r.program
     hide(); lastHover = null
     picker?.refresh()
-    opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, where: r.where, kind: r.kind, source: program.source, changes: r.change ? [r.change, ...(r.change.more || [])] : [], choices: (r.choices || []).map(c => brief(c)), chosen: r.chosen, close: r.close, also: (r.also || []).length, moved: !!r.moved, settled: r.settled, commit: true, ...info })
+    opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, where: r.where, kind: r.kind, source: program.source, changes: r.change ? [r.change, ...(r.change.more || [])] : [], choices: (r.choices || []).map(c => brief(c)), chosen: r.chosen, close: r.close, also: (r.also || []).length, gone: (r.also || []).filter?.(a => a.from === undefined || a.to === undefined).length || 0, note: r.note || '', moved: !!r.moved, settled: r.settled, commit: true, ...info })
     return r
   }
   function edit(key, value, o) {

@@ -264,6 +264,17 @@ export function createEdge(c) {
   def(Symbol, 'keyFor', (self, a, s, f) => { const r = f.call(Symbol, u(a[0])); return r === undefined ? r : known(u(a[0])) || r })
   def(Symbol.prototype, 'toString', (self, a, s, f) => { const r = f.call(self), n = known(self); return n ? cat(['Symbol(', n, ')']) : r })
 
+  // ---- the words of a text: each is a stretch of it ----
+  const cutUp = new WeakMap(), word = (r, n) => { if (n && r) { r.segment = slice(n, r.index, r.index + r.segment.length); r.input = n } return r }
+  if (Intl.Segmenter) {
+    const P = Intl.Segmenter.prototype, list = Object.getPrototypeOf(new Intl.Segmenter().segment('')), steps = Object.getPrototypeOf(list[Symbol.iterator].call(new Intl.Segmenter().segment('')))
+    def(P, 'segment', (self, a, s, f) => { const n = text(a[0]), r = f.call(self, u(n)); if (has(n)) cutUp.set(r, n); return r })
+    def(list, 'containing', (self, a, s, f) => word(f.apply(self, a.map(plain)), cutUp.get(self)))
+    special.set(list[Symbol.iterator], (self, a, s, f) => { const r = f.call(self); if (cutUp.has(self)) cutUp.set(r, cutUp.get(self)); return r })
+    def(steps, 'next', (self, a, s, f) => { const r = f.call(self); word(r.value, cutUp.get(self)); return r })
+  }
+  function* words(x) { const n = cutUp.get(x); for (const r of x) yield word(r, n) }
+
   // ---- memory: what an object was handed, and what it reads back ----
   const kept = new WeakMap()
   const forgets = o => isPrim(o) || typeof o === 'function' || o.nodeType !== undefined || o === G || Array.isArray(o) || isRecord(o) || ArrayBuffer.isView(o) || /^\[object (Map|Set|Weak\w+|Date|RegExp|Promise|Intl\.\w+|Math|JSON|Console|console)\]$/.test(Object.prototype.toString.call(o))
@@ -422,7 +433,7 @@ export function createEdge(c) {
     else if (ArrayBuffer.isView(o)) { if (typeof k === 'number' || /^\d+$/.test(String(k))) put(o, +k, v) }
     else if (has(v) && typeof k === 'string' && !forgets(o)) keep(o, [v], k)
   }
-  const it = x => isPrim(x) ? x : boxed && boxes.has(x) ? boxes.get(x) : made.has(x) && kinds.get(G.URLSearchParams) === made.get(x).kind ? pairs(x) : shadow.has(x) ? walk(x) : x
+  const it = x => isPrim(x) ? x : boxed && boxes.has(x) ? boxes.get(x) : made.has(x) && kinds.get(G.URLSearchParams) === made.get(x).kind ? pairs(x) : shadow.has(x) ? walk(x) : cutUp.has(x) ? words(x) : x
 
   // ---- tagged templates ----
   const pieces = new Map()

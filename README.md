@@ -38,7 +38,9 @@ const result = program.edit(0, "$600");      // output 0 is the first thing logg
 result.ok       // true
 result.source   // const price = 200; ...
 result.choices  // every other change that would also work
-result.also     // other outputs that changed
+result.also     // other outputs that changed: [{ key, from, to }], where `to` is undefined for one that is gone
+                // and `from` for a new one
+result.note     // the gone and new ones in words, such as “High!” is no longer shown.
 result.reason   // when it can't: why, in a sentence
 result.where    // and where: { line, start, end, text } in your source, when known
 result.kind     // and a short code: "count", "date", "locked"...
@@ -64,7 +66,8 @@ The reason names the cause and its line, such as "This is a count of `list` (lin
 | `branch` | A check decided this, or the edit would make it go the other way |
 | `date`, `random` | The current date and time, a date that can't read that way, random numbers |
 | `lost` | It passed through something Backwrite can't work backwards through, such as `crypto` |
-| `name` | The name of a property, not its value |
+| `name` | The name of a property or a function, not its value |
+| `code` | The text of a function, printed by the program. Numbers and text inside it can be changed |
 | `outside` | It came from outside the code |
 | `fixed` | `true`, `false`, or a constant such as `Math.PI` |
 | `limit` | A maximum or minimum is in the way |
@@ -116,6 +119,7 @@ It works on lists written as `[...]` and on the lines of a text table. It refuse
 - `eval`, binary readers such as `DataView`, and a function that calls itself more than about 3,000 deep are not followed.
 - Programs heavy on JSON or dates run several times slower while Backwrite watches them.
 - Selecting a row in a very long list can be slow: about 2 seconds for 1,000 bars scaled to the tallest one.
+- So that a program can print its own functions, `Function.prototype.toString` is replaced while a program is alive. `program.dispose()` (or `destroy()` on what `live` returned) puts it back. A function logged to a browser's own console still shows Backwrite's version of the code.
 - Counts and lengths (`list.length`), yes/no results and data from outside have no trail back.
 - Several changes often give the same result. It makes a reasonable guess, shows the others, and can be told to ask.
 - "Exact" means the output reads as you typed it. If the program shows two decimals, the number behind it may have more.

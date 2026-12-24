@@ -1,6 +1,7 @@
 // JSON and structuredClone with the trail kept. The browser's own functions always do the work and decide every
 // shape, order and error; this only finds out where each value in their result came from and puts its trail back.
 import { N, K, mk, u, str, cat, flat, slice, deep, wraps } from './runtime.js'
+import { rawText } from './functext.js'
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k)
 const isNode = x => x instanceof N
@@ -151,7 +152,7 @@ function traceStringify(a, invoke) {
 }
 
 // ---- structuredClone ----
-const native = f => typeof f === 'function' && /\[native code\]/.test(Function.prototype.toString.call(f))
+const native = f => typeof f === 'function' && /\[native code\]/.test(rawText(f))
 /** Is this an ordinary record or an instance of a class written in the program, with nothing hidden inside? */
 function ordinary(x) {
   if (wraps.has(x)) return false
