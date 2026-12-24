@@ -60,6 +60,8 @@ The reason names the cause and its line, such as "This is a count of `list` (lin
 | `kind` | Cause |
 |---|---|
 | `count` | A length or size |
+| `caption` | Only the words would change: the code beside them uses the same number and would go on doing so. `choices` holds the change: `edit(0, value, { pick: 0 })` makes it anyway |
+| `formula` | Only a number that says how the answer is worked out, or a neutral start such as the 0 of an empty sum, could do it. Often in `choices` as well |
 | `comparison` | A yes/no answer |
 | `branch` | A check decided this, or the edit would make it go the other way |
 | `date`, `random` | The current date and time, a date that can't read that way, random numbers |

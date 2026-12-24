@@ -5,16 +5,26 @@
 //   first  the 0 or 1 that a reduce begins from. Shown on its own it means that the list was empty
 //   base   the 0 that a table filled in from its own earlier entries begins from: `best[0] = 0`, `best[j] = best[i] + d`
 //   table  one letter out of "0123456789..." or "abc...z". Two places would then stand for the same digit
-//   noise  a change of the last few digits of a fraction, got by moving something else a lot. Those digits are rounding
+//   noise  a change of the last few digits of a fraction, got by moving something else a lot. Those digits are rounding. Also
+//          got by moving a whole number that a function gives back by next to nothing
+//   dust   a whole number moved by next to nothing, so that rounding makes another whole number of the answer
+//   power  a whole exponent that becomes a fraction
+//   prefix the 0 of "0x" in front of a hexadecimal number
 // Made only when picked (`works`): a number that says how to work the answer out. `r * 180 / Math.PI`, `(a + b) / 2`,
 // `i + 1` and the long constants of a series have something to work on, and that is what a person means. With no other
 // way they are still handed back as `choices`, so a person can pick one. `13 % 5` has only numbers in it, so any of them
-// is as good, and "10 - used" is a number someone chose to start from.
+// is as good, and "10 - used" is a number someone chose to start from. The same goes for the starts and fallbacks in
+// neutral.js, for a caption whose number the code uses as well (caption.js), and for a 1 that is added up many times and
+// would become a long fraction. Each is tried before the refusal says that it would work.
+import { flat } from './runtime.js'
 import { kids, leaves, replay, textSource } from './solve.js'
+import { scanNeutral } from './neutral.js'
 
 const MATH = /^(\+|-|\*|\/|%|\*\*|<<|>>|>>>|&|\||\^)$/
 const TABLE = /0123456789|abcdefghijklmnopqrstuvwxyz/i
-const table = t => TABLE.test(t) && /^[\w+/=.-]+$/.test(t) && new Set(t).size === t.length
+// "346789" and "ABCDEFGHJKLMNPQRTUVWXY" are tables with some left out. No word is as long as that in order.
+const inOrder = t => (/^\d{5,}$/.test(t) || /^([a-z]{10,}|[A-Z]{10,})$/.test(t)) && [...t].every((c, i) => !i || c > t[i - 1])
+const table = t => inOrder(t) || TABLE.test(t) && /^[\w+/=.-]+$/.test(t) && new Set(t).size === t.length
 const FN = /Function(Declaration|Expression)$/
 const member = n => n.type === 'MemberExpression', owner = n => member(n) ? owner(n.object) : n.type === 'Identifier' ? n.name : undefined
 
@@ -32,11 +42,11 @@ function scanTables(ast, children) {
 
 /** Says of each literal what the code around it makes of it. */
 export function scanPlaces(ast, children) {
-  const tables = scanTables(ast, children)
+  const tables = scanTables(ast, children), neutral = scanNeutral(ast, children)
   // Math.PI and Number.EPSILON are numbers too, not something to work on.
   const named = n => member(n) && !n.computed && /^(Math|Number)$/.test(n.object.name) ? false : n.type === 'Identifier' ? !/^(Infinity|NaN|undefined|Math|Number)$/.test(n.name) : children(n).some(named)
   return (node, value, path) => {
-    const p = path[path.length - 1], out = {}
+    const p = path[path.length - 1], out = /^(number|bigint)$/.test(typeof value) ? neutral(node, value, path, named) : {}
     if (!p) return out
     if (p.type === 'LogicalExpression' && p.operator !== '&&' && p.right === node && (value === 0 || value === '')) out.never = 'blank'
     else if (typeof value !== 'number') return out
@@ -64,8 +74,15 @@ export function never(c, root) {
   const { lit } = c
   if (typeof lit.value === 'string' && table(lit.value) && within(root, n => n.t === 'sub' && n.v.length === 1 && textSource(n)?.id === lit.id)) return 'table'
   if (lit.never && !(lit.never === 'first' && c.from !== lit.value)) return lit.never
+  if (typeof lit.value === 'string' && /(^|[^\p{L}\p{N}])0[xob]$/iu.test(lit.value) && /\d[xob]$/i.test(c.to) && !/(^|\D)0[xob]$/i.test(c.to) && root) {
+    const parts = flat(root), i = parts.findIndex(p => p.t === 'lit' && p.id === lit.id); if (/^[\da-f]/i.test(parts[i + 1]?.v)) return 'prefix'
+  }
+  const split = c.kind === 'number' && Number.isInteger(c.from) && !Number.isInteger(c.to) && typeof c.to === 'number', little = split && Math.abs(c.to - c.from)
+  if (split && lit.exponent) return 'power'
+  if (split && lit.back && little <= 1e-9 * Math.max(1, Math.abs(c.from))) return 'noise'
   if (c.kind !== 'number' || !c.leaf || !c.goal || c.goal === c.leaf) return null
   const was = c.goal.v, now = replay(c.goal, c.leaf, c.to)
+  if (split && little <= 1e-6 && Number.isInteger(was) && Number.isInteger(now) && Math.abs(now - was) >= 1) return 'dust'
   return typeof was === 'number' && typeof now === 'number' && !Number.isInteger(was) && Math.abs(now - was) < 5e-14 * Math.abs(was) && Math.abs(c.to - c.from) * Math.abs(was) > 100 * Math.abs(now - was) * Math.abs(c.from) ? 'noise' : null
 }
 
@@ -77,12 +94,34 @@ export function works(c, root) {
   return !goesIn.length || !goesIn.every(l => within(root, n => n !== c.goal && (n === l || n.t === 'lit' && n.id === l.id), n => n.t === 'op' || n === c.goal))
 }
 
-/** The reason to give when nothing else is left. `code` names the place. */
+/** Why this change should only be made when a person picks it, or null: { why } with what `says` needs. */
+export function onlyPicked(c, root) {
+  if (works(c, root)) return { why: 'works' }
+  if (c.kind !== 'number' || c.inText) return null
+  const { soft } = c.lit, whole = c.goal || root, sums = () => within(whole, n => n.t === 'op')
+  if (soft && (soft.why !== 'entry' || sums())) return soft
+  // 17 to 18 by turning a 1 into 1.0588235294117647: something that was added to itself over and over, or it would come out whole.
+  if (c.from === 1 && !Number.isInteger(c.to) && String(c.to).length > 11 && c.goal && Number.isInteger(c.goal.v) && Number.isInteger(replay(c.goal, c.leaf, c.to)) && sums() && !within(c.goal, n => n.t === 'op' && n.op !== '+' || n.t === 'fn')) return { why: 'split', to: String(c.to) }
+  return null
+}
+
+/** The reason to give when nothing else is left. `code` names the place, `o` is what `onlyPicked` found and `quote` shows a piece of the source. */
 export const says = {
   blank: code => `This is ${code}, which stands for “nothing here”. The number or text you want has to come from what goes in.`,
   first: code => `Nothing was added up here, so this is only ${code}, which the sum begins from. It changes when there is something to add.`,
   base: code => `The only change that could do this is to ${code}, the empty start that everything after it builds on.`,
   table: code => `This letter is looked up in ${code}, a table of letters or digits. Changing it there would break the table.`,
   noise: () => 'Only the last digits would change, and those come from rounding, not from a number someone chose.',
+  dust: code => `The only change that could do this is to ${code}, moving it by next to nothing. It only works because the answer is rounded.`,
+  power: code => `The only change that could do this is to ${code}, making a fraction of a whole power. That is part of how the answer is worked out, not something that goes in.`,
+  prefix: code => `${code} says that a number in another notation follows, such as hexadecimal. It only means that with a 0.`,
+  other: (code, o, quote) => `The only change that could do this is to ${code}, which is used when ${quote(o.at)} is ${o.when}. It would then show up wherever that is so.`,
+  floor: (code, o, quote) => `The only change that could do this is to ${code} in ${quote(o.at)}, which is there to keep it from going ${o.least ? 'below' : 'above'} that.`,
+  counter: (code, o) => `The only change that could do this is to ${code}, where \`${o.name}\` starts to count. Everything counted after it would move as well.`,
+  fold: (code, o) => `The only change that could do this is to ${code}, which \`${o.name}\` begins from. What you want has to come from what is added to it.`,
+  bottom: (code, o) => `The only change that could do this is to ${code}, where \`${o.name}\` stops calling itself. All its other answers are built on that.`,
+  memo: (code, o) => `The only change that could do this is to ${code}, which \`${o.name}\` begins from. All its other answers are built on that.`,
+  entry: (code, o) => `The only change that could do this is to ${code}, one of the ${o.many} numbers in \`${o.name}\`. The code only looks things up in that table.`,
+  split: (code, o) => `The only change that could do this is to ${code}, making it ${o.to}, a fraction that happens to come out right.`,
   works: code => `The only change that could do this is to ${code}, which is part of how the answer is worked out, not something that goes in.`,
 }

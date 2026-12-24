@@ -71,6 +71,28 @@ export function* hunt(x0, y0, want) {
   }
   return null
 }
+/**
+ * "17 remainder 2" to "18 remainder 2", where only a check in the code ties the 17 to the 580 that was divided. The 580 does
+ * feed the other number in this text, so try that one: first until the 17 is an 18, then by as much as the other number is
+ * off. `read(x)` is asked for the whole text with x. Yields each x to run, and returns one that shows exactly `text`.
+ */
+export function* aside(x0, old, text) {
+  const NUM = /-?\d+(?:\.\d+)?/g, bare = s => s.replace(NUM, '#'), nums = s => (s.match(NUM) || []).map(Number), was = nums(old), want = nums(text)
+  const off = want.map((n, i) => n !== was[i] ? i : -1).filter(i => i >= 0), k = off[0]
+  if (bare(old) !== bare(text) || off.length !== 1 || was.length < 2 || ![...was, ...want].every(Number.isInteger)) return null
+  const up = want[k] > was[k], seen = new Map(); let left = 34
+  const ask = function* (x) { if (!seen.has(x)) { left--; const v = yield x; seen.set(x, typeof v === 'string' && bare(v) === bare(old) ? { v, n: nums(v) } : null) } return seen.get(x) }
+  const past = r => !r || (up ? r.n[k] >= want[k] : r.n[k] <= want[k])
+  for (const dir of [1, -1]) {
+    let near = x0, far = null
+    for (let step = 1; step <= 4096 && far === null && left > 8; step *= 2) { const r = yield* ask(x0 + dir * step); if (r && (up ? r.n[k] < was[k] : r.n[k] > was[k])) break; if (past(r)) far = x0 + dir * step; else near = x0 + dir * step }
+    while (far !== null && Math.abs(far - near) > 1 && left > 4) { const x = Math.round((near + far) / 2); if (past(yield* ask(x))) far = x; else near = x }
+    const r = far !== null && (yield* ask(far)); if (!r || r.n[k] !== want[k]) continue
+    if (r.v === text) return far
+    for (const d of new Set(want.map((n, i) => n - r.n[i]).filter(Boolean).flatMap(d => [d, -d]))) if (left > 0 && (yield* ask(far + d))?.v === text) return far + d
+  }
+  return null
+}
 /** The number standing where the edited number stood, in what the program shows now. */
 export function reader(old, text) {
   const d = diff(old, text), digit = /[\d.]/; let s = d.s, e = d.e
