@@ -1,4 +1,4 @@
-// EXPERIMENTAL. Expectations were written before the first run (see docs/react-first-run.txt).
+// EXPERIMENTAL. Expectations were written before the first run.
 // Each step is a real click, keystroke or drag in Chrome. After every step the final source goes
 // through esbuild's JSX transform and untouched React, and that page must equal the edited one.
 import test, { after, before } from 'node:test'; import assert from 'node:assert/strict'
