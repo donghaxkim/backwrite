@@ -1,0 +1,224 @@
+[
+ {
+  "id": "montillaandreajob-cmyk-Interactive-Busin-index",
+  "repo": "montillaandreajob-cmyk/Interactive-Business-KPI-Dashboard",
+  "page": "index.html",
+  "numbers": 33,
+  "scriptLines": 57,
+  "left": []
+ },
+ {
+  "id": "vdoshi8-turning-2025-into-dashboard-index",
+  "repo": "vdoshi8/turning-2025-into-dashboard",
+  "page": "index.html",
+  "numbers": 29,
+  "scriptLines": 455,
+  "left": []
+ },
+ {
+  "id": "DivyankBaluni-Analystics_Dashboard-index",
+  "repo": "DivyankBaluni/Analystics_Dashboard",
+  "page": "index.html",
+  "numbers": 16,
+  "scriptLines": 198,
+  "left": [
+   "https://cdn.jsdelivr.net/npm/chart.js"
+  ]
+ },
+ {
+  "id": "vpkkanishk7-Business-KPI-Dashboard--index",
+  "repo": "vpkkanishk7/Business-KPI-Dashboard-",
+  "page": "index.html",
+  "numbers": 22,
+  "scriptLines": 45,
+  "left": [
+   "https://cdn.jsdelivr.net/npm/chart.js"
+  ]
+ },
+ {
+  "id": "Shivamani-ragipani-KPI-Dashboard-Tracker-index",
+  "repo": "Shivamani-ragipani/KPI-Dashboard-Tracker",
+  "page": "index.html",
+  "numbers": 12,
+  "scriptLines": 464,
+  "left": [
+   "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"
+  ]
+ },
+ {
+  "id": "NomenaHarilazaRandria-Vanilla-JavaScript-index",
+  "repo": "NomenaHarilazaRandria/Vanilla-JavaScript-Developer-Dashboard",
+  "page": "index.html",
+  "numbers": 10,
+  "scriptLines": 409,
+  "left": []
+ },
+ {
+  "id": "shakir376-vanilla-js-productivity-dashbo-index",
+  "repo": "shakir376/vanilla-js-productivity-dashboard",
+  "page": "index.html",
+  "numbers": 37,
+  "scriptLines": 412,
+  "left": []
+ },
+ {
+  "id": "Ashik-Mahmud-multiline-invoice-index",
+  "repo": "Ashik-Mahmud/multiline-invoice",
+  "page": "index.html",
+  "numbers": 10,
+  "scriptLines": 173,
+  "left": []
+ },
+ {
+  "id": "mrsaiff-vanilla-js-invoice-app-index",
+  "repo": "mrsaiff/vanilla-js-invoice-app",
+  "page": "index.html",
+  "numbers": 11,
+  "scriptLines": 140,
+  "left": []
+ },
+ {
+  "id": "soumyajit2928-invoice-generator-index",
+  "repo": "soumyajit2928/invoice-generator",
+  "page": "index.html",
+  "numbers": 20,
+  "scriptLines": 34,
+  "left": []
+ },
+ {
+  "id": "afzaalahmedofficial3-gif-invoiceforge-index",
+  "repo": "afzaalahmedofficial3-gif/invoiceforge",
+  "page": "index.html",
+  "numbers": 33,
+  "scriptLines": 574,
+  "left": []
+ },
+ {
+  "id": "Ryadlagdim-invoiceflow-index",
+  "repo": "Ryadlagdim/invoiceflow",
+  "page": "index.html",
+  "numbers": 18,
+  "scriptLines": 2150,
+  "left": []
+ },
+ {
+  "id": "sierre1337-acp-invoice-generator-index",
+  "repo": "sierre1337/acp-invoice-generator",
+  "page": "index.html",
+  "numbers": 23,
+  "scriptLines": 710,
+  "left": [
+   "https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"
+  ]
+ },
+ {
+  "id": "tayab-pabel-shopping-cart-index",
+  "repo": "tayab-pabel/shopping-cart",
+  "page": "index.html",
+  "numbers": 21,
+  "scriptLines": 70,
+  "left": []
+ },
+ {
+  "id": "ezechias1-invoice-generator-index",
+  "repo": "ezechias1/invoice-generator",
+  "page": "index.html",
+  "numbers": 25,
+  "scriptLines": 460,
+  "left": []
+ },
+ {
+  "id": "vckhanhitiu1-ShoppingCartWithVanillaJava-index",
+  "repo": "vckhanhitiu1/ShoppingCartWithVanillaJavascript",
+  "page": "index.html",
+  "numbers": 27,
+  "scriptLines": 56,
+  "left": []
+ },
+ {
+  "id": "codebro01-Javascript-Complete-Shopping-C-html-index",
+  "repo": "codebro01/Javascript-Complete-Shopping-Cart-Project-Made-with-Vanilla-JS-CSS-HTML-",
+  "page": "html/index.html",
+  "numbers": 46,
+  "scriptLines": 397,
+  "left": [
+   "https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.1/jquery.min.js",
+   "../font-awesome/all.js"
+  ]
+ },
+ {
+  "id": "jordan1908-gif-JavaScript-Shopping-Cart--index",
+  "repo": "jordan1908-gif/JavaScript-Shopping-Cart-Feature",
+  "page": "index.html",
+  "numbers": 11,
+  "scriptLines": 186,
+  "left": [
+   "https://unpkg.com/ionicons@4.5.10-0/dist/ionicons.js"
+  ]
+ },
+ {
+  "id": "JeetSaru-Fly-To-Shopping-Cart-Animation--index",
+  "repo": "JeetSaru/Fly-To-Shopping-Cart-Animation-With-Vanilla-JavaScript-",
+  "page": "index.html",
+  "numbers": 20,
+  "scriptLines": 82,
+  "left": []
+ },
+ {
+  "id": "spielhoelle-shopping-cart-index",
+  "repo": "spielhoelle/shopping-cart",
+  "page": "index.html",
+  "numbers": 25,
+  "scriptLines": 213,
+  "left": [
+   "https://code.jquery.com/jquery-3.2.1.min.js",
+   "assets/javascript/popper.min.js",
+   "assets/javascript/bootstrap.min.js"
+  ]
+ },
+ {
+  "id": "ivandj0h-ShoppingCart-index",
+  "repo": "ivandj0h/ShoppingCart",
+  "page": "index.html",
+  "numbers": 9,
+  "scriptLines": 94,
+  "left": [
+   "./assets/js/jquery-3.4.1.min.js",
+   "./assets/js/bootstrap.min.js"
+  ]
+ },
+ {
+  "id": "asadbekme-shopping-cart-index",
+  "repo": "asadbekme/shopping-cart",
+  "page": "index.html",
+  "numbers": 20,
+  "scriptLines": 178,
+  "left": []
+ },
+ {
+  "id": "devmaster1987-expense-tracker-index",
+  "repo": "devmaster1987/expense-tracker",
+  "page": "index.html",
+  "numbers": 8,
+  "scriptLines": 391,
+  "left": [
+   "https://cdn.jsdelivr.net/npm/chart.js"
+  ]
+ },
+ {
+  "id": "projectbrady-PricingCalculator-index",
+  "repo": "projectbrady/PricingCalculator",
+  "page": "index.html",
+  "numbers": 16,
+  "scriptLines": 46,
+  "left": []
+ },
+ {
+  "id": "suneelkumar7983-dynamic-booking-calculat-index",
+  "repo": "suneelkumar7983/dynamic-booking-calculator",
+  "page": "index.html",
+  "numbers": 8,
+  "scriptLines": 2,
+  "left": []
+ }
+]
