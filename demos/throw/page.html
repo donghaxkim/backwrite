@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>backwrite: drag a moment of an animation</title>
+<meta name="description" content="Take hold of a moving ball at a later moment, put it somewhere else, and the numbers in the code change so that it gets there.">
+<style>/*FONTS*/
+:root{--carbon:#20296b;--deep:#171e52;--sheet:#fff;--desk:#d9e0f0;--ink:#12173d;--mark:#ffe45c;--pale:#c9d1ff;--blue:#3546d6;--ui:"Familjen Grotesk Variable",ui-sans-serif,system-ui,sans-serif;--code:"Commit Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.4 var(--ui);display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh}
+header{display:flex;align-items:center;gap:6px 22px;padding:12px 20px;flex-wrap:wrap}
+.name{font-size:25px;font-weight:700;letter-spacing:-.03em;margin:0;line-height:1}.pitch{margin:0}
+nav{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
+button{font:inherit;color:inherit;border:0;background:none;padding:7px 11px;border-radius:7px;cursor:pointer}
+nav button:hover,.tools button:hover{background:#ffffff80}nav button[aria-current=true]{background:var(--carbon);color:#fff}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);min-height:0;padding:0 20px}
+.copy{background:var(--carbon);color:#eef0ff;display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0;border-radius:10px 0 0 10px;overflow:hidden}
+.sheet{background:var(--sheet);display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0;border-radius:0 10px 10px 0;overflow:hidden}
+.stage{position:relative;min-height:0;display:grid;place-items:end center;overflow:hidden}
+canvas{display:block;touch-action:pan-y;cursor:default}canvas.near{cursor:grab}canvas.held{cursor:grabbing}canvas:focus-visible{outline-offset:-3px}
+.editor{position:relative;overflow:auto;min-height:0}
+.editor pre,.editor textarea{font:14.5px/1.6 var(--code);font-variant-ligatures:none;margin:0;padding:20px 24px;white-space:pre;tab-size:2;border:0;letter-spacing:0}
+.editor pre{pointer-events:none;min-height:100%;width:max-content;min-width:100%}
+.editor textarea{position:absolute;inset:0;width:100%;height:100%;min-width:100%;background:none;color:transparent;caret-color:#fff;resize:none;outline:none;overflow:hidden}
+.editor textarea::selection{background:#6f80ff70}
+.k{color:#9db0ff}.s{color:#a9ecd0}.n{color:#ffd9a0}.c{color:#8c97d1}
+mark{background:var(--mark);color:#171e52;border-radius:3px;box-shadow:0 0 0 1.5px var(--mark);font-weight:700}mark span{color:inherit}
+.receipt{background:var(--deep);padding:13px 24px 15px;min-height:128px;display:flex;flex-direction:column;gap:9px;max-height:44vh;overflow:auto;font-size:15.5px}
+.receipt p{margin:0;max-width:62ch}.receipt code{font:14px var(--code)}.was{text-decoration:line-through;color:#aab4ee}.now{background:var(--mark);color:#171e52;padding:1px 5px;border-radius:3px;font-weight:700}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.row button{background:#ffffff1c;padding:4px 10px;font-size:14.5px}.row button:hover{background:#ffffff33}.row span{color:var(--pale)}
+.row button[aria-pressed=true]{background:var(--pale);color:var(--deep)}.row button svg{width:11px;height:12px;margin-right:6px;vertical-align:-1px}
+.receipt :focus-visible{outline-color:var(--mark)}
+.say{min-height:3em;display:flex;flex-direction:column;gap:8px;justify-content:center}
+.tools{display:flex;gap:2px 6px;flex-wrap:wrap;align-items:center;padding:9px 14px;background:#edf1fa;font-size:15px}
+.tools button:hover{background:#d4dcf0}.tools button:disabled{opacity:.42;cursor:default;background:none}.tools button[aria-pressed=true]{background:var(--carbon);color:#fff}
+.tools input{flex:1 1 130px;accent-color:var(--blue);min-width:110px;height:24px}
+#play{min-width:58px}
+footer{padding:9px 20px 11px;font-size:14px;color:#3c4470}footer p{margin:0}
+[hidden]{display:none!important}
+@media(max-width:800px){body{height:auto;min-height:100dvh;display:block}nav{margin-left:-11px}nav button{padding:7px 9px}header{padding:14px 16px 10px}main{grid-template-columns:minmax(0,1fr);padding:0 10px}.sheet{order:-1;border-radius:10px 10px 0 0}.stage{display:block}.copy{border-radius:0 0 10px 10px;grid-template-rows:auto auto}.receipt{order:-1;padding:12px 16px 14px;max-height:none}.say{min-height:4.6em}.editor pre,.editor textarea{font-size:13px;padding:16px}footer{padding:10px 16px 20px}.tools input{order:1;flex-basis:100%;margin:4px 8px}}
+@media(max-height:760px) and (min-width:801px){.receipt{min-height:112px}.editor pre,.editor textarea{font-size:13.5px;padding:14px 22px}}
+</style></head><body>
+<header><h1 class="name">backwrite</h1><p class="pitch">Drag a later moment. The code works out how to get there.</p><nav aria-label="Examples"></nav></header>
+<main>
+<section class="copy" aria-label="Source code"><div class="editor"><pre aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="JavaScript source"></textarea></div><div class="receipt"><div class="say" aria-live="polite"></div><div class="row locks" role="group" aria-label="Numbers that stay as they are"></div></div></section>
+<section class="sheet" aria-label="Animation"><div class="stage"><canvas tabindex="0" role="img" aria-label="The animation. The arrow keys move the shape at this moment."></canvas></div>
+<div class="tools"><button id="play">Play</button><input type="range" id="time" min="0" value="0" aria-label="Moment"><button id="hold" aria-pressed="false">Hold the top</button><button id="undo" disabled>Undo</button></div></section>
+</main>
+<footer><p>The idea of dragging a moving object at a later moment goes back to Popović et al. (2000); editing programs through their output to Sketch-n-Sketch.</p></footer>
+<script>window.PRESETS=/*PRESETS*/;window.WORKER=/*WORKER*/;</script><script>/*PAGE*/</script></body></html>
