@@ -19,67 +19,67 @@ var keywords$1 = {
 var keywordRelationalOperator = /^in(stanceof)?$/;
 var nonASCIIidentifierStart = new RegExp("[" + nonASCIIidentifierStartChars + "]");
 var nonASCIIidentifier = new RegExp("[" + nonASCIIidentifierStartChars + nonASCIIidentifierChars + "]");
-function isInAstralSet(code, set) {
+function isInAstralSet(code2, set) {
   var pos = 65536;
   for (var i2 = 0; i2 < set.length; i2 += 2) {
     pos += set[i2];
-    if (pos > code) {
+    if (pos > code2) {
       return false;
     }
     pos += set[i2 + 1];
-    if (pos >= code) {
+    if (pos >= code2) {
       return true;
     }
   }
   return false;
 }
-function isIdentifierStart(code, astral) {
-  if (code < 65) {
-    return code === 36;
+function isIdentifierStart(code2, astral) {
+  if (code2 < 65) {
+    return code2 === 36;
   }
-  if (code < 91) {
+  if (code2 < 91) {
     return true;
   }
-  if (code < 97) {
-    return code === 95;
+  if (code2 < 97) {
+    return code2 === 95;
   }
-  if (code < 123) {
+  if (code2 < 123) {
     return true;
   }
-  if (code <= 65535) {
-    return code >= 170 && nonASCIIidentifierStart.test(String.fromCharCode(code));
+  if (code2 <= 65535) {
+    return code2 >= 170 && nonASCIIidentifierStart.test(String.fromCharCode(code2));
   }
   if (astral === false) {
     return false;
   }
-  return isInAstralSet(code, astralIdentifierStartCodes);
+  return isInAstralSet(code2, astralIdentifierStartCodes);
 }
-function isIdentifierChar(code, astral) {
-  if (code < 48) {
-    return code === 36;
+function isIdentifierChar(code2, astral) {
+  if (code2 < 48) {
+    return code2 === 36;
   }
-  if (code < 58) {
+  if (code2 < 58) {
     return true;
   }
-  if (code < 65) {
+  if (code2 < 65) {
     return false;
   }
-  if (code < 91) {
+  if (code2 < 91) {
     return true;
   }
-  if (code < 97) {
-    return code === 95;
+  if (code2 < 97) {
+    return code2 === 95;
   }
-  if (code < 123) {
+  if (code2 < 123) {
     return true;
   }
-  if (code <= 65535) {
-    return code >= 170 && nonASCIIidentifier.test(String.fromCharCode(code));
+  if (code2 <= 65535) {
+    return code2 >= 170 && nonASCIIidentifier.test(String.fromCharCode(code2));
   }
   if (astral === false) {
     return false;
   }
-  return isInAstralSet(code, astralIdentifierStartCodes) || isInAstralSet(code, astralIdentifierCodes);
+  return isInAstralSet(code2, astralIdentifierStartCodes) || isInAstralSet(code2, astralIdentifierCodes);
 }
 var TokenType = function TokenType2(label2, conf) {
   if (conf === void 0) conf = {};
@@ -207,15 +207,15 @@ var getKeyword = keywordMap ? function(name) {
 };
 var lineBreak = /\r\n?|\n|\u2028|\u2029/;
 var lineBreakG = new RegExp(lineBreak.source, "g");
-function isNewLine(code) {
-  return code === 10 || code === 13 || code === 8232 || code === 8233;
+function isNewLine(code2) {
+  return code2 === 10 || code2 === 13 || code2 === 8232 || code2 === 8233;
 }
-function nextLineBreak(code, from2, end) {
-  if (end === void 0) end = code.length;
+function nextLineBreak(code2, from2, end) {
+  if (end === void 0) end = code2.length;
   for (var i2 = from2; i2 < end; i2++) {
-    var next2 = code.charCodeAt(i2);
+    var next2 = code2.charCodeAt(i2);
     if (isNewLine(next2)) {
-      return i2 < end - 1 && next2 === 13 && code.charCodeAt(i2 + 1) === 10 ? i2 + 2 : i2 + 1;
+      return i2 < end - 1 && next2 === 13 && code2.charCodeAt(i2 + 1) === 10 ? i2 + 2 : i2 + 1;
     }
   }
   return -1;
@@ -239,12 +239,12 @@ var regexpCache = /* @__PURE__ */ Object.create(null);
 function wordsRegexp(words) {
   return regexpCache[words] || (regexpCache[words] = new RegExp("^(?:" + words.replace(/ /g, "|") + ")$"));
 }
-function codePointToString(code) {
-  if (code <= 65535) {
-    return String.fromCharCode(code);
+function codePointToString(code2) {
+  if (code2 <= 65535) {
+    return String.fromCharCode(code2);
   }
-  code -= 65536;
-  return String.fromCharCode((code >> 10) + 55296, (code & 1023) + 56320);
+  code2 -= 65536;
+  return String.fromCharCode((code2 >> 10) + 55296, (code2 & 1023) + 56320);
 }
 var loneSurrogate = /(?:[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF])/;
 var Position = function Position2(line, col) {
@@ -2075,13 +2075,13 @@ pp$7.parseAssignableListItem = function(allowModifiers) {
 pp$7.parseBindingListItem = function(param) {
   return param;
 };
-pp$7.parseMaybeDefault = function(startPos, startLoc, left) {
-  left = left || this.parseBindingAtom();
+pp$7.parseMaybeDefault = function(startPos, startLoc, left2) {
+  left2 = left2 || this.parseBindingAtom();
   if (this.options.ecmaVersion < 6 || !this.eat(types$1.eq)) {
-    return left;
+    return left2;
   }
   var node = this.startNodeAt(startPos, startLoc);
-  node.left = left;
+  node.left = left2;
   node.right = this.parseMaybeAssign();
   return this.finishNode(node, "AssignmentPattern");
 };
@@ -2400,31 +2400,31 @@ pp$5.parseMaybeAssign = function(forInit, refDestructuringErrors, afterLeftParse
     this.potentialArrowAt = this.start;
     this.potentialArrowInForAwait = forInit === "await";
   }
-  var left = this.parseMaybeConditional(forInit, refDestructuringErrors);
+  var left2 = this.parseMaybeConditional(forInit, refDestructuringErrors);
   if (afterLeftParse) {
-    left = afterLeftParse.call(this, left, startPos, startLoc);
+    left2 = afterLeftParse.call(this, left2, startPos, startLoc);
   }
   if (this.type.isAssign) {
     var node = this.startNodeAt(startPos, startLoc);
     node.operator = this.value;
     if (this.type === types$1.eq) {
-      left = this.toAssignable(left, false, refDestructuringErrors);
+      left2 = this.toAssignable(left2, false, refDestructuringErrors);
     }
     if (!ownDestructuringErrors) {
       refDestructuringErrors.parenthesizedAssign = refDestructuringErrors.trailingComma = -1;
-      if (refDestructuringErrors.shorthandAssign >= left.start) {
+      if (refDestructuringErrors.shorthandAssign >= left2.start) {
         refDestructuringErrors.shorthandAssign = -1;
       }
-      if (refDestructuringErrors.doubleProto >= left.start) {
+      if (refDestructuringErrors.doubleProto >= left2.start) {
         refDestructuringErrors.doubleProto = -1;
       }
     }
     if (this.type === types$1.eq) {
-      this.checkLValPattern(left);
+      this.checkLValPattern(left2);
     } else {
-      this.checkLValSimple(left);
+      this.checkLValSimple(left2);
     }
-    node.left = left;
+    node.left = left2;
     this.next();
     node.right = this.parseMaybeAssign(forInit);
     if (oldDoubleProto > -1) {
@@ -2448,7 +2448,7 @@ pp$5.parseMaybeAssign = function(forInit, refDestructuringErrors, afterLeftParse
   if (oldTrailingComma > -1) {
     refDestructuringErrors.trailingComma = oldTrailingComma;
   }
-  return left;
+  return left2;
 };
 pp$5.parseMaybeConditional = function(forInit, refDestructuringErrors) {
   var startPos = this.start, startLoc = this.startLoc;
@@ -2474,7 +2474,7 @@ pp$5.parseExprOps = function(forInit, refDestructuringErrors) {
   }
   return expr.start === startPos && expr.type === "ArrowFunctionExpression" ? expr : this.parseExprOp(expr, startPos, startLoc, -1, forInit);
 };
-pp$5.parseExprOp = function(left, leftStartPos, leftStartLoc, minPrec, forInit) {
+pp$5.parseExprOp = function(left2, leftStartPos, leftStartLoc, minPrec, forInit) {
   var prec = this.type.binop;
   if (prec != null && (!forInit || this.type !== types$1._in)) {
     if (prec > minPrec) {
@@ -2487,21 +2487,21 @@ pp$5.parseExprOp = function(left, leftStartPos, leftStartLoc, minPrec, forInit) 
       this.next();
       var startPos = this.start, startLoc = this.startLoc;
       var right = this.parseExprOp(this.parseMaybeUnary(null, false, false, forInit), startPos, startLoc, prec, forInit);
-      var node = this.buildBinary(leftStartPos, leftStartLoc, left, right, op2, logical || coalesce);
+      var node = this.buildBinary(leftStartPos, leftStartLoc, left2, right, op2, logical || coalesce);
       if (logical && this.type === types$1.coalesce || coalesce && (this.type === types$1.logicalOR || this.type === types$1.logicalAND)) {
         this.raiseRecoverable(this.start, "Logical expressions and coalesce expressions cannot be mixed. Wrap either by parentheses");
       }
       return this.parseExprOp(node, leftStartPos, leftStartLoc, minPrec, forInit);
     }
   }
-  return left;
+  return left2;
 };
-pp$5.buildBinary = function(startPos, startLoc, left, right, op2, logical) {
+pp$5.buildBinary = function(startPos, startLoc, left2, right, op2, logical) {
   if (right.type === "PrivateIdentifier") {
     this.raise(right.start, "Private identifier can only be left side of binary expression");
   }
   var node = this.startNodeAt(startPos, startLoc);
-  node.left = left;
+  node.left = left2;
   node.operator = op2;
   node.right = right;
   return this.finishNode(node, logical ? "LogicalExpression" : "BinaryExpression");
@@ -4100,10 +4100,10 @@ pp$1.regexp_groupSpecifier = function(state) {
       state.raise("Invalid group");
     }
     var trackDisjunction = this.options.ecmaVersion >= 16;
-    var known2 = state.groupNames[state.lastStringValue];
-    if (known2) {
+    var known3 = state.groupNames[state.lastStringValue];
+    if (known3) {
       if (trackDisjunction) {
-        for (var i2 = 0, list2 = known2; i2 < list2.length; i2 += 1) {
+        for (var i2 = 0, list2 = known3; i2 < list2.length; i2 += 1) {
           var altID = list2[i2];
           if (!altID.separatedFrom(state.branchID)) {
             state.raise("Duplicate capture group name");
@@ -4114,7 +4114,7 @@ pp$1.regexp_groupSpecifier = function(state) {
       }
     }
     if (trackDisjunction) {
-      (known2 || (state.groupNames[state.lastStringValue] = [])).push(state.branchID);
+      (known3 || (state.groupNames[state.lastStringValue] = [])).push(state.branchID);
     } else {
       state.groupNames[state.lastStringValue] = true;
     }
@@ -4309,9 +4309,9 @@ pp$1.regexp_eatRegExpUnicodeEscapeSequence = function(state, forceU) {
           117
           /* u */
         ) && this.regexp_eatFixedHexDigits(state, 4)) {
-          var trail2 = state.lastIntValue;
-          if (trail2 >= 56320 && trail2 <= 57343) {
-            state.lastIntValue = (lead - 55296) * 1024 + (trail2 - 56320) + 65536;
+          var trail3 = state.lastIntValue;
+          if (trail3 >= 56320 && trail3 <= 57343) {
+            state.lastIntValue = (lead - 55296) * 1024 + (trail3 - 56320) + 65536;
             return true;
           }
         }
@@ -4506,16 +4506,16 @@ pp$1.regexp_classContents = function(state) {
 };
 pp$1.regexp_nonEmptyClassRanges = function(state) {
   while (this.regexp_eatClassAtom(state)) {
-    var left = state.lastIntValue;
+    var left2 = state.lastIntValue;
     if (state.eat(
       45
       /* - */
     ) && this.regexp_eatClassAtom(state)) {
       var right = state.lastIntValue;
-      if (state.switchU && (left === -1 || right === -1)) {
+      if (state.switchU && (left2 === -1 || right === -1)) {
         state.raise("Invalid character class");
       }
-      if (left !== -1 && right !== -1 && left > right) {
+      if (left2 !== -1 && right !== -1 && left2 > right) {
         state.raise("Range out of order in character class");
       }
     }
@@ -4628,13 +4628,13 @@ pp$1.regexp_classSetExpression = function(state) {
 pp$1.regexp_eatClassSetRange = function(state) {
   var start = state.pos;
   if (this.regexp_eatClassSetCharacter(state)) {
-    var left = state.lastIntValue;
+    var left2 = state.lastIntValue;
     if (state.eat(
       45
       /* - */
     ) && this.regexp_eatClassSetCharacter(state)) {
       var right = state.lastIntValue;
-      if (left !== -1 && right !== -1 && left > right) {
+      if (left2 !== -1 && right !== -1 && left2 > right) {
         state.raise("Range out of order in character class");
       }
       return true;
@@ -4720,11 +4720,11 @@ pp$1.regexp_classStringDisjunctionContents = function(state) {
   return result;
 };
 pp$1.regexp_classString = function(state) {
-  var count = 0;
+  var count2 = 0;
   while (this.regexp_eatClassSetCharacter(state)) {
-    count++;
+    count2++;
   }
-  return count === 1 ? CharSetOk : CharSetString;
+  return count2 === 1 ? CharSetOk : CharSetString;
 };
 pp$1.regexp_eatClassSetCharacter = function(state) {
   var start = state.pos;
@@ -4940,19 +4940,19 @@ pp.nextToken = function() {
     this.readToken(this.fullCharCodeAtPos());
   }
 };
-pp.readToken = function(code) {
-  if (isIdentifierStart(code, this.options.ecmaVersion >= 6) || code === 92) {
+pp.readToken = function(code2) {
+  if (isIdentifierStart(code2, this.options.ecmaVersion >= 6) || code2 === 92) {
     return this.readWord();
   }
-  return this.getTokenFromCode(code);
+  return this.getTokenFromCode(code2);
 };
 pp.fullCharCodeAt = function(pos) {
-  var code = this.input.charCodeAt(pos);
-  if (code <= 55295 || code >= 56320) {
-    return code;
+  var code2 = this.input.charCodeAt(pos);
+  if (code2 <= 55295 || code2 >= 56320) {
+    return code2;
   }
   var next2 = this.input.charCodeAt(pos + 1);
-  return next2 <= 56319 || next2 >= 57344 ? code : (code << 10) + next2 - 56613888;
+  return next2 <= 56319 || next2 >= 57344 ? code2 : (code2 << 10) + next2 - 56613888;
 };
 pp.fullCharCodeAtPos = function() {
   return this.fullCharCodeAt(this.pos);
@@ -5076,11 +5076,11 @@ pp.readToken_slash = function() {
   }
   return this.finishOp(types$1.slash, 1);
 };
-pp.readToken_mult_modulo_exp = function(code) {
+pp.readToken_mult_modulo_exp = function(code2) {
   var next2 = this.input.charCodeAt(this.pos + 1);
   var size2 = 1;
-  var tokentype = code === 42 ? types$1.star : types$1.modulo;
-  if (this.options.ecmaVersion >= 7 && code === 42 && next2 === 42) {
+  var tokentype = code2 === 42 ? types$1.star : types$1.modulo;
+  if (this.options.ecmaVersion >= 7 && code2 === 42 && next2 === 42) {
     ++size2;
     tokentype = types$1.starstar;
     next2 = this.input.charCodeAt(this.pos + 2);
@@ -5090,21 +5090,21 @@ pp.readToken_mult_modulo_exp = function(code) {
   }
   return this.finishOp(tokentype, size2);
 };
-pp.readToken_pipe_amp = function(code) {
+pp.readToken_pipe_amp = function(code2) {
   var next2 = this.input.charCodeAt(this.pos + 1);
-  if (next2 === code) {
+  if (next2 === code2) {
     if (this.options.ecmaVersion >= 12) {
       var next22 = this.input.charCodeAt(this.pos + 2);
       if (next22 === 61) {
         return this.finishOp(types$1.assign, 3);
       }
     }
-    return this.finishOp(code === 124 ? types$1.logicalOR : types$1.logicalAND, 2);
+    return this.finishOp(code2 === 124 ? types$1.logicalOR : types$1.logicalAND, 2);
   }
   if (next2 === 61) {
     return this.finishOp(types$1.assign, 2);
   }
-  return this.finishOp(code === 124 ? types$1.bitwiseOR : types$1.bitwiseAND, 1);
+  return this.finishOp(code2 === 124 ? types$1.bitwiseOR : types$1.bitwiseAND, 1);
 };
 pp.readToken_caret = function() {
   var next2 = this.input.charCodeAt(this.pos + 1);
@@ -5113,9 +5113,9 @@ pp.readToken_caret = function() {
   }
   return this.finishOp(types$1.bitwiseXOR, 1);
 };
-pp.readToken_plus_min = function(code) {
+pp.readToken_plus_min = function(code2) {
   var next2 = this.input.charCodeAt(this.pos + 1);
-  if (next2 === code) {
+  if (next2 === code2) {
     if (next2 === 45 && !this.inModule && this.input.charCodeAt(this.pos + 2) === 62 && (this.lastTokEnd === 0 || lineBreak.test(this.input.slice(this.lastTokEnd, this.pos)))) {
       this.skipLineComment(3);
       this.skipSpace();
@@ -5128,17 +5128,17 @@ pp.readToken_plus_min = function(code) {
   }
   return this.finishOp(types$1.plusMin, 1);
 };
-pp.readToken_lt_gt = function(code) {
+pp.readToken_lt_gt = function(code2) {
   var next2 = this.input.charCodeAt(this.pos + 1);
   var size2 = 1;
-  if (next2 === code) {
-    size2 = code === 62 && this.input.charCodeAt(this.pos + 2) === 62 ? 3 : 2;
+  if (next2 === code2) {
+    size2 = code2 === 62 && this.input.charCodeAt(this.pos + 2) === 62 ? 3 : 2;
     if (this.input.charCodeAt(this.pos + size2) === 61) {
       return this.finishOp(types$1.assign, size2 + 1);
     }
     return this.finishOp(types$1.bitShift, size2);
   }
-  if (next2 === 33 && code === 60 && !this.inModule && this.input.charCodeAt(this.pos + 2) === 45 && this.input.charCodeAt(this.pos + 3) === 45) {
+  if (next2 === 33 && code2 === 60 && !this.inModule && this.input.charCodeAt(this.pos + 2) === 45 && this.input.charCodeAt(this.pos + 3) === 45) {
     this.skipLineComment(4);
     this.skipSpace();
     return this.nextToken();
@@ -5148,16 +5148,16 @@ pp.readToken_lt_gt = function(code) {
   }
   return this.finishOp(types$1.relational, size2);
 };
-pp.readToken_eq_excl = function(code) {
+pp.readToken_eq_excl = function(code2) {
   var next2 = this.input.charCodeAt(this.pos + 1);
   if (next2 === 61) {
     return this.finishOp(types$1.equality, this.input.charCodeAt(this.pos + 2) === 61 ? 3 : 2);
   }
-  if (code === 61 && next2 === 62 && this.options.ecmaVersion >= 6) {
+  if (code2 === 61 && next2 === 62 && this.options.ecmaVersion >= 6) {
     this.pos += 2;
     return this.finishToken(types$1.arrow);
   }
-  return this.finishOp(code === 61 ? types$1.eq : types$1.prefix, 1);
+  return this.finishOp(code2 === 61 ? types$1.eq : types$1.prefix, 1);
 };
 pp.readToken_question = function() {
   var ecmaVersion2 = this.options.ecmaVersion;
@@ -5183,18 +5183,18 @@ pp.readToken_question = function() {
 };
 pp.readToken_numberSign = function() {
   var ecmaVersion2 = this.options.ecmaVersion;
-  var code = 35;
+  var code2 = 35;
   if (ecmaVersion2 >= 13 && this.pos < this.input.length - 1) {
     ++this.pos;
-    code = this.fullCharCodeAtPos();
-    if (isIdentifierStart(code, true) || code === 92) {
+    code2 = this.fullCharCodeAtPos();
+    if (isIdentifierStart(code2, true) || code2 === 92) {
       return this.finishToken(types$1.privateId, this.readWord1());
     }
   }
-  this.raise(this.pos, "Unexpected character '" + codePointToString(code) + "'");
+  this.raise(this.pos, "Unexpected character '" + codePointToString(code2) + "'");
 };
-pp.getTokenFromCode = function(code) {
-  switch (code) {
+pp.getTokenFromCode = function(code2) {
+  switch (code2) {
     // The interpretation of a dot depends on whether it is followed
     // by a digit or another two dots.
     case 46:
@@ -5261,7 +5261,7 @@ pp.getTokenFromCode = function(code) {
     // Quotes produce strings.
     case 34:
     case 39:
-      return this.readString(code);
+      return this.readString(code2);
     // Operators are parsed inline in tiny state machines. '=' (61) is
     // often referred to. `finishOp` simply skips the amount of
     // characters it is given as second argument, and returns a token
@@ -5270,21 +5270,21 @@ pp.getTokenFromCode = function(code) {
       return this.readToken_slash();
     case 37:
     case 42:
-      return this.readToken_mult_modulo_exp(code);
+      return this.readToken_mult_modulo_exp(code2);
     case 124:
     case 38:
-      return this.readToken_pipe_amp(code);
+      return this.readToken_pipe_amp(code2);
     case 94:
       return this.readToken_caret();
     case 43:
     case 45:
-      return this.readToken_plus_min(code);
+      return this.readToken_plus_min(code2);
     case 60:
     case 62:
-      return this.readToken_lt_gt(code);
+      return this.readToken_lt_gt(code2);
     case 61:
     case 33:
-      return this.readToken_eq_excl(code);
+      return this.readToken_eq_excl(code2);
     case 63:
       return this.readToken_question();
     case 126:
@@ -5292,7 +5292,7 @@ pp.getTokenFromCode = function(code) {
     case 35:
       return this.readToken_numberSign();
   }
-  this.raise(this.pos, "Unexpected character '" + codePointToString(code) + "'");
+  this.raise(this.pos, "Unexpected character '" + codePointToString(code2) + "'");
 };
 pp.finishOp = function(type, size2) {
   var str2 = this.input.slice(this.pos, this.pos + size2);
@@ -5346,8 +5346,8 @@ pp.readInt = function(radix, len, maybeLegacyOctalNumericLiteral) {
   var isLegacyOctalNumericLiteral = maybeLegacyOctalNumericLiteral && this.input.charCodeAt(this.pos) === 48;
   var start = this.pos, total = 0, lastCode = 0;
   for (var i2 = 0, e = len == null ? Infinity : len; i2 < e; ++i2, ++this.pos) {
-    var code = this.input.charCodeAt(this.pos), val = void 0;
-    if (allowSeparators && code === 95) {
+    var code2 = this.input.charCodeAt(this.pos), val = void 0;
+    if (allowSeparators && code2 === 95) {
       if (isLegacyOctalNumericLiteral) {
         this.raiseRecoverable(this.pos, "Numeric separator is not allowed in legacy octal numeric literals");
       }
@@ -5357,22 +5357,22 @@ pp.readInt = function(radix, len, maybeLegacyOctalNumericLiteral) {
       if (i2 === 0) {
         this.raiseRecoverable(this.pos, "Numeric separator is not allowed at the first of digits");
       }
-      lastCode = code;
+      lastCode = code2;
       continue;
     }
-    if (code >= 97) {
-      val = code - 97 + 10;
-    } else if (code >= 65) {
-      val = code - 65 + 10;
-    } else if (code >= 48 && code <= 57) {
-      val = code - 48;
+    if (code2 >= 97) {
+      val = code2 - 97 + 10;
+    } else if (code2 >= 65) {
+      val = code2 - 65 + 10;
+    } else if (code2 >= 48 && code2 <= 57) {
+      val = code2 - 48;
     } else {
       val = Infinity;
     }
     if (val >= radix) {
       break;
     }
-    lastCode = code;
+    lastCode = code2;
     total = total * radix + val;
   }
   if (allowSeparators && lastCode === 95) {
@@ -5452,21 +5452,21 @@ pp.readNumber = function(startsWithDot) {
   return this.finishToken(types$1.num, val);
 };
 pp.readCodePoint = function() {
-  var ch = this.input.charCodeAt(this.pos), code;
+  var ch = this.input.charCodeAt(this.pos), code2;
   if (ch === 123) {
     if (this.options.ecmaVersion < 6) {
       this.unexpected();
     }
     var codePos = ++this.pos;
-    code = this.readHexChar(this.input.indexOf("}", this.pos) - this.pos);
+    code2 = this.readHexChar(this.input.indexOf("}", this.pos) - this.pos);
     ++this.pos;
-    if (code > 1114111) {
+    if (code2 > 1114111) {
       this.invalidStringToken(codePos, "Code point out of bounds");
     }
   } else {
-    code = this.readHexChar(4);
+    code2 = this.readHexChar(4);
   }
-  return code;
+  return code2;
 };
 pp.readString = function(quote2) {
   var out = "", chunkStart = ++this.pos;
@@ -5755,6 +5755,92 @@ function parse3(input, options) {
   return Parser.parse(input, options);
 }
 
+// src/budget.js
+var LOAD = 4500;
+var EDIT = 5e3;
+var LOST = 1e9;
+var DEEP = 5e4;
+var SHALLOW = 1e3;
+var MANY = 4e6;
+var trail = { deep: DEEP, made: 0, pulse: null };
+function begin(pulse) {
+  trail.deep = DEEP;
+  trail.made = 0;
+  trail.pulse = pulse;
+}
+function count() {
+  const n = ++trail.made;
+  if ((n & 4095) === 0) {
+    if (n > MANY) trail.deep = SHALLOW;
+    trail.pulse?.();
+  }
+}
+var TooLong = class extends Error {
+  constructor() {
+    super("Stopped: this took too long.");
+  }
+};
+var until = Infinity;
+var left = 0;
+function within(end, f) {
+  const was = until;
+  until = Math.min(was, end);
+  left = 0;
+  try {
+    return f();
+  } finally {
+    until = was;
+  }
+}
+var late = () => until !== Infinity && Date.now() > until;
+function spend(n) {
+  left -= n + 20;
+  if (left < 0) {
+    left = 5e4;
+    if (late()) throw new TooLong();
+  }
+}
+var full = (() => {
+  try {
+    if (typeof process !== "undefined" && process.getBuiltinModule) {
+      const v8 = process.getBuiltinModule("v8"), most2 = v8.getHeapStatistics().heap_size_limit;
+      return () => v8.getHeapStatistics().used_heap_size / most2;
+    }
+    if (globalThis.performance?.memory?.jsHeapSizeLimit) return () => performance.memory.usedJSHeapSize / performance.memory.jsHeapSizeLimit;
+  } catch {
+  }
+  return () => void 0;
+})();
+var TURNS = full() === void 0 ? 15e6 : 2e7;
+var spent = typeof process !== "undefined" && process.cpuUsage ? () => {
+  const c = process.cpuUsage();
+  return (c.user + c.system) / 1e3;
+} : Date.now;
+function watch() {
+  let busy = 0, at2 = Date.now(), ran = spent(), looked = 0;
+  return {
+    // Time between two events of a page is not work, so one stretch never counts for much.
+    look() {
+      const now = Date.now(), cpu = spent();
+      busy += Math.min(now - at2, cpu - ran, 500);
+      at2 = now;
+      ran = cpu;
+      if (until !== Infinity && now > until) throw new TooLong();
+      if (busy > LOAD) throw new Error(`Stopped: following every step of this program takes more than ${LOAD / 1e3} seconds.`);
+      if (now - looked > 100) {
+        looked = now;
+        const f = full();
+        if (f > 0.6) trail.deep = SHALLOW;
+        if (f > 0.85) throw new Error("Stopped: following every step of this program takes too much memory.");
+      }
+    },
+    fresh() {
+      busy = 0;
+      at2 = Date.now();
+    }
+  };
+}
+
 // src/regex.js
 var RP = RegExp.prototype;
 var SP = String.prototype;
@@ -5808,43 +5894,43 @@ function spans(p, text, at2, whole) {
   const c = copy(p, "dy", /[gy]/g), m = c && from(c, text, at2);
   return m && m[0] === whole ? m.indices : [[at2, at2 + whole.length]];
 }
-function trace(m, groups, p, text, at2, cut) {
+function trace(m, groups, p, text, at2, cut2) {
   const s = typeof p === "string" ? [[at2, at2 + m[0].length]] : spans(p, text, at2, m[0]);
-  const one = (x, r) => r && x === text.slice(r[0], r[1]) ? cut(r[0], r[1]) : x;
+  const one = (x, r) => r && x === text.slice(r[0], r[1]) ? cut2(r[0], r[1]) : x;
   for (let i2 = 0; i2 < m.length; i2++) m[i2] = one(m[i2], s[i2]);
   if (groups && s.groups) for (const k of Object.keys(s.groups)) groups[k] = one(groups[k], s.groups[k]);
   return m;
 }
-function traceResult(m, p, text, cut, input) {
+function traceResult(m, p, text, cut2, input) {
   if (!m) return m;
-  trace(m, m.groups, typeof p === "string" ? new R(p) : p, text, m.index, cut);
+  trace(m, m.groups, typeof p === "string" ? new R(p) : p, text, m.index, cut2);
   m.input = input;
   return m;
 }
-function traceAll(found, p, text, cut) {
+function traceAll(found, p, text, cut2) {
   const c = found && copy(p, "", /$^/);
   if (!c) return found;
   const out = [];
   let at2 = 0, m;
   while (out.length < found.length && (m = from(c, text, at2))) {
     if (m[0] !== found[out.length]) return found;
-    out.push(cut(m.index, m.index + m[0].length));
+    out.push(cut2(m.index, m.index + m[0].length));
     at2 = m[0] ? c.lastIndex : next(c, text, c.lastIndex);
   }
   return out.length === found.length ? out : found;
 }
-function traceEach(it, p, text, cut, input) {
-  const step = it.next, q = typeof p === "string" ? p : copy(p, "", /$^/);
+function traceEach(it, p, text, cut2, input) {
+  const step2 = it.next, q = typeof p === "string" ? p : copy(p, "", /$^/);
   Object.defineProperty(it, "next", { configurable: true, writable: true, value() {
-    const r = step.call(this);
-    if (!r.done && q !== null) traceResult(r.value, q, text, cut, input);
+    const r = step2.call(this);
+    if (!r.done && q !== null) traceResult(r.value, q, text, cut2, input);
     return r;
   } });
   return it;
 }
-function splitAt(parts, p, text, cut) {
+function splitAt(parts, p, text, cut2) {
   const c = copy(p, "dg", /[gy]/g), out = [], limit = parts.length;
-  if (!c || !text) return text ? parts : parts.map(() => cut(0, 0));
+  if (!c || !text) return text ? parts : parts.map(() => cut2(0, 0));
   let p0 = 0, q = 0, m;
   while (out.length < limit && q < text.length && (m = from(c, text, q)) && m.index < text.length) {
     const e = Math.min(c.lastIndex, text.length);
@@ -5858,7 +5944,7 @@ function splitAt(parts, p, text, cut) {
   if (out.length < limit) out.push([p0, text.length]);
   return parts.map((x, i2) => {
     const r = out[i2];
-    return r && x === text.slice(r[0], r[1]) ? cut(r[0], r[1]) : x;
+    return r && x === text.slice(r[0], r[1]) ? cut2(r[0], r[1]) : x;
   });
 }
 function template(s) {
@@ -5995,9 +6081,9 @@ function revive(holder, reviver, notes, invoke) {
   return go(holder, "", notes.get(holder).get(""));
 }
 function traceParse(x, reviver, invoke) {
-  const s = u(x), root = { "": JSON.parse(s) }, revives = typeof reviver === "function", traced = isNode(x);
-  if (!traced && !revives) return root[""];
-  walk(s, root, (o, k, v, a, b) => {
+  const s = u(x), root2 = { "": JSON.parse(s) }, revives = typeof reviver === "function", traced = isNode(x);
+  if (!traced && !revives) return root2[""];
+  walk(s, root2, (o, k, v, a, b) => {
     if (!traced || typeof v !== "string" && typeof v !== "number" || !own2(o, k) || !Object.is(u(o[k]), v)) return;
     if (typeof v === "number") {
       const n2 = slice(x, a, b);
@@ -6007,13 +6093,13 @@ function traceParse(x, reviver, invoke) {
     const n = v === "" && (x.t === "lit" || x.t === "sub") ? mk("sub", "", x.t === "sub" ? { src: x.src, s: x.s + a + 1, e: x.s + a + 1 } : { src: x, s: a + 1, e: a + 1 }) : slice(x, a + 1, b - 1);
     if (n.t !== "k") o[k] = recode("dec", n, v);
   });
-  if (!revives) return root[""];
+  if (!revives) return root2[""];
   const notes = /* @__PURE__ */ new Map(), note2 = (o, k, r) => {
     let m = notes.get(o);
     if (!m) notes.set(o, m = /* @__PURE__ */ new Map());
     m.set(String(k), r);
   };
-  const objects = [root];
+  const objects = [root2];
   while (objects.length) {
     const o = objects.pop();
     notes.set(o, notes.get(o) || /* @__PURE__ */ new Map());
@@ -6025,10 +6111,10 @@ function traceParse(x, reviver, invoke) {
       }
     }
   }
-  walk(s, root, (o, k, v, a, b) => {
+  walk(s, root2, (o, k, v, a, b) => {
     if (own2(o, k) && Object.is(u(o[k]), v)) note2(o, k, { v, src: traced ? slice(x, a, b) : s.slice(a, b) });
   });
-  return revive(root, reviver, notes, invoke);
+  return revive(root2, reviver, notes, invoke);
 }
 var calls = 0;
 var salt = Math.random().toString(36).slice(2);
@@ -6076,12 +6162,12 @@ function traceStringify(a, invoke) {
     N.hold = was;
   }
   if (out === void 0 || !found.length) return out;
-  const parts = out.split(new RegExp(`"${tag}(\\d+)@"`)), all = [];
+  const parts = out.split(new RegExp(`"${tag}(\\d+)@"`)), all2 = [];
   parts.forEach((p, i2) => {
-    if (i2 % 2) all.push(...written(found[p]));
-    else if (p) all.push(p);
+    if (i2 % 2) all2.push(...written(found[p]));
+    else if (p) all2.push(p);
   });
-  return all.some(isNode) ? cat(all) : all.join("");
+  return all2.some(isNode) ? cat(all2) : all2.join("");
 }
 var native = (f) => typeof f === "function" && /\[native code\]/.test(Function.prototype.toString.call(f));
 function ordinary(x) {
@@ -6151,156 +6237,167 @@ function keepJson(special, { invoke, text, window: G }) {
   for (const f of /* @__PURE__ */ new Set([globalThis.structuredClone, G?.structuredClone])) if (typeof f === "function") special.set(f, (self, a) => traceClone(f, G && f === G.structuredClone ? G : void 0, a));
 }
 
-// src/dates.js
-var D = Date;
-var P = D.prototype;
-var YEAR = [-271821, 275760];
-var M = [0, 11];
-var DAY = [1, 31];
-var H = [0, 23];
-var MIN = [0, 59];
-var MS = [0, 999];
-var names = (re) => Object.getOwnPropertyNames(P).filter((k) => re.test(k) && typeof P[k] === "function");
-var SLOTS = { local: [YEAR, M, DAY, H, MIN, MIN, MS], UTC: [YEAR, M, DAY, H, MIN, MIN, MS] };
-for (const z of ["", "UTC"]) Object.assign(SLOTS, { [`set${z}FullYear`]: [, YEAR, M, DAY], [`set${z}Month`]: [, M, DAY], [`set${z}Date`]: [, DAY], [`set${z}Hours`]: [, H, MIN, MIN, MS], [`set${z}Minutes`]: [, MIN, MIN, MS], [`set${z}Seconds`]: [, MIN, MS], [`set${z}Milliseconds`]: [, MS] });
-function dateOps() {
-  const ops = { "Date.at": (x) => +new D(x), "Date.parse": D.parse, "Date.local": (...a) => +new D(...a), "Date.UTC": D.UTC };
-  for (const k of names(/^set(?!Time$)/)) {
-    const f = P[k];
-    ops["Date." + k] = (t, ...a) => f.apply(new D(t), a);
-  }
-  return ops;
+// src/bytes.js
+var KINDS = { Int8: 1, Uint8: 1, Uint8Clamped: 1, Int16: 2, Uint16: 2, Int32: 4, Uint32: 4, Float16: 2, Float32: 4, Float64: 8, BigInt64: 8, BigUint64: 8 };
+var LIMITS = { Int8: [-128, 127], Uint8: [0, 255], Uint8Clamped: [0, 255], Int16: [-32768, 32767], Uint16: [0, 65535], Int32: [-2147483648, 2147483647], Uint32: [0, 4294967295], BigInt64: [-(2n ** 63n), 2n ** 63n - 1n], BigUint64: [0n, 2n ** 64n - 1n] };
+var pad = new DataView(new ArrayBuffer(8));
+var room = new Uint8Array(pad.buffer);
+var clamped = new Uint8ClampedArray(1);
+var LOW = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
+function store(kind, x, low) {
+  if (kind === "Uint8Clamped") {
+    clamped[0] = x;
+    room[0] = clamped[0];
+  } else pad["set" + kind](0, x, low);
 }
-var isDateOp = (n) => n.t === "op" && n.op.startsWith("Date.");
-function misplaced(n, isLeaf, x) {
-  const slots = isDateOp(n) && SLOTS[n.op.slice(5)];
-  return !!slots && n.args.some((a, i2) => {
-    const r = slots[i2], less = a.t === "op" && a.op === "-" && a.args[1].v === 1 && isLeaf(a.args[0]) ? 1 : 0;
-    return r && (less || isLeaf(a)) && a.v >= r[0] && a.v <= r[1] && !(Number.isInteger(x) && x - less >= r[0] && x - less <= r[1]);
-  });
-}
-function trackDates({ N: N2, mk: mk2, op: op2, u: u2, deep: deep2, numeric, prim: plainly, def, special, invoke, clock }) {
-  const isNow = (t) => typeof t === "number" && t >= clock() - 6e4 && t <= clock();
-  const times = /* @__PURE__ */ new WeakMap(), clean = /* @__PURE__ */ new WeakSet(), time = P.getTime;
-  const isDate = (x) => {
-    try {
-      time.call(x);
-      return true;
-    } catch {
-      return false;
-    }
-  };
-  const now = (v, from2) => mk2(from2?.o ? "origin" : "k", v, { now: true, ...from2?.o && { o: from2.o } });
-  function current2(root) {
-    if (!(root instanceof N2)) return isNow(root) ? now(root) : null;
-    const stack = [root], seen = [];
-    while (stack.length) {
-      const n = stack.pop();
-      if (clean.has(n)) continue;
-      if (n.now || n.o?.now || n.t === "k" && isNow(n.v)) {
-        for (const x of seen) clean.delete(x);
-        return n;
+var fetch = (kind, low) => pad["get" + (kind === "Uint8Clamped" ? "Uint8" : kind)](0, low);
+var FITS = Object.fromEntries(Object.keys(KINDS).map((k) => [k, (x) => {
+  store(k, x);
+  return fetch(k);
+}]));
+var kindOf = (name) => name?.replace("Array", "");
+function createBytes(tells) {
+  const notes = /* @__PURE__ */ new WeakMap();
+  const sound = (kind, n) => n instanceof N && typeof n.v === (kind.startsWith("Big") ? "bigint" : "number");
+  function write(buf, i2, kind, low, n) {
+    let s = notes.get(buf);
+    const good = sound(kind, n), size2 = KINDS[kind];
+    if (!good && !s) return;
+    if (!s) notes.set(buf, s = { at: [], one: size2 });
+    if (s.one !== size2 || i2 % size2) {
+      s.one = 0;
+      for (let j = Math.max(i2 - 7, 0); j < i2 + size2; j++) {
+        const r = s.at[j];
+        if (r && j + r.size > i2) delete s.at[j];
       }
-      clean.add(n);
-      seen.push(n);
-      stack.push(...n.args || n.parts || [n.num, n.str, n.src].filter(Boolean));
     }
-    return null;
+    if (good) s.at[i2] = { n, i: i2, kind, low, size: size2 };
+    else delete s.at[i2];
   }
-  const timeOf = (d) => {
-    const n = times.get(d);
-    return n && Object.is(n.v, time.call(d)) ? n : void 0;
-  };
-  function keep(d, n, from2) {
-    const c = from2.map(current2).find(Boolean);
-    if (c) n = now(time.call(d), c);
-    if (n instanceof N2 && Object.is(n.v, time.call(d))) times.set(d, n);
-    else times.delete(d);
-    return d;
-  }
-  function read(n, f, r) {
-    if (!n || typeof r !== "number" && typeof r !== "string") return r;
-    const g = (t) => {
-      try {
-        return f(t);
-      } catch {
-        return void 0;
-      }
+  function read3(buf, i2, kind, low, v) {
+    const s = notes.get(buf);
+    if (!s) return v;
+    const size2 = KINDS[kind], r = s.at[i2];
+    if (r && r.size === size2 && r.kind === kind && (size2 === 1 || r.low === low)) {
+      const same2 = Object.is(r.n.v, v);
+      if (!same2 && !Object.is(FITS[kind](r.n.v), v)) return v;
+      if (same2 && !tells) return r.n;
+      return r.out?.v === v ? r.out : r.out = mk("fn", v, { args: [r.n], f: FITS[kind], fits: LIMITS[kind], kind });
+    }
+    const all2 = [];
+    if (s.one === size2 && i2 % size2 === 0) {
+      if (r) all2.push(r);
+    } else for (let j = Math.max(i2 - 7, 0); j < i2 + size2; j++) {
+      const r2 = s.at[j];
+      if (r2 && j + r2.size > i2) all2.push(r2);
+    }
+    if (!all2.length) return v;
+    const base = new Uint8Array(buf, i2, size2).slice();
+    const f = (...xs) => {
+      const out = base.slice();
+      all2.forEach((r2, k) => {
+        store(r2.kind, xs[k], r2.low);
+        for (let j = 0; j < r2.size; j++) {
+          const to = r2.i + j - i2;
+          if (to >= 0 && to < size2) out[to] = room[j];
+        }
+      });
+      room.set(out);
+      return fetch(kind, low);
     };
-    return Object.is(g(n.v), r) ? mk2("when", r, { src: n, f: g }) : r;
+    return Object.is(f(...all2.map((r2) => r2.n.v)), v) ? mk("fn", v, { args: all2.map((r2) => r2.n), f }) : v;
   }
-  def(P, "getTime valueOf", (self, a, s, f) => {
-    const r = f.call(self);
-    return timeOf(self) ?? r;
-  });
-  def(P, names(/^(get(?!Time$)|to)/).join(" "), (self, a, s, f, k) => {
-    const p = a.map((x) => deep2(x)), r = f.apply(self, p), n = isDate(self) ? read(timeOf(self), (t) => f.apply(new D(t), p), r) : r;
-    if (n instanceof N2 && k === "getTimezoneOffset") n.zone = true;
-    return n;
-  });
-  const prim = P[Symbol.toPrimitive];
-  special.set(prim, (self, a) => {
-    const hint = u2(a[0]);
-    if (self === null || typeof self !== "object" || !/^(default|string|number)$/.test(hint)) return prim.call(self, hint);
-    for (const k of hint === "number" ? ["valueOf", "toString"] : ["toString", "valueOf"]) if (typeof self[k] === "function") {
-      const r = invoke(self[k], self, []);
-      if (r instanceof N2 || r === null || typeof r !== "object" && typeof r !== "function") return r;
-    }
-    throw new TypeError("Cannot convert object to primitive value");
-  });
-  def(P, names(/^set/).join(" "), (self, a, s, f, k) => {
-    if (!isDate(self)) return f.apply(self, a.map((x) => deep2(x)));
-    const was = timeOf(self), v = time.call(self), p = a.map(numeric), r = f.apply(self, p.map(u2));
-    keep(self, k === "setTime" ? op2("Date.at", p[0]) : op2("Date." + k, was ?? v, ...p), k === "setTime" ? p : [was, ...p]);
-    return timeOf(self) ?? r;
-  });
-  def(D, "parse", (self, a, s, f) => a[0] instanceof N2 && typeof a[0].v === "string" ? op2("Date.parse", a[0]) : f.apply(self, a.map((x) => deep2(x))));
-  def(D, "UTC", (self, a, s, f) => {
-    const p = a.slice(0, 7).map(numeric);
-    return p.some((x) => x instanceof N2) ? op2("Date.UTC", ...p) : f(...p);
-  });
-  const reads2 = (n, deep3 = 0) => n instanceof N2 && (n.t === "when" || deep3 < 6 && n.t === "op" && !isDateOp(n) && n.args.some((a) => reads2(a, deep3 + 1)));
   return {
-    timeOf,
-    reads: reads2,
-    make(a) {
-      if (!a.length) return ((t) => keep(new D(t), now(t), []))(clock());
-      if (a.length > 1) {
-        const p = a.slice(0, 7).map(numeric);
-        return keep(new D(...p.map(u2)), op2("Date.local", ...p), p);
+    write,
+    read: read3,
+    has: (buf) => notes.has(buf),
+    forget: (buf) => notes.delete(buf),
+    /** A new buffer that starts with a copy of these bytes. */
+    copy(from2, start, to) {
+      const s = notes.get(from2);
+      if (s) {
+        for (const r of s.at) if (r && r.i >= start && r.i + r.size <= start + to.byteLength) write(to, r.i - start, r.kind, r.low, r.n);
       }
-      if (isDate(a[0])) {
-        const n = timeOf(a[0]), d2 = new D(time.call(a[0]));
-        return n ? keep(d2, n, [n]) : d2;
-      }
-      const x = plainly(a[0]), v = u2(x), d = new D(v);
-      return typeof v === "string" || typeof v === "number" ? keep(d, op2(typeof v === "string" ? "Date.parse" : "Date.at", x), [x]) : d;
-    },
-    /** What an Intl.DateTimeFormat makes of a date. */
-    format(v, k, a) {
-      const x = a[0], n = x === void 0 ? now(clock()) : x instanceof N2 ? x : typeof x === "object" && x !== null && isDate(x) ? timeOf(x) : void 0;
-      const plain2 = x === void 0 ? clock() : u2(x), r = v[k](plain2);
-      if (!n || typeof n.v !== "number") return r;
-      return k === "format" ? read(n, (t) => v.format(t), r) : r.map((p, i2) => ({ ...p, value: read(n, (t) => v.formatToParts(t)[i2]?.value, p.value) }));
-    },
-    /** names[d.getDay()]: which word is shown depends on the date, so keep both. */
-    pick(list2, k, x) {
-      const v = u2(x);
-      return typeof v === "string" && Array.isArray(list2) && list2.length < 400 && reads2(k) ? mk2("pick", v, { args: [k, x instanceof N2 ? x : mk2("k", x)], list: list2.map(u2) }) : x;
     }
   };
+}
+function byteMethods({ G, def, plain: plain2, bytes, put, at: at2, invoke, letter, code: code2, op: op2, cat: cat2 }) {
+  const DV = DataView.prototype, has = (x) => x instanceof N, index = (x) => Math.trunc(u(x)) || 0;
+  for (const kind of Object.keys(KINDS)) if (DV["set" + kind]) {
+    def(DV, "set" + kind, (self, a, s, f) => {
+      f.apply(self, a.map(plain2));
+      if (has(a[1]) || bytes.has(self.buffer)) bytes.write(self.buffer, self.byteOffset + index(a[0]), kind, !!u(a[2]), a[1]);
+    });
+    def(DV, "get" + kind, (self, a, s, f) => {
+      const v = f.apply(self, a.map(plain2));
+      return bytes.has(self.buffer) ? bytes.read(self.buffer, self.byteOffset + index(a[0]), kind, !!u(a[1]), v) : v;
+    });
+  }
+  for (const C of [G.ArrayBuffer, G.SharedArrayBuffer]) def(C?.prototype, "slice", (self, a, s, f) => {
+    const r = f.apply(self, a.map(plain2)), i2 = index(a[0]);
+    bytes.copy(self, i2 < 0 ? Math.max(self.byteLength + i2, 0) : i2, r);
+    return r;
+  });
+  if (typeof Atomics === "object") {
+    const how = { add: "+", sub: "-", and: "&", or: "|", xor: "^" };
+    def(Atomics, "load", (self, a, s, f) => {
+      const v = f.apply(self, a.map(plain2)), n = at2(a[0], index(a[1]));
+      return u(n) === v ? n : v;
+    });
+    def(Atomics, "store", (self, a, s, f) => {
+      const v = f.apply(self, a.map(plain2));
+      put(a[0], index(a[1]), a[2]);
+      return has(a[2]) && a[2].v === v ? a[2] : v;
+    });
+    def(Atomics, "add sub and or xor exchange compareExchange", (self, a, s, f, k) => {
+      const i2 = index(a[1]), old = at2(a[0], i2), v = f.apply(self, a.map(plain2));
+      if (k === "compareExchange") {
+        if (v === plain2(a[2])) put(a[0], i2, a[3]);
+      } else put(a[0], i2, k === "exchange" ? a[2] : op2(how[k], old, a[2]));
+      return u(old) === v ? old : v;
+    });
+  }
+  def(G.TextEncoder?.prototype, "encode", (self, a, s, f) => {
+    const r = f.apply(self, a.map(plain2)), n = a[0];
+    if (!has(n) || typeof n.v !== "string" || r.length > 1e4) return r;
+    let i2 = 0, k = 0;
+    for (const c of n.v) {
+      const x = c.codePointAt(0);
+      if (x < 128) {
+        const l = code2(n, i2, x);
+        if (l) put(r, k, l);
+      }
+      i2 += c.length;
+      k += x < 128 ? 1 : x < 2048 ? 2 : x < 65536 ? 3 : 4;
+    }
+    return r;
+  });
+  def(G.TextDecoder?.prototype, "decode", (self, a, s, f) => {
+    const r = f.apply(self, a.map(plain2)), o = a[0], view = ArrayBuffer.isView(o);
+    if (self.encoding !== "utf-8" || !o || !bytes.has(view ? o.buffer : o) || o.byteLength > 1e4) return r;
+    const from2 = new Uint8Array(view ? o.buffer : o, view ? o.byteOffset : 0, o.byteLength), out = [];
+    let k = from2[0] === 239 && from2[1] === 187 && from2[2] === 191 && !self.ignoreBOM ? 3 : 0;
+    for (const c of r) {
+      const x = c.codePointAt(0), n = x < 128 && at2(from2, k);
+      out.push(has(n) && n.v === x ? letter(n) : c);
+      k += x < 128 ? 1 : x < 2048 ? 2 : x < 65536 ? 3 : 4;
+    }
+    const all2 = out.some(has) && cat2(out);
+    return all2 && all2.v === r ? all2 : r;
+  });
 }
 
-// src/whole.js
-var MAX = 24;
-var KEEP = 2;
-var WORD = /[\p{L}\p{N}]/u;
-var NAMED = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\xA0" };
-var ENTITY = /&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi;
-var unhtml = (s) => s.replace(ENTITY, (m, d, x, n) => {
-  const c = d ? +d : x ? parseInt(x, 16) : 0;
-  return n ? NAMED[n] ?? m : c && c < 1114112 ? String.fromCodePoint(c) : m;
-});
+// src/bigint.js
+var FAR = 1e3;
+var isBig = (x) => typeof x === "bigint";
+var bigOps = () => ({ BigInt: (x) => BigInt(x), Number: (x) => Number(x), asIntN: (b, x) => BigInt.asIntN(b, x), asUintN: (b, x) => BigInt.asUintN(b, x) });
+function bigOp(far, name, ...args) {
+  let size2 = 1;
+  for (const a of args) if (a instanceof N) size2 += a.size || 1;
+  const v = OPS[name](...args.map(u));
+  return size2 === 1 ? v : size2 > FAR ? far(v) : mk("op", v, { op: name, args: args.map((a) => a instanceof N ? a : K(a)), size: size2 });
+}
+var abs = (x) => x < 0n ? -x : x;
 var attempt = (f) => {
   try {
     return f();
@@ -6308,344 +6405,128 @@ var attempt = (f) => {
     return void 0;
   }
 };
-var note = (n, whole) => {
-  n.whole = whole;
-  n.holds = true;
-  return n;
+function root(t, n) {
+  if (n < 1n || t < 0n && n % 2n === 0n) return null;
+  let lo = 0n, hi = 1n;
+  const a = abs(t);
+  while (hi ** n < a) hi *= 2n;
+  while (lo < hi) {
+    const m = (lo + hi) / 2n;
+    if (m ** n < a) lo = m + 1n;
+    else hi = m;
+  }
+  return t < 0n ? -lo : lo;
+}
+var BACK = {
+  "+": (t, i2, o) => t - o,
+  "-": (t, i2, o) => i2 ? o - t : t + o,
+  "*": (t, i2, o) => o && t % o === 0n ? t / o : null,
+  "/": (t, i2, o, c) => i2 ? t && o / t : t * o + c % o,
+  "%": (t, i2, o, c) => i2 ? null : c / o * o + t,
+  "**": (t, i2, o, c) => i2 ? null : ((x) => x !== null && c < 0n && o % 2n === 0n ? -x : x)(root(t, o)),
+  "<<": (t, i2, o) => i2 ? null : t >> o,
+  ">>": (t, i2, o, c) => i2 ? null : (t << o) + (c - (c >> o << o)),
+  "^": (t, i2, o) => t ^ o,
+  "&": (t, i2, o, c) => (t & o) === t ? c & ~o | t : null,
+  "|": (t, i2, o) => (t & o) === o ? t & ~o : null,
+  neg: (t) => -t,
+  "~": (t) => ~t,
+  BigInt: (t) => t,
+  Number: (t) => t,
+  asIntN: (t, i2, o, c) => i2 ? t + c - BigInt.asIntN(o, c) : null,
+  asUintN: (t, i2, o, c) => i2 ? t + c - BigInt.asUintN(o, c) : null
 };
-function cutOf(n, s, r) {
-  r.holds = true;
-  r.cut = n.cut ? [n.cut[0], n.cut[1] + s] : [n, s];
-  return r;
-}
-var unpadded = (o, f, side) => note(mk("cat", o.v, { parts: [o] }), { src: o, f, side });
-function rejoined(joined2, items, sep) {
-  if (typeof sep !== "string" || !sep || items.length < 2) return joined2;
-  const a = items[0], hits = [];
-  let gap;
-  for (const [i2, x] of items.entries()) {
-    if (x?.t !== "sub" || x.src !== a.src) return joined2;
-    if (!i2) continue;
-    const from2 = items[i2 - 1].e, g = x.src.v.slice(from2, x.s);
-    if (x.s < from2 || i2 > 1 && g !== gap) return joined2;
-    gap = g;
-    hits.push([from2, g.length, sep]);
+var as = (x, like2) => x === null || x === void 0 ? null : typeof x === typeof like2 ? x : isBig(like2) ? Number.isFinite(x) ? BigInt(Math.round(x)) : null : Math.abs(Number(x)) <= Number.MAX_SAFE_INTEGER ? Number(x) : null;
+function undo(from2, leaf, p, target, INV2) {
+  let n = from2, t = as(target, n.v);
+  while (n !== leaf && !(n.t === "lit" && n.id === leaf.id)) {
+    if (t === null || n.t !== "op" && n.t !== "fn") return null;
+    const d = n.args.map((a2, i3) => p.isDep(a2) ? i3 : -1).filter((i3) => i3 >= 0);
+    if (d.length !== 1) return null;
+    const i2 = d[0], a = n.args[i2], o = n.args.length === 2 ? n.args[1 - i2].v : void 0;
+    const back = n.t === "fn" ? (t2) => t2 : isBig(n.v) || isBig(a.v) ? BACK[n.op] : INV2[n.op];
+    if (!back) return null;
+    t = as(attempt(() => back(t, i2, o, a.v)), a.v);
+    n = a;
   }
-  if (a.s !== 0 || items[items.length - 1].e !== a.src.v.length) return joined2;
-  return note(joined2, { src: a.src, hits, f: (x) => (gap ? x.split(gap) : Array.from(x)).join(sep) });
+  return t;
 }
-function shownText(raw, shown3, decode) {
-  if (!raw.v.includes("&")) return null;
-  const re = /&(?:#x?[\da-f]+|[a-z][a-z\d]*);?/gi, parts = [], hits = [];
-  let at2 = 0, m;
-  while (m = re.exec(raw.v)) {
-    const c = decode(m[0]);
-    if (c === m[0]) continue;
-    parts.push(slice(raw, at2, m.index));
-    at2 = re.lastIndex;
-    parts.push(mk("map", c, { src: slice(raw, m.index, at2), f: decode, back: (n, t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;") }));
-    hits.push([m.index, m[0].length, c]);
-  }
-  parts.push(slice(raw, at2, raw.v.length));
-  const v = parts.map((p) => p.v).join("");
-  return v === shown3 ? note(mk("cat", v, { parts }), { src: raw, hits, f: (s) => s.replace(re, decode), undo: [["&", "&amp;"], ["<", "&lt;"]] }) : null;
-}
-function unpad(f, side, text, padding) {
-  const start = side === "padStart", out = [], n = Math.min(text.length, 500), cut = (k) => start ? text.slice(k) : text.slice(0, text.length - k);
-  const ok = (x) => attempt(() => f(x)) === text;
-  if (padding && padding <= n && WORD.test(start ? text[0] : text[text.length - 1]) && ok(cut(padding)) && cut(padding)) out.push(cut(padding));
-  for (let k = n; k >= 0 && out.length < KEEP; k--) {
-    const x = cut(k);
-    if (x && ok(x) && !out.includes(x)) {
-      out.push(x);
-      break;
-    }
-  }
-  return out.length || !ok("") ? out : [""];
-}
-function rules({ hits, f, undo }) {
-  const out = new Map(undo), add = (made, was) => {
-    if (made && made !== was && !out.has(made)) out.set(made, was);
+function hunt(run2, x0, target, room2) {
+  const at2 = (x) => {
+    const v = room2() ? run2(as(x, x0)) : void 0;
+    return typeof v === "bigint" || typeof v === "number" && v === v ? v < target ? -1 : v > target ? 1 : 0 : null;
   };
-  const seen = [...new Map(hits.slice(0, 500).map((h) => [h.was + "\0" + h.made, h])).values()].sort((a, b) => (b.was === " ") - (a.was === " ") || a.was.length - b.was.length);
-  for (const { was, made } of seen) {
-    if (coded(was, made) || !letters(was) && !letters(made)) {
-      add(made, was);
-      continue;
+  const start = BigInt(x0), s0 = at2(start);
+  if (!s0) return null;
+  for (const dir of [1n, -1n]) {
+    let near2 = start, d = 1n, s = at2(start + dir);
+    if (s === s0) {
+      const a = run2(as(start, x0)), b = run2(as(start + dir, x0));
+      if (typeof a !== typeof b || (s0 < 0 ? b < a : b > a)) continue;
     }
-    const d = diff(was, made);
-    if (d.s === d.e && !WORD.test(d.mid)) add(d.mid, "");
-    const mark2 = made.slice(0, -1);
-    if (/^[A-Z]$/.test(was) && mark2 && !WORD.test(mark2) && made === mark2 + was.toLowerCase()) for (let c = 97; c < 123; c++) add(mark2 + String.fromCharCode(c), String.fromCharCode(c - 32));
-  }
-  if (f) for (const c of " _-.,;:/\\|'\"&<>()[]{}+*=!?#%@~^$`\n	") add(attempt(() => f(c)), c);
-  else for (const k of ["amp", "lt", "gt", "quot", "apos"]) add(`&${k};`, NAMED[k]);
-  if (!f) {
-    add("&#39;", "'");
-    add("&#039;", "'");
-  }
-  return [...out].sort((a, b) => b[0].length - a[0].length);
-}
-var coded = (was, made) => was !== made && (unhtml(made) === was || unhtml(was) === made);
-var plain = (was, made) => coded(was, made) || letters(was) === letters(made);
-var letters = (s) => s.replace(/<\/?[a-z][^>]*>/gi, "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
-function mids(text, w) {
-  const spots2 = [], undo = rules(w);
-  for (let i2 = 0; i2 < text.length; ) {
-    const r = undo.find((r2) => text.startsWith(r2[0], i2));
-    if (r) {
-      spots2.push([i2, ...r]);
-      i2 += r[0].length;
-    } else i2++;
-  }
-  const build = (use) => {
-    let s = "", at2 = 0;
-    spots2.forEach(([i2, made, was], k) => {
-      if (use(k, made)) {
-        s += text.slice(at2, i2) + was;
-        at2 = i2 + made.length;
+    while (s === s0 && d < 1n << 1100n) {
+      near2 = start + dir * d;
+      d *= 2n;
+      s = at2(start + dir * d);
+    }
+    if (s === null) continue;
+    let far = start + dir * d;
+    while (s && abs(far - near2) > 1n) {
+      const m = (near2 + far) / 2n, h = at2(m);
+      if (h === null) break;
+      if (h === s0) near2 = m;
+      else {
+        far = m;
+        s = h;
       }
-    });
-    return s + text.slice(at2);
+    }
+    if (s === 0) return as(far, x0);
+  }
+  return null;
+}
+function solveBig(from2, leaf, target, accept, p, INV2) {
+  if (typeof leaf.v === "number" && !Number.isInteger(leaf.v)) return null;
+  let work = 2e6;
+  const room2 = () => (work -= p.size + 1) > 0;
+  const ok = (x) => {
+    if (x === null || x === leaf.v || typeof x === "number" && !Number.isInteger(x)) return false;
+    const v = p.run(x);
+    return v !== void 0 && accept(v);
   };
-  const out = /* @__PURE__ */ new Set([build(() => true), text]);
-  for (const kind of new Set(spots2.map((s) => s[1]))) out.add(build((k, made) => made === kind));
-  if (spots2.length <= 4) for (let bits = 1; bits < 1 << spots2.length; bits++) out.add(build((k) => bits >> k & 1));
-  return [...out].slice(0, MAX);
-}
-function respelled(hits, v, text) {
-  const made = hits[0]?.made, size2 = made === void 0 ? NaN : made.length + (text.length - v.length) / hits.length;
-  if (!Number.isInteger(size2) || size2 < 0 || hits.some((h) => h.made !== made || coded(h.was, made))) return false;
-  const now = text.slice(hits[0].s, hits[0].s + size2);
-  let s = "", at2 = 0;
-  if (letters(made) !== letters(now)) return false;
-  for (const h of hits) {
-    s += v.slice(at2, h.s) + now;
-    at2 = h.e;
+  for (const get of [() => undo(from2, leaf, p, target, INV2), () => hunt(p.run, leaf.v, target, room2)]) {
+    const x = attempt(get) ?? null;
+    if (ok(x)) return x;
   }
-  return s + v.slice(at2) === text;
+  return null;
 }
-function inputs(w, v, text) {
-  if (w.side) return { list: unpad(w.f, w.side, text, 0), first: true };
-  let moved = 0;
-  const hits = w.hits.map(([i2, len, made]) => {
-    const s2 = i2 + moved;
-    moved += made.length - len;
-    return { i: i2, end: i2 + len, was: w.src.v.slice(i2, i2 + len), made, s: s2, e: s2 + made.length };
-  });
-  const d = diff(v, text);
-  let { s, e } = d;
-  const hit = hits.filter((h) => h.s < e && h.e > s);
-  if (hit.some((h) => !plain(h.was, h.made))) return { list: [] };
-  if (hit.length) {
-    s = Math.min(s, hit[0].s);
-    e = Math.max(e, hit[hit.length - 1].e);
+function digits(text, base) {
+  let v = 0n;
+  const b = BigInt(base);
+  for (const c of text) {
+    const d = parseInt(c, 36);
+    if (!(d < base)) return null;
+    v = v * b + BigInt(d);
   }
-  const back = (p, end) => {
-    let q = p;
-    for (const h of hits) {
-      if (h.s > p || h.s === p && (end || h.e > p)) break;
-      q = h.end + p - h.e;
-    }
-    return q;
-  };
-  const src = w.src.v, a = back(s), b = Math.max(back(e, true), a), mid = text.slice(s, text.length - (v.length - e)), list2 = [];
-  const baked = hit.some((h) => letters(h.made) && !coded(h.was, h.made));
-  for (const m of mids(mid, { ...w, hits })) {
-    if (baked && m === mid) continue;
-    const x = src.slice(0, a) + m + src.slice(b);
-    if (x !== src && !list2.includes(x) && (!w.f || attempt(() => w.f(x)) === text) && list2.push(x) === KEEP) break;
+  return v;
+}
+function readBig(f, typed) {
+  const k = look(f), m = k.base !== 10 && typed.match(/^(-?)([\da-z]+)$/), t = !m && k.base === 10 && split(typed, k);
+  if (!m && (!t || t.exp !== null || /[1-9]/.test(t.part))) return null;
+  const v = m ? digits(m[2], k.base) : digits((k.group ? t.whole.split(k.group).join("") : t.whole) || "0", 10);
+  if (v !== null) for (const x of [v, -v]) {
+    const shown3 = attempt(() => f(x));
+    if (shown3 === typed || shown3 !== void 0 && !m && alike(f, typed, shown3)) return { v: x, shown: shown3 };
   }
-  return { list: list2, first: !respelled(hits, v, text) };
+  return null;
 }
-function around(root, d) {
-  const out = [], stack = [{ n: root, at: 0, from: 0, to: root.v.length }];
-  while (stack.length) {
-    const { n, at: at2, from: from2, to } = stack.pop(), a = Math.max(from2, at2), b = Math.min(to, at2 + n.v.length);
-    if (!n.holds || a > d.s || b < d.e) continue;
-    if (n.cut) {
-      stack.push({ n: n.cut[0], at: at2 - n.cut[1], from: a, to: b });
-      continue;
-    }
-    if (n.whole) out.push({ w: n.whole, v: n.v, at: at2, a, b });
-    let x = at2;
-    for (const p of n.parts) {
-      if (p.holds) stack.push({ n: p, at: x, from: a, to: b });
-      x += p.v.length;
-    }
-  }
-  return out.reverse();
+var typedBig = (x) => isBig(x) ? x : typeof x === "number" ? Number.isInteger(x) ? BigInt(x) : null : readBig(String, String(x).trim().replace(/(\d)n$/, "$1"))?.v ?? null;
+function writeBig(x, raw) {
+  const hex = raw.match(/^-?0([xob])/i), r = hex ? { x: 16, o: 8, b: 2 }[hex[1].toLowerCase()] : 10;
+  let s = abs(x).toString(r);
+  if (/[A-F]/.test(raw)) s = s.toUpperCase();
+  if (raw.includes("_")) s = s.replace(hex ? /\B(?=(\w{4})+$)/g : /\B(?=(\d{3})+$)/g, "_");
+  return (x < 0n ? "-" : "") + (hex ? hex[0].replace("-", "") : "") + s + "n";
 }
-var nested = 0;
-function wholes(root, text, goals) {
-  const before = [], after = [], d = diff(root.v, text);
-  if (nested > 5) return [before, after];
-  nested++;
-  try {
-    for (const { w, v, at: at2, a, b } of around(root, d).slice(0, 6)) {
-      const { list: list2, first } = inputs(w, v, v.slice(0, a - at2) + text.slice(a, text.length - (root.v.length - b)) + v.slice(b - at2));
-      for (const x of nested > 2 ? list2.slice(0, 1) : list2) (first ? before : after).push(...goals(w.src, x));
-    }
-  } finally {
-    nested--;
-  }
-  return [before, after];
-}
-function uncut(parts, whole, text) {
-  const d = diff(whole, text);
-  let at2 = 0;
-  for (const [i2, p] of parts.entries()) {
-    const a = at2, mark2 = parts[i2 + 1];
-    at2 += p.v.length;
-    if (p.t !== "sub" || p.s !== 0 || p.e >= p.src.v.length || p.src.t !== "lit" || !mark2 || !/^\s*(…|\.{2,})$/.test(mark2.v)) continue;
-    const end = at2 + mark2.v.length, now = text.slice(a, text.length - (whole.length - end));
-    if (a > d.s || end < d.e || !now || now.endsWith(mark2.v)) continue;
-    const more = now.startsWith(p.v) ? now.slice(p.v.length) : "x";
-    if (more && WORD.test(more)) return now === p.src.v ? [] : [{ lit: p.src, text: now }];
-  }
-}
-var once = (goals) => goals.filter((g, i2) => !g.lit || g.key || goals.findIndex((h) => !h.key && h.lit?.id === g.lit.id && h.text === g.text) === i2);
-
-// src/tally.js
-var FN = /^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression)$/;
-var size = (n) => n.type === "UnaryExpression" && n.operator === "-" ? size(n.argument) : n.type === "Literal" && typeof n.value === "number" ? n.value : NaN;
-var member = (n) => n.type === "MemberExpression";
-var calls2 = (n, name) => n.type === "CallExpression" && member(n.callee) && !n.callee.computed && name.test(n.callee.property.name);
-var EACH = /^(map|flatMap|from|fromAsync|forEach|filter|sort|toSorted|some|every|find\w*|then|replace(All)?)$/;
-function scanTallies(ast, src, children2) {
-  const found = /* @__PURE__ */ new Map(), stepped = /* @__PURE__ */ new Set(), text = (n) => src.slice(n.start, n.end), path = [];
-  const within3 = (n, f) => f(n) || children2(n).some((c) => within3(c, f)), has = (n, t) => some(n, (x) => (x.type === "Identifier" || member(x)) && text(x) === t), got = (n, set) => some(n, (x) => calls2(x, /^get$/) && text(x.callee.object) === text(set.callee.object));
-  const put = (n, sort, at2, more) => {
-    if (!found.has(n)) found.set(n, { sort, start: at2.start, end: at2.end, ...more });
-  };
-  const made = /* @__PURE__ */ new Map(), kept = [];
-  within3(ast, (n) => {
-    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init) made.set(n.id.name, made.has(n.id.name) ? null : n.init);
-    if (n.type === "AssignmentExpression" && n.operator === "=" && n.right.type === "Identifier") kept.push([n.right.name, (old) => has(old, text(n.left)), text(n.left)]);
-    if (calls2(n, /^set$/) && n.arguments[1]?.type === "Identifier") kept.push([n.arguments[1].name, (old) => got(old, n), text(n.callee)]);
-  });
-  const some = (n, f) => within3(n, f) || within3(n, (x) => x.type === "Identifier" && made.get(x.name) && within3(made.get(x.name), f));
-  function owner(old) {
-    for (let i2 = path.length - 1; i2 >= 0; i2--) {
-      const p = path[i2], up = path[i2 - 1];
-      if (p.type === "AssignmentExpression" && p.operator === "=" && has(old, text(p.left))) {
-        stepped.add(text(p.left));
-        return ["step", p];
-      }
-      if (p.type === "Property" && some(old, (x) => member(x) && (p.computed ? x.computed && text(x.property) === text(p.key) : !x.computed && x.property.name === p.key.name))) return ["step", p];
-      if (calls2(p, /^set$/) && got(old, p)) {
-        stepped.add(text(p.callee));
-        return ["step", p];
-      }
-      if (p.type === "VariableDeclarator") {
-        const k = kept.find(([name2, goes]) => name2 === p.id.name && goes(old));
-        if (k) {
-          stepped.add(k[2]);
-          return ["step", p];
-        }
-      }
-      if (!FN.test(p.type)) continue;
-      const first = p.params[0], call = up && calls2(up, /^reduce(Right)?$/) && up.arguments[0] === p;
-      if (call && first && some(old, (x) => x.type === "Identifier" && some(first, (y) => y.type === "Identifier" && y.name === x.name))) return ["given", up];
-      if (i2 === path.length - 2 && p.body === path[i2 + 1] && up?.type === "CallExpression" && up.arguments.includes(p) && !calls2(up, EACH) && first?.type === "Identifier" && old.type === "Identifier" && old.name === first.name) return ["step", up];
-      const name = (p.id || (up?.type === "VariableDeclarator" ? up.id : /^(Property|MethodDefinition|PropertyDefinition)$/.test(up?.type) ? up.key : null))?.name;
-      if (name && some(old, (x) => x.type === "Identifier" && x.name === name)) return ["step", path[path.length - 1]];
-    }
-  }
-  const later = [];
-  (function walk3(n) {
-    const p = path[path.length - 1], v = Math.abs(size(n));
-    if (p && v === 1) {
-      if (p.type === "AssignmentExpression" && /^[-+]=$/.test(p.operator)) {
-        stepped.add(text(p.left));
-        put(n, "step", p);
-      } else if (p.type === "BinaryExpression" && (p.operator === "+" || p.operator === "-" && p.right === n)) {
-        const o = owner(p.left === n ? p.right : p.left);
-        put(n, ...o || ["plus", p]);
-      } else if (p.type === "ArrowFunctionExpression" && p.body === n) put(n, "when", p);
-      else if (calls2(p, /^reduce(Right)?$/) && p.arguments[1] === n) {
-        const o = owner(p.arguments[0]);
-        if (o) put(n, "step", p);
-      } else later.push([n, path.slice()]);
-    }
-    if (p?.type === "ConditionalExpression" && n !== p.test && v <= 1 && [p.consequent, p.alternate].every((b) => Math.abs(size(b)) <= 1)) put(n, "when", p.test, { is: size(p.consequent) !== 0 });
-    if (n.type === "UpdateExpression") stepped.add(text(n.argument));
-    if (v >= 0) return;
-    path.push(n);
-    children2(n).forEach(walk3);
-    path.pop();
-  })(ast);
-  for (const [n, up] of later) {
-    let i2 = up.length - 1;
-    while (up[i2].type === "ConditionalExpression") i2--;
-    const p = up[i2], marks = i2 < up.length - 1 && some(p, (x) => /^(step|given)$/.test(found.get(x)?.sort));
-    if (marks || p.type === "AssignmentExpression" && p.operator === "=" && member(p.left) && p.left.computed && stepped.has(text(p.left)) || calls2(p, /^set$/) && stepped.has(text(p.callee))) put(n, "step", p, { first: true });
-  }
-  return found;
-}
-function tallied(n) {
-  if (n.t === "lit") return /^(step|given)$/.test(n.tally?.sort);
-  if (n.t !== "op" || n.op !== "+" && n.op !== "-") return false;
-  return n.by !== void 0 || n.args.some((a) => a.tally && (a.tally.sort !== "plus" || again(n, a)));
-}
-function again(n, one) {
-  const stack = n.args.filter((a) => a !== one).map((a) => [a, true]);
-  for (let left = 40; stack.length && left--; ) {
-    const [x, sum] = stack.pop();
-    if (x === one || sum && x.tally) return true;
-    if (x.t === "op") for (const a of x.args) stack.push([a, sum && (x.op === "+" || x.op === "-")]);
-  }
-  return false;
-}
-function empty2(root, leaf, begins, kids5) {
-  return leaf?.v === 0 && within(root, kids5, (n) => n.t === "op" && (n.op === "+" && begins || tallied(n)) && n.args.some((a) => a.t === "lit" && a.id === leaf.id));
-}
-function countedFrom(root, leaf, kids5) {
-  if (!Number.isInteger(leaf?.v) || Math.abs(leaf.v) <= 1) return false;
-  return within(root, kids5, (n) => n.t === "op" && n.op === "-" && n.args.length === 2 && n.args[0].t === "lit" && n.args[0].id === leaf.id && tallied(n.args[1]));
-}
-function within(root, kids5, f) {
-  const seen = /* @__PURE__ */ new Set(), stack = [root];
-  while (stack.length) {
-    const n = stack.pop();
-    if (seen.has(n)) continue;
-    seen.add(n);
-    if (f(n)) return true;
-    stack.push(...kids5(n));
-  }
-  return false;
-}
-
-// src/touching.js
-var WORD2 = /[\p{L}\p{N}_]/u;
-var DIGIT = /\d/;
-var OPEN = /[\s(:=,;[\p{Sc}]/u;
-function takes(parts, i2, now) {
-  const p = parts[i2], was = p.v, left = parts[i2 - 1], right = parts[i2 + 1];
-  if (p.num || !now || now === was) return false;
-  if (right) {
-    const c = now[now.length - 1], own4 = was[was.length - 1], next2 = right.v[0], fresh = c !== own4 || now.length > was.length && now.endsWith(was.slice(-1)) && now.startsWith(was);
-    const before = now.length > 1 ? now[now.length - 2] : left ? left.v[left.v.length - 1] : "";
-    const number2 = DIGIT.test(next2) || right.num;
-    if (number2 && fresh) {
-      if (DIGIT.test(c) && (!DIGIT.test(own4) || /(^|\D)0+$/.test(was))) return true;
-      if (/[-\u2212.]/.test(c) && DIGIT.test(next2) && (!before || OPEN.test(before))) return true;
-    }
-    if (number2 && /(^|[\s(:=,;])[-\u2212]\p{Sc}$/u.test(now) && !/[-\u2212]\p{Sc}$/u.test(was)) return true;
-    if (!right.num && fresh && WORD2.test(next2) && WORD2.test(c) && !WORD2.test(own4)) return true;
-  }
-  if (left) {
-    const c = now[0], own4 = was[0], last = left.v[left.v.length - 1], fresh = c !== own4 || now.length > was.length && now.endsWith(was);
-    if (left.num || DIGIT.test(last)) {
-      if (DIGIT.test(c) && fresh && !DIGIT.test(own4)) return true;
-      if (DIGIT.test(last) && /^[.,]\d/.test(now) && !/^[.,]\d/.test(was)) return true;
-      if (/(^|\D)\d{1,3}$/.test(left.v) && /^[\s'_]\d{3}(?!\d)/.test(now) && !/^[\s'_]\d/.test(was)) return true;
-    }
-    if (!left.num && fresh && WORD2.test(last) && WORD2.test(c) && !WORD2.test(own4)) return true;
-  }
-  return false;
-}
-var takesAny = (parts, g) => !!g.lit && typeof g.text === "string" && !g.key && parts.some((p, i2) => p.t === "lit" && p.id === g.lit.id && takes(parts, i2, g.text));
 
 // src/formats.js
 var attempt2 = (f) => {
@@ -6698,9 +6579,9 @@ function split(text, k) {
 }
 var three = /^[1-9]\d{0,2}(\D\d{3})+$/;
 function agree(t, p, k, drop) {
-  const digits2 = (s) => k.group ? s.split(k.group).join("") : s;
+  const digits4 = (s) => k.group ? s.split(k.group).join("") : s;
   const sides = (a, b) => a === b || a === b.replace(/ /g, "") || drop && a === b.replace(/[^-+()]/g, "");
-  return t.exp === p.exp && t.part.replace(/0+$/, "") === p.part.replace(/0+$/, "") && sides(t.before, p.before) && sides(t.after, p.after) && (t.whole === p.whole || t.whole === "" && p.whole === "0" || digits2(t.whole) === digits2(p.whole) && (digits2(t.whole) === t.whole || digits2(p.whole) === p.whole && three.test(t.whole)));
+  return t.exp === p.exp && t.part.replace(/0+$/, "") === p.part.replace(/0+$/, "") && sides(t.before, p.before) && sides(t.after, p.after) && (t.whole === p.whole || t.whole === "" && p.whole === "0" || digits4(t.whole) === digits4(p.whole) && (digits4(t.whole) === t.whole || digits4(p.whole) === p.whole && three.test(t.whole)));
 }
 function alike(f, typed, shown3) {
   if (typed === shown3) return true;
@@ -6728,24 +6609,28 @@ function readBack(f, typed) {
   }
   const t = split(typed, k);
   if (!t) return null;
-  const digits2 = (k.group ? t.whole.split(k.group).join("") : t.whole) || "0";
-  let near = null;
+  const digits4 = (k.group ? t.whole.split(k.group).join("") : t.whole) || "0";
+  let near2 = null;
   for (const e of SCALES) for (const sign of ["", "-"]) {
-    const v = Number(`${sign}${digits2}.${t.part || 0}e${(t.exp || 0) + e}`), shown3 = Number.isFinite(v) ? show2(v) : void 0;
+    const v = Number(`${sign}${digits4}.${t.part || 0}e${(t.exp || 0) + e}`), shown3 = Number.isFinite(v) ? show2(v) : void 0;
     if (shown3 === typed) return { v, shown: shown3 };
-    if (near || shown3 === void 0) continue;
+    if (near2 || shown3 === void 0) continue;
     const p = split(shown3, k);
-    if (p && agree(t, p, k, e <= 0)) near = { v, shown: shown3 };
+    if (p && agree(t, p, k, e <= 0)) near2 = { v, shown: shown3 };
   }
-  return near;
+  return near2;
 }
-var typedNumber = (text) => readBack(String, String(text).trim())?.v ?? NaN;
+var typedNumber = (text) => readBack(String, String(text).trim())?.v ?? exactly(text);
+var exactly = (text) => {
+  const t = String(text).trim().replace(/^\u2212/, "-"), v = Number(t);
+  return /^-?\d+\.\d+$/.test(t) && t.replace(/^-?0*\.?0*|\./g, "").length >= 17 ? v : NaN;
+};
 function numberGoal(n, text) {
   const goal = (r2, fair) => ({ num: n.num, target: r2.v, accept: (x) => x !== void 0 && attempt2(() => n.f(x)) === r2.shown, ...!fair && { fair } });
-  const r = readBack(n.f, text);
+  const read3 = isBig(n.num.v) ? readBig : readBack, r = read3(n.f, text);
   if (r) return goal(r, true);
   const bare2 = text.replace(/^( +|0+)(?=[\da-z])/, "").replace(/ +$/, ""), loose = three.test(bare2.split(/[.,](?=\d{1,2}$)/)[0]) ? bare2.replace(/[ '_](?=\d{3})/g, "") : bare2;
-  const s = loose !== text && readBack(n.f, loose);
+  const s = loose !== text && read3(n.f, loose);
   return s ? goal(s, false) : null;
 }
 function regrouped(parts, shown3, text, d) {
@@ -6780,44 +6665,667 @@ function regrouped(parts, shown3, text, d) {
     if (!ok || !signs.size || end !== src.v.length || d.s < from2 || d.e > to) continue;
     let typed = text.slice(from2, text.length - (shown3.length - to)).replace(/(\d)([., '_])(?=\d{3}(?!\d))/g, (m, a, c) => signs.has(c) ? m : a);
     typed = typed.split(/(\d+)/).map((s) => signs.get(s) ?? s).join("");
-    const r = readBack(src.f, typed);
+    const r = (isBig(src.num.v) ? readBig : readBack)(src.f, typed);
     if (r) return [{ num: src.num, target: r.v, accept: (x) => x !== void 0 && attempt2(() => src.f(x)) === r.shown, fair: false }];
   }
   return [];
 }
-function respell2(text, x, read, plain2 = String(x)) {
-  const good = (s2) => attempt2(() => read(s2)) === x;
+function respell2(text, x, read3, plain2 = String(x)) {
+  if (read3.spell) return read3.spell(x, text);
+  const good = (s2) => attempt2(() => read3(s2)) === x;
   const decimal = text.replace(/[-+]?(\d[\d.]*|\.\d+)(e[-+]?\d+)?/i, () => plain2);
-  if (good(decimal) || !Number.isInteger(x)) return decimal;
-  const mark2 = text.match(/^\s*[-+]?0([xob])/i), r = mark2 ? { x: 16, o: 8, b: 2 }[mark2[1].toLowerCase()] : attempt2(() => read("10"));
+  if (good(decimal) || !isBig(x) && !Number.isInteger(x)) return decimal;
+  const mark2 = text.match(/^\s*[-+]?0([xob])/i), r = mark2 ? { x: 16, o: 8, b: 2 }[mark2[1].toLowerCase()] : attempt2(() => read3("10"));
   if (!(r >= 2 && r <= 36) || r === 10) return decimal;
-  const digits2 = r > 10 ? "[0-9a-z]+" : "[0-9]+";
-  const s = text.replace(new RegExp(`^(\\s*)[-+]?(0[xob])?(${digits2})`, "i"), (m, a, b = "", c) => {
-    const w = Math.abs(x).toString(r).padStart(c.length, "0");
+  const digits4 = r > 10 ? "[0-9a-z]+" : "[0-9]+";
+  const s = text.replace(new RegExp(`^(\\s*)[-+]?(0[xob])?(${digits4})`, "i"), (m, a, b = "", c) => {
+    const w = (x < 0 ? -x : x).toString(r).padStart(c.length, "0");
     return a + (x < 0 ? "-" : "") + b + (/[A-Z]/.test(c) ? w.toUpperCase() : w);
   });
   return good(s) ? s : decimal;
 }
 
+// src/intl.js
+var attempt3 = (f) => {
+  try {
+    return f();
+  } catch {
+    return void 0;
+  }
+};
+var AZ = [..."abcdefghijklmnopqrstuvwxyz"];
+var two = AZ.flatMap((a) => AZ.map((b) => a + b));
+var listed = (k) => attempt3(() => Intl.supportedValuesOf(k)) || [];
+var SCRIPTS = "Arab Armn Beng Cyrl Deva Ethi Geor Grek Gujr Guru Hang Hani Hans Hant Hebr Hira Jpan Kana Khmr Knda Kore Laoo Latn Mlym Mong Mymr Orya Sinh Taml Telu Thaa Thai Tibt".split(" ");
+var CODES = { region: () => two.map((c) => c.toUpperCase()), language: () => two, currency: () => listed("currency"), calendar: () => listed("calendar"), script: () => SCRIPTS };
+var codesFor = (text, names3) => (CODES[names3.resolvedOptions().type]?.() || []).filter((c) => names3.of(c) === text).slice(0, 3);
+var real = (p) => p.type !== "literal";
+var partOf = (now, i2, was) => now?.length === was.length && now.every((p, j) => p.type === was[j].type && (j === i2 || !real(p) || p.value === was[j].value)) ? now[i2].value : void 0;
+var numberWith = (format, parts, i2, text) => readBack((x) => format.format(x), parts.map((p, j) => j === i2 ? text : p.value).join(""))?.v;
+
+// src/evaluate.js
+var read = (src) => {
+  try {
+    return parse3(src, { ecmaVersion: "latest", sourceType: "script", allowReturnOutsideFunction: true }).body;
+  } catch {
+    return [];
+  }
+};
+var known2 = /* @__PURE__ */ new Map();
+function sum(src, inside2) {
+  const key = inside2 + src;
+  let e = known2.get(key);
+  if (e === void 0) {
+    const body = src.length > 5e3 ? [] : read(src).filter((s) => !(inside2 && s.directive) && s.type !== "EmptyStatement");
+    e = body.length !== 1 ? null : inside2 ? body[0].type === "ReturnStatement" && body[0].argument : body[0].type === "ExpressionStatement" && body[0].expression;
+    if (known2.size > 500) known2.clear();
+    known2.set(key, e ||= null);
+  }
+  return e;
+}
+function createSums(c) {
+  const made = /* @__PURE__ */ new WeakMap();
+  function again2(v, text, names3, inside2) {
+    if (typeof v !== "number" && typeof v !== "string" || RegExp.prototype.exec !== exec) return v;
+    const e = sum(u(text), inside2);
+    if (!e) return v;
+    const go = (n) => {
+      switch (n.type) {
+        case "Literal": {
+          if (typeof n.value === "number") {
+            const r = text instanceof N ? parseNode(slice(text, n.start, n.end), Number) : n.value;
+            return Object.is(u(r), n.value) ? r : K(n.value);
+          }
+          if (typeof n.value === "string") return text instanceof N && n.raw.slice(1, -1) === n.value ? slice(text, n.start + 1, n.end - 1) : n.value;
+          if (typeof n.value === "boolean") return n.value;
+          break;
+        }
+        case "Identifier":
+          if (names3.has(n.name)) {
+            const x = names3.get(n.name);
+            if (x === null || !/^(object|function)$/.test(typeof u(x))) return x;
+          }
+          break;
+        case "UnaryExpression":
+          if (/^[-+~]$/.test(n.operator)) return c.rt.U(n.operator, go(n.argument));
+          if (n.operator === "!") return !u(go(n.argument));
+          break;
+        case "BinaryExpression":
+          if (!/^in/.test(n.operator)) return c.rt.B(n.operator, go(n.left), go(n.right));
+          break;
+        case "LogicalExpression": {
+          const l = go(n.left), x = u(l);
+          return (n.operator === "&&" ? x : n.operator === "||" ? !x : x == null) ? go(n.right) : l;
+        }
+        case "ConditionalExpression":
+          return u(go(n.test)) ? go(n.consequent) : go(n.alternate);
+        case "MemberExpression":
+          if (ofMath(n) && typeof Math[n.property.name] === "number") return Math[n.property.name];
+          break;
+        case "CallExpression":
+          if (ofMath(n.callee) && (OPS[n.callee.property.name] || n.callee.property.name === "pow")) return c.rt.callm(Math, n.callee.property.name, n.arguments.map(go));
+          break;
+      }
+      throw 0;
+    };
+    const ofMath = (n) => n.type === "MemberExpression" && !n.computed && n.object.type === "Identifier" && n.object.name === "Math" && !names3.has("Math");
+    try {
+      const r = go(e);
+      return r instanceof N && Object.is(r.v, v) ? r : v;
+    } catch {
+      return v;
+    }
+  }
+  return {
+    evaluated: (v, text) => again2(v, text, /* @__PURE__ */ new Map(), false),
+    /** `f` was made from these texts: the names of its arguments, and what it does. */
+    keep(f, a) {
+      if (a.every((x) => typeof u(x) === "string")) made.set(f, { names: a.slice(0, -1).map(u).join(",").split(",").map((s) => s.trim()), text: a.length ? a[a.length - 1] : "" });
+      return f;
+    },
+    made: (f) => made.has(f),
+    called(f, v, a) {
+      const m = made.get(f);
+      return again2(v, m.text, new Map(m.names.map((k, i2) => [k, a[i2]])), true);
+    }
+  };
+}
+
+// src/dates.js
+var D = Date;
+var P = D.prototype;
+var YEAR = [-271821, 275760];
+var M = [0, 11];
+var DAY = [1, 31];
+var H = [0, 23];
+var MIN = [0, 59];
+var MS = [0, 999];
+var names = (re) => Object.getOwnPropertyNames(P).filter((k) => re.test(k) && typeof P[k] === "function");
+var SLOTS = { local: [YEAR, M, DAY, H, MIN, MIN, MS], UTC: [YEAR, M, DAY, H, MIN, MIN, MS] };
+for (const z of ["", "UTC"]) Object.assign(SLOTS, { [`set${z}FullYear`]: [, YEAR, M, DAY], [`set${z}Month`]: [, M, DAY], [`set${z}Date`]: [, DAY], [`set${z}Hours`]: [, H, MIN, MIN, MS], [`set${z}Minutes`]: [, MIN, MIN, MS], [`set${z}Seconds`]: [, MIN, MS], [`set${z}Milliseconds`]: [, MS] });
+function dateOps() {
+  const ops = { "Date.at": (x) => +new D(x), "Date.parse": D.parse, "Date.local": (...a) => +new D(...a), "Date.UTC": D.UTC };
+  for (const k of names(/^set(?!Time$)/)) {
+    const f = P[k];
+    ops["Date." + k] = (t, ...a) => f.apply(new D(t), a);
+  }
+  return ops;
+}
+var isDateOp = (n) => n.t === "op" && n.op.startsWith("Date.");
+function misplaced(n, isLeaf, x) {
+  const slots = isDateOp(n) && SLOTS[n.op.slice(5)];
+  return !!slots && n.args.some((a, i2) => {
+    const r = slots[i2], less = a.t === "op" && a.op === "-" && a.args[1].v === 1 && isLeaf(a.args[0]) ? 1 : 0;
+    return r && (less || isLeaf(a)) && a.v >= r[0] && a.v <= r[1] && !(Number.isInteger(x) && x - less >= r[0] && x - less <= r[1]);
+  });
+}
+function trackDates({ N: N2, mk: mk2, op: op2, u: u2, deep: deep2, numeric, prim: plainly, def, special, invoke, clock }) {
+  const isNow = (t) => typeof t === "number" && t >= clock() - 6e4 && t <= clock();
+  let any = false;
+  const times = /* @__PURE__ */ new WeakMap(), time = P.getTime;
+  const isDate = (x) => {
+    try {
+      time.call(x);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const now = (v, from2) => mk2(from2?.o ? "origin" : "k", v, { now: true, ...from2?.o && { o: from2.o } });
+  function current2(root2) {
+    if (!(root2 instanceof N2)) return isNow(root2) ? now(root2) : null;
+    const stack = [root2], seen = [];
+    while (stack.length) {
+      const n = stack.pop();
+      if (n.past) continue;
+      if (n.now || n.o?.now || n.t === "k" && !n.d && isNow(n.v)) {
+        for (const x of seen) x.past = false;
+        return n;
+      }
+      if (seen.push(n) === 1) n.past = true;
+      else if (seen.length > 40) {
+        if (seen.length === 41) seen.forEach((x) => {
+          x.past = true;
+        });
+        else n.past = true;
+      }
+      const l = n.args || n.parts;
+      if (l) for (const x of l) stack.push(x);
+      else {
+        const x = n.num || n.str || n.src;
+        if (x) stack.push(x);
+      }
+    }
+    return null;
+  }
+  const timeOf = (d) => {
+    const n = times.get(d);
+    return n && Object.is(n.v, time.call(d)) ? n : void 0;
+  };
+  function keep(d, n, from2) {
+    any = true;
+    const c = from2.map(current2).find(Boolean);
+    if (c) n = now(time.call(d), c);
+    if (n instanceof N2 && Object.is(n.v, time.call(d))) times.set(d, n);
+    else times.delete(d);
+    return d;
+  }
+  function read3(n, f, r) {
+    if (!n || typeof r !== "number" && typeof r !== "string") return r;
+    const g = (t) => {
+      try {
+        return f(t);
+      } catch {
+        return void 0;
+      }
+    };
+    return Object.is(g(n.v), r) ? mk2("when", r, { src: n, f: g }) : r;
+  }
+  def(P, "getTime valueOf", (self, a, s, f) => {
+    const r = f.call(self);
+    return timeOf(self) ?? r;
+  });
+  def(P, names(/^(get(?!Time$)|to)/).join(" "), (self, a, s, f, k) => {
+    const p = a.map((x) => deep2(x)), r = f.apply(self, p), n = isDate(self) ? read3(timeOf(self), (t) => f.apply(new D(t), p), r) : r;
+    if (n instanceof N2 && k === "getTimezoneOffset") n.zone = true;
+    return n;
+  });
+  const prim = P[Symbol.toPrimitive];
+  special.set(prim, (self, a) => {
+    const hint = u2(a[0]);
+    if (self === null || typeof self !== "object" || !/^(default|string|number)$/.test(hint)) return prim.call(self, hint);
+    for (const k of hint === "number" ? ["valueOf", "toString"] : ["toString", "valueOf"]) if (typeof self[k] === "function") {
+      const r = invoke(self[k], self, []);
+      if (r instanceof N2 || r === null || typeof r !== "object" && typeof r !== "function") return r;
+    }
+    throw new TypeError("Cannot convert object to primitive value");
+  });
+  def(P, names(/^set/).join(" "), (self, a, s, f, k) => {
+    if (!isDate(self)) return f.apply(self, a.map((x) => deep2(x)));
+    const was = timeOf(self), v = time.call(self), p = a.map(numeric), r = f.apply(self, p.map(u2));
+    keep(self, k === "setTime" ? op2("Date.at", p[0]) : op2("Date." + k, was ?? v, ...p), k === "setTime" ? p : [was, ...p]);
+    return timeOf(self) ?? r;
+  });
+  def(D, "parse", (self, a, s, f) => a[0] instanceof N2 && typeof a[0].v === "string" ? op2("Date.parse", a[0]) : f.apply(self, a.map((x) => deep2(x))));
+  def(D, "UTC", (self, a, s, f) => {
+    const p = a.slice(0, 7).map(numeric);
+    return p.some((x) => x instanceof N2) ? op2("Date.UTC", ...p) : f(...p);
+  });
+  const reads2 = (n, deep3 = 0) => n instanceof N2 && (n.t === "when" || deep3 < 6 && n.t === "op" && !isDateOp(n) && n.args.some((a) => reads2(a, deep3 + 1)));
+  return {
+    timeOf,
+    reads: reads2,
+    any: () => any,
+    make(a) {
+      if (!a.length) return ((t) => keep(new D(t), now(t), []))(clock());
+      if (a.length > 1) {
+        const p = a.slice(0, 7).map(numeric);
+        return keep(new D(...p.map(u2)), op2("Date.local", ...p), p);
+      }
+      if (isDate(a[0])) {
+        const n = timeOf(a[0]), d2 = new D(time.call(a[0]));
+        return n ? keep(d2, n, [n]) : d2;
+      }
+      const x = plainly(a[0]), v = u2(x), d = new D(v);
+      return typeof v === "string" || typeof v === "number" ? keep(d, op2(typeof v === "string" ? "Date.parse" : "Date.at", x), [x]) : d;
+    },
+    /** What an Intl.DateTimeFormat makes of a date. */
+    format(v, k, a) {
+      const x = a[0], n = x === void 0 ? now(clock()) : x instanceof N2 ? x : typeof x === "object" && x !== null && isDate(x) ? timeOf(x) : void 0;
+      const plain2 = x === void 0 ? clock() : u2(x), r = v[k](plain2);
+      if (!n || typeof n.v !== "number") return r;
+      return k === "format" ? read3(n, (t) => v.format(t), r) : r.map((p, i2) => ({ ...p, value: read3(n, (t) => v.formatToParts(t)[i2]?.value, p.value) }));
+    },
+    /** names[d.getDay()]: which word is shown depends on the date, so keep both. */
+    pick(list2, k, x) {
+      if (!any) return x;
+      const v = u2(x);
+      return typeof v === "string" && Array.isArray(list2) && list2.length < 400 && reads2(k) ? mk2("pick", v, { args: [k, x instanceof N2 ? x : mk2("k", x)], list: list2.map(u2) }) : x;
+    }
+  };
+}
+
+// src/whole.js
+var MAX = 24;
+var KEEP = 2;
+var WORD = /[\p{L}\p{N}]/u;
+var NAMED = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\xA0" };
+var ENTITY = /&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi;
+var unhtml = (s) => s.replace(ENTITY, (m, d, x, n) => {
+  const c = d ? +d : x ? parseInt(x, 16) : 0;
+  return n ? NAMED[n] ?? m : c && c < 1114112 ? String.fromCodePoint(c) : m;
+});
+var attempt4 = (f) => {
+  try {
+    return f();
+  } catch {
+    return void 0;
+  }
+};
+var note = (n, whole) => {
+  n.whole = whole;
+  n.holds = true;
+  return n;
+};
+function cutOf(n, s, r) {
+  r.holds = true;
+  r.cut = n.cut ? [n.cut[0], n.cut[1] + s] : [n, s];
+  return r;
+}
+var unpadded = (o, f, side) => note(mk("cat", o.v, { parts: [o] }), { src: o, f, side });
+function rejoined(joined3, items, sep) {
+  if (typeof sep !== "string" || !sep || items.length < 2) return joined3;
+  const a = items[0], hits = [];
+  let gap;
+  for (const [i2, x] of items.entries()) {
+    if (x?.t !== "sub" || x.src !== a.src) return joined3;
+    if (!i2) continue;
+    const from2 = items[i2 - 1].e, g = x.src.v.slice(from2, x.s);
+    if (x.s < from2 || i2 > 1 && g !== gap) return joined3;
+    gap = g;
+    hits.push([from2, g.length, sep]);
+  }
+  if (a.s !== 0 || items[items.length - 1].e !== a.src.v.length) return joined3;
+  return note(joined3, { src: a.src, hits, f: (x) => (gap ? x.split(gap) : Array.from(x)).join(sep) });
+}
+function shownText(raw, shown3, decode) {
+  if (!raw.v.includes("&")) return null;
+  const re = /&(?:#x?[\da-f]+|[a-z][a-z\d]*);?/gi, parts = [], hits = [];
+  let at2 = 0, m;
+  while (m = re.exec(raw.v)) {
+    const c = decode(m[0]);
+    if (c === m[0]) continue;
+    parts.push(slice(raw, at2, m.index));
+    at2 = re.lastIndex;
+    parts.push(mk("map", c, { src: slice(raw, m.index, at2), f: decode, back: (n, t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;") }));
+    hits.push([m.index, m[0].length, c]);
+  }
+  parts.push(slice(raw, at2, raw.v.length));
+  const v = parts.map((p) => p.v).join("");
+  return v === shown3 ? note(mk("cat", v, { parts }), { src: raw, hits, f: (s) => s.replace(re, decode), undo: [["&", "&amp;"], ["<", "&lt;"]] }) : null;
+}
+function unpad(f, side, text, padding) {
+  const start = side === "padStart", out = [], n = Math.min(text.length, 500), cut2 = (k) => start ? text.slice(k) : text.slice(0, text.length - k);
+  const ok = (x) => attempt4(() => f(x)) === text;
+  if (padding && padding <= n && WORD.test(start ? text[0] : text[text.length - 1]) && ok(cut2(padding)) && cut2(padding)) out.push(cut2(padding));
+  for (let k = n; k >= 0 && out.length < KEEP; k--) {
+    const x = cut2(k);
+    if (x && ok(x) && !out.includes(x)) {
+      out.push(x);
+      break;
+    }
+  }
+  return out.length || !ok("") ? out : [""];
+}
+function rules({ hits, f, undo: undo2 }) {
+  const out = new Map(undo2), add = (made, was) => {
+    if (made && made !== was && !out.has(made)) out.set(made, was);
+  };
+  const seen = [...new Map(hits.slice(0, 500).map((h) => [h.was + "\0" + h.made, h])).values()].sort((a, b) => (b.was === " ") - (a.was === " ") || a.was.length - b.was.length);
+  for (const { was, made } of seen) {
+    if (coded(was, made) || !letters(was) && !letters(made)) {
+      add(made, was);
+      continue;
+    }
+    const d = diff(was, made);
+    if (d.s === d.e && !WORD.test(d.mid)) add(d.mid, "");
+    const mark2 = made.slice(0, -1);
+    if (/^[A-Z]$/.test(was) && mark2 && !WORD.test(mark2) && made === mark2 + was.toLowerCase()) for (let c = 97; c < 123; c++) add(mark2 + String.fromCharCode(c), String.fromCharCode(c - 32));
+  }
+  if (f) for (const c of " _-.,;:/\\|'\"&<>()[]{}+*=!?#%@~^$`\n	") add(attempt4(() => f(c)), c);
+  else for (const k of ["amp", "lt", "gt", "quot", "apos"]) add(`&${k};`, NAMED[k]);
+  if (!f) {
+    add("&#39;", "'");
+    add("&#039;", "'");
+  }
+  return [...out].sort((a, b) => b[0].length - a[0].length);
+}
+var coded = (was, made) => was !== made && (unhtml(made) === was || unhtml(was) === made);
+var plain = (was, made) => coded(was, made) || letters(was) === letters(made);
+var letters = (s) => s.replace(/<\/?[a-z][^>]*>/gi, "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+function mids(text, w) {
+  const spots2 = [], undo2 = rules(w);
+  for (let i2 = 0; i2 < text.length; ) {
+    const r = undo2.find((r2) => text.startsWith(r2[0], i2));
+    if (r) {
+      spots2.push([i2, ...r]);
+      i2 += r[0].length;
+    } else i2++;
+  }
+  const build = (use) => {
+    let s = "", at2 = 0;
+    spots2.forEach(([i2, made, was], k) => {
+      if (use(k, made)) {
+        s += text.slice(at2, i2) + was;
+        at2 = i2 + made.length;
+      }
+    });
+    return s + text.slice(at2);
+  };
+  const out = /* @__PURE__ */ new Set([build(() => true), text]);
+  for (const kind of new Set(spots2.map((s) => s[1]))) out.add(build((k, made) => made === kind));
+  if (spots2.length <= 4) for (let bits2 = 1; bits2 < 1 << spots2.length; bits2++) out.add(build((k) => bits2 >> k & 1));
+  return [...out].slice(0, MAX);
+}
+function respelled(hits, v, text) {
+  const made = hits[0]?.made, size2 = made === void 0 ? NaN : made.length + (text.length - v.length) / hits.length;
+  if (!Number.isInteger(size2) || size2 < 0 || hits.some((h) => h.made !== made || coded(h.was, made))) return false;
+  const now = text.slice(hits[0].s, hits[0].s + size2);
+  let s = "", at2 = 0;
+  if (letters(made) !== letters(now)) return false;
+  for (const h of hits) {
+    s += v.slice(at2, h.s) + now;
+    at2 = h.e;
+  }
+  return s + v.slice(at2) === text;
+}
+function inputs(w, v, text) {
+  if (w.side) return { list: unpad(w.f, w.side, text, 0), first: true };
+  let moved = 0;
+  const hits = w.hits.map(([i2, len, made]) => {
+    const s2 = i2 + moved;
+    moved += made.length - len;
+    return { i: i2, end: i2 + len, was: w.src.v.slice(i2, i2 + len), made, s: s2, e: s2 + made.length };
+  });
+  const d = diff(v, text);
+  let { s, e } = d;
+  const hit = hits.filter((h) => h.s < e && h.e > s);
+  if (hit.some((h) => !plain(h.was, h.made))) return { list: [] };
+  if (hit.length) {
+    s = Math.min(s, hit[0].s);
+    e = Math.max(e, hit[hit.length - 1].e);
+  }
+  const back = (p, end) => {
+    let q = p;
+    for (const h of hits) {
+      if (h.s > p || h.s === p && (end || h.e > p)) break;
+      q = h.end + p - h.e;
+    }
+    return q;
+  };
+  const src = w.src.v, a = back(s), b = Math.max(back(e, true), a), mid = text.slice(s, text.length - (v.length - e)), list2 = [];
+  const baked = hit.some((h) => letters(h.made) && !coded(h.was, h.made));
+  for (const m of mids(mid, { ...w, hits })) {
+    if (baked && m === mid) continue;
+    const x = src.slice(0, a) + m + src.slice(b);
+    if (x !== src && !list2.includes(x) && (!w.f || attempt4(() => w.f(x)) === text) && list2.push(x) === KEEP) break;
+  }
+  return { list: list2, first: !respelled(hits, v, text) };
+}
+function around(root2, d) {
+  const out = [], stack = [{ n: root2, at: 0, from: 0, to: root2.v.length }];
+  while (stack.length) {
+    const { n, at: at2, from: from2, to } = stack.pop(), a = Math.max(from2, at2), b = Math.min(to, at2 + n.v.length);
+    if (!n.holds || a > d.s || b < d.e) continue;
+    if (n.cut) {
+      stack.push({ n: n.cut[0], at: at2 - n.cut[1], from: a, to: b });
+      continue;
+    }
+    if (n.whole) out.push({ w: n.whole, v: n.v, at: at2, a, b });
+    let x = at2;
+    for (const p of n.parts) {
+      if (p.holds) stack.push({ n: p, at: x, from: a, to: b });
+      x += p.v.length;
+    }
+  }
+  return out.reverse();
+}
+var nested = 0;
+function wholes(root2, text, goals) {
+  const before = [], after = [], d = diff(root2.v, text);
+  if (nested > 5) return [before, after];
+  nested++;
+  try {
+    for (const { w, v, at: at2, a, b } of around(root2, d).slice(0, 6)) {
+      const { list: list2, first } = inputs(w, v, v.slice(0, a - at2) + text.slice(a, text.length - (root2.v.length - b)) + v.slice(b - at2));
+      for (const x of nested > 2 ? list2.slice(0, 1) : list2) (first ? before : after).push(...goals(w.src, x));
+    }
+  } finally {
+    nested--;
+  }
+  return [before, after];
+}
+function uncut(parts, whole, text) {
+  const d = diff(whole, text);
+  let at2 = 0;
+  for (const [i2, p] of parts.entries()) {
+    const a = at2, mark2 = parts[i2 + 1];
+    at2 += p.v.length;
+    if (p.t !== "sub" || p.s !== 0 || p.e >= p.src.v.length || p.src.t !== "lit" || !mark2 || !/^\s*(…|\.{2,})$/.test(mark2.v)) continue;
+    const end = at2 + mark2.v.length, now = text.slice(a, text.length - (whole.length - end));
+    if (a > d.s || end < d.e || !now || now.endsWith(mark2.v)) continue;
+    const more = now.startsWith(p.v) ? now.slice(p.v.length) : "x";
+    if (more && WORD.test(more)) return now === p.src.v ? [] : [{ lit: p.src, text: now }];
+  }
+}
+var once = (goals) => goals.filter((g, i2) => !g.lit || g.key || goals.findIndex((h) => !h.key && h.lit?.id === g.lit.id && h.text === g.text) === i2);
+
+// src/tally.js
+var FN = /^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression)$/;
+var size = (n) => n.type === "UnaryExpression" && n.operator === "-" ? size(n.argument) : n.type === "Literal" && /^(number|bigint)$/.test(typeof n.value) ? Number(n.value) : NaN;
+var member = (n) => n.type === "MemberExpression";
+var calls2 = (n, name) => n.type === "CallExpression" && member(n.callee) && !n.callee.computed && name.test(n.callee.property.name);
+var EACH = /^(map|flatMap|from|fromAsync|forEach|filter|sort|toSorted|some|every|find\w*|then|replace(All)?)$/;
+function scanTallies(ast, src, children2) {
+  const found = /* @__PURE__ */ new Map(), stepped = /* @__PURE__ */ new Set(), text = (n) => src.slice(n.start, n.end), path = [];
+  const within5 = (n, f) => f(n) || children2(n).some((c) => within5(c, f)), has = (n, t) => some(n, (x) => (x.type === "Identifier" || member(x)) && text(x) === t), got = (n, set) => some(n, (x) => calls2(x, /^get$/) && text(x.callee.object) === text(set.callee.object));
+  const put = (n, sort, at2, more) => {
+    if (!found.has(n)) found.set(n, { sort, start: at2.start, end: at2.end, ...more });
+  };
+  const made = /* @__PURE__ */ new Map(), kept = [];
+  within5(ast, (n) => {
+    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init) made.set(n.id.name, made.has(n.id.name) ? null : n.init);
+    if (n.type === "AssignmentExpression" && n.operator === "=" && n.right.type === "Identifier") kept.push([n.right.name, (old) => has(old, text(n.left)), text(n.left)]);
+    if (calls2(n, /^set$/) && n.arguments[1]?.type === "Identifier") kept.push([n.arguments[1].name, (old) => got(old, n), text(n.callee)]);
+  });
+  const some = (n, f) => within5(n, f) || within5(n, (x) => x.type === "Identifier" && made.get(x.name) && within5(made.get(x.name), f));
+  function owner2(old) {
+    for (let i2 = path.length - 1; i2 >= 0; i2--) {
+      const p = path[i2], up = path[i2 - 1];
+      if (p.type === "AssignmentExpression" && p.operator === "=" && has(old, text(p.left))) {
+        stepped.add(text(p.left));
+        return ["step", p];
+      }
+      if (p.type === "Property" && some(old, (x) => member(x) && (p.computed ? x.computed && text(x.property) === text(p.key) : !x.computed && x.property.name === p.key.name))) return ["step", p];
+      if (calls2(p, /^set$/) && got(old, p)) {
+        stepped.add(text(p.callee));
+        return ["step", p];
+      }
+      if (p.type === "VariableDeclarator") {
+        const k = kept.find(([name2, goes]) => name2 === p.id.name && goes(old));
+        if (k) {
+          stepped.add(k[2]);
+          return ["step", p];
+        }
+      }
+      if (!FN.test(p.type)) continue;
+      const first = p.params[0], call = up && calls2(up, /^reduce(Right)?$/) && up.arguments[0] === p;
+      if (call && first && some(old, (x) => x.type === "Identifier" && some(first, (y) => y.type === "Identifier" && y.name === x.name))) return ["given", up];
+      if (i2 === path.length - 2 && p.body === path[i2 + 1] && up?.type === "CallExpression" && up.arguments.includes(p) && !calls2(up, EACH) && first?.type === "Identifier" && old.type === "Identifier" && old.name === first.name) return ["step", up];
+      const name = (p.id || (up?.type === "VariableDeclarator" ? up.id : /^(Property|MethodDefinition|PropertyDefinition)$/.test(up?.type) ? up.key : null))?.name;
+      if (name && some(old, (x) => x.type === "Identifier" && x.name === name)) return ["step", path[path.length - 1]];
+    }
+  }
+  const later = [];
+  (function walk3(n) {
+    const p = path[path.length - 1], v = Math.abs(size(n));
+    if (p && v === 1) {
+      if (p.type === "AssignmentExpression" && /^[-+]=$/.test(p.operator)) {
+        stepped.add(text(p.left));
+        put(n, "step", p);
+      } else if (p.type === "BinaryExpression" && (p.operator === "+" || p.operator === "-" && p.right === n)) {
+        const o = owner2(p.left === n ? p.right : p.left);
+        put(n, ...o || ["plus", p]);
+      } else if (p.type === "ArrowFunctionExpression" && p.body === n) put(n, "when", p);
+      else if (calls2(p, /^reduce(Right)?$/) && p.arguments[1] === n) {
+        const o = owner2(p.arguments[0]);
+        if (o) put(n, "step", p);
+      } else later.push([n, path.slice()]);
+    }
+    if (p?.type === "ConditionalExpression" && n !== p.test && v <= 1 && [p.consequent, p.alternate].every((b) => Math.abs(size(b)) <= 1)) put(n, "when", p.test, { is: size(p.consequent) !== 0 });
+    if (n.type === "UpdateExpression") stepped.add(text(n.argument));
+    if (v >= 0) return;
+    path.push(n);
+    children2(n).forEach(walk3);
+    path.pop();
+  })(ast);
+  for (const [n, up] of later) {
+    let i2 = up.length - 1;
+    while (up[i2].type === "ConditionalExpression") i2--;
+    const p = up[i2], marks = i2 < up.length - 1 && some(p, (x) => /^(step|given)$/.test(found.get(x)?.sort));
+    if (marks || p.type === "AssignmentExpression" && p.operator === "=" && member(p.left) && p.left.computed && stepped.has(text(p.left)) || calls2(p, /^set$/) && stepped.has(text(p.callee))) put(n, "step", p, { first: true });
+  }
+  return found;
+}
+function tallied(n) {
+  if (n.t === "lit") return /^(step|given)$/.test(n.tally?.sort);
+  if (n.t !== "op" || n.op !== "+" && n.op !== "-") return false;
+  return n.by !== void 0 || n.args.some((a) => a.tally && (a.tally.sort !== "plus" || again(n, a)));
+}
+function again(n, one) {
+  const stack = n.args.filter((a) => a !== one).map((a) => [a, true]);
+  for (let left2 = 40; stack.length && left2--; ) {
+    const [x, sum2] = stack.pop();
+    if (x === one || sum2 && x.tally) return true;
+    if (x.t === "op") for (const a of x.args) stack.push([a, sum2 && (x.op === "+" || x.op === "-")]);
+  }
+  return false;
+}
+function empty2(root2, leaf, begins, kids5) {
+  return leaf?.v === 0 && within2(root2, kids5, (n) => n.t === "op" && (n.op === "+" && begins || tallied(n)) && n.args.some((a) => a.t === "lit" && a.id === leaf.id));
+}
+function countedFrom(root2, leaf, kids5) {
+  if (!Number.isInteger(leaf?.v) || Math.abs(leaf.v) <= 1) return false;
+  return within2(root2, kids5, (n) => n.t === "op" && n.op === "-" && n.args.length === 2 && n.args[0].t === "lit" && n.args[0].id === leaf.id && tallied(n.args[1]));
+}
+function within2(root2, kids5, f) {
+  const seen = /* @__PURE__ */ new Set(), stack = [root2];
+  while (stack.length) {
+    const n = stack.pop();
+    if (seen.has(n)) continue;
+    seen.add(n);
+    if (f(n)) return true;
+    stack.push(...kids5(n));
+  }
+  return false;
+}
+
+// src/touching.js
+var WORD2 = /[\p{L}\p{N}_]/u;
+var DIGIT = /\d/;
+var OPEN = /[\s(:=,;[\p{Sc}]/u;
+function takes(parts, i2, now) {
+  const p = parts[i2], was = p.v, left2 = parts[i2 - 1], right = parts[i2 + 1];
+  if (p.num || !now || now === was) return false;
+  if (right) {
+    const c = now[now.length - 1], own4 = was[was.length - 1], next2 = right.v[0], fresh = c !== own4 || now.length > was.length && now.endsWith(was.slice(-1)) && now.startsWith(was);
+    const before = now.length > 1 ? now[now.length - 2] : left2 ? left2.v[left2.v.length - 1] : "";
+    const number2 = DIGIT.test(next2) || right.num;
+    if (number2 && fresh) {
+      if (DIGIT.test(c) && (!DIGIT.test(own4) || /(^|\D)0+$/.test(was))) return true;
+      if (/[-\u2212.]/.test(c) && DIGIT.test(next2) && (!before || OPEN.test(before))) return true;
+    }
+    if (number2 && /(^|[\s(:=,;])[-\u2212]\p{Sc}$/u.test(now) && !/[-\u2212]\p{Sc}$/u.test(was)) return true;
+    if (!right.num && fresh && WORD2.test(next2) && WORD2.test(c) && !WORD2.test(own4)) return true;
+  }
+  if (left2) {
+    const c = now[0], own4 = was[0], last = left2.v[left2.v.length - 1], fresh = c !== own4 || now.length > was.length && now.endsWith(was);
+    if (left2.num || DIGIT.test(last)) {
+      if (DIGIT.test(c) && fresh && !DIGIT.test(own4)) return true;
+      if (DIGIT.test(last) && /^[.,]\d/.test(now) && !/^[.,]\d/.test(was)) return true;
+      if (/(^|\D)\d{1,3}$/.test(left2.v) && /^[\s'_]\d{3}(?!\d)/.test(now) && !/^[\s'_]\d/.test(was)) return true;
+    }
+    if (!left2.num && fresh && WORD2.test(last) && WORD2.test(c) && !WORD2.test(own4)) return true;
+  }
+  return false;
+}
+var takesAny = (parts, g) => !!g.lit && typeof g.text === "string" && !g.key && parts.some((p, i2) => p.t === "lit" && p.id === g.lit.id && takes(parts, i2, g.text));
+
 // src/solve.js
 var kids = (n) => n.t === "op" || n.t === "fn" || n.t === "pick" ? n.args : n.t === "cat" ? n.parts : n.t === "fmt" ? [n.num] : n.t === "parse" ? [n.str] : n.src ? [n.src] : [];
-function leaves(root) {
-  const seen = /* @__PURE__ */ new Set(), out = /* @__PURE__ */ new Map(), stack = [root];
+function leaves(root2) {
+  const seen = /* @__PURE__ */ new Set(), out = /* @__PURE__ */ new Map(), stack = [root2], letters3 = [];
   while (stack.length) {
     const n = stack.pop();
     if (!(n instanceof N) || seen.has(n)) continue;
     seen.add(n);
-    if (n.t === "lit" && typeof n.v === "number") out.set(n, n);
-    else if (n.t === "parse" && textSource(n.str) && Number.isFinite(n.v)) {
+    if (isLetter(n)) {
+      if (textSource(n.str)) letters3.push(n);
+      continue;
+    }
+    if (n.t === "lit" && (typeof n.v === "number" || typeof n.v === "bigint")) out.set(n, n);
+    else if (n.t === "parse" && textSource(n.str) && (Number.isFinite(n.v) || typeof n.v === "bigint")) {
       out.set(n, n);
       continue;
     }
     stack.push(...kids(n));
   }
+  for (const l of single(letters3)) out.set(l, l);
+  spend(seen.size);
   return [...out.values()];
 }
-function allLits(root) {
-  const seen = /* @__PURE__ */ new Set(), ids = /* @__PURE__ */ new Set(), stack = [root];
+function allLits(root2) {
+  const seen = /* @__PURE__ */ new Set(), ids = /* @__PURE__ */ new Set(), stack = [root2];
   while (stack.length) {
     const n = stack.pop();
     if (seen.has(n)) continue;
@@ -6825,6 +7333,7 @@ function allLits(root) {
     if (n.t === "lit") ids.add(n.id);
     stack.push(...kids(n));
   }
+  spend(seen.size);
   return ids;
 }
 function textSource(n) {
@@ -6837,8 +7346,8 @@ function textSource(n) {
   return n.t === "lit" ? n : n.t === "sub" || n.t === "map" || n.t === "key" ? textSource(n.src) : n.t === "fn" && n.args.length === 1 && typeof n.args[0].v === "string" ? textSource(n.args[0]) : null;
 }
 var GONE = {};
-function plan(root, leaf) {
-  const dep = /* @__PURE__ */ new Map(), order = [], stack = [[root, 0]];
+function plan(root2, leaf) {
+  const dep = /* @__PURE__ */ new Map(), order = [], stack = [[root2, 0]];
   while (stack.length) {
     const top = stack[stack.length - 1], [n, i2] = top;
     if (dep.has(n)) {
@@ -6861,40 +7370,49 @@ function plan(root, leaf) {
     if (d) order.push(n);
     stack.pop();
   }
-  const val = /* @__PURE__ */ new Map();
+  spend(dep.size);
+  const place3 = new Map(order.map((n, i2) => [n, i2 + 1])), fixed2 = [], val = new Array(order.length + 1);
+  const isLeaf = (n) => n === leaf || n.t === "lit" && leaf.t === "lit" && n.id === leaf.id;
+  const where = (n) => isLeaf(n) ? 0 : place3.get(n) ?? -fixed2.push(n.v);
+  const kind = { op: 1, cat: 2, fn: 3, pick: 4, sub: 5 }, steps = [];
+  const get = (p) => {
+    const v = p < 0 ? fixed2[-p - 1] : val[p];
+    if (v === void 0) throw GONE;
+    return v;
+  };
   const run2 = (x) => {
-    const at2 = (n) => n === leaf || n.t === "lit" && leaf.t === "lit" && n.id === leaf.id ? x : val.has(n) ? val.get(n) : n.v;
-    const g = (n) => {
-      const v = at2(n);
-      if (v === void 0) throw GONE;
-      return v;
-    };
-    for (const n of order) try {
+    if (!steps.length) for (const n of order) steps.push({ n, k: kind[n.t] || 0, f: n.t === "op" ? OPS[n.op] : n.f, from: kids(n).map(where) });
+    val[0] = x;
+    for (let i2 = 0; i2 < steps.length; i2++) {
+      const { n, k, f, from: from2 } = steps[i2];
       let v;
-      if (n.t === "op") v = n.args.length === 2 ? OPS[n.op](g(n.args[0]), g(n.args[1])) : OPS[n.op](...n.args.map(g));
-      else if (n.t === "fn") v = n.f(...n.args.map(g));
-      else if (n.t === "cat") v = n.parts.map(g).join("");
-      else if (n.t === "fmt") v = n.f(g(n.num));
-      else if (n.t === "parse") v = n.f(g(n.str));
-      else if (n.t === "pick") {
-        const i2 = g(n.args[0]);
-        v = i2 === n.args[0].v ? g(n.args[1]) : n.list[i2];
-      } else if (n.t === "sub") v = g(n.src).slice(n.s, n.e);
-      else v = n.f(g(n.src));
-      val.set(n, v);
-    } catch {
-      val.set(n, void 0);
+      try {
+        if (k === 1) v = from2.length === 2 ? f(get(from2[0]), get(from2[1])) : f(...from2.map(get));
+        else if (k === 2) {
+          v = "";
+          for (const p of from2) v += get(p);
+        } else if (k === 3) v = f(...from2.map(get));
+        else if (k === 4) {
+          const i3 = get(from2[0]);
+          v = i3 === n.args[0].v ? get(from2[1]) : n.list[i3];
+        } else if (k === 5) v = get(from2[0]).slice(n.s, n.e);
+        else v = f(get(from2[0]));
+      } catch {
+        v = void 0;
+      }
+      val[i2 + 1] = v;
     }
-    return at2(root);
+    return isLeaf(root2) ? x : place3.has(root2) ? val[place3.get(root2)] : root2.v;
   };
   const safely = (x) => {
+    spend(order.length);
     try {
       return run2(x);
     } catch {
       return void 0;
     }
   };
-  return { run: safely, dep, size: order.length, isDep: (n) => dep.get(n) === true, odd: (x) => order.some((n) => misplaced(n, (a) => a === leaf || a.t === "lit" && leaf.t === "lit" && a.id === leaf.id, x)) };
+  return { run: safely, dep, size: order.length, big: [leaf, root2, ...order].some((n) => typeof n.v === "bigint"), isDep: (n) => dep.get(n) === true, odd: (x) => order.some((n) => misplaced(n, (a) => a === leaf || a.t === "lit" && leaf.t === "lit" && a.id === leaf.id, x)) };
 }
 var INV = {
   "+": (t, i2, o) => t - o,
@@ -6921,8 +7439,8 @@ var INV = {
   max: (t) => t,
   min: (t) => t
 };
-function algebra(root, leaf, p, target) {
-  let n = root, t = target;
+function algebra(root2, leaf, p, target) {
+  let n = root2, t = target;
   while (!(n === leaf || n.t === "lit" && n.id === leaf.id)) {
     if (n.t !== "op" || !INV[n.op]) return NaN;
     const d = n.args.map((a, i3) => p.isDep(a) ? i3 : -1).filter((i3) => i3 >= 0);
@@ -6941,10 +7459,10 @@ function search(g, x0, target) {
   };
   const h0 = h(x0);
   if (h0 === 0) return x0;
-  const unit = Math.max(Math.abs(x0), 1e-3);
+  const unit2 = Math.max(Math.abs(x0), 1e-3);
   let L = x0, hL = h0, R2 = x0, hR = h0;
   for (let k = 0; k < 90; k++) {
-    const s = unit * 0.01 * 1.35 ** k;
+    const s = unit2 * 0.01 * 1.35 ** k;
     for (const dir of x0 >= 0 ? [1, -1] : [-1, 1]) {
       const x = x0 + dir * s, hx = h(x);
       if (hx === 0) return x;
@@ -6980,15 +7498,16 @@ function shortest(x, accept) {
   if (x === 0) return accept(0) ? 0 : null;
   const e = Math.floor(Math.log10(Math.abs(x)));
   for (let k = 1; k <= 17; k++) {
-    const c = Number(x.toPrecision(k)), step = 10 ** (e - k + 1);
-    const near = [c, Number((c + step).toPrecision(k)), Number((c - step).toPrecision(k))].sort((a, b) => Math.abs(a - x) - Math.abs(b - x));
-    for (const y of near) if (accept(y)) return y === 0 ? 0 : y;
+    const c = Number(x.toPrecision(k)), step2 = 10 ** (e - k + 1);
+    const near2 = [c, Number((c + step2).toPrecision(k)), Number((c - step2).toPrecision(k))].sort((a, b) => Math.abs(a - x) - Math.abs(b - x));
+    for (const y of near2) if (accept(y)) return y === 0 ? 0 : y;
   }
   return accept(x) ? x : null;
 }
-function solveLeaf(root, leaf, target, accept, also) {
-  const p = plan(root, leaf);
-  if (!p.isDep(root) && root !== leaf) return null;
+function solveLeaf(root2, leaf, target, accept, also) {
+  const p = plan(root2, leaf);
+  if (!p.isDep(root2) && root2 !== leaf) return null;
+  if (p.big) return solveBig(root2, leaf, target, (x) => accept(x) && (!also || also(x)), p, INV);
   let work = 12e6;
   const run2 = (x) => (work -= p.size) > 0 ? p.run(x) : NaN;
   const ok = (x) => {
@@ -6996,7 +7515,7 @@ function solveLeaf(root, leaf, target, accept, also) {
     const v = run2(x);
     return v !== void 0 && (typeof v === "number" ? Number.isFinite(v) && accept(v) : accept(v)) && (!also || also(x));
   };
-  for (const get of [() => algebra(root, leaf, p, target), () => search(run2, leaf.v, target)]) {
+  for (const get of [() => algebra(root2, leaf, p, target), () => search(run2, leaf.v, target)]) {
     const x = get(), y = shortest(x, ok);
     if (y !== null) return y;
   }
@@ -7050,12 +7569,12 @@ function textGoals(n, text, many) {
     }
     case "cat": {
       const [first, last] = n.holds ? wholes(n, text, textGoals) : [[], []];
-      const parts = flat(n), d = diff(n.v, text), out = [], lost = belongsToLost(parts, d);
+      const parts = flat(n), d = diff(n.v, text), out = [], lost2 = belongsToLost(parts, d);
       let at2 = 0, between = false;
       for (const [i2, p] of parts.entries()) {
         const a = at2, b = at2 + p.v.length;
         at2 = b;
-        if (a > d.s || b < d.e || lost && !p.num) continue;
+        if (a > d.s || b < d.e || lost2 && !p.num) continue;
         if (a === d.s && b === d.e) between = true;
         const now = text.slice(a, text.length - (n.v.length - b));
         if (!takes(parts, i2, now)) out.push(...textGoals(p, now, many));
@@ -7068,16 +7587,16 @@ function textGoals(n, text, many) {
   }
   return [];
 }
-function replay(root, leaf, x) {
-  const p = plan(root, leaf);
-  return root === leaf ? x : p.isDep(root) ? p.run(x) : root.v;
+function replay(root2, leaf, x) {
+  const p = plan(root2, leaf);
+  return root2 === leaf ? x : p.isDep(root2) ? p.run(x) : root2.v;
 }
-function moves(root, leaf, x) {
-  const p = plan(root, leaf);
-  return p.isDep(root) && p.run(x) !== root.v || root === leaf;
+function moves(root2, leaf, x) {
+  const p = plan(root2, leaf);
+  return p.isDep(root2) && p.run(x) !== root2.v || root2 === leaf;
 }
-function depth(root, leaf) {
-  let level = [root], d = 0;
+function depth(root2, leaf) {
+  let level = [root2], d = 0;
   const seen = new Set(level);
   while (level.length) {
     const next2 = [];
@@ -7120,29 +7639,56 @@ function joined(parts, whole, text, d) {
   });
   if (first < 0) return [];
   for (const [i2, j] of [[first, last], [Math.max(first - 1, 0), last]]) {
-    const homes2 = parts.slice(i2, j + 1).map(home);
-    if (homes2.length < 2 || homes2.some((h, k) => !h || h.lit !== homes2[0].lit || k && h.s !== homes2[k - 1].e)) continue;
-    const lit = homes2[0].lit, end = homes2[homes2.length - 1].e;
+    const homes3 = parts.slice(i2, j + 1).map(home);
+    if (homes3.length < 2 || homes3.some((h, k) => !h || h.lit !== homes3[0].lit || k && h.s !== homes3[k - 1].e)) continue;
+    const lit = homes3[0].lit, end = homes3[homes3.length - 1].e;
     let now = text.slice(starts[i2], text.length - (whole.length - starts[j] - parts[j].v.length));
-    const n = homes2[0].e - homes2[0].s;
-    if (homes2[0].up && homes2[0].up.v !== homes2[0].up.src.v) now = homes2[0].up.v === homes2[0].up.v.toUpperCase() ? now.slice(0, n).toLowerCase() + now.slice(n) : now.slice(0, n).toUpperCase() + now.slice(n);
-    return [{ lit, text: lit.v.slice(0, homes2[0].s) + now + lit.v.slice(end) }];
+    const n = homes3[0].e - homes3[0].s;
+    if (homes3[0].up && homes3[0].up.v !== homes3[0].up.src.v) now = homes3[0].up.v === homes3[0].up.v.toUpperCase() ? now.slice(0, n).toLowerCase() + now.slice(n) : now.slice(0, n).toUpperCase() + now.slice(n);
+    return [{ lit, text: lit.v.slice(0, homes3[0].s) + now + lit.v.slice(end) }];
   }
   return [];
 }
 var KNOWN = new Set([Math, Number].flatMap((o) => Object.getOwnPropertyNames(o).map((k) => o[k])).filter((v) => typeof v === "number" && v !== 1));
-function unwritten(root, lost) {
-  const seen = /* @__PURE__ */ new Set(), stack = [root];
+function unwritten(root2, lost2, letters3) {
+  const seen = /* @__PURE__ */ new Set(), stack = [root2];
   while (stack.length) {
     const n = stack.pop();
     if (seen.has(n)) continue;
     seen.add(n);
-    if (n.now) return true;
-    if (!lost && tallied(n)) return true;
-    if (n.t === "op" && !(lost && n.by !== void 0) && n.args.some((a) => a.t === "k" && /^(number|string|boolean)$/.test(typeof a.v) && !KNOWN.has(a.v))) return true;
+    if (n.now || !letters3 && isLetter(n)) return true;
+    if (!lost2 && tallied(n)) return true;
+    if (n.t === "op" && !(lost2 && n.by !== void 0) && n.args.some((a) => a.t === "k" && /^(number|string|boolean|bigint)$/.test(typeof a.v) && !KNOWN.has(a.v))) return true;
     stack.push(...kids(n));
   }
+  spend(seen.size);
   return false;
+}
+
+// src/letters.js
+var visible = /^[!-~ ]$/;
+var odd = /[\p{C}\p{Z}]/u;
+var spell = (x, was) => {
+  if (!Number.isInteger(x) || x < 0 || x > 1114111) return null;
+  const s = String.fromCodePoint(x);
+  return visible.test(was) ? visible.test(s) ? s : null : odd.test(s) && s !== " " ? null : s;
+};
+var code = Object.assign((s) => s.codePointAt(0), { spell });
+var isLetter = (n) => n.t === "parse" && n.f === code;
+function letterCode(n, i2, v) {
+  i2 = Math.trunc(i2) || 0;
+  if (!(v >= 0)) return void 0;
+  const s = slice(n, i2, i2 + (v > 65535 ? 2 : 1));
+  return s.t !== "k" && code(s.v) === v && !(v >= 55296 && v < 57344) ? mk("parse", v, { str: s, f: code }) : void 0;
+}
+var letterOf = (n) => isLetter(n) ? n.str : null;
+function single(letters3) {
+  const by = /* @__PURE__ */ new Map();
+  for (const l of letters3) {
+    const s = textSource(l.str);
+    by.set(s, by.has(s) ? null : l);
+  }
+  return [...by.values()].includes(null) || by.size > 2 ? [] : [...by.values()];
 }
 
 // src/edge.js
@@ -7151,7 +7697,7 @@ var twins = /* @__PURE__ */ new WeakMap();
 var anyShy = false;
 var isPrim = (x) => x === null || typeof x !== "object" && typeof x !== "function";
 var make = (t, v, props) => Object.assign(new N(t, v), props);
-var attempt3 = (f) => {
+var attempt5 = (f) => {
   try {
     return f();
   } catch {
@@ -7161,9 +7707,9 @@ var attempt3 = (f) => {
 var isRecord = (x) => !isPrim(x) && !shy.has(x) && !Array.isArray(x) && ((p) => p === Object.prototype || p === null)(Object.getPrototypeOf(x));
 function snap(args) {
   const found = /* @__PURE__ */ new Set();
-  let left = 400;
+  let left2 = 400;
   const go = (x) => {
-    if (--left < 0) throw 0;
+    if (--left2 < 0) throw 0;
     if (x instanceof N) {
       found.add(x);
       return x;
@@ -7187,17 +7733,18 @@ function snap(args) {
   }
 }
 var fill = (x, val) => x instanceof N ? val(x) : isPrim(x) ? x : Array.isArray(x) ? Object.assign(Array(x.length), Object.fromEntries(Object.keys(x).map((k) => [k, fill(x[k], val)]))) : Object.assign(Object.create(Object.getPrototypeOf(x)), Object.fromEntries(Object.keys(x).map((k) => [k, fill(x[k], val)])));
-function lift(v, ns, run2) {
+function lift(v, ns, run2, own4 = () => true) {
   if (!ns.length) return v;
   const go = (x, path) => {
-    if (typeof x === "string" || typeof x === "number") return make("fn", x, { args: ns, f: (...vals) => attempt3(() => path.reduce((o, k) => o[k], run2((n) => vals[ns.indexOf(n)]))) });
+    if (typeof x === "string" && own4(x) || typeof x === "number") return make("fn", x, { args: ns, f: (...vals) => attempt5(() => path.reduce((o, k) => o[k], run2((n) => vals[ns.indexOf(n)]))) });
     if (Array.isArray(x)) return x.map((y, i2) => go(y, [...path, i2]));
+    if (isRecord(x)) return Object.fromEntries(Object.keys(x).map((k) => [k, go(x[k], [...path, k])]));
     return x;
   };
   return go(v, []);
 }
 var form = (s) => new URLSearchParams([["", s]]).toString().slice(1);
-var CODES = [[(s) => s, (s) => s], [encodeURIComponent, decodeURIComponent], [form, (s) => decodeURIComponent(s.replace(/\+/g, " "))]];
+var CODES2 = [[(s) => s, (s) => s], [encodeURIComponent, decodeURIComponent], [form, (s) => decodeURIComponent(s.replace(/\+/g, " "))]];
 var spots = (text, part) => {
   const out = [];
   for (let i2 = text.indexOf(part); i2 >= 0 && out.length < 60; i2 = text.indexOf(part, i2 + 1)) {
@@ -7208,21 +7755,21 @@ var spots = (text, part) => {
 };
 function guesses(n, text) {
   const out = [], v = n.v, d = diff(v, text);
-  let left = 400;
+  let left2 = 400;
   for (const [i2, a] of n.args.entries()) {
     const seen = /* @__PURE__ */ new Set([a.v]), number2 = typeof a.v === "number";
     const offer = (to) => {
-      if (to === void 0 || seen.has(to) || typeof to !== typeof a.v || number2 && !Number.isFinite(to) || --left < 0) return;
+      if (to === void 0 || seen.has(to) || typeof to !== typeof a.v || number2 && !Number.isFinite(to) || --left2 < 0) return;
       seen.add(to);
       if (n.f(...n.args.map((b) => b === a ? to : b.v)) === text) out.push([a, to]);
     };
     if (typeof a.v !== "string" && !number2) continue;
-    if (n.back) for (const to of [attempt3(() => n.back(text, i2, n.args.map((b) => b.v), v))].flat()) offer(to);
-    for (const [enc2, dec2] of number2 ? CODES.slice(0, 1) : CODES) attempt3(() => {
+    if (n.back) for (const to of [attempt5(() => n.back(text, i2, n.args.map((b) => b.v), v))].flat()) offer(to);
+    for (const [enc2, dec2] of number2 ? CODES2.slice(0, 1) : CODES2) attempt5(() => {
       const part = enc2(String(a.v));
       if (part) for (const at2 of spots(v, part)) {
         const end = v.length - at2 - part.length, mid = text.slice(at2, text.length - end);
-        if (text.length >= at2 + end && text.slice(0, at2) === v.slice(0, at2) && text.slice(text.length - end) === v.slice(at2 + part.length)) offer(number2 ? mid.trim() ? Number(mid) : void 0 : attempt3(() => dec2(mid)));
+        if (text.length >= at2 + end && text.slice(0, at2) === v.slice(0, at2) && text.slice(text.length - end) === v.slice(at2 + part.length)) offer(number2 ? mid.trim() ? Number(mid) : void 0 : attempt5(() => dec2(mid)));
       }
       if (number2) return;
       for (const [was, now] of [[v, text], [v.slice(d.s, d.e), d.mid], [v.slice(Math.max(d.s - 1, 0), d.e + 1), text.slice(Math.max(d.s - 1, 0), d.s + d.mid.length + 1)]]) {
@@ -7239,12 +7786,12 @@ function guesses(n, text) {
   return out;
 }
 function createEdge(c) {
-  const { G, def, special, invoke, text, truthy, ours, mine, record, attr, written: written4, outputs, blind, owner, html } = c;
+  const { G, def, special, invoke, text, truthy, ours, mine, record, attr, written: written4, outputs, blind, owner: owner2, html } = c;
   const plain2 = (x) => typeof x === "function" ? x : deep(x);
-  const same2 = (a, b) => Object.is(a, b) || Array.isArray(a) && JSON.stringify(a) === JSON.stringify(b);
+  const same2 = (a, b) => Object.is(a, b) || typeof a === "object" && a && JSON.stringify(a) === JSON.stringify(b);
   const has = (n) => n instanceof N;
-  const pure = /* @__PURE__ */ new Map(), recipe = (o, names2, arity, back2) => {
-    for (const k of names2.split(" ")) if (typeof o?.[k] === "function") pure.set(o[k], { arity, back: back2 });
+  const pure = /* @__PURE__ */ new Map(), recipe = (o, names3, arity, back2) => {
+    for (const k of names3.split(" ")) if (typeof o?.[k] === "function") pure.set(o[k], { arity, back: back2 });
   };
   recipe(G, "encodeURIComponent", 1, (t) => decodeURIComponent(t));
   recipe(G, "encodeURI", 1, (t) => decodeURI(t));
@@ -7257,41 +7804,44 @@ function createEdge(c) {
   recipe(G.CSS, "escape", 1);
   recipe(Intl.ListFormat?.prototype, "format", 1);
   recipe(Intl.RelativeTimeFormat?.prototype, "format", 2);
-  const SP2 = String.prototype;
-  recipe(SP2, "normalize toWellFormed", 1);
-  recipe(SP2, "toUpperCase toLowerCase toLocaleUpperCase toLocaleLowerCase", 1, (t, i2, [s], v) => {
+  recipe(Intl.DisplayNames?.prototype, "of", 1, (t, i2, vals, v, me) => codesFor(t, me));
+  recipe(Intl, "getCanonicalLocales", 1, (t) => t);
+  const SP3 = String.prototype;
+  recipe(SP3, "normalize toWellFormed", 1);
+  recipe(SP3, "toUpperCase toLowerCase toLocaleUpperCase toLocaleLowerCase", 1, (t, i2, [s], v) => {
     const d = diff(v, t);
     return [s.length === v.length ? s.slice(0, d.s) + d.mid + s.slice(d.e) : void 0, t, t.toLowerCase(), t.toUpperCase()];
   });
-  recipe(SP2, "repeat", 1, (t, i2, vals, v) => {
+  recipe(SP3, "repeat", 1, (t, i2, vals, v) => {
     const s = vals.find((x) => typeof x === "string");
     return typeof vals[i2] === "number" ? t.length / (s === void 0 ? v.length / vals[i2] : s.length) : t.slice(0, t.length / (v.length / s.length));
   });
   const wordy = new Set("encodeURIComponent encodeURI escape decodeURIComponent decodeURI unescape btoa atob".split(" ").map((k) => G[k]).filter(Boolean)), worded = (x) => isPrim(x) || has(x) ? x : text(x);
   function again2(f, self, a, r, { arity, back: back2 }) {
     const s = snap([self instanceof N || isPrim(self) ? self : null, ...a.slice(0, arity)]);
-    if (!s || !s.ns.length || typeof r !== "string") return r;
+    if (!s || !s.ns.length || typeof r !== "string" && !Array.isArray(r)) return r;
     const me = u(self), n = lift(r, s.ns, (val) => {
       const [x, ...rest] = fill(s.shape, val);
+      if (f === SP3.repeat && String(self instanceof N ? x : me).length * rest[0] > 1e5 + 20 * r.length) return void 0;
       return Reflect.apply(f, self instanceof N ? x : me, rest);
     });
-    n.back = back2;
+    for (const x of [n].flat()) x.back = back2 && ((...y) => back2(...y, me));
     return n;
   }
   def(String, "fromCharCode fromCodePoint", (self, a, s, f) => {
     const r = Reflect.apply(f, String, a.map(plain2));
     if (!a.some(has)) return r;
-    const out = cat(a.map((x) => has(x) ? make("fn", f.call(String, x.v), { args: [x], f: (v) => attempt3(() => f.call(String, v)), back: (t) => t.length === String.fromCodePoint(t.codePointAt(0)).length ? t.codePointAt(0) : void 0 }) : f.call(String, plain2(x))));
+    const out = cat(a.map((x) => has(x) ? letterOf(x) || make("fn", f.call(String, x.v), { args: [x], f: (v) => attempt5(() => f.call(String, v)), back: (t) => t.length === String.fromCodePoint(t.codePointAt(0)).length ? t.codePointAt(0) : void 0 }) : f.call(String, plain2(x))));
     return out.v === r ? out : r;
   });
   def(String, "raw", (self, a, s, f) => {
     const raw = a[0]?.raw;
     if (!Array.isArray(raw)) return call(f, self, a, s);
-    const parts = raw.flatMap((x, i2) => i2 && i2 < a.length ? [text(a[i2]), text(x)] : [text(x)]);
-    return parts.some(has) ? cat(parts) : parts.join("");
+    const parts2 = raw.flatMap((x, i2) => i2 && i2 < a.length ? [text(a[i2]), text(x)] : [text(x)]);
+    return parts2.some(has) ? cat(parts2) : parts2.join("");
   });
-  const AP2 = Array.prototype;
-  def(AP2, "toString", (self, a, s, f) => {
+  const AP3 = Array.prototype;
+  def(AP3, "toString", (self, a, s, f) => {
     const j = self?.join;
     return typeof j === "function" ? invoke(j, self, [], s) : Reflect.apply(f, u(self), []);
   });
@@ -7308,12 +7858,12 @@ function createEdge(c) {
     else t[e.name](...a);
   };
   const now = (n) => n.v;
-  function begin(C, x, a) {
-    const s = snap(a.map((y) => made.has(y) ? text(y) : y)), twin = s && attempt3(() => new C(...fill(s.shape, now)));
+  function begin2(C, x, a) {
+    const s = snap(a.map((y) => made.has(y) ? text(y) : y)), twin = s && attempt5(() => new C(...fill(s.shape, now)));
     if (twin) made.set(x, { root: { C, twin, first: s, steps: [], ns: new Set(s.ns) }, path: [], kind: kinds.get(C) });
     return x;
   }
-  function step(o, name, a, set) {
+  function step2(o, name, a, set) {
     const m = made.get(o), s = snap(a);
     if (!s || m.root.steps.length >= 100) {
       m.root.dead = true;
@@ -7322,23 +7872,23 @@ function createEdge(c) {
     const e = { path: m.path, name, set, ...s };
     m.root.steps.push(e);
     s.ns.forEach((n) => m.root.ns.add(n));
-    if (attempt3(() => (perform(m.root.twin, e, now), true)) === void 0) m.root.dead = true;
+    if (attempt5(() => (perform(m.root.twin, e, now), true)) === void 0) m.root.dead = true;
   }
-  function ask(o, r, read) {
-    const { root, path } = made.get(o), upto2 = root.steps.length;
-    if (root.dead || !root.ns.size || !same2(attempt3(() => read(reach(root.twin, path))), r)) return r;
-    return lift(r, [...root.ns], (val) => {
-      const x = new root.C(...fill(root.first.shape, val));
-      for (const e of root.steps.slice(0, upto2)) perform(x, e, val);
-      return read(reach(x, path));
+  function ask(o, r, read3) {
+    const { root: root2, path } = made.get(o), upto2 = root2.steps.length;
+    if (root2.dead || !root2.ns.size || !same2(attempt5(() => read3(reach(root2.twin, path))), r)) return r;
+    return lift(r, [...root2.ns], (val) => {
+      const x = new root2.C(...fill(root2.first.shape, val));
+      for (const e of root2.steps.slice(0, upto2)) perform(x, e, val);
+      return read3(reach(x, path));
     });
   }
   const pairs = (q) => ask(q, [...q], (x) => [...x]);
   if (G.URLSearchParams) {
-    const Q = G.URLSearchParams.prototype, listed = (pick) => (self, a, s, f) => made.has(self) ? pairs(self).map(pick)[Symbol.iterator]() : call(f, self, a, s);
-    def(Q, "entries", listed((e) => e));
-    def(Q, "keys", listed((e) => e[0]));
-    def(Q, "values", listed((e) => e[1]));
+    const Q = G.URLSearchParams.prototype, listed2 = (pick) => (self, a, s, f) => made.has(self) ? pairs(self).map(pick)[Symbol.iterator]() : call(f, self, a, s);
+    def(Q, "entries", listed2((e) => e));
+    def(Q, "keys", listed2((e) => e[0]));
+    def(Q, "values", listed2((e) => e[1]));
     def(Q, "forEach", (self, a, s, f) => {
       let i2 = 0;
       return f.call(self, function(v, k, q) {
@@ -7349,22 +7899,32 @@ function createEdge(c) {
     const from2 = special.get(Object.fromEntries);
     special.set(Object.fromEntries, (self, a, s, f) => made.has(a[0]) && from2 ? from2(self, [pairs(a[0]).map(([k, v]) => [u(k), v])], s, f, "fromEntries") : from2(self, a, s, f, "fromEntries"));
   }
-  const shadow = /* @__PURE__ */ new WeakMap(), BYTES = new Map(["Int8Array", "Uint8Array", "Uint8ClampedArray", "Int16Array", "Uint16Array", "Int32Array", "Uint32Array", "Float32Array", "Float64Array"].filter((k) => G[k]).map((k) => [G[k], (x) => new G[k]([x])[0]]));
-  const TA = Object.getPrototypeOf(Uint8Array), TP = TA.prototype, typeOf = Object.getOwnPropertyDescriptor(TP, Symbol.toStringTag).get;
+  const store2 = createBytes(c.tells), sizes = /* @__PURE__ */ new WeakMap(), BYTES = new Map(["Int8Array", "Uint8Array", "Uint8ClampedArray", "Int16Array", "Uint16Array", "Int32Array", "Uint32Array", "Float16Array", "Float32Array", "Float64Array", "BigInt64Array", "BigUint64Array"].filter((k) => G[k]).map((k) => [G[k], kindOf(k)]));
+  const TA = Object.getPrototypeOf(Uint8Array), TP2 = TA.prototype, typeOf = Object.getOwnPropertyDescriptor(TP2, Symbol.toStringTag).get, kindAt = (o) => kindOf(typeOf.call(o));
+  const shadow = { has: (o) => ArrayBuffer.isView(o) && store2.has(o.buffer), delete: (o) => store2.forget(o.buffer) };
   function put(o, i2, n) {
-    if (o.length > 1e4 || !(i2 >= 0 && i2 < o.length)) return;
-    let s = shadow.get(o);
-    if (!has(n) && !s) return;
-    if (!s) shadow.set(o, s = []);
-    if (has(n) && typeof n.v === "number") s[i2] = n;
-    else delete s[i2];
+    if (!has(n) && !shadow.has(o) || o.length > 1e4 || !(i2 >= 0 && i2 < o.length)) return;
+    store2.write(o.buffer, o.byteOffset + i2 * o.BYTES_PER_ELEMENT, kindAt(o), LOW, n);
   }
-  function at2(o, i2) {
-    const n = shadow.get(o)?.[i2], v = o[i2];
-    if (!n) return v;
-    if (Object.is(n.v, v)) return n;
-    const f = BYTES.get(G[typeOf.call(o)]);
-    return f && Object.is(f(n.v), v) ? make("fn", v, { args: [n], f }) : v;
+  const at2 = (o, i2) => shadow.has(o) && i2 >= 0 && i2 < o.length ? store2.read(o.buffer, o.byteOffset + i2 * o.BYTES_PER_ELEMENT, kindAt(o), LOW, o[i2]) : o[i2];
+  function measure(x, [first, from2, count2]) {
+    const each = x.BYTES_PER_ELEMENT || 1, all2 = isPrim(first) || has(first) ? null : sizes.get(first)?.byteLength, by = (n, k) => k === 1 ? n : make("fn", n.v * k, { args: [n], f: (v) => v * k }), m = {};
+    if (has(first) && typeof first.v === "number") {
+      m.byteLength = by(first, each);
+      if (each > 1 || ArrayBuffer.isView(x)) m.length = first;
+    } else if (all2 || has(from2) || has(count2)) {
+      if (has(from2)) m.byteOffset = from2;
+      if (has(count2)) {
+        m.length = count2;
+        m.byteLength = by(count2, each);
+      } else if (count2 === void 0) {
+        const n = all2 && has(from2) ? op("-", all2, from2) : all2 || op("-", first.byteLength, from2);
+        m.byteLength = n;
+        m.length = by(n, 1 / each);
+      }
+    }
+    sizes.set(x, m);
+    return x;
   }
   function bytes(C, a) {
     const x = new C(...a.map(plain2)), from2 = a[0];
@@ -7379,8 +7939,8 @@ function createEdge(c) {
     const r = invoke(g, this, [at2(self, i2), i2, l]);
     return seen ? seen(r, i2) : r;
   };
-  def(TP, "forEach findIndex findLastIndex some every", (self, a, s, f, k) => f.call(self, seeing(self, a[0], (r) => k === "forEach" ? r : !!u(r)), a[1]));
-  def(TP, "find findLast", (self, a, s, f) => {
+  def(TP2, "forEach findIndex findLastIndex some every", (self, a, s, f, k) => f.call(self, seeing(self, a[0], (r) => k === "forEach" ? r : !!u(r)), a[1]));
+  def(TP2, "find findLast", (self, a, s, f) => {
     let hit;
     const r = f.call(self, seeing(self, a[0], (r2, i2) => {
       if (u(r2)) hit = at2(self, i2);
@@ -7388,8 +7948,8 @@ function createEdge(c) {
     }), a[1]);
     return u(hit) === r ? hit : r;
   });
-  def(TP, "reduce reduceRight", (self, a, s, f) => {
-    let first = a.length < 2 && at2(self, f === TP.reduce ? 0 : self.length - 1);
+  def(TP2, "reduce reduceRight", (self, a, s, f) => {
+    let first = a.length < 2 && at2(self, f === TP2.reduce ? 0 : self.length - 1);
     if (typeof a[0] !== "function") return f.apply(self, a);
     const r = f.call(self, (t, v, i2, l) => {
       if (has(first)) t = first;
@@ -7398,17 +7958,17 @@ function createEdge(c) {
     }, ...a.slice(1));
     return has(first) && first.v === r ? first : r;
   });
-  def(TP, "at", (self, a, s, f) => {
+  def(TP2, "at", (self, a, s, f) => {
     const i2 = Math.trunc(u(a[0])) || 0, r = f.call(self, i2), n = at2(self, i2 < 0 ? self.length + i2 : i2);
     return u(n) === r ? n : r;
   });
-  def(TP, "join", (self, a, s, f) => {
+  def(TP2, "join", (self, a, s, f) => {
     const r = f.apply(self, a.map(u));
     if (!shadow.has(self)) return r;
-    const n = invoke(AP2.join, Array.from(walk3(self)), a, s);
+    const n = invoke(AP3.join, Array.from(walk3(self)), a, s);
     return u(n) === r ? n : r;
   });
-  def(TP, "map", (self, a, s, f) => {
+  def(TP2, "map", (self, a, s, f) => {
     const got2 = [], r = f.call(self, seeing(self, a[0], (x, i2) => {
       got2[i2] = x;
       return u(x);
@@ -7416,7 +7976,7 @@ function createEdge(c) {
     got2.forEach((n, i2) => put(r, i2, n));
     return r;
   });
-  def(TP, "filter", (self, a, s, f) => {
+  def(TP2, "filter", (self, a, s, f) => {
     const got2 = [], r = f.call(self, seeing(self, a[0], (x, i2) => {
       if (u(x)) got2.push(at2(self, i2));
       return !!u(x);
@@ -7424,7 +7984,7 @@ function createEdge(c) {
     got2.forEach((n, i2) => put(r, i2, n));
     return r;
   });
-  def(TP, "slice subarray", (self, a, s, f) => {
+  def(TP2, "slice subarray", (self, a, s, f) => {
     const r = f.apply(self, a.map(u));
     if (shadow.has(self)) {
       const i2 = Math.trunc(u(a[0])) || 0, from2 = i2 < 0 ? Math.max(self.length + i2, 0) : i2;
@@ -7432,30 +7992,98 @@ function createEdge(c) {
     }
     return r;
   });
-  def(TP, "set", (self, a, s, f) => {
+  def(TP2, "set", (self, a, s, f) => {
     f.apply(self, a.map(plain2));
-    const from2 = a[0], off = Math.trunc(u(a[1])) || 0;
-    if (Array.isArray(from2) && !shy.has(from2) || shadow.has(from2)) for (let i2 = 0; i2 < from2.length; i2++) put(self, off + i2, Array.isArray(from2) ? from2[i2] : at2(from2, i2));
+    const from2 = a[0], off2 = Math.trunc(u(a[1])) || 0;
+    if (Array.isArray(from2) && !shy.has(from2) || !isPrim(from2) && shadow.has(from2)) for (let i2 = 0; i2 < from2.length; i2++) put(self, off2 + i2, Array.isArray(from2) ? from2[i2] : at2(from2, i2));
     else shadow.delete(self);
   });
-  def(TP, "fill", (self, a, s, f) => {
+  def(TP2, "fill", (self, a, s, f) => {
     const r = f.apply(self, a.map(u)), at3 = (x, d) => x === void 0 ? d : (x = Math.trunc(u(x)) || 0) < 0 ? Math.max(self.length + x, 0) : x;
     if (has(a[0]) || shadow.has(self)) for (let i2 = at3(a[1], 0), e = Math.min(at3(a[2], self.length), self.length); i2 < e; i2++) put(self, i2, a[0]);
     return r;
   });
-  def(TP, "sort", (self, a, s, f) => {
+  def(TP2, "sort", (self, a, s, f) => {
     shadow.delete(self);
     return f.call(self, typeof a[0] === "function" ? (x, y) => u(invoke(a[0], void 0, [x, y])) : a[0]);
   });
-  def(TP, "reverse copyWithin", (self, a, s, f) => {
+  def(TP2, "reverse copyWithin", (self, a, s, f) => {
     shadow.delete(self);
     return f.apply(self, a.map(u));
   });
+  def(TP2, "values entries", (self, a, s, f, k) => {
+    const r = f.call(self), next2 = r.next;
+    let i2 = 0;
+    if (shadow.has(self)) Object.defineProperty(r, "next", { configurable: true, writable: true, value() {
+      const x = next2.call(this), j = i2++;
+      if (!x.done) {
+        if (k === "values") x.value = at2(self, j);
+        else x.value[1] = at2(self, j);
+      }
+      return x;
+    } });
+    return r;
+  });
+  def(TP2, "toLocaleString", (self, a, s, f) => local2(f.apply(self, a.map(plain2)), shadow.has(self) ? [...walk3(self)] : [], a.map(plain2)));
+  def(AP3, "toLocaleString", (self, a, s, f) => Array.isArray(self) && !shy.has(self) ? local2(f.apply(plain2(self), a.map(plain2)), self, a.map(plain2)) : f.apply(u(self), a.map(plain2)));
+  function local2(r, list2, a) {
+    if (!list2.some(has) || list2.some((x) => !isPrim(x) && !has(x))) return r;
+    const out = cat(list2.flatMap((x, i2) => [i2 ? "," : "", x == null ? "" : !has(x) ? x.toLocaleString(...a) : typeof x.v === "string" ? x : make("fmt", x.v.toLocaleString(...a), { num: x, f: (y) => y.toLocaleString(...a) })]));
+    return out.v === r ? out : r;
+  }
+  byteMethods({ G, def, plain: plain2, bytes: store2, put, at: at2, invoke, letter: (n) => letterOf(n) || make("fn", String.fromCharCode(n.v), { args: [n], f: (v) => attempt5(() => String.fromCodePoint(v)), back: (t) => t.length === 1 ? t.codePointAt(0) : void 0 }), code: letterCode, op, cat });
   def(TA, "from of", (self, a, s, f, k) => {
     if (!BYTES.has(self)) return Reflect.apply(f, self, a.map(plain2));
     const list2 = k === "of" ? a : isPrim(a[0]) || has(a[0]) ? null : Array.from(it(a[0]));
     if (!list2) return Reflect.apply(f, self, a.map(plain2));
     return bytes(self, [typeof a[1] === "function" && k === "from" ? list2.map((x, i2) => invoke(a[1], u(a[2]), [x, i2])) : list2]);
+  });
+  const formed = /* @__PURE__ */ new WeakMap(), FORMED = /* @__PURE__ */ new Set([RegExp, ...Object.getOwnPropertyNames(Intl).map((k) => Intl[k]).filter((f) => typeof f === "function" && f.prototype)]), sums = createSums(c);
+  const parted = new Map(["NumberFormat", "RelativeTimeFormat", "ListFormat"].map((k) => Intl[k]?.prototype).filter((p) => p?.formatToParts).map((p) => [p.formatToParts, p.formatToParts]));
+  function said(o, r, read3) {
+    const m = formed.get(o);
+    if (!m || !same2(attempt5(() => read3(new m.C(...fill(m.shape, now)))), r)) return r;
+    const texts3 = m.ns.map((n) => String(n.v).toLowerCase());
+    return lift(r, m.ns, (val) => read3(new m.C(...fill(m.shape, val))), (x) => {
+      x = x.toLowerCase();
+      return !!x && texts3.some((t) => t && (t.includes(x) || x.includes(t)));
+    });
+  }
+  function parts(f, me, a, r) {
+    const s = snap(a);
+    if (!s || !s.ns.length) return r;
+    return r.map((p, i2) => ({ ...p, value: make("fn", p.value, { args: s.ns, f: (...vals) => attempt5(() => partOf(f.apply(me, fill(s.shape, (n) => vals[s.ns.indexOf(n)])), i2, r)), back: me instanceof Intl.NumberFormat ? (t) => numberWith(me, r, i2, t) : void 0 }) }));
+  }
+  const boxes = /* @__PURE__ */ new WeakMap();
+  let boxed = false;
+  const box = (n) => {
+    const o = Object(n.v);
+    boxes.set(o, n);
+    boxed = true;
+    return o;
+  };
+  const unboxed = (o) => boxed && boxes.get(o) || o;
+  for (const C of [String, Number, BigInt]) def(C.prototype, "valueOf toString", (self, a, s, f, k) => {
+    const n = isPrim(self) ? self : unboxed(self);
+    return n instanceof N && (!a.length || k === "valueOf") ? k === "valueOf" ? n : str(n) : f.apply(u(n), a.map(plain2));
+  });
+  const labels = /* @__PURE__ */ new Map(), known3 = (x) => typeof x === "symbol" && labels.get(x);
+  const labelled = (x, a) => {
+    if (has(a[0]) && labels.size < 1e4) labels.set(x, str(a[0]));
+    return x;
+  };
+  special.set(Symbol, (self, a, s, f) => labelled(f(...a.map(plain2)), a));
+  def(Symbol, "for", (self, a, s, f) => {
+    const x = f.call(Symbol, plain2(a[0]));
+    return known3(x) ? x : labelled(x, a);
+  });
+  def(Symbol, "keyFor", (self, a, s, f) => {
+    const r = f.call(Symbol, u(a[0]));
+    return r === void 0 ? r : known3(u(a[0])) || r;
+  });
+  def(Symbol.prototype, "toString", (self, a, s, f) => {
+    const r = f.call(self), n = known3(self);
+    return n ? cat(["Symbol(", n, ")"]) : r;
   });
   const kept = /* @__PURE__ */ new WeakMap();
   const forgets = (o) => isPrim(o) || typeof o === "function" || o.nodeType !== void 0 || o === G || Array.isArray(o) || isRecord(o) || ArrayBuffer.isView(o) || /^\[object (Map|Set|Weak\w+|Date|RegExp|Promise|Intl\.\w+|Math|JSON|Console|console)\]$/.test(Object.prototype.toString.call(o));
@@ -7501,21 +8129,28 @@ function createEdge(c) {
     }
     found.sort((x, y) => x[0] - y[0]);
     if (!found.length || found.some((x, i2) => i2 && x[0] < found[i2 - 1][1])) return r;
-    const parts = [];
+    const parts2 = [];
     let from2 = 0;
     for (const [s, e, n] of found) {
-      parts.push(r.slice(from2, s), n);
+      parts2.push(r.slice(from2, s), n);
       from2 = e;
     }
-    return cat([...parts, r.slice(from2)]);
+    return cat([...parts2, r.slice(from2)]);
   }
   function call(f, self, a) {
     if (wordy.has(f)) a = a.map(worded);
     const o = u(self), args = a.map(plain2), r = Reflect.apply(f, o, args);
     const traced = self instanceof N || args.some((x, i2) => x !== a[i2] && !(x !== x)), m = made.get(o);
+    if (f === G.eval && has(a[0])) return sums.evaluated(r, a[0]);
+    if (f === Function) return sums.keep(r, a);
+    if (typeof f === "function" && sums.made(f)) return sums.called(f, r, a);
+    if (!isPrim(o) && formed.has(o)) {
+      if (parted.has(f)) return parts(f, o, a, r);
+      if ((f.name === "resolvedOptions" || f.name === "toString") && !a.length) return said(o, r, (x) => x[f.name]());
+    }
     if (m) {
       const w = m.kind.writes.get(f), k = m.kind.reads.get(f);
-      if (w) step(o, w, a);
+      if (w) step2(o, w, a);
       else if (k) return ask(o, r, (x) => x[k](...args));
       return r;
     }
@@ -7524,7 +8159,7 @@ function createEdge(c) {
       if (has(n)) return n;
     }
     if (!traced) return r;
-    if (bound.has(f) && has(a[0]) && typeof a[0].v === "number") return make("fmt", r, { num: a[0], f: (x) => bound.get(f).format(x) });
+    if (bound.has(f) && has(a[0]) && (typeof a[0].v === "number" || typeof a[0].v === "bigint")) return make("fmt", r, { num: a[0], f: (x) => bound.get(f).format(x) });
     const p = pure.get(f);
     if (p) return again2(f, self, a, r, p);
     if (typeof r === "string") return echo(r, a);
@@ -7535,8 +8170,23 @@ function createEdge(c) {
   function build(C, a) {
     if (C === Proxy) return proxy(...a);
     if (C === G.URL) a = a.map(worded);
-    if (kinds.has(C)) return begin(C, new C(...a.map(plain2)), a);
-    if (BYTES.has(C)) return bytes(C, a);
+    if (kinds.has(C)) return begin2(C, new C(...a.map(plain2)), a);
+    if (BYTES.has(C)) return measure(bytes(C, a), a);
+    if (C === G.ArrayBuffer || C === G.SharedArrayBuffer || C === G.DataView) {
+      const x2 = measure(new C(...a.map(plain2)), a);
+      if (C !== G.DataView) keep(x2, a.slice(1));
+      return x2;
+    }
+    if (C === Function) return sums.keep(new C(...a.map(plain2)), a);
+    if ((C === String || C === Number || C === Object) && has(a[0])) {
+      const n = C === String ? str(a[0]) : C === Number ? num(a[0]) : a[0];
+      return typeof n.v === "bigint" && C === Number ? new C(n.v) : box(n);
+    }
+    if (FORMED.has(C)) {
+      const x2 = new C(...a.map(plain2)), s = snap(a);
+      if (s?.ns.length) formed.set(x2, { C, ...s });
+      return x2;
+    }
     if (errors.has(C)) a = a.map((y, i2) => i2 ? y : worded(y));
     if (C === G.WeakRef) return new C(...a);
     const x = new C(...a.map((y, i2) => i2 && isRecord(y) && "cause" in y ? y : i2 === 1 && C === G.CustomEvent && isRecord(y) && "detail" in y ? { ...deep(y), detail: y.detail } : plain2(y)));
@@ -7595,7 +8245,7 @@ function createEdge(c) {
     hide(r.proxy, target);
     return r;
   });
-  function odd(o) {
+  function odd2(o) {
     if (!anyShy || isPrim(o)) return false;
     for (; o; o = Object.getPrototypeOf(o)) if (shy.has(o)) return true;
     return false;
@@ -7684,13 +8334,19 @@ function createEdge(c) {
       if (m2 && !made.has(v)) made.set(v, { root: m2.root, path: [...m2.path, k], kind: kinds.get(G.URLSearchParams) });
       return v;
     }
-    if (t !== "string" && t !== "number" || isPrim(o)) return v;
+    if (k === "description" && typeof o === "symbol") return known3(o) || v;
+    if (t !== "string" && t !== "number" && t !== "bigint" || isPrim(o)) return v;
+    if (t === "number" && typeof k === "string") {
+      const n = sizes.get(o)?.[k];
+      if (n && n.v === v) return n;
+    }
+    if (t === "string" && formed.has(o)) return said(o, v, (x) => x[k]);
     if (shadow.has(o)) return typeof k === "number" || /^\d+$/.test(String(k)) ? at2(o, +k) : v;
     if (typeof k !== "string") return v;
     const m = made.get(o);
     if (m) return t === "string" && m.kind.reads.size ? ask(o, v, (x) => x[k]) : v;
     if (outputs.size) {
-      const el = owner.get(o);
+      const el = owner2.get(o);
       if (el) return back(el, "style " + kebab(k), v);
       if (written4.has(o)) return back(o, /^(data|nodeValue|innerText)$/.test(k) ? "text " : "attr " + k, v);
     }
@@ -7698,12 +8354,12 @@ function createEdge(c) {
   }
   const bound = /* @__PURE__ */ new WeakMap();
   function put2(o, k, v) {
-    if (made.has(o)) step(o, k, [v], true);
+    if (made.has(o)) step2(o, k, [v], true);
     else if (ArrayBuffer.isView(o)) {
       if (typeof k === "number" || /^\d+$/.test(String(k))) put(o, +k, v);
     } else if (has(v) && typeof k === "string" && !forgets(o)) keep(o, [v], k);
   }
-  const it = (x) => isPrim(x) ? x : made.has(x) && kinds.get(G.URLSearchParams) === made.get(x).kind ? pairs(x) : shadow.has(x) ? walk3(x) : x;
+  const it = (x) => isPrim(x) ? x : boxed && boxes.has(x) ? boxes.get(x) : made.has(x) && kinds.get(G.URLSearchParams) === made.get(x).kind ? pairs(x) : shadow.has(x) ? walk3(x) : x;
   const pieces2 = /* @__PURE__ */ new Map();
   function strings(ids, raws) {
     let s = pieces2.get(ids[0]);
@@ -7727,7 +8383,9 @@ function createEdge(c) {
   return {
     call,
     build,
-    odd,
+    box,
+    unboxed,
+    odd: odd2,
     lineage,
     got,
     it,
@@ -7744,8 +8402,8 @@ function createEdge(c) {
     },
     /** Methods of text that change it as a whole. */
     word: (o, k, a, r) => {
-      const p = pure.get(SP2[k]);
-      return p && typeof r === "string" ? again2(SP2[k], o, a, r, p) : void 0;
+      const p = pure.get(SP3[k]);
+      return p && typeof r === "string" ? again2(SP3[k], o, a, r, p) : void 0;
     }
   };
 }
@@ -7862,7 +8520,7 @@ function createNames(lits, L) {
   }, [Symbol.iterator]() {
     return this;
   } });
-  const MP = Map.prototype, SP2 = Set.prototype, mapIt = MP.entries, setIt = SP2.values;
+  const MP = Map.prototype, SP3 = Set.prototype, mapIt = MP.entries, setIt = SP3.values;
   function it(x) {
     if (x === null || typeof x !== "object" || Array.isArray(x) || x instanceof N) return x;
     const r = iters.get(x);
@@ -7900,8 +8558,8 @@ function createNames(lits, L) {
     return o;
   };
   function builtins(special, cb) {
-    const after = (o, names2, g) => {
-      for (const k of names2.split(" ")) {
+    const after = (o, names3, g) => {
+      for (const k of names3.split(" ")) {
         const f = o?.[k], old = special.get(f) || ((self, a) => f.apply(self, a.map(u)));
         if (f) special.set(f, (self, a, s) => g(old(self, a, s, f), self, a));
       }
@@ -7931,10 +8589,10 @@ function createNames(lits, L) {
       return r;
     });
     after(MP, "get has", (r, self, a) => (see(self, a[0]), r));
-    after(SP2, "has", (r, self, a) => (see(self, a[0]), r));
+    after(SP3, "has", (r, self, a) => (see(self, a[0]), r));
     after(MP, "set", (r, self, a) => (keep(self, a[0]), r));
-    after(SP2, "add", (r, self, a) => (keep(self, a[0]), r));
-    for (const P2 of [MP, SP2]) {
+    after(SP3, "add", (r, self, a) => (keep(self, a[0]), r));
+    for (const P2 of [MP, SP3]) {
       after(P2, "delete", (r, self, a) => (gone(self, a[0]), r));
       after(P2, "clear", (r, self) => (at2.delete(self), r));
       const each = P2.forEach;
@@ -7942,12 +8600,12 @@ function createNames(lits, L) {
         const f = cb(a[0]);
         return each.call(self, typeof f !== "function" ? f : function(v, k, m) {
           k = name(m, k);
-          return f.call(this, P2 === SP2 ? k : v, k, m);
+          return f.call(this, P2 === SP3 ? k : v, k, m);
         }, a[1]);
       });
     }
-    after(SP2, "union intersection difference symmetricDifference", (r, self, a) => (copy2(self, r), copy2(a[0], r), r));
-    for (const [P2, k, pair] of [[MP, "keys", 0], [MP, "entries", 1], [SP2, "values", 0], [SP2, "entries", 2]]) after(P2, k, (r, self) => (iters.set(r, { o: self, pair }), r));
+    after(SP3, "union intersection difference symmetricDifference", (r, self, a) => (copy2(self, r), copy2(a[0], r), r));
+    for (const [P2, k, pair] of [[MP, "keys", 0], [MP, "entries", 1], [SP3, "values", 0], [SP3, "entries", 2]]) after(P2, k, (r, self) => (iters.set(r, { o: self, pair }), r));
     for (const C of [Map, Set]) after(Object.getPrototypeOf(new C().values()), "next", (r, self) => {
       const x = iters.get(self);
       if (x && !r.done) r.value = fix(x, r.value);
@@ -7956,8 +8614,8 @@ function createNames(lits, L) {
   }
   return { bare: bare2, gave, keep, see, gone, name, made, it, newMap, newSet, builtins };
 }
-function keysFrom(root, leaf) {
-  const seen = /* @__PURE__ */ new Set(), stack = [root], out = [];
+function keysFrom(root2, leaf) {
+  const seen = /* @__PURE__ */ new Set(), stack = [root2], out = [];
   while (stack.length) {
     const n = stack.pop();
     if (!(n instanceof N) || seen.has(n)) continue;
@@ -7968,21 +8626,21 @@ function keysFrom(root, leaf) {
   return out;
 }
 function together(key, text, first, lits) {
-  const all = [first];
+  const all2 = [first];
   for (const m of key.kin(key.src)) {
     const n = m.t === "fmt" ? bare(m.num) : m;
     if (typeof n.v === "number") {
       if (n.t !== "lit" || String(+text) !== text) return null;
-      all.push({ id: n.id, to: +text });
+      all2.push({ id: n.id, to: +text });
       continue;
     }
     const g = textGoals(n, text).find((g2) => g2.lit);
     if (!g) return null;
-    all.push({ id: g.lit.id, at: g.at, to: g.text });
+    all2.push({ id: g.lit.id, at: g.at, to: g.text });
   }
-  if (all.length > 1 && all.some((c) => typeof c.to === "number" && /^(loop|seed|formula)$/.test(lits[c.id].role))) return null;
+  if (all2.length > 1 && all2.some((c) => typeof c.to === "number" && /^(loop|seed|formula)$/.test(lits[c.id].role))) return null;
   const by = /* @__PURE__ */ new Map(), out = /* @__PURE__ */ new Map();
-  for (const c of all) {
+  for (const c of all2) {
     if (!by.has(c.id)) by.set(c.id, []);
     by.get(c.id).push(c);
   }
@@ -8010,12 +8668,12 @@ function together(key, text, first, lits) {
   return out;
 }
 var writeName = (text, lit, quote2) => text === "__proto__" ? null : (lit.raw[0] !== '"' && lit.raw[0] !== "'" && (/^[\p{ID_Start}$_][\p{ID_Continue}$\u200c\u200d]*$/u.test(text) || /^(0|[1-9]\d{0,14})$/.test(text)) ? text : quote2(text)) + (lit.short ? ": " + lit.raw : "");
-function written2(p, names2, changed) {
-  const out = p.lits.filter((l) => names2.includes(String(l.value)) && !changed.has(l.id)).map((l) => ({ start: l.start, end: l.end, name: String(l.value) }));
+function written2(p, names3, changed) {
+  const out = p.lits.filter((l) => names3.includes(String(l.value)) && !changed.has(l.id)).map((l) => ({ start: l.start, end: l.end, name: String(l.value) }));
   (function walk3(n) {
-    if (n.type === "MemberExpression" && !n.computed && names2.includes(n.property.name)) out.push({ start: n.start, end: n.end, name: n.property.name });
+    if (n.type === "MemberExpression" && !n.computed && names3.includes(n.property.name)) out.push({ start: n.start, end: n.end, name: n.property.name });
     if (n.type === "ObjectPattern") {
-      for (const q of n.properties) if (q.key && !q.computed && names2.includes(String(q.key.name ?? q.key.value))) out.push({ start: q.start, end: q.end, name: String(q.key.name ?? q.key.value) });
+      for (const q of n.properties) if (q.key && !q.computed && names3.includes(String(q.key.name ?? q.key.value))) out.push({ start: q.start, end: q.end, name: String(q.key.name ?? q.key.value) });
     }
     for (const k in n) {
       const v = n[k];
@@ -8033,10 +8691,52 @@ function taken(key, text) {
   }
 }
 function onlyRenamed(before, after, from2, to) {
-  const left = [], right = [], site = (k) => k.split(":")[0];
-  for (const [k, v] of before) if (after.get(k) !== v) left.push(site(k) + " " + v.replaceAll(from2, () => to));
+  const left2 = [], right = [], site = (k) => k.split(":")[0];
+  for (const [k, v] of before) if (after.get(k) !== v) left2.push(site(k) + " " + v.replaceAll(from2, () => to));
   for (const [k, v] of after) if (before.get(k) !== v) right.push(site(k) + " " + v);
-  return left.sort().join("\n") === right.sort().join("\n");
+  return left2.sort().join("\n") === right.sort().join("\n");
+}
+
+// src/inline.js
+var HANDLER = /\bon[a-z]{3,}\b/;
+var names2 = (p) => p.type === "Identifier" ? [p.name] : p.type === "ObjectPattern" ? p.properties.flatMap((q) => names2(q.value || q.argument)) : p.type === "ArrayPattern" ? p.elements.filter(Boolean).flatMap(names2) : p.type === "AssignmentPattern" ? names2(p.left) : p.type === "RestElement" ? names2(p.argument) : [];
+function lend(ast, texts3, call) {
+  if (!texts3.some((t) => HANDLER.test(t))) return "";
+  const said = new Set(texts3.flatMap((t) => String(t).match(/[\w$]+/g) || [])), out = [];
+  for (const s of ast.body) {
+    const list2 = s.type === "FunctionDeclaration" ? [s.id.name] : s.type === "ClassDeclaration" ? [s.id.name] : s.type === "VariableDeclaration" ? s.declarations.flatMap((d) => names2(d.id)) : [];
+    for (const k of list2) if (said.has(k)) out.push(`${k}:[${s.type === "FunctionDeclaration"},()=>${k}${s.kind === "const" ? "" : `,__v=>{${k}=__v}`}]`);
+  }
+  return out.length ? `${call}({${out.join(",")}});` : "";
+}
+function borrow(G, given) {
+  const back = [];
+  for (const [k, [isFunction, get, set]] of Object.entries(given)) {
+    const was = Object.getOwnPropertyDescriptor(G, k);
+    if (was && (!isFunction || !was.configurable)) continue;
+    const plain2 = /* @__PURE__ */ new WeakMap(), out = (v) => {
+      if (typeof v !== "function" || /^class\b/.test(Function.prototype.toString.call(v))) return u(v);
+      if (!plain2.has(v)) plain2.set(v, function(...a) {
+        return u(Reflect.apply(v, this, a));
+      });
+      return plain2.get(v);
+    };
+    try {
+      Object.defineProperty(G, k, { configurable: true, enumerable: false, get: () => out(get()), set: (v) => {
+        if (set) set(v);
+        else throw new TypeError("Assignment to constant variable.");
+      } });
+    } catch {
+      continue;
+    }
+    back.push(() => {
+      if (was) Object.defineProperty(G, k, was);
+      else delete G[k];
+    });
+  }
+  return () => {
+    while (back.length) back.pop()();
+  };
 }
 
 // src/runtime.js
@@ -8044,6 +8744,7 @@ var N = class _N {
   constructor(t, v) {
     this.t = t;
     this.v = v;
+    this.d = 0;
   }
   valueOf() {
     return this.v;
@@ -8067,14 +8768,26 @@ var N = class _N {
 };
 var chars = (x) => {
   let at2 = 0;
+  if (x.t === "fmt" && isBig(x.num.v) && x.v.length > 40) return Array.from(x.v);
   return Array.from(x.v, (c) => slice(x, at2, at2 += c.length));
 };
-var u = (x) => x instanceof N ? x.v : x;
-var mk = (t, v, props) => Object.assign(new N(t, v), props);
-var K = (v) => mk("k", v);
+var u = (x) => typeof x === "object" && x instanceof N ? x.v : x;
+var most = (list2) => {
+  let d = 0;
+  for (const x of list2) if (x instanceof N && x.d > d) d = x.d;
+  return d;
+};
+var mk = (t, v, props) => {
+  const n = Object.assign(new N(t, v), props);
+  if (props) n.d = props.args ? most(props.args) + 1 : props.parts ? most(props.parts) : (props.num || props.str || props.src)?.d || 0;
+  return n;
+};
+var K = (v) => new N("k", v);
+var USED = /^(click|dblclick|auxclick|contextmenu|input|change|submit|reset|focus|blur|key|pointer|mouse|touch|drag|drop|wheel|paste)/;
 var isObj = (x) => x !== null && (typeof x === "object" || typeof x === "function") && !(x instanceof N);
 var wraps = /* @__PURE__ */ new WeakSet();
 var wrap = (x) => x instanceof N ? x : K(x);
+var OWN = { replace: Symbol.replace, replaceAll: Symbol.replace, split: Symbol.split, match: Symbol.match, matchAll: Symbol.matchAll, search: Symbol.search };
 var OPS = {
   "+": (a, b) => a + b,
   "-": (a, b) => a - b,
@@ -8105,16 +8818,82 @@ var COMPARE = {
   in: (a, b) => a in b,
   instanceof: (a, b) => a instanceof b
 };
-for (const k of ["abs", "round", "floor", "ceil", "trunc", "sqrt", "cbrt", "exp", "expm1", "log", "log2", "log10", "log1p", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "hypot", "sign", "fround"]) OPS[k] = Math[k];
-Object.assign(OPS, dateOps());
-var op = (name, ...args) => args.some((a) => a instanceof N) ? mk("op", OPS[name](...args.map(u)), { op: name, args: args.map(wrap) }) : OPS[name](...args);
-var fmt = (num2, f, plain2) => mk("fmt", f(num2.v), { num: num2, f, plain: !!plain2 });
-var str = (x) => !(x instanceof N) ? x : typeof x.v === "number" ? fmt(x, String, true) : typeof x.v === "string" ? x : mk(x.t, String(x.v), { o: x.o });
+for (const k of ["abs", "round", "floor", "ceil", "trunc", "sqrt", "cbrt", "exp", "expm1", "log", "log2", "log10", "log1p", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "hypot", "sign", "fround", "clz32", "imul"]) OPS[k] = Math[k];
+Object.assign(OPS, dateOps(), bigOps());
+function Step(op2, v, a, b, d) {
+  this.v = v;
+  this.d = d;
+  this.op = op2;
+  this.a = a;
+  this.b = b;
+}
+function Count(op2, v, a, b, d) {
+  this.v = v;
+  this.d = d;
+  this.op = op2;
+  this.a = a;
+  this.b = b;
+}
+var NONE = {};
+Step.prototype = Object.create(N.prototype, {
+  t: { value: "op", writable: true },
+  list: { value: null, writable: true },
+  args: { get() {
+    return this.list === null ? this.list = this.b === NONE ? [wrap(this.a)] : [wrap(this.a), wrap(this.b)] : this.list;
+  }, set(l) {
+    this.list = l;
+  } }
+});
+Count.prototype = Object.create(Step.prototype, { by: { get() {
+  return this.b;
+} } });
+var lost = (v) => {
+  const n = new N("k", v);
+  n.d = LOST;
+  return n;
+};
+function step(name, v, a, b, counts) {
+  count();
+  const x = a instanceof N ? a.d : 0, y = b instanceof N ? b.d : 0, d = (x > y ? x : y) + 1;
+  return d > trail.deep ? lost(v) : counts ? new Count(name, v, a, b, d) : new Step(name, v, a, b, d);
+}
+var op = (name, ...args) => {
+  const [a, b] = args;
+  if (args.length === 1) return a instanceof N ? step(name, OPS[name](a.v), a, NONE) : OPS[name](a);
+  if (args.length === 2) return a instanceof N || b instanceof N ? step(name, OPS[name](u(a), u(b)), a, b) : OPS[name](a, b);
+  if (!args.some((a2) => a2 instanceof N)) return OPS[name](...args);
+  const n = mk("op", OPS[name](...args.map(u)), { op: name, args: args.map(wrap) });
+  count();
+  return n.d > trail.deep ? lost(n.v) : n;
+};
+var fmt = (num2, f, plain2) => {
+  const n = new N("fmt", f(num2.v));
+  n.d = num2.d;
+  n.num = num2;
+  n.f = f;
+  n.plain = !!plain2;
+  return n;
+};
+var joined2 = (v, parts) => {
+  const n = new N("cat", v);
+  n.d = most(parts);
+  n.parts = parts;
+  return n;
+};
+var cut = (v, src, s, e) => {
+  const n = new N("sub", v);
+  n.d = src.d;
+  n.src = src;
+  n.s = s;
+  n.e = e;
+  return n;
+};
+var str = (x) => !(x instanceof N) ? x : typeof x.v === "number" || isBig(x.v) ? fmt(x, String, true) : typeof x.v === "string" ? x : mk(x.t, String(x.v), { o: x.o });
 function cat(parts) {
   const ps = parts.map((p) => p instanceof N ? str(p) : K(String(p)));
   let v = "";
   for (const p of ps) v += p.v;
-  const n = mk("cat", v, { parts: ps });
+  const n = joined2(v, ps);
   if (ps.some((p) => p.holds)) n.holds = true;
   return n;
 }
@@ -8153,11 +8932,11 @@ function slice(n, s, e) {
       const p = ps[lo], at2 = n.starts[lo], a = Math.max(s - at2, 0), b = Math.min(e - at2, p.v.length);
       if (a < b) got.push(slice(p, a, b));
     }
-    if (n.holds) return cutOf(n, s, mk("cat", n.v.slice(s, e), { parts: got }));
-    return got.length === 1 ? got[0] : mk("cat", n.v.slice(s, e), { parts: got });
+    if (n.holds) return cutOf(n, s, joined2(n.v.slice(s, e), got));
+    return got.length === 1 ? got[0] : joined2(n.v.slice(s, e), got);
   }
-  if (n.t === "sub") return mk("sub", n.v.slice(s, e), { src: n.src, s: n.s + s, e: n.s + e });
-  return mk("sub", n.v.slice(s, e), { src: n, s, e });
+  if (n.t === "sub") return cut(n.v.slice(s, e), n.src, n.s + s, n.s + e);
+  return cut(n.v.slice(s, e), n, s, e);
 }
 var parseNode = (n, f) => {
   const p = flat(n);
@@ -8201,7 +8980,7 @@ function deep(x, seen = /* @__PURE__ */ new Map()) {
   if (!changed) seen.set(x, x);
   return changed ? copy2 : x;
 }
-function shown(root) {
+function shown(root2) {
   const looks = (x) => typeof x === "object" && x !== null && !shy.has(x) && !wraps.has(x) && (Array.isArray(x) || x instanceof Map || Object.prototype.toString.call(x) === "[object Object]" || !(x instanceof N) && typeof Object.getPrototypeOf(x)?.constructor === "function" && String(Object.getPrototypeOf(x).constructor).includes(MARK) && !(x instanceof Error || x instanceof Date || x instanceof Set || x instanceof Promise || ArrayBuffer.isView(x)));
   const each = (x, f) => {
     if (x instanceof Map) Map.prototype.forEach.call(x, f);
@@ -8210,8 +8989,8 @@ function shown(root) {
       if ("value" in d) f(d.value);
     }
   };
-  if (root instanceof N || typeof root !== "object" || root === null) return u(root);
-  const seen = /* @__PURE__ */ new Set([root]), list2 = [root];
+  if (root2 instanceof N || typeof root2 !== "object" || root2 === null) return u(root2);
+  const seen = /* @__PURE__ */ new Set([root2]), list2 = [root2];
   let any = false;
   while (list2.length && !any) {
     const x = list2.pop();
@@ -8223,7 +9002,7 @@ function shown(root) {
       }
     });
   }
-  if (!any) return root;
+  if (!any) return root2;
   const done = /* @__PURE__ */ new Map(), go = (x) => {
     if (x instanceof N) return x.v;
     if (!looks(x)) return x;
@@ -8242,9 +9021,9 @@ function shown(root) {
     return Object.defineProperties(copy2, ds);
   };
   try {
-    return go(root);
+    return go(root2);
   } catch {
-    return deep(root);
+    return deep(root2);
   }
 }
 var loosely = new Function("o", "k", "v", "o[k] = v");
@@ -8272,11 +9051,23 @@ function createRuntime(lits, opts = {}) {
   const written4 = /* @__PURE__ */ new WeakMap(), ready = [];
   const phase = { ticks: 0, calls: 0, done: false, late: false, timers: false }, takes2 = /* @__PURE__ */ new WeakSet(), errors = /* @__PURE__ */ new WeakMap();
   const blind = /* @__PURE__ */ new Map(), carries = opts.carries || ((x) => x instanceof N);
-  const outputs = /* @__PURE__ */ new Map(), counts = /* @__PURE__ */ new Map(), owner = /* @__PURE__ */ new WeakMap(), last = /* @__PURE__ */ new WeakMap(), cleanup = [];
+  const outputs = /* @__PURE__ */ new Map(), counts = /* @__PURE__ */ new Map(), owner2 = /* @__PURE__ */ new WeakMap(), last = /* @__PURE__ */ new WeakMap(), cleanup = [];
   const mine = /* @__PURE__ */ new WeakMap(), nodes = new Array(lits.length);
-  const limit = opts.maxLoops ?? 2e6, most = opts.maxCalls ?? Infinity;
+  const limit = opts.maxLoops ?? TURNS, most2 = opts.maxCalls ?? Infinity, watched = watch();
+  const stop = (e) => {
+    phase.stopped ||= e;
+    throw e;
+  };
+  const look3 = () => {
+    try {
+      watched.look();
+    } catch (e) {
+      stop(e);
+    }
+  };
+  begin(look3);
   const busy = () => {
-    throw new Error("Stopped: it called its functions more than " + most.toLocaleString("en-US") + " times.");
+    stop(new Error("Stopped: it called its functions more than " + most2.toLocaleString("en-US") + " times."));
   };
   let ticks = 0, seed = 49734321, superArgs = null;
   const today = () => (opts.now ?? 17672256e5) + Math.floor(opts.clock?.now() ?? 0);
@@ -8286,7 +9077,7 @@ function createRuntime(lits, opts = {}) {
     const key = site + ":" + n;
     if (phase.done) {
       phase.late = true;
-      info = { ...info, late: true };
+      info = { ...info, late: true, used: USED.test(G.event?.isTrusted && G.event.type) };
     }
     if (info.el) {
       let was = written4.get(info.el);
@@ -8308,7 +9099,7 @@ function createRuntime(lits, opts = {}) {
       return u(node);
     } });
   }
-  const names2 = createNames(lits, (id2) => rt.L(id2));
+  const names3 = createNames(lits, (id2) => rt.L(id2));
   const ours = (f) => {
     let r = mine.get(f);
     if (r === void 0) mine.set(f, r = Function.prototype.toString.call(f).includes(MARK));
@@ -8331,7 +9122,7 @@ function createRuntime(lits, opts = {}) {
     for (const k of hint === "string" ? ["toString", "valueOf"] : ["valueOf", "toString"]) {
       const f = o[k];
       if (typeof f === "function") {
-        const r = Array.isArray(o) && f === AP2.toString ? invoke(AP2.join, o, []) : directly(f, o, []);
+        const r = Array.isArray(o) && f === AP3.toString ? invoke(AP3.join, o, []) : directly(f, o, []);
         if (r instanceof N || r === null || typeof r !== "object" && typeof r !== "function") return r;
       }
     }
@@ -8351,25 +9142,29 @@ function createRuntime(lits, opts = {}) {
     return x instanceof N ? str(x) : `${x}`;
   };
   const special = /* @__PURE__ */ new Map();
-  const def = (o, names3, f) => {
-    for (const k of names3.split(" ")) {
+  const def = (o, names4, f) => {
+    for (const k of names4.split(" ")) {
       const g = o && o[k];
       if (g) special.set(g, typeof f === "function" ? (self, a, s) => f(self, a, s, g, k) : f);
     }
   };
-  const items = (x) => !(x instanceof N) ? x : typeof x.v === "string" ? Array.from(x.v.split(""), (_, i2) => slice(x, i2, i2 + 1)) : x.v;
+  const items = (x) => !(x instanceof N) ? edge.unboxed(x) : typeof x.v === "string" ? Array.from(x.v.split(""), (_, i2) => slice(x, i2, i2 + 1)) : x.v;
   const raw = (self, a, s, f) => f.apply(items(self), a.map(cb));
-  const AP2 = Array.prototype;
-  def(AP2, "push unshift splice concat slice map forEach reduce reduceRight flat flatMap reverse fill pop shift entries values at sort toSorted toReversed toSpliced with copyWithin", raw);
-  def(AP2, "filter find findIndex findLast findLastIndex some every", (self, a, s, f) => f.call(items(self), truthy(a[0]), a[1]));
-  def(AP2, "includes indexOf lastIndexOf", (self, a, s, f) => {
+  const AP3 = Array.prototype;
+  def(AP3, "push unshift splice concat slice map forEach reduce reduceRight flat flatMap reverse fill pop shift entries values at sort toSorted toReversed toSpliced with copyWithin", raw);
+  {
+    const f = AP3.push, old = special.get(f);
+    special.set(f, (self, a, s) => a.length === 1 && typeof a[0] !== "function" && Array.isArray(self) ? f.call(self, a[0]) : old(self, a, s, f));
+  }
+  def(AP3, "filter find findIndex findLast findLastIndex some every", (self, a, s, f) => f.call(items(self), truthy(a[0]), a[1]));
+  def(AP3, "includes indexOf lastIndexOf", (self, a, s, f) => {
     self = items(self);
     const l = new Array(self?.length >>> 0);
     for (let i2 = 0; i2 < l.length; i2++) if (i2 in self) l[i2] = u(self[i2]);
     return f.apply(l, a.map(u));
   });
   const joining = /* @__PURE__ */ new Set();
-  def(AP2, "join", (self, a) => {
+  def(AP3, "join", (self, a) => {
     self = items(self);
     if (joining.has(self)) return "";
     joining.add(self);
@@ -8380,7 +9175,7 @@ function createRuntime(lits, opts = {}) {
     }
   });
   const join = (self, a) => {
-    const sep = a.length && a[0] !== void 0 ? a[0] : ",", parts = [];
+    const sep = a.length && a[0] !== void 0 ? isObj(a[0]) ? text(a[0]) : a[0] : ",", parts = [];
     Array.from({ length: u(self.length) }, (_, i2) => self[i2]).forEach((x, i2) => {
       if (i2) parts.push(sep);
       parts.push(x == null ? "" : text(x));
@@ -8401,7 +9196,7 @@ function createRuntime(lits, opts = {}) {
     if (a[0] == null || a[0] instanceof N) return f.apply(self, a.map(u));
     const t = Object(a[0]);
     for (const o of a.slice(1)) if (o instanceof N ? typeof o.v === "string" : o) {
-      for (const k of Object.keys(u(o))) rt.set(t, names2.name(o, k), rt.get(o, k), "assign");
+      for (const k of Object.keys(u(o))) rt.set(t, names3.name(o, k), rt.get(o, k), "assign");
       if (typeof o === "object" && !(o instanceof N)) {
         for (const k of Object.getOwnPropertySymbols(o)) if (Object.prototype.propertyIsEnumerable.call(o, k)) t[k] = o[k];
       }
@@ -8427,8 +9222,8 @@ function createRuntime(lits, opts = {}) {
   def(Array, "fromAsync", (self, a, s, f) => f.call(self, a[0], ...a.slice(1).map(cb)));
   def(Object.getPrototypeOf(async function* () {
   }).prototype, "next return throw", raw);
-  def(Math, Object.getOwnPropertyNames(Math).filter((k) => OPS[k]).join(" "), (self, a, s, f, k) => op(k, ...a.map((x) => num(prim(x, "number")))));
-  def(Math, "pow", (self, a) => rt.B("**", num(a[0]), num(a[1])));
+  def(Math, Object.getOwnPropertyNames(Math).filter((k) => OPS[k]).join(" "), (self, a, s, f, k) => a.length === 1 && typeof a[0] === "number" ? f(a[0]) : op(k, ...a.map((x) => typeof x === "number" ? x : num(prim(x, "number")))));
+  def(Math, "pow", (self, a, s, f) => a.some((x) => isBig(u(x))) ? f(...a.map(u)) : rt.B("**", num(a[0]), num(a[1])));
   def(Math, "random", () => {
     seed = seed * 1664525 + 1013904223 >>> 0;
     return seed / 4294967296;
@@ -8441,20 +9236,26 @@ function createRuntime(lits, opts = {}) {
     return traceResult(m, self, n.v, (s2, e) => slice(n, s2, e), n);
   });
   special.set(Number, (self, a) => a.length ? number2(a[0]) : 0);
+  special.set(BigInt, (self, a, s, f) => {
+    const x = prim(a[0], "number");
+    return !(x instanceof N) ? f(x) : typeof x.v === "string" ? parseNode(x, BigInt) : isBig(x.v) ? x : big("BigInt", x);
+  });
+  def(BigInt, "asIntN asUintN", (self, a, s, f, k) => isBig(u(a[1])) ? big(k, num(a[0]), a[1]) : f(...a.map(u)));
   special.set(parseFloat, (self, a) => numText(a[0], parseFloat));
   special.set(parseInt, (self, a) => a[0] instanceof N && typeof a[0].v === "number" && Object.is(parseInt(a[0].v, u(a[1])), Math.trunc(a[0].v)) ? op("trunc", a[0]) : numText(a[0], (s) => parseInt(s, u(a[1]))));
   special.set(Number.parseFloat, special.get(parseFloat));
   special.set(Number.parseInt, special.get(parseInt));
-  special.set(String, (self, a) => a.length ? typeof a[0] === "symbol" ? String(a[0]) : text(a[0]) : "");
+  special.set(String, (self, a) => a.length ? typeof a[0] === "symbol" ? invoke(Symbol.prototype.toString, a[0], []) : text(a[0]) : "");
   special.set(Boolean, (self, a) => !!u(a[0]));
   const numText = (x, f) => {
     x = prim(x, "string");
-    return x instanceof N ? typeof x.v !== "number" ? parseNode(x, f) : Object.is(f(x.v), x.v) ? x : parseNode(str(x), f) : f(x);
+    return x instanceof N ? typeof x.v !== "number" ? parseNode(str(x), f) : Object.is(f(x.v), x.v) ? x : parseNode(str(x), f) : f(x);
   };
   const number2 = (x) => {
     x = prim(x, "number");
-    return x instanceof N ? num(x) : Number(x);
+    return x instanceof N ? isBig(x.v) ? big("Number", x) : num(x) : Number(x);
   };
+  const far = (v) => opts.carries ? mk("origin", v, { o: { kind: "lost", far: true } }) : v, big = (k, ...a) => bigOp(far, k, ...a);
   const numeric = (x) => {
     x = prim(x, "number");
     return x instanceof N ? num(x) : typeof x === "bigint" ? x : Number(x);
@@ -8481,6 +9282,7 @@ function createRuntime(lits, opts = {}) {
       phase.timers = true;
       const g = cb(a[0]), go = typeof g !== "function" ? u(g) : function(...x) {
         ticks = 0;
+        watched.fresh();
         return g.apply(this, x);
       }, rest = [...a.slice(1, extra2).map(u), ...a.slice(extra2)];
       const id2 = own4 ? own4[k](go, ...rest) : f.call(G, go, ...rest);
@@ -8512,7 +9314,7 @@ function createRuntime(lits, opts = {}) {
     const name = self.name === void 0 ? "Error" : text(self.name);
     return u(name) === "" ? m : m.v === "" ? name : cat([name, ": ", m]);
   });
-  names2.builtins(special, cb);
+  names3.builtins(special, cb);
   if (G.EventTarget) special.set(G.EventTarget.prototype.addEventListener, (self, a) => {
     self ??= G;
     const when = String(u(a[0]));
@@ -8550,10 +9352,10 @@ function createRuntime(lits, opts = {}) {
     });
     def(G.CSSStyleDeclaration.prototype, "setProperty", (self, a, s, f) => {
       f.apply(self, a.map(u));
-      record(s, { kind: "style", el: owner.get(self), name: String(u(a[0])) }, str(a[1]));
+      record(s, { kind: "style", el: owner2.get(self), name: String(u(a[0])) }, str(a[1]));
     });
   }
-  const edge = createEdge({ G, def, special, invoke, text, truthy, ours, mine, record, written: written4, outputs, blind, owner, html, get rt() {
+  const edge = createEdge({ tells: !!opts.carries, G, def, special, invoke, text, truthy, ours, mine, record, written: written4, outputs, blind, owner: owner2, html, get rt() {
     return rt;
   } });
   function attr(el, name, node, site) {
@@ -8582,7 +9384,7 @@ function createRuntime(lits, opts = {}) {
   };
   function primitive(o, k, a, site) {
     const v = u(o), t = typeof v;
-    if (t === "number") {
+    if (t === "number" || t === "bigint") {
       if (["toFixed", "toString", "toLocaleString", "toPrecision", "toExponential"].includes(k)) {
         const pa = a.map((x) => deep(x));
         return o instanceof N ? fmt(o, (x) => x[k](...pa), k === "toString" && !pa.length) : v[k](...pa);
@@ -8592,6 +9394,10 @@ function createRuntime(lits, opts = {}) {
     if (t === "string") {
       const n = wrap(o), L = v.length, p = a.map(u);
       const idx = (i2, d) => i2 === void 0 ? d : (i2 = Math.trunc(i2) || 0) < 0 ? Math.max(L + i2, 0) : Math.min(i2, L);
+      if (o instanceof N && OWN[k] && isObj(a[0]) && !(a[0] instanceof RegExp)) {
+        const f2 = a[0][OWN[k]];
+        if (typeof f2 === "function" && ours(f2)) return invoke(f2, a[0], [o, ...a.slice(1)], site);
+      }
       if (o instanceof N) switch (k) {
         case "slice":
           return slice(n, idx(p[0], 0), idx(p[1], L));
@@ -8616,6 +9422,7 @@ function createRuntime(lits, opts = {}) {
           return slice(n, s, Math.max(s, e));
         }
         case "split":
+          if (p[0] === "" && o.t === "fmt" && isBig(o.num.v) && L > 40) return v.split(...p);
           if (!builtin(k, p[0])) break;
           if (typeof p[0] === "string") {
             let at2 = -p[0].length;
@@ -8628,8 +9435,8 @@ function createRuntime(lits, opts = {}) {
         case "match":
         case "matchAll":
           if (builtin(k, p[0])) {
-            const r2 = v[k](p[0]), cut = (s, e) => slice(n, s, e);
-            return k === "matchAll" ? traceEach(r2, p[0], v, cut, o) : r2 && "index" in r2 ? traceResult(r2, p[0], v, cut, o) : traceAll(r2, p[0], v, cut);
+            const r2 = v[k](p[0]), cut2 = (s, e) => slice(n, s, e);
+            return k === "matchAll" ? traceEach(r2, p[0], v, cut2, o) : r2 && "index" in r2 ? traceResult(r2, p[0], v, cut2, o) : traceAll(r2, p[0], v, cut2);
           }
           break;
         case "toUpperCase":
@@ -8642,21 +9449,21 @@ function createRuntime(lits, opts = {}) {
         case "valueOf":
           return o;
       }
-      if (a.some((x) => x instanceof N) || o instanceof N || typeof a[1] === "function" && /^replace/.test(k)) switch (k) {
+      if (a.some((x) => x instanceof N) || o instanceof N || typeof a[1] === "function" && (k === "replace" || k === "replaceAll")) switch (k) {
         case "concat":
           return cat([o, ...a]);
         case "padStart":
         case "padEnd": {
           const r2 = v[k](...p);
           if (!(o instanceof N) || r2.length === L && !flat(o).some((p2) => dates.reads(p2.t === "fmt" ? p2.num : p2))) return o instanceof N ? unpadded(n, (x) => x[k](...p), k) : r2;
-          const pad = K(k === "padStart" ? r2.slice(0, r2.length - L) : r2.slice(L));
-          return mk("pad", r2, { src: n, f: (x) => x[k](...p), pad: pad.v, side: k });
+          const pad2 = K(k === "padStart" ? r2.slice(0, r2.length - L) : r2.slice(L));
+          return mk("pad", r2, { src: n, f: (x) => x[k](...p), pad: pad2.v, side: k });
         }
         case "replace":
         case "replaceAll": {
           const by = p[1];
           if (!builtin(k, p[0]) || typeof by === "object" || typeof by === "symbol") break;
-          const out = [], hits = [], made = [], as = a[1] instanceof N ? str(a[1]) : K(String(by)), marks = typeof by === "function" ? null : template(as.v);
+          const out = [], hits = [], made = [], as2 = a[1] instanceof N ? str(a[1]) : K(String(by)), marks = typeof by === "function" ? null : template(as2.v);
           let at2 = 0;
           v[k](p[0], (...m) => {
             const named = typeof m[m.length - 1] === "object" ? m.pop() : null, i2 = m[m.length - 2];
@@ -8683,45 +9490,95 @@ function createRuntime(lits, opts = {}) {
                 rest = String(g) === d || "0" + g === d ? "" : d.slice(1);
               } else if (named) r2 = named[name] ?? "";
               else continue;
-              out.push(slice(as, from2, s), r2, rest);
+              out.push(slice(as2, from2, s), r2, rest);
               from2 = e;
             }
-            out.push(slice(as, from2, as.v.length));
+            out.push(slice(as2, from2, as2.v.length));
             made.push(out.slice(first).map(u).join(""));
           }
           out.push(slice(n, at2, L));
           if (!(o instanceof N)) return out.some((x) => x instanceof N && x.t !== "k") ? cat(out) : out.map(u).join("");
-          const f2 = marks && ((x) => x[k](typeof p[0] === "string" ? p[0] : new RegExp(p[0]), as.v));
+          const f2 = marks && ((x) => x[k](typeof p[0] === "string" ? p[0] : new RegExp(p[0]), as2.v));
           return note(cat(out), { src: n, f: f2, hits: hits.map(([i2, len], j) => [i2, len, made[j]]) });
         }
       }
     }
     const f = v[k];
     if (typeof f !== "function") throw new TypeError(where(site) + " is not a function");
-    if (ours(f)) return f.apply(v, a);
+    if (ours(f)) return Reflect.apply(f, !(o instanceof N) ? v : FP.toString.call(f).includes(STRICT) ? o : edge.box(o), a);
     const r = f.apply(v, a.map((x) => typeof x === "function" ? (...y) => u(invoke(x, void 0, y)) : deep(x)));
+    if (o instanceof N && t === "string" && (k === "charCodeAt" || k === "codePointAt")) return letterCode(o, u(a[0]), r) ?? r;
     return t === "string" && edge.word(o, k, a, r) || r;
   }
-  const step = (x, d) => {
-    if (x instanceof N && x.by !== void 0) {
-      const r2 = op("+", x.args[0], x.by + d);
-      r2.by = x.by + d;
-      return r2;
+  const plus = op;
+  const more = (x, d) => {
+    if (isBig(u(x))) {
+      d = BigInt(d);
+      const on = x instanceof N && x.by !== void 0, r = on ? big("+", x.args[0], x.by + d) : big("+", x, d);
+      if (r instanceof N) r.by = on ? x.by + d : d;
+      return r;
     }
-    const r = op("+", x, d);
-    if (r instanceof N && Number.isSafeInteger(x.v)) r.by = d;
+    if (!(x instanceof N)) return x + d;
+    if (x.by !== void 0) return step("+", x.v + d, x.a, x.by + d, true);
+    return step("+", x.v + d, x, d, Number.isSafeInteger(x.v));
+  };
+  function slow(o, a, b) {
+    const c = COMPARE[o];
+    if (c) {
+      const x2 = u(a), y2 = u(b);
+      if (o === "in") names3.see(y2, a);
+      if (o === "instanceof") return edge.lineage(() => c(x2, y2));
+      if (o === "===" || o === "!==" || o === "in") return c(x2, y2);
+      const ox = isObj(x2), oy = isObj(y2);
+      if (!ox && !oy) return c(x2, y2);
+      if (o === "==" || o === "!=") return ox && oy || x2 == null || y2 == null ? c(x2, y2) : c(u(prim(x2)), u(prim(y2)));
+      return c(u(prim(x2, "number")), u(prim(y2, "number")));
+    }
+    if (isObj(a)) a = prim(a, o === "+" ? "default" : "number");
+    if (isObj(b)) b = prim(b, o === "+" ? "default" : "number");
+    if (!(a instanceof N) && !(b instanceof N)) return OPS[o](a, b);
+    const x = u(a), y = u(b);
+    if (typeof x === "symbol" || typeof y === "symbol") return OPS[o](x, y);
+    if (o === "+" && (typeof x === "string" || typeof y === "string")) return cat([a, b]);
+    if (isBig(x) || isBig(y)) return big(o, num(a), num(b));
+    return op(o, num(a), num(b));
+  }
+  const simple = (o) => {
+    if (typeof o !== "object" || o === null) return false;
+    const p = Object.getPrototypeOf(o);
+    if (p === AP3) return Array.isArray(o);
+    if (p === OP) return !acts;
+    if (p === lately) return true;
+    let r = tame.get(p);
+    if (r === void 0) {
+      r = p !== null;
+      for (let q = p; r && q !== OP; q = Object.getPrototypeOf(q)) {
+        const c = q && Object.getOwnPropertyDescriptor(q, "constructor")?.value;
+        r = typeof c === "function" && ours(c) && c.prototype === q;
+      }
+      if (acts) r = false;
+      if (p !== null) tame.set(p, r);
+    }
+    if (r) lately = p;
     return r;
+  };
+  const tame = /* @__PURE__ */ new WeakMap(), OP = Object.prototype, acts = /cssText|nodeType/.test(opts.source);
+  let lately = 0;
+  const called = () => {
+    if ((++phase.calls & 1023) === 0) look3();
+    return phase.calls > most2;
   };
   const LOG = /* @__PURE__ */ new Set(["log", "info", "warn", "error", "debug"]);
   const rt = {
     u,
     num: numeric,
     type: (x) => typeof u(x),
-    t: (x) => !!u(x),
+    t: (x) => typeof x === "boolean" ? x : !!u(x),
     L: (id2) => nodes[id2] ||= mk("lit", lits[id2].value, { id: id2, tally: lits[id2].tally }),
     tick() {
       phase.ticks++;
-      if (++ticks > limit) throw new Error("Stopped: a loop ran more than " + limit.toLocaleString("en-US") + " times.");
+      if (++ticks > limit) stop(new Error("Stopped: a loop ran more than " + limit.toLocaleString("en-US") + " times."));
+      if ((ticks & 1023) === 0) look3();
     },
     T: (ids, xs) => {
       const p = [];
@@ -8732,32 +9589,64 @@ function createRuntime(lits, opts = {}) {
       return cat(p);
     },
     B(o, a, b) {
-      const c = COMPARE[o];
-      if (c) {
-        const x2 = u(a), y2 = u(b);
-        if (o === "in") names2.see(y2, a);
-        if (o === "instanceof") return edge.lineage(() => c(x2, y2));
-        if (o === "===" || o === "!==" || o === "in") return c(x2, y2);
-        const ox = isObj(x2), oy = isObj(y2);
-        if (!ox && !oy) return c(x2, y2);
-        if (o === "==" || o === "!=") return ox && oy || x2 == null || y2 == null ? c(x2, y2) : c(u(prim(x2)), u(prim(y2)));
-        return c(u(prim(x2, "number")), u(prim(y2, "number")));
+      const p = typeof a === "number" ? a : typeof a === "object" && a instanceof N ? a.v : void 0;
+      if (typeof p === "number") {
+        const q = typeof b === "number" ? b : typeof b === "object" && b instanceof N ? b.v : void 0;
+        if (typeof q === "number") {
+          let v;
+          switch (o) {
+            case "+":
+              v = p + q;
+              break;
+            case "-":
+              v = p - q;
+              break;
+            case "*":
+              v = p * q;
+              break;
+            case "/":
+              v = p / q;
+              break;
+            case "%":
+              v = p % q;
+              break;
+            case "<":
+              return p < q;
+            case ">":
+              return p > q;
+            case "<=":
+              return p <= q;
+            case ">=":
+              return p >= q;
+            case "===":
+            case "==":
+              return p === q;
+            case "!==":
+            case "!=":
+              return p !== q;
+            case "in":
+            case "instanceof":
+              return slow(o, a, b);
+            default:
+              v = OPS[o](p, q);
+          }
+          return typeof a === "number" && typeof b === "number" ? v : step(o, v, a, b);
+        }
       }
-      if (isObj(a)) a = prim(a, o === "+" ? "default" : "number");
-      if (isObj(b)) b = prim(b, o === "+" ? "default" : "number");
-      if (!(a instanceof N) && !(b instanceof N)) return OPS[o](a, b);
-      const x = u(a), y = u(b);
-      if (typeof x === "symbol" || typeof y === "symbol") return OPS[o](x, y);
-      if (o === "+" && (typeof x === "string" || typeof y === "string")) return cat([a, b]);
-      if (typeof x === "bigint" || typeof y === "bigint") return OPS[o](x, y);
-      return op(o, num(a), num(b));
+      return slow(o, a, b);
     },
     U(o, a) {
       if (isObj(a)) a = prim(a, "number");
       if (!(a instanceof N)) return o === "-" ? -a : o === "+" ? +a : ~a;
+      if (isBig(a.v)) return o === "+" ? +a.v : big(o === "-" ? "neg" : "~", a);
       return o === "+" ? num(a) : op(o === "-" ? "neg" : "~", num(a));
     },
-    inc: (x, d) => typeof u(x) === "bigint" ? u(x) + BigInt(d) : step(numeric(x), d),
+    lend: (given) => {
+      cleanup.push(borrow(G, given));
+    },
+    /** `x || 0` where x is 0 already: it is x that shows, not the spare 0. */
+    zero: (x, z) => Object.is(u(x), 0) ? x : z,
+    inc: (x, d) => typeof x === "number" ? x + d : more(numeric(x), d),
     ref: (o, k) => ({ o, k, v: rt.get(o, k) }),
     upd(o, k, d, prefix, s) {
       const old = numeric(rt.get(o, k)), next2 = rt.inc(old, d);
@@ -8765,10 +9654,13 @@ function createRuntime(lits, opts = {}) {
       return prefix ? next2 : old;
     },
     opset: (r, o, x, s) => rt.set(r.o, r.k, rt.B(o, r.v, x), s),
+    /** Is this a list, where the way to a place in it doesn't matter? See dates.pick for when it does. */
+    list: (o) => Array.isArray(o) && !dates.any() && !edge.odd(o),
     get(o, k) {
+      if (typeof k !== "object" && !edge.odd(o) && simple(o)) return o[k];
       const i2 = k;
       if (k instanceof N) {
-        if (!(o instanceof N)) names2.see(o, k);
+        if (!(o instanceof N)) names3.see(o, k);
         k = k.v;
       }
       if (o instanceof N) {
@@ -8776,8 +9668,12 @@ function createRuntime(lits, opts = {}) {
         return typeof o.v === "string" && i3 >= 0 && i3 < o.v.length ? slice(o, i3, i3 + 1) : o.v[k];
       }
       if (edge.odd(o)) return o[k];
+      if (typeof o === "object") {
+        const n = edge.unboxed(o);
+        if (n !== o && String(k >>> 0) === String(k)) return rt.get(n, k);
+      }
       const v = i2 instanceof N ? dates.pick(o, i2, o[k]) : o[k];
-      if (k === "style" && o.nodeType === 1) owner.set(v, o);
+      if (k === "style" && o.nodeType === 1) owner2.set(v, o);
       if (k === "message" && isObj(o)) {
         const m = message(o, v);
         if (m instanceof N) return m;
@@ -8792,6 +9688,11 @@ function createRuntime(lits, opts = {}) {
     set(o, k, v, site) {
       const key = k;
       k = u(k);
+      if (typeof key !== "object" && !edge.odd(o) && simple(o)) {
+        if (typeof site !== "number" || opts.sites?.[site]?.strict) o[k] = v;
+        else loosely(o, k, v);
+        return v;
+      }
       const put = typeof site !== "number" || opts.sites?.[site]?.strict ? (o2, k2, v2) => {
         o2[k2] = v2;
       } : loosely;
@@ -8805,21 +9706,21 @@ function createRuntime(lits, opts = {}) {
       }
       if (!hostSetter(o, k)) {
         put(o, k, v);
-        if (key instanceof N) names2.keep(o, key);
+        if (key instanceof N) names3.keep(o, key);
         if (ArrayBuffer.isView(o) || edge.rebuilds(o)) edge.set(o, k, v);
         return v;
       }
       if (k === "outerHTML" && o.nodeType === 1) {
-        const s2 = str(v), near = o.parentNode && [o.previousSibling, o.nextSibling, o.parentNode], now = [];
+        const s2 = str(v), near2 = o.parentNode && [o.previousSibling, o.nextSibling, o.parentNode], now = [];
         o[k] = u(s2);
-        if (near) for (let x = near[0] ? near[0].nextSibling : near[2].firstChild; x && x !== near[1]; x = x.nextSibling) now.push(x);
+        if (near2) for (let x = near2[0] ? near2[0].nextSibling : near2[2].firstChild; x && x !== near2[1]; x = x.nextSibling) now.push(x);
         html(now, s2, site);
         return v;
       }
       o[k] = v instanceof N ? v.v : deep(v);
       const s = str(v);
       if (o.nodeType === void 0 && typeof o.cssText === "string") {
-        const el = owner.get(o);
+        const el = owner2.get(o);
         if (k === "cssText") attr(el, "style", s, site);
         else record(site, { kind: "style", el, name: String(k).replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()) }, s);
       } else if (o.nodeType) {
@@ -8832,10 +9733,10 @@ function createRuntime(lits, opts = {}) {
       return v;
     },
     // A function of the program's own is called right here: one step less on the stack, so recursion can go deeper.
-    call: (f, a, s) => ++phase.calls > most ? busy() : mine.get(f) === true ? Reflect.apply(f, void 0, a) : invoke(f, void 0, a, s),
+    call: (f, a, s) => called() ? busy() : mine.get(f) === true ? Reflect.apply(f, void 0, a) : invoke(f, void 0, a, s),
     tag: (f, ids, raws, xs, s) => rt.call(f, [edge.strings(ids, raws), ...xs], s),
     tagm: (o, k, ids, raws, xs, s) => rt.callm(o, k, [edge.strings(ids, raws), ...xs], s),
-    built: (x, a) => a.names ? names2.gave(x, a) : edge.built(noted(x, a), a),
+    built: (x, a) => a.names ? names3.gave(x, a) : edge.built(noted(x, a), a),
     sup: (f, self, a, s) => typeof f === "function" && /^(toString|valueOf)$/.test(f.name) ? directly(f, self, a, s) : invoke(f, self, a, s),
     asked: () => {
       const d = direct;
@@ -8845,16 +9746,20 @@ function createRuntime(lits, opts = {}) {
     give: (d, x) => d ? x : u(x),
     /** What goes to a built-in parent class. It would take a traced value for an object. */
     base(P2, a) {
-      if (P2 === Map || P2 === Set) return names2.bare(P2, a);
+      if (P2 === Map || P2 === Set) return names3.bare(P2, a);
       if (P2 === Array) return a.length === 1 && a[0] instanceof N && typeof a[0].v === "number" ? [a[0].v] : a;
       return P2 === Number || P2 === String || P2 === Boolean || P2?.BYTES_PER_ELEMENT ? a.map((x) => deep(x)) : a;
     },
     callref: (r, a, s) => edge.odd(r.o) ? rt.sup(r.v, r.o, a, s) : rt.callm(r.o, r.k, a, s),
     callm(o, k, a, s) {
-      if (++phase.calls > most) busy();
+      if (called()) busy();
       k = u(k);
       const v = u(o);
-      if (typeof v === "string" || typeof v === "number") return primitive(o, k, a, s);
+      if (typeof v === "string" || typeof v === "number" || isBig(v)) return primitive(o, k, a, s);
+      if (typeof v === "object") {
+        const n = edge.unboxed(v);
+        if (n !== v && v[k] === n.v[k]) return primitive(n, k, a, s);
+      }
       if (typeof console !== "undefined" && v === console && LOG.has(k)) {
         a.forEach((x) => record(s, { kind: "log", always: true, method: k, order: outputs.size }, x));
         opts.onLog?.(k, a.map((x) => shown(x)), s);
@@ -8876,8 +9781,8 @@ function createRuntime(lits, opts = {}) {
         return x instanceof Error ? noted(x, superArgs ? [...superArgs, ...a] : a) : x;
       }
       if (C === Array) return a.length === 1 ? new Array(typeof u(a[0]) === "number" ? u(a[0]) : a[0]) : Array.of(...a);
-      if (C === Map) return names2.newMap(rt.it(a[0]));
-      if (C === Set) return names2.newSet(rt.it(a[0]));
+      if (C === Map) return names3.newMap(rt.it(a[0]));
+      if (C === Set) return names3.newSet(rt.it(a[0]));
       if (C === Promise && typeof a[0] === "function") {
         const f = a[0];
         return new Promise((yes, no) => {
@@ -8898,12 +9803,12 @@ function createRuntime(lits, opts = {}) {
     sa: (a) => superArgs = a,
     it: (x) => {
       if (edge.odd(x)) return x;
-      const y = names2.it(x);
+      const y = names3.it(x);
       return y === x ? edge.it(x) : y;
     },
-    O: names2.made,
-    nm: names2.name,
-    gone: names2.gone
+    O: names3.made,
+    nm: names3.name,
+    gone: names3.gone
   };
   function reread(el, k, v) {
     if (!v || !el.ownerDocument || !outputs.size) return v;
@@ -8974,18 +9879,18 @@ function createRuntime(lits, opts = {}) {
       const text2 = x.nodeType === 3;
       if (text2 && !x.data.trim()) continue;
       let i2 = at2, said = null;
-      const says = (t) => {
+      const says2 = (t) => {
         const raw2 = s.v.slice(t.s, t.e);
         return raw2 === x.data ? said = slice(s, t.s, t.e) : raw2.length > x.data.length && raw2.includes("&") && (said = shownText(slice(s, t.s, t.e), x.data, decode));
       };
-      while (i2 < toks.length && !(text2 ? toks[i2].text && says(toks[i2]) : toks[i2].tag === x.localName.toLowerCase())) i2++;
+      while (i2 < toks.length && !(text2 ? toks[i2].text && says2(toks[i2]) : toks[i2].tag === x.localName.toLowerCase())) i2++;
       if (i2 === toks.length) continue;
       at2 = i2 + 1;
       if (text2) record(site, { kind: "text", el: x }, said);
       else for (const a of toks[i2].attrs) attr(x, a.name, slice(s, a.s, a.e), site);
     }
   }
-  return { rt, start, phase, outputs, blind, ours, special, record, timeOf: dates.timeOf, dispose: () => {
+  return { rt, start, phase, outputs, blind, ours, mine, special, record, timeOf: dates.timeOf, dispose: () => {
     while (cleanup.length) cleanup.pop()();
   } };
 }
@@ -9021,21 +9926,23 @@ function tokenize(h) {
 }
 
 // src/faking.js
-function fakes(c, root) {
-  if (c.kind === "number" && root && empty2(root, c.leaf, c.lit.begins, kids)) return true;
-  if (c.kind !== "number" || !root || !unwritten(root)) return false;
+function fakes(c, root2) {
+  if (c.kind === "number" && root2 && empty2(root2, c.leaf, c.lit.begins, kids)) return true;
+  if (c.kind === "number" && c.lit.nil && c.from === 0) return true;
+  if (c.kind !== "number" || !root2 || !unwritten(root2)) return false;
+  if (c.leaf && isLetter(c.leaf)) return unwritten(root2, false, true);
   const { lit } = c;
   if (/^(step|given)$/.test(lit.tally?.sort)) return true;
-  if (c.role === "formula" && countedFrom(root, c.leaf, kids)) return false;
+  if (c.role === "formula" && countedFrom(root2, c.leaf, kids)) return false;
   if (c.role === "formula" || c.role === "loop") return true;
   if (c.inText) return false;
   if (lit.bare || lit.turns) return true;
-  if (c.role === "data" && Math.abs(c.from) === 1 && !unwritten(root, true)) return false;
+  if (c.role === "data" && Math.abs(c.from) === 1 && !unwritten(root2, true)) return false;
   if ((lit.begins || c.role === "seed") && Number.isInteger(c.from) && Math.abs(c.from) <= 1) return true;
-  return hidden(root, c.leaf);
+  return hidden(root2, c.leaf);
 }
-function hidden(root, leaf) {
-  const seen = /* @__PURE__ */ new Set(), stack = [root];
+function hidden(root2, leaf) {
+  const seen = /* @__PURE__ */ new Set(), stack = [root2];
   while (stack.length) {
     const n = stack.pop();
     if (n === leaf || n.t === "lit" && n.id === leaf.id) return false;
@@ -9051,28 +9958,29 @@ function belongsToLost(parts, d) {
   let at2 = 0;
   for (const p of parts) {
     const a = at2, b = at2 += p.v.length;
-    if (p.t !== "k") continue;
+    if (p.t !== "k" && !(p.num?.d >= LOST)) continue;
     if (b === d.s && word.test(p.v[p.v.length - 1]) && word.test(d.mid[0]) || a === d.s && word.test(p.v[0]) && word.test(d.mid[d.mid.length - 1])) return true;
   }
   return false;
 }
+var FN2 = /^(Arrow)?Function/;
 var keyOf = (n) => n.type === "Identifier" || n.type === "PrivateIdentifier" ? n.name : n.type === "MemberExpression" ? keyOf(n.computed ? n.object : n.property) : void 0;
 function scanStarts(ast, src, children2) {
   const grown = /* @__PURE__ */ new Set(), tested = /* @__PURE__ */ new Set(), text = (n) => src.slice(n.start, n.end);
-  const names2 = (n) => {
+  const names3 = (n) => {
     if (n.type === "Identifier") tested.add(n.name);
-    children2(n).forEach(names2);
+    children2(n).forEach(names3);
   };
   (function scan(n) {
     if (n.type === "UpdateExpression") grown.add(keyOf(n.argument));
     else if (n.type === "AssignmentExpression") {
       if (n.operator === "=" ? n.left.type === "Identifier" || n.left.type === "MemberExpression" && text(n.right).includes(text(n.left)) : !/^(&&|\|\||\?\?)=$/.test(n.operator)) grown.add(keyOf(n.left));
     } else if (n.type === "Property" && !n.computed && !n.shorthand && /^(Binary|Call)Expression$/.test(n.value.type) && text(n.value).includes("." + n.key.name)) grown.add(n.key.name);
-    else if (/^(For|While|DoWhile)Statement$/.test(n.type) && n.test) names2(n.test);
+    else if (/^(For|While|DoWhile)Statement$/.test(n.type) && n.test) names3(n.test);
     children2(n).forEach(scan);
   })(ast);
   grown.delete(void 0);
-  return (p, direct) => {
+  return (p, direct, child) => {
     switch (p.type) {
       case "Property":
       case "PropertyDefinition":
@@ -9088,16 +9996,90 @@ function scanStarts(ast, src, children2) {
       case "NewExpression":
         return { begins: direct };
       case "CallExpression":
-        return { begins: direct || /^reduce(Right)?$/.test(p.callee.property?.name), bare: direct && p.callee.type === "MemberExpression" && p.callee.object.name === "Math" && !/^(max|min)$/.test(p.callee.property.name) };
+        return { begins: direct || /^reduce(Right)?$/.test(p.callee.property?.name), nil: child === p.arguments[1] && /^reduce(Right)?$/.test(p.callee.property?.name) && !FN2.test(child.type), bare: direct && p.callee.type === "MemberExpression" && p.callee.object.name === "Math" && !/^(max|min)$/.test(p.callee.property.name) };
     }
     return {};
   };
 }
 
+// src/honest.js
+var MATH = /^(\+|-|\*|\/|%|\*\*|<<|>>|>>>|&|\||\^)$/;
+var TABLE = /0123456789|abcdefghijklmnopqrstuvwxyz/i;
+var table = (t) => TABLE.test(t) && /^[\w+/=.-]+$/.test(t) && new Set(t).size === t.length;
+var FN3 = /Function(Declaration|Expression)$/;
+var member2 = (n) => n.type === "MemberExpression";
+var owner = (n) => member2(n) ? owner(n.object) : n.type === "Identifier" ? n.name : void 0;
+function scanTables(ast, children2) {
+  const made = /* @__PURE__ */ new Map(), sets = [], out = /* @__PURE__ */ new Set(), has = (n, name) => n.type === "Identifier" && n.name === name || children2(n).some((c) => has(c, name));
+  (function scan(n) {
+    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init) made.set(n.id.name, n.init);
+    if (n.type === "AssignmentExpression" && member2(n.left) && n.left.computed && owner(n.left)) sets.push([owner(n.left), n.right]);
+    children2(n).forEach(scan);
+  })(ast);
+  for (const [name, right] of sets) if (has(right.type === "Identifier" && made.get(right.name) || right, name)) out.add(name);
+  return out;
+}
+function scanPlaces(ast, children2) {
+  const tables = scanTables(ast, children2);
+  const named = (n) => member2(n) && !n.computed && /^(Math|Number)$/.test(n.object.name) ? false : n.type === "Identifier" ? !/^(Infinity|NaN|undefined|Math|Number)$/.test(n.name) : children2(n).some(named);
+  return (node, value, path) => {
+    const p = path[path.length - 1], out = {};
+    if (!p) return out;
+    if (p.type === "LogicalExpression" && p.operator !== "&&" && p.right === node && (value === 0 || value === "")) out.never = "blank";
+    else if (typeof value !== "number") return out;
+    else if (p.type === "CallExpression" && Math.abs(value) <= 1 && Number.isInteger(value) && p.arguments[1] === node && member2(p.callee) && /^reduce(Right)?$/.test(p.callee.property.name)) out.never = "first";
+    else if (value === 0 && p.type === "AssignmentExpression" && p.operator === "=" && member2(p.left) && p.left.computed && tables.has(owner(p.left))) out.never = "base";
+    for (let i2 = path.length - 1, child = node; i2 >= 0; child = path[i2--]) {
+      const q = path[i2];
+      if (q.type === "UnaryExpression") continue;
+      if (q.type !== "BinaryExpression" || !MATH.test(q.operator)) break;
+      if (named(q.left === child ? q.right : q.left)) {
+        out.works = !(q.operator === "-" && q.left === node && Math.abs(value) > 1);
+        break;
+      }
+    }
+    if (!Number.isInteger(value) && String(value).replace(/e.*|^-?0?\.0*|\D/g, "").length >= 14 && path.some((q) => FN3.test(q.type)) && !path.some((q) => q.type === "Property")) out.works = true;
+    return out;
+  };
+}
+function within3(root2, f, stop) {
+  const seen = /* @__PURE__ */ new Set(), stack = [root2];
+  while (stack.length) {
+    const n = stack.pop();
+    if (seen.has(n)) continue;
+    seen.add(n);
+    if (f(n)) return true;
+    if (!stop?.(n)) stack.push(...kids(n));
+  }
+  return false;
+}
+function never(c, root2) {
+  const { lit } = c;
+  if (typeof lit.value === "string" && table(lit.value) && within3(root2, (n) => n.t === "sub" && n.v.length === 1 && textSource(n)?.id === lit.id)) return "table";
+  if (lit.never && !(lit.never === "first" && c.from !== lit.value)) return lit.never;
+  if (c.kind !== "number" || !c.leaf || !c.goal || c.goal === c.leaf) return null;
+  const was = c.goal.v, now = replay(c.goal, c.leaf, c.to);
+  return typeof was === "number" && typeof now === "number" && !Number.isInteger(was) && Math.abs(now - was) < 5e-14 * Math.abs(was) && Math.abs(c.to - c.from) * Math.abs(was) > 100 * Math.abs(now - was) * Math.abs(c.from) ? "noise" : null;
+}
+function works(c, root2) {
+  if (c.kind !== "number" || !c.lit.works || c.inText || !within3(c.goal || root2, (n) => n.t === "op")) return false;
+  const goesIn = c.goal ? leaves(c.goal).filter((l) => l !== c.leaf && l.id !== c.lit.id) : [];
+  return !goesIn.length || !goesIn.every((l) => within3(root2, (n) => n !== c.goal && (n === l || n.t === "lit" && n.id === l.id), (n) => n.t === "op" || n === c.goal));
+}
+var says = {
+  blank: (code2) => `This is ${code2}, which stands for \u201Cnothing here\u201D. The number or text you want has to come from what goes in.`,
+  first: (code2) => `Nothing was added up here, so this is only ${code2}, which the sum begins from. It changes when there is something to add.`,
+  base: (code2) => `The only change that could do this is to ${code2}, the empty start that everything after it builds on.`,
+  table: (code2) => `This letter is looked up in ${code2}, a table of letters or digits. Changing it there would break the table.`,
+  noise: () => "Only the last digits would change, and those come from rounding, not from a number someone chose.",
+  works: (code2) => `The only change that could do this is to ${code2}, which is part of how the answer is worked out, not something that goes in.`
+};
+
 // src/compile.js
 var MARK = "/*backwrite*/";
+var STRICT = MARK + "/*strict*/";
 var T = "__t";
-var FN2 = /* @__PURE__ */ new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
+var FN4 = /* @__PURE__ */ new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
 var SKIP = /* @__PURE__ */ new Set(["type", "start", "end", "loc", "range", "raw", "regex", "bigint", "value_"]);
 var COMPARES = /^([!=]==?|[<>]=?|in|instanceof)$/;
 var checks = (n) => n.type === "BinaryExpression" && COMPARES.test(n.operator) || n.type === "LogicalExpression" || n.type === "UnaryExpression" && n.operator === "!";
@@ -9112,22 +10094,23 @@ function children(node) {
   }
   return out;
 }
-var isNum = (n) => n.type === "Literal" && typeof n.value === "number";
+var isNum = (n) => n.type === "Literal" && (typeof n.value === "number" || typeof n.value === "bigint");
 var isStr = (n) => n.type === "Literal" && typeof n.value === "string";
 var isNeg = (n) => n.type === "UnaryExpression" && n.operator === "-" && isNum(n.argument);
 function annotate(ast, src) {
-  const lits = [], byNode = /* @__PURE__ */ new Map(), reassigned = /* @__PURE__ */ new Set(), names2 = [];
+  const lits = [], byNode = /* @__PURE__ */ new Map(), reassigned = /* @__PURE__ */ new Set(), names3 = [];
   (function scan(n) {
     if (n.type === "AssignmentExpression" && n.left.type === "Identifier") reassigned.add(n.left.name);
     if (n.type === "UpdateExpression" && n.argument.type === "Identifier") reassigned.add(n.argument.name);
     children(n).forEach(scan);
   })(ast);
-  const path = [], says = scanStarts(ast, src, children), tallies = scanTallies(ast, src, children);
+  const path = [], says2 = scanStarts(ast, src, children), tallies = scanTallies(ast, src, children), places = scanPlaces(ast, children);
   function describe(node) {
-    let role = null, label2 = "", begins = false, turns = false, bare2 = false;
+    let role = null, label2 = "", begins = false, turns = false, bare2 = false, nil = false;
     let child = node;
     for (let i2 = path.length - 1; i2 >= 0; i2--) {
-      const p = path[i2], s = says(p, child === node);
+      const p = path[i2], s = says2(p, child === node, child);
+      nil ||= !!s.nil && (child === node || begins);
       begins ||= !!s.begins;
       turns ||= !!s.turns;
       bare2 ||= !!s.bare;
@@ -9164,11 +10147,11 @@ function annotate(ast, src) {
       }
       child = p;
     }
-    return { role: role || "formula", label: label2.replace(/^\./, ""), begins, turns, bare: bare2 };
+    return { role: role || "formula", label: label2.replace(/^\./, ""), begins, turns, bare: bare2, nil };
   }
   function add(node, kind, value, start, end) {
     const d = describe(node), parent = path[path.length - 1];
-    const lit = { id: lits.length, kind, value, start, end, raw: src.slice(start, end), ...d, tally: tallies.get(node), tight: !!parent && (parent.type === "BinaryExpression" || parent.type === "UnaryExpression" || parent.type === "MemberExpression") };
+    const lit = { id: lits.length, kind, value, start, end, raw: src.slice(start, end), ...d, ...places(node, value, path), tally: tallies.get(node), tight: !!parent && (parent.type === "BinaryExpression" || parent.type === "UnaryExpression" || parent.type === "MemberExpression") };
     lits.push(lit);
     byNode.set(node, lit);
   }
@@ -9181,17 +10164,17 @@ function annotate(ast, src) {
     if (n.type === "TemplateElement") return add(n, "tpl", n.value.cooked, n.start, n.end);
     path.push(n);
     for (const c of children(n)) {
-      if (n.type === "Property" && parent.type === "ObjectExpression" && c === n.key && !n.computed && (n.shorthand || n.method || (c.name ?? c.value) !== "__proto__")) names2.push([c, { kind: "key", value: String(c.name ?? c.value), start: c.start, end: c.end, raw: src.slice(c.start, c.end), short: n.shorthand, ...describe(c) }]);
+      if (n.type === "Property" && parent.type === "ObjectExpression" && c === n.key && !n.computed && (n.shorthand || n.method || (c.name ?? c.value) !== "__proto__")) names3.push([c, { kind: "key", value: String(c.name ?? c.value), start: c.start, end: c.end, raw: src.slice(c.start, c.end), short: n.shorthand, ...describe(c) }]);
       if ((n.type === "Property" || n.type === "PropertyDefinition" || n.type === "MethodDefinition") && c === n.key && !n.computed) continue;
       if (n.type === "Property" && n.shorthand && c === n.key) continue;
       walk3(c, n);
     }
     path.pop();
   })(ast, null);
-  const nameIds = new Map(names2.map(([node, l]) => [node, lits.push({ id: lits.length, ...l }) - 1]));
+  const nameIds = new Map(names3.map(([node, l]) => [node, lits.push({ id: lits.length, ...l }) - 1]));
   return { lits, byNode, nameIds };
 }
-function compile(src, explain = false) {
+function compile(src, explain = false, page = null) {
   let ast;
   try {
     ast = parse3(src, { ecmaVersion: "latest", sourceType: "script", allowReturnOutsideFunction: true, allowHashBang: true });
@@ -9209,11 +10192,11 @@ function compile(src, explain = false) {
     return t;
   };
   const site = (n) => {
-    sites.push({ start: n.start, end: n.end, strict, ...n.type === "CallExpression" && { of: [n.callee.start, n.callee.end] } });
+    sites.push({ start: n.start, end: n.end, strict, ...n.type === "CallExpression" && { of: [n.callee.start, n.callee.end], ...n.callee.object && { on: [n.callee.object.start, n.callee.object.end] }, ...n.arguments[0] && { arg: [n.arguments[0].start, n.arguments[0].end] } } });
     return sites.length - 1;
   };
   const mark2 = (n, extra2) => explain ? "," + (marks.push({ start: n.start, end: n.end, ...extra2 }) - 1) : "";
-  const member2 = (n) => mark2(n, { of: [n.object.start, n.object.end] });
+  const member3 = (n) => mark2(n, { of: [n.object.start, n.object.end] });
   const decl = (list2) => list2.length ? `let ${list2.join(",")};` : "";
   function splice2(node, reps, from2 = node.start, to = node.end) {
     reps.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -9255,7 +10238,7 @@ function compile(src, explain = false) {
     strict ||= n.body.type === "BlockStatement" && n.body.body.some((s) => s.directive === "use strict");
     gives = n.generator || n.async ? null : special;
     special = null;
-    const mine = gives;
+    const mine = gives, own4 = strict ? STRICT : MARK;
     gives = null;
     const params = n.params.map((p) => rep(p, pattern(p)));
     temps = [];
@@ -9263,17 +10246,17 @@ function compile(src, explain = false) {
     let text;
     if (n.body.type === "BlockStatement") {
       const dirs2 = n.body.body.filter((s) => s.directive);
-      const cut = dirs2.length ? dirs2[dirs2.length - 1].end : n.body.start + 1;
+      const cut2 = dirs2.length ? dirs2[dirs2.length - 1].end : n.body.start + 1;
       const stmts = n.body.body.filter((s) => !s.directive).map((s) => rep(s, gen(s)));
-      const head = [cut, cut, (dirs2.length ? ";" : MARK) + (gives && gives !== "plain" ? `const ${T}g=${T}.asked();` : "") + decl(temps)];
-      const first = dirs2.length ? [[n.body.start + 1, n.body.start + 1, MARK]] : [];
+      const head = [cut2, cut2, (dirs2.length ? ";" : own4) + (gives && gives !== "plain" ? `const ${T}g=${T}.asked();` : "") + decl(temps)];
+      const first = dirs2.length ? [[n.body.start + 1, n.body.start + 1, own4]] : [];
       text = splice2(n, [...params, ...n.computed ? [] : [], ...first, head, ...stmts]);
     } else {
       const from2 = n.params.length ? n.params[n.params.length - 1].end : n.start;
       const arrow = src.slice(from2, n.body.start).lastIndexOf("=>") + from2 + 2;
       const body2 = gen(n.body);
       const inner = (gives ? `${T}.give(${gives === "plain" ? 0 : T + ".asked()"},` : "") + splice2(n, [rep(n.body, body2)], arrow, n.end) + (gives ? ")" : "");
-      text = splice2(n, [...params, [arrow, n.end, `{${MARK}${decl(temps)}return (${inner});}`]]);
+      text = splice2(n, [...params, [arrow, n.end, `{${own4}${decl(temps)}return (${inner});}`]]);
     }
     temps = outer;
     [strict, gives] = was;
@@ -9282,7 +10265,29 @@ function compile(src, explain = false) {
   const key = (m) => m.computed ? gen(m.property) : JSON.stringify(m.property.name);
   const native2 = (m) => m.object.type === "Super" || m.property.type === "PrivateIdentifier";
   const args = (list2) => "[" + list2.map(gen).join(",") + "]";
-  const test = (n) => `${T}.t(${gen(n)}${checks(n) ? "" : mark2(n)})`;
+  const test = (n) => explain ? `${T}.t(${gen(n)}${checks(n) ? "" : mark2(n)})` : sure(n);
+  const SUM = /^(\*\*|[-+*/%&|^]|<<|>>>?)$/, RANK = /^([!=]==?|[<>]=?)$/;
+  const bare2 = (n) => {
+    if (n.type === "Literal" && (typeof n.value === "number" || typeof n.value === "string")) return ` ${src.slice(n.start, n.end)}`;
+    if (n.type === "BinaryExpression" && (SUM.test(n.operator) || RANK.test(n.operator))) return `(${bare2(n.left)}${n.operator} ${bare2(n.right)})`;
+    if (n.type === "UnaryExpression" && /^[-+~]$/.test(n.operator)) return `(${n.operator} ${bare2(n.argument)})`;
+    if (n.type === "UnaryExpression" && /^(typeof|!)$/.test(n.operator)) return gen(n);
+    return `${T}.u(${gen(n)})`;
+  };
+  const sure = (n) => n.type === "LogicalExpression" && n.operator !== "??" ? `(${sure(n.left)}${n.operator}${sure(n.right)})` : n.type === "UnaryExpression" && n.operator === "!" ? `(!${sure(n.argument)})` : n.type === "BinaryExpression" && (SUM.test(n.operator) || RANK.test(n.operator)) ? bare2(n) : `${T}.t(${gen(n)})`;
+  let twice = false;
+  const within5 = (n, re) => re.test(n.type) || children(n).some((c) => within5(c, re));
+  function spot2(m) {
+    const p = m.property, o = gen(m.object);
+    if (explain || twice || !m.computed || p.type !== "BinaryExpression" || !SUM.test(p.operator) || p.end - p.start > 60 || within5(p, /^(Call|New|TaggedTemplate|Class|Function|ArrowFunction)Expression$/)) return [o, key(m)];
+    twice = true;
+    try {
+      const t = temp();
+      return [`(${t}=${o})`, `(${T}.list(${t})?${bare2(p)}:${gen(p)})`];
+    } finally {
+      twice = false;
+    }
+  }
   function chain(n) {
     const conds = [];
     const guard = (text, ref2) => {
@@ -9295,7 +10300,7 @@ function compile(src, explain = false) {
         let o = walk3(n2.object);
         if (n2.optional) o = guard(o);
         if (n2.property.type === "PrivateIdentifier") return `${o}.#${n2.property.name}`;
-        return `${T}.get(${o},${key(n2)}${member2(n2)})`;
+        return `${T}.get(${o},${key(n2)}${member3(n2)})`;
       }
       if (n2.type === "CallExpression") {
         const c = n2.callee;
@@ -9325,7 +10330,7 @@ function compile(src, explain = false) {
   const branch = /* @__PURE__ */ new Map();
   if (explain) (function walk3(n, b) {
     if (n.type === "Literal" && typeof n.value === "boolean" && b) branch.set(n, b);
-    for (const c of children(n)) walk3(c, FN2.has(c.type) ? null : (n.type === "IfStatement" || n.type === "ConditionalExpression") && c !== n.test ? { test: n.test, was: c === n.consequent } : b);
+    for (const c of children(n)) walk3(c, FN4.has(c.type) ? null : (n.type === "IfStatement" || n.type === "ConditionalExpression") && c !== n.test ? { test: n.test, was: c === n.consequent } : b);
   })(ast, null);
   function gen(n) {
     const lit = byNode.get(n);
@@ -9400,17 +10405,18 @@ function compile(src, explain = false) {
         return splice2(n, [rep(n.tag, gen(n.tag)), ...n.quasi.expressions.map((e) => rep(e, `${T}.u(${gen(e)})`))]);
       case "BinaryExpression":
         if (n.left.type === "PrivateIdentifier") return splice2(n, [rep(n.right, gen(n.right))]);
+        if (!explain && RANK.test(n.operator)) return bare2(n);
         return `${T}.B(${JSON.stringify(n.operator)},${gen(n.left)},${gen(n.right)}${COMPARES.test(n.operator) ? mark2(n) : ""})`;
       case "LogicalExpression": {
         const t = temp(), l = `${t}=${gen(n.left)}`, m = n.operator === "??" || checks(n.left) ? "" : mark2(n.left);
         if (n.operator === "&&") return `(${T}.t(${l}${m})?${gen(n.right)}:${t})`;
-        if (n.operator === "||") return `(${T}.t(${l}${m})?${t}:${gen(n.right)})`;
+        if (n.operator === "||") return `(${T}.t(${l}${m})?${t}:${isNum(n.right) && Object.is(n.right.value, 0) ? `${T}.zero(${t},${gen(n.right)})` : gen(n.right)})`;
         return `((${l})!=null?${t}:${gen(n.right)})`;
       }
       case "ConditionalExpression":
         return `(${test(n.test)}?${gen(n.consequent)}:${gen(n.alternate)})`;
       case "UnaryExpression":
-        if (n.operator === "typeof") return n.argument.type === "Identifier" ? `(typeof ${n.argument.name}==="undefined"?"undefined":${T}.type(${n.argument.name}))` : `${T}.type(${gen(n.argument)})`;
+        if (n.operator === "typeof") return n.argument.type === "Identifier" ? `(typeof ${n.argument.name}==="undefined"?"undefined":${T}.type(${n.argument.name}${mark2(n)}))` : `${T}.type(${gen(n.argument)}${mark2(n)})`;
         if (n.operator === "!" && explain) return `${T}.not(${test(n.argument)}${mark2(n)})`;
         if (n.operator === "!") return `(!${test(n.argument)})`;
         if (n.operator === "delete") {
@@ -9429,7 +10435,10 @@ function compile(src, explain = false) {
         return assign(n);
       case "MemberExpression":
         if (native2(n)) return splice2(n, [...n.object.type === "Super" ? [] : [rep(n.object, gen(n.object))], ...n.computed ? [rep(n.property, `${T}.u(${gen(n.property)})`)] : []]);
-        return `${T}.get(${gen(n.object)},${key(n)}${member2(n)})`;
+        {
+          const [o, k] = spot2(n);
+          return `${T}.get(${o},${k}${member3(n)})`;
+        }
       case "ChainExpression":
         return chain(n.expression);
       case "CallExpression": {
@@ -9469,8 +10478,8 @@ function compile(src, explain = false) {
           const k = T + "k" + ++tempN, o = temp(), name = `${T}.nm(${o},${k})`;
           return splice2(n, [rep(n.left, `const ${k}`), rep(n.right, `${o}=${T}.u(${gen(n.right)})`), rep(n.body, `{${T}.tick();${v ? n.left.kind + " " : ""}${id2.name}=${explain ? `${T}.name(${name}${mark2(n.right)})` : name};${gen(n.body)}}`)]);
         }
-        const left = n.left.type === "VariableDeclaration" ? splice2(n.left, n.left.declarations.map((d) => rep(d.id, pattern(d.id)))) : pattern(n.left);
-        return loop(n, [rep(n.left, left), rep(n.right, `${T}.${n.type === "ForOfStatement" ? "it" : "u"}(${gen(n.right)}${n.type === "ForOfStatement" ? mark2(n.right) : ""})`)]);
+        const left2 = n.left.type === "VariableDeclaration" ? splice2(n.left, n.left.declarations.map((d) => rep(d.id, pattern(d.id)))) : pattern(n.left);
+        return loop(n, [rep(n.left, left2), rep(n.right, `${T}.${n.type === "ForOfStatement" ? "it" : "u"}(${gen(n.right)}${n.type === "ForOfStatement" ? mark2(n.right) : ""})`)]);
       }
       case "SwitchStatement":
         return splice2(n, [rep(n.discriminant, `${T}.u(${gen(n.discriminant)})`), ...n.cases.map((c) => rep(c, gen(c)))]);
@@ -9497,7 +10506,7 @@ function compile(src, explain = false) {
   }
   const PRIMS = /^(toString|valueOf|Symbol\.toPrimitive)$/;
   function owned(n) {
-    const k = n.computed ? src.slice(n.key.start, n.key.end) : n.key.name ?? n.key.value, f = FN2.has(n.value.type);
+    const k = n.computed ? src.slice(n.key.start, n.key.end) : n.key.name ?? n.key.value, f = FN4.has(n.value.type);
     if (k === "Symbol.toStringTag" && n.computed) {
       if (!f) return `${T}.u(${gen(n.value)})`;
       if (n.kind === "get") special = "plain";
@@ -9515,35 +10524,39 @@ function compile(src, explain = false) {
     return `${T}.upd(${gen(a.object)},${key(a)},${d},${n.prefix},${site(n)}${mark2(n)})`;
   }
   function assign(n) {
-    const { left, right, operator: op2 } = n;
-    const member3 = left.type === "MemberExpression";
+    const { left: left2, right, operator: op2 } = n;
+    const member4 = left2.type === "MemberExpression";
     if (op2 === "=") {
-      if (member3 && !native2(left)) return `${T}.set(${gen(left.object)},${key(left)},${member3 && FN2.has(right.type) && PRIMS.test(src.slice(left.property.start, left.property.end)) ? (special = "asked", gen(right)) : gen(right)},${site(n)})`;
-      return `(${splice2(n, [rep(left, member3 ? gen(left) : pattern(left)), rep(right, gen(right))])})`;
+      if (member4 && !native2(left2)) {
+        const [o, k] = spot2(left2);
+        return `${T}.set(${o},${k},${member4 && FN4.has(right.type) && PRIMS.test(src.slice(left2.property.start, left2.property.end)) ? (special = "asked", gen(right)) : gen(right)},${site(n)})`;
+      }
+      return `(${splice2(n, [rep(left2, member4 ? gen(left2) : pattern(left2)), rep(right, gen(right))])})`;
     }
     const bin = op2.slice(0, -1), logical = bin === "&&" || bin === "||" || bin === "??";
-    if (!member3 || native2(left)) {
-      const L = member3 ? gen(left) : left.name;
+    if (!member4 || native2(left2)) {
+      const L = member4 ? gen(left2) : left2.name;
       if (!logical) return `(${L}=${T}.B(${JSON.stringify(bin)},${L},${gen(right)}))`;
       const set2 = `(${L}=${gen(right)})`;
       return bin === "&&" ? `(${T}.t(${L})?${set2}:${L})` : bin === "||" ? `(${T}.t(${L})?${L}:${set2})` : `(${L}!=null?${L}:${set2})`;
     }
-    const ref2 = `${T}.ref(${gen(left.object)},${key(left)})`;
+    const ref2 = `${T}.ref(${gen(left2.object)},${key(left2)})`;
     if (!logical) return `${T}.opset(${ref2},${JSON.stringify(bin)},${gen(right)},${site(n)})`;
     const t = temp(), set = `${T}.set(${t}.o,${t}.k,${gen(right)},${site(n)})`;
     return bin === "&&" ? `(${T}.t((${t}=${ref2}).v)?${set}:${t}.v)` : bin === "||" ? `(${T}.t((${t}=${ref2}).v)?${t}.v:${set})` : `((${t}=${ref2}).v!=null?${t}.v:${set})`;
   }
   const dirs = ast.body.filter((s) => s.directive);
   const body = splice2(ast, ast.body.map((s) => rep(s, gen(s))), 0, src.length);
-  return { code: (strict ? '"use strict";' : "") + decl(temps) + body.replace(/^#!/, "//"), lits, sites, marks, ast };
+  const names3 = page === null ? "" : lend(ast, [page, ...lits.filter((l) => typeof l.value === "string").map((l) => l.value)], T + ".lend");
+  return { code: (strict ? '"use strict";' : "") + decl(temps) + names3 + body.replace(/^#!/, "//"), lits, sites, marks, ast };
 }
 
 // src/together.js
 var STEPS = 3e3;
 var WAYS2 = 8;
 var WORK = 2e6;
-function pieces(root) {
-  const out = [], stack = [root];
+function pieces(root2) {
+  const out = [], stack = [root2];
   while (stack.length) {
     const x = stack.pop();
     if (x.t === "cat") for (let i2 = x.parts.length - 1; i2 >= 0; i2--) stack.push(x.parts[i2]);
@@ -9610,19 +10623,19 @@ function cuts(gaps, fixed2, text) {
   }
   return ways;
 }
-function together2(root, text) {
-  const parts = pieces(root), d = diff(root.v, text), front = [], back = [];
+function together2(root2, text) {
+  const parts = pieces(root2), d = diff(root2.v, text), front = [], back = [];
   let at2 = 0;
   for (const p of parts) {
     const a = at2, b = at2 += p.v.length;
     if (a <= d.s && b >= d.s) front.push(p);
     if (a <= d.e && b >= d.e) back.push(p);
   }
-  const one = literals(front), two = literals(back).out, both2 = [...one.out.values()].filter((l) => two.has(l.id));
+  const one = literals(front), two2 = literals(back).out, both2 = [...one.out.values()].filter((l) => two2.has(l.id));
   if (!both2.length) return [];
-  const most = Math.max(4, Math.min(200, WORK / literals([root]).size | 0)), exact = [], maybe = [];
-  for (const lit of both2.slice(0, most)) {
-    const word = typeof lit.v === "string", p = plan(root, lit), gaps = [], fixed2 = [""];
+  const most2 = Math.max(4, Math.min(200, WORK / literals([root2]).size | 0)), exact = [], maybe = [];
+  for (const lit of both2.slice(0, most2)) {
+    const word = typeof lit.v === "string", p = plan(root2, lit), gaps = [], fixed2 = [""];
     let moving = 0;
     for (const x of parts) {
       if (!p.isDep(x)) {
@@ -9642,25 +10655,25 @@ function together2(root, text) {
       const x = g.node = g.of.length > 1 ? cat(g.of) : g.of[0];
       g.v = x.v;
       g.key = x.t === "lit" ? x.id : g.of.length > 1 ? g : x.t === "fmt" && x.plain ? x.num : x;
-      g.fits = x.t !== "fmt" ? () => true : x.plain ? (w) => w !== "" && String(human(w)) === w : /* @__PURE__ */ ((seen2) => (w) => {
+      g.fits = x.t !== "fmt" ? () => true : x.plain ? (w) => w !== "" && String(typeof x.num.v === "bigint" ? typedBig(w) : human(w)) === w : /* @__PURE__ */ ((seen2) => (w) => {
         if (!seen2.has(w)) seen2.set(w, readBack(x.f, w) !== null);
         return seen2.get(w);
       })(/* @__PURE__ */ new Map());
     }
-    const works = (x) => p.run(x) === text, seen = /* @__PURE__ */ new Set();
+    const works2 = (x) => p.run(x) === text, seen = /* @__PURE__ */ new Set();
     const add = (x, more, far) => {
       if (x === null || x === void 0 || x === lit.v || seen.has(x)) return;
       seen.add(x);
       const goal = word ? { lit, text: x } : { leaf: lit, to: x, ...more };
-      if (works(x)) exact.push(goal);
+      if (works2(x)) exact.push(goal);
       else maybe.push({ goal: { ...goal, guess: true }, far });
     };
     const only = parts.filter((x) => p.isDep(x));
     if (word && only.every((x) => x === only[0] || x.t === "lit")) {
-      const size2 = lit.v.length + (text.length - root.v.length) / only.length;
+      const size2 = lit.v.length + (text.length - root2.v.length) / only.length;
       if (Number.isInteger(size2) && size2 >= 0 && text.startsWith(fixed2[0])) {
         const x = text.slice(fixed2[0].length, fixed2[0].length + size2);
-        if (works(x)) {
+        if (works2(x)) {
           add(x);
           continue;
         }
@@ -9676,7 +10689,7 @@ function together2(root, text) {
         }
         for (const leaf of word ? leaves(g.num).filter((l) => l.t === "parse" && textSource(l.str)?.id === lit.id) : [lit]) {
           const change2 = (y2) => leaf === lit ? y2 : inside(leaf, y2);
-          let y = solveLeaf(g.num, leaf, g.target, g.accept, (y2) => works(change2(y2)));
+          let y = solveLeaf(g.num, leaf, g.target, g.accept, (y2) => works2(change2(y2)));
           if (y === null) y = solveLeaf(g.num, leaf, g.target, g.accept);
           if (y !== null && y !== leaf.v) add(change2(y), { num: ends.map((e) => e.x.num).find((q) => q && unwritten(q)) || g.num, target: g.target, accept: () => false }, depth(x, lit));
         }
@@ -9686,21 +10699,23 @@ function together2(root, text) {
   return exact.length ? exact : maybe.sort((a, b) => a.far - b.far).slice(0, 4).map((m) => m.goal);
 }
 function inside(leaf, y) {
-  return textGoals(leaf.str, respell2(leaf.str.v, y, leaf.f))[0]?.text;
+  const s = respell2(leaf.str.v, y, leaf.f);
+  return s === null ? void 0 : textGoals(leaf.str, s)[0]?.text;
 }
 
 // src/choose.js
 var ROLE = { data: 0, setting: 0.35, named: 0.8, arg: 0.8, formula: 3.6, seed: 6 };
-var digits = (x) => String(Math.abs(x)).replace(/e.*/, "").replace(".", "").replace(/^0+|0+$/g, "").length;
+var digits2 = (x) => String(Math.abs(x)).replace(/e.*/, "").replace(".", "").replace(/^0+|0+$/g, "").length;
 var spread = (c) => 0.4 * Math.log2(Math.max(c.reach, 1));
-var rough = (c) => Math.abs(c.from) < 10 ? 0 : (Number.isInteger(c.from) && !Number.isInteger(c.to) ? 1.5 : 0) + 0.3 * Math.min(Math.max(digits(c.to) - Math.max(digits(c.from), 2), 0), 5);
+var rough = (c) => Math.abs(c.from) < 10 ? 0 : (Number.isInteger(c.from) && !Number.isInteger(c.to) ? 1.5 : 0) + 0.3 * Math.min(Math.max(digits2(c.to) - Math.max(digits2(c.from), 2), 0), 5);
+var light = (x) => typeof x === "bigint" ? Math.max(-1e300, Math.min(1e300, Number(x))) : x;
 function score(c) {
   if (c.date) return c.cost + (ROLE[c.role] ?? 1) + spread(c) + 0.35 * Math.log2(1 + (c.depth || 0));
   if (c.kind === "text") return 0;
-  const { from: from2, to, role } = c;
+  const { role } = c, from2 = light(c.from), to = light(c.to);
   let s = ROLE[role] ?? 1;
   if (Number.isInteger(from2) && !Number.isInteger(to)) s += 1.5;
-  s += 0.3 * Math.min(Math.max(digits(to) - Math.max(digits(from2), 2), 0), 5);
+  s += 0.3 * Math.min(Math.max(digits2(to) - Math.max(digits2(from2), 2), 0), 5);
   s += spread(c);
   s += 0.35 * Math.log2(1 + (c.depth || 0));
   s += from2 === 0 ? role === "data" ? 0.5 : 3 : to === 0 || Math.sign(from2) !== Math.sign(to) ? 2 : Math.min(Math.abs(Math.log(to / from2)), 3);
@@ -9708,15 +10723,29 @@ function score(c) {
 }
 function rank(list2) {
   for (const c of list2) c.score = score(c);
-  return list2.sort((a, b) => Math.abs(a.score - b.score) > 1e-9 ? a.score - b.score : Math.abs(b.from) - Math.abs(a.from) || a.start - b.start);
+  return list2.sort((a, b) => Math.abs(a.score - b.score) > 1e-9 ? a.score - b.score : Math.abs(light(b.from)) - Math.abs(light(a.from)) || a.start - b.start);
 }
 
 // src/later.js
-var LIMITS = { steps: 600, look: 400, one: 3e3, all: 8e3 };
+var LIMITS2 = { steps: 600, look: 400, one: 3e3 };
 var TIMERS = ["setTimeout", "setInterval", "setImmediate", "requestAnimationFrame", "requestIdleCallback"];
 var CLEAR = ["clearTimeout", "clearInterval", "clearImmediate", "cancelAnimationFrame", "cancelIdleCallback"];
 var NAMES = [...TIMERS, ...CLEAR, "performance"];
 var WAITS = /\b(async|await|Promise|then|queueMicrotask|fromAsync)\b/;
+var WORD3 = new RegExp("^" + WAITS.source + "$");
+function waits(source2, ast) {
+  if (!WAITS.test(source2) || !ast || /\b(eval|Function)\b/.test(source2)) return WAITS.test(source2);
+  const stack = [ast];
+  while (stack.length) {
+    const n = stack.pop();
+    if (n.async || n.await || n.type === "AwaitExpression" || n.type === "Identifier" && WORD3.test(n.name) || n.type === "Literal" && WORD3.test(n.value) || n.type === "TemplateElement" && WORD3.test(n.value.cooked)) return true;
+    for (const k in n) {
+      const v = n[k];
+      for (const c of Array.isArray(v) ? v : [v]) if (c && typeof c.type === "string") stack.push(c);
+    }
+  }
+  return false;
+}
 var hop = () => new Promise((done) => {
   if (typeof setImmediate === "function") return setImmediate(done);
   const c = new MessageChannel();
@@ -9841,7 +10870,7 @@ var Halt = class extends Error {
     this.why = why2;
   }
 };
-async function settle(clock, { steps, until, strict, signal }) {
+async function settle(clock, { steps, until: until2, strict, signal }) {
   const errors = [], { G } = clock, say = (e) => {
     errors.push(String(e?.message ?? e));
   };
@@ -9854,7 +10883,7 @@ async function settle(clock, { steps, until, strict, signal }) {
       await hop();
       if (signal?.stopped || clock.stopped) throw new Halt("stopped");
       if (!clock.waiting || n >= steps) break;
-      if (Date.now() > until) {
+      if (Date.now() > until2) {
         if (strict) throw new Halt("slow");
         break;
       }
@@ -9874,10 +10903,10 @@ async function settle(clock, { steps, until, strict, signal }) {
   return { errors, steps: n, quiet: !clock.waiting };
 }
 function ownTimers(source2, ast) {
-  const made = /* @__PURE__ */ new Set(), at2 = [], names2 = (n) => {
+  const made = /* @__PURE__ */ new Set(), at2 = [], names3 = (n) => {
     if (!n) return;
     if (n.type === "Identifier") made.add(n.name);
-    each(n, names2);
+    each(n, names3);
   };
   const each = (n, f) => {
     for (const k in n) {
@@ -9886,12 +10915,12 @@ function ownTimers(source2, ast) {
     }
   };
   (function walk3(n) {
-    if (n.type === "VariableDeclarator") names2(n.id);
+    if (n.type === "VariableDeclarator") names3(n.id);
     if (/Function|^Class/.test(n.type)) {
-      names2(n.id);
-      n.params?.forEach(names2);
+      names3(n.id);
+      n.params?.forEach(names3);
     }
-    if (n.type === "CatchClause") names2(n.param);
+    if (n.type === "CatchClause") names3(n.param);
     if (n.type === "MemberExpression" && !n.computed && n.object.type === "Identifier" && /^(window|self|globalThis)$/.test(n.object.name) && NAMES.includes(n.property.name)) at2.push(n);
     each(n, walk3);
   })(ast);
@@ -9902,6 +10931,7 @@ function ownTimers(source2, ast) {
 var SAYS = {
   late: "This appears only after the first run, so it needs an edit that waits (editLater).",
   outside: "This appears only after waiting for something outside your code, so an edit to it cannot be checked.",
+  used: "This appeared after something was done on the page, such as a click. An edit starts the program again from the beginning, where this is not shown yet, so it cannot be checked.",
   endless: "This program never stops, and this did not come up again in the part that was checked, so an edit to it cannot be checked.",
   moving: "This keeps changing on its own, so there is no settled value to edit.",
   differs: "This came out differently when the program was run again, so an edit to it cannot be checked.",
@@ -9912,8 +10942,8 @@ var SAYS = {
 
 // src/datesolve.js
 var kids2 = (n) => n.args || n.parts || [n.num, n.str, n.src].filter(Boolean);
-function walk2(root, see) {
-  const seen = /* @__PURE__ */ new Set(), stack = [root];
+function walk2(root2, see) {
+  const seen = /* @__PURE__ */ new Set(), stack = [root2];
   while (stack.length) {
     const n = stack.pop();
     if (seen.has(n)) continue;
@@ -9921,9 +10951,9 @@ function walk2(root, see) {
     if (see(n) !== false) stack.push(...kids2(n));
   }
 }
-function reads(root) {
+function reads(root2) {
   const out = /* @__PURE__ */ new Set();
-  walk2(root, (n) => {
+  walk2(root2, (n) => {
     if (n.t === "when") {
       if (!n.zone && !n.src.now) out.add(n.src);
       return false;
@@ -9932,10 +10962,10 @@ function reads(root) {
   });
   return out;
 }
-function clocked(root, clock) {
+function clocked(root2, clock) {
   let now = false, date = false;
-  walk2(root, (n) => {
-    if (n.now || n.o?.now || n.t === "k" && n.v >= clock && n.v < clock + 6e4) now = true;
+  walk2(root2, (n) => {
+    if (n.now || n.o?.now || n.t === "k" && !n.d && n.v >= clock && n.v < clock + 6e4) now = true;
     if (isDateOp(n)) date = true;
   });
   return now && date;
@@ -9962,16 +10992,16 @@ var local = {
     return d.getMonth() === f[1] && d.getDate() === f[2] ? +d : NaN;
   }
 };
-var fixed = (off) => ({
+var fixed = (off2) => ({
   of: (t) => {
-    const d = new Date(t + off);
+    const d = new Date(t + off2);
     return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds(), d.getUTCMilliseconds()];
   },
   to: (f) => {
     const d = /* @__PURE__ */ new Date(0);
     d.setUTCFullYear(f[0], f[1], f[2]);
     d.setUTCHours(...f.slice(3));
-    return d.getUTCMonth() === f[1] && d.getUTCDate() === f[2] ? +d - off : NaN;
+    return d.getUTCMonth() === f[1] && d.getUTCDate() === f[2] ? +d - off2 : NaN;
   }
 });
 var utc = fixed(0);
@@ -9980,11 +11010,11 @@ var upto = (a, b) => Array.from({ length: b - a + 1 }, (_, i2) => a + i2);
 var uniq = (l) => [...new Set(l)];
 function moments(t0, test, want) {
   const seen = /* @__PURE__ */ new Set(), hits = [];
-  let left = 9e3;
-  const near = (list2) => {
+  let left2 = 9e3;
+  const near2 = (list2) => {
     list2 = uniq(list2).filter((t) => Number.isFinite(t) && t !== t0 && !seen.has(t)).sort((a, b) => Math.abs(a - t0) - Math.abs(b - t0));
     for (const t of list2) {
-      if (left-- < 0) return;
+      if (left2-- < 0) return;
       seen.add(t);
       if (test(t)) {
         hits.push(t);
@@ -9993,17 +11023,17 @@ function moments(t0, test, want) {
     }
   };
   const nums = uniq((want.match(/\d+/g) || []).flatMap((s) => s.length === 8 ? [s.slice(0, 4), s.slice(4, 6), s.slice(6)] : s.length === 6 ? [s, s.slice(0, 2), s.slice(2, 4), s.slice(4)] : [s]).map(Number));
-  const within3 = (a, b) => nums.filter((n) => n >= a && n <= b);
+  const within5 = (a, b) => nums.filter((n) => n >= a && n <= b);
   const one = (f, i2, l) => l.map((x) => f.map((y, j) => j === i2 ? x : y));
-  const all = (f, choices) => choices.reduce((rows, l, i2) => l ? rows.flatMap((r) => one(r, i2, uniq([f[i2], ...l]))) : rows, [f]);
-  const years = (f) => [...within3(1e3, 9999), ...within3(0, 99).flatMap((n) => [1900 + n, 2e3 + n]), f[0] - 1, f[0] + 1];
-  const hours = [0, 12, ...within3(0, 23), ...within3(1, 11).map((n) => n + 12)], sixty = within3(0, 59);
+  const all2 = (f, choices) => choices.reduce((rows, l, i2) => l ? rows.flatMap((r) => one(r, i2, uniq([f[i2], ...l]))) : rows, [f]);
+  const years = (f) => [...within5(1e3, 9999), ...within5(0, 99).flatMap((n) => [1900 + n, 2e3 + n]), f[0] - 1, f[0] + 1];
+  const hours = [0, 12, ...within5(0, 23), ...within5(1, 11).map((n) => n + 12)], sixty = within5(0, 59);
   const stages = [
-    (f) => [[1, upto(0, 11)], [2, upto(1, 31)], [3, upto(0, 23)], [4, upto(0, 59)], [5, upto(0, 59)], [6, within3(0, 999)], [0, [...years(f), ...upto(f[0] - 150, f[0] + 150)]]].flatMap(([i2, l]) => one(f, i2, l)),
-    (f) => all(f, [years(f), upto(0, 11), within3(1, 31)]),
-    (f) => all(f, [, , , hours, sixty, sixty]),
+    (f) => [[1, upto(0, 11)], [2, upto(1, 31)], [3, upto(0, 23)], [4, upto(0, 59)], [5, upto(0, 59)], [6, within5(0, 999)], [0, [...years(f), ...upto(f[0] - 150, f[0] + 150)]]].flatMap(([i2, l]) => one(f, i2, l)),
+    (f) => all2(f, [years(f), upto(0, 11), within5(1, 31)]),
+    (f) => all2(f, [, , , hours, sixty, sixty]),
     (f) => {
-      const rows = all(f, [within3(1e3, 9999), /[^\W\d_]{3}/.test(want) ? upto(0, 11) : within3(1, 12).map((n) => n - 1), within3(1, 31), hours, sixty]);
+      const rows = all2(f, [within5(1e3, 9999), /[^\W\d_]{3}/.test(want) ? upto(0, 11) : within5(1, 12).map((n) => n - 1), within5(1, 31), hours, sixty]);
       return rows.length > 6e3 ? [] : rows;
     },
     (f) => [...upto(-400, 400).map((n) => [f[0], f[1], f[2] + n]), ...upto(-120, 120).map((n) => [f[0], f[1] + n, f[2]])].map(([y, m, d]) => {
@@ -10012,10 +11042,10 @@ function moments(t0, test, want) {
     }).filter(Boolean)
   ];
   for (const s of stages) {
-    for (const z of ZONES) near(s(z.of(t0)).map(z.to));
+    for (const z of ZONES) near2(s(z.of(t0)).map(z.to));
     if (hits.length) return uniq(hits);
   }
-  near([...upto(-48, 48).map((n) => t0 + n * 36e5), ...upto(-120, 120).map((n) => t0 + n * 6e4)]);
+  near2([...upto(-48, 48).map((n) => t0 + n * 36e5), ...upto(-120, 120).map((n) => t0 + n * 6e4)]);
   return hits;
 }
 var MONTHS = "January February March April May June July August September October November December".split(" ");
@@ -10026,13 +11056,13 @@ var like = (w, name) => {
 };
 var which = (list2, w) => w.length < 3 ? -1 : list2.findIndex((n) => n.toLowerCase().startsWith(w.toLowerCase()));
 function respell3(s, to) {
-  const from2 = Date.parse(s), zone = s.match(/([+-])(\d\d):?(\d\d)$/), end = zone && /\d:\d/.test(s.slice(0, zone.index)) ? zone.index : s.length;
-  const off = end < s.length ? (zone[1] === "-" ? -1 : 1) * (zone[2] * 60 + +zone[3]) * 6e4 : null;
+  const from2 = Date.parse(s), zone = s.match(/([+-])(\d\d?):?(\d\d)$/), end = zone && /\d:\d/.test(s.slice(0, zone.index)) ? zone.index : s.length;
+  const off2 = end < s.length ? (zone[1] === "-" ? -1 : 1) * (zone[2] * 60 + +zone[3]) * 6e4 : null;
   const head = s.slice(0, end), padded = /^\d{4}-\d\d\b/.test(s) || /(^|\D)0\d(\D|$)/.test(s);
-  for (const z of off === null ? ZONES : [fixed(off)]) {
-    const a = z.of(from2), b = z.of(to), day = new Date(Date.UTC(b[0], b[1], b[2])).getUTCDay(), bits = head.split(/(\d+|[A-Za-z]+)/);
+  for (const z of off2 === null ? ZONES : [fixed(off2)]) {
+    const a = z.of(from2), b = z.of(to), day = new Date(Date.UTC(b[0], b[1], b[2])).getUTCDay(), bits2 = head.split(/(\d+|[A-Za-z]+)/);
     const half = (h) => (h + 11) % 12 + 1;
-    const ways = bits.map((w, i2) => {
+    const ways = bits2.map((w, i2) => {
       if (!(i2 % 2)) return [w];
       if (/\D/.test(w)) {
         if (which(MONTHS, w) === a[1]) return [like(w, MONTHS[b[1]])];
@@ -10045,18 +11075,26 @@ function respell3(s, to) {
       if (w.length < 3) {
         for (const [x, y] of [[a[1] + 1, b[1] + 1], [a[2], b[2]], [a[3], b[3]], [half(a[3]), half(b[3])], [a[4], b[4]], [a[5], b[5]]]) if (n === x) out.push(put(y));
       }
-      if (w.length === 2 && n === a[0] % 100) out.push(put(b[0] % 100));
+      if (w.length === 2 && n === a[0] % 100) out.push(put(b[0] % 100), String(b[0]));
       if (w.length === 3 && n === a[6]) out.push(String(b[6]).padStart(3, "0"));
       return uniq([...out, w]);
     });
     if (ways.reduce((n, l) => n * l.length, 1) > 4e3) continue;
     for (const l of ways.reduce((rows, l2) => rows.flatMap((r) => l2.map((x) => r + x)), [""])) if (Date.parse(l + s.slice(end)) === to) return l + s.slice(end);
   }
+  const short2 = s.match(/^(.*?\d:\d\d)(?![\d:])/s), sec = new Date(to).getUTCSeconds();
+  if (short2 && sec && to % 1e3 === 0) {
+    const at2 = short2[1].length, l = respell3(s, to - sec * 1e3) ?? (from2 === to - sec * 1e3 ? s : null), m = l?.match(/^(.*?\d:\d\d)(?![\d:])/s);
+    if (at2 && m) {
+      const out = m[1] + ":" + String(sec).padStart(2, "0") + l.slice(m[1].length);
+      if (Date.parse(out) === to) return out;
+    }
+  }
   return null;
 }
-var texts = (root) => {
+var texts = (root2) => {
   const found = [];
-  walk2(root, (n) => {
+  walk2(root2, (n) => {
     if (n.t === "op" && n.op === "Date.parse" && Number.isFinite(n.v)) found.push(n);
   });
   return found;
@@ -10106,22 +11144,87 @@ function dateGoals(n, want, clock) {
   if (today.length) return today.map((num2) => ({ num: num2 }));
   if (!parts.some((p) => reads(p).size)) return null;
   const found = wanted(n, want), at2 = found.map(({ T: T2, t, test }) => ({ num: T2, target: t, accept: (x) => x === t, test }));
-  const near = at2.map((g) => ({ ...g, accept: (x) => Math.abs(x - g.target) < 31 * 864e5 && g.test(x) }));
-  const goals = [...at2.map((g) => ({ ...g, whole: true })), ...near.map((g) => ({ ...g, whole: true })), ...near];
+  const near2 = at2.map((g) => ({ ...g, accept: (x) => Math.abs(x - g.target) < 31 * 864e5 && g.test(x) }));
+  const goals = [...at2.map((g) => ({ ...g, whole: true })), ...near2.map((g) => ({ ...g, whole: true })), ...near2];
   for (const { T: T2, t, test } of found) goals.push(...written3(T2, t, test));
   if (goals.length) return goals;
   return (typeof n.v === "number" ? [{ num: n, target: want, accept: (x) => x === want }] : textGoals(n, want)).filter((g) => g.lit || reads(g.num).size !== 1);
 }
+
+// src/datewhy.js
+var bits = (s) => String(s).split(/(\d+|\p{L}+)/u);
+var digits3 = (s) => /^\d+$/.test(s);
+var alike2 = (a, b) => digits3(a) && digits3(b) ? +a === +b : a.toLowerCase() === b.toLowerCase();
+var UNITS = ["year", "month", "day of the month", "hour", "minutes", "seconds", "milliseconds"];
+function meant(T2, p, was, want) {
+  const a = bits(was), w = bits(want);
+  if (a.length !== w.length || a.some((x, i2) => !(i2 % 2) && x !== w[i2])) return null;
+  const typed = (i2) => !alike2(a[i2], w[i2]);
+  if (!a.some((_, i2) => i2 % 2 && typed(i2))) return String(was) === want ? null : { reads: String(was), same: true };
+  const words = a.every((x, i2) => !(i2 % 2) || !typed(i2) || !digits3(w[i2]) && !digits3(x)), month = a.map((x, i2) => i2 % 2 === 1 && !digits3(x) && !typed(i2) && unit(T2, p, was, i2)?.k === 1);
+  const loose = words ? () => true : (i2) => !digits3(a[i2]) && !month[i2];
+  const fits = (v) => {
+    if (v === void 0) return false;
+    const b = bits(v);
+    return b.length === w.length && b.every((x, i2) => !(i2 % 2) || alike2(x, w[i2]) || !typed(i2) && loose(i2));
+  };
+  const t = moments(T2.v, (t2) => fits(p.run(t2)), want)[0];
+  return t === void 0 ? null : { reads: String(p.run(t)), others: bits(p.run(t)).some((x, i2) => i2 % 2 && !typed(i2) && !alike2(x, a[i2])) };
+}
+function unit(T2, p, was, i2) {
+  const a = bits(was)[i2], n = +a, hits = [];
+  for (const z of ZONES) {
+    const f = z.of(T2.v);
+    for (let k = 0; k < 7; k++) for (const d of k === 3 ? [1, -1, 12, -12] : [1, -1, 2, -2]) {
+      const t = z.to(f.map((x, j) => j === k ? x + d : x)), b = Number.isFinite(t) && t !== T2.v && z.of(t).every((x, j) => j === k || x === f[j]) ? bits(p.run(t))[i2] : void 0;
+      if (b === void 0 || b === a) continue;
+      if (!digits3(a)) hits.push({ k: k === 1 ? 1 : k === 2 ? 7 : k === 3 ? 3 : -1, f });
+      else if (k === 1 && (n === f[1] || n === f[1] + 1)) hits.push({ k, f, from: n - f[1], to: n - f[1] + 11 });
+      else if (k === 2 && n === f[2]) hits.push({ k, f, from: 1, to: new Date(Date.UTC(f[0], f[1] + 1, 0)).getUTCDate() });
+      else if (k === 2 && was === n && n === new Date(Date.UTC(f[0], f[1], f[2])).getUTCDay()) hits.push({ k: 7, f, from: 0, to: 6 });
+      else if (k === 3 && n === f[3]) hits.push({ k, f, from: /[ap]\.?m\b/i.test(was) ? 1 : 0, to: /[ap]\.?m\b/i.test(was) ? 12 : 23 });
+      else if (k === 3 && n === (f[3] + 11) % 12 + 1) hits.push({ k, f, from: 1, to: 12 });
+      else if (k > 3 && n === f[k]) hits.push({ k, f, from: 0, to: k === 6 ? 999 : 59 });
+      else if (k === 0 && (n === f[0] || n === f[0] % 100)) hits.push({ k, f });
+      break;
+    }
+  }
+  return hits.sort((x, y) => y.k - x.k)[0] || null;
+}
+var near = (s, i2) => s.length <= 90 ? s : (i2 > 30 ? "\u2026" : "") + s.slice(i2 > 30 ? i2 - 30 : 0, i2 + 60) + (i2 + 60 < s.length ? "\u2026" : "");
+function impossible(T2, p, was, want) {
+  const m = meant(T2, p, was, want), s = String(was);
+  let c = 0;
+  while (c < s.length && s[c] === want[c]) c++;
+  if (m) return `${m.others ? "Its parts have to agree. A" : "A"} date like that reads \u201C${near(m.reads, c)}\u201D here, so type that instead.`;
+  const a = bits(was), w = bits(want), like2 = `A date is always written like \u201C${near(s, c)}\u201D here.`;
+  if (a.length !== w.length) return like2;
+  let day = 0;
+  for (let i2 = 1; i2 < a.length; i2 += 2) if (!alike2(a[i2], w[i2])) {
+    const x = unit(T2, p, was, i2);
+    if (!x) return `The \u201C${a[i2]}\u201D is not the day, the month or any other part of the date itself, so a new date can\u2019t change it.`;
+    if (!digits3(a[i2])) return x.k === 7 ? `\u201C${w[i2]}\u201D is not a day of the week here.` : x.k === 1 ? `\u201C${w[i2]}\u201D is not a month here.` : x.k === 3 ? `\u201C${w[i2]}\u201D is not a half of the day here, like \u201C${a[i2]}\u201D.` : like2;
+    if (!digits3(w[i2])) return like2;
+    if (x.k === 2 && +w[i2] > 28 && +w[i2] <= 31) day = +w[i2];
+    if (x.to === void 0 || +w[i2] >= x.from && +w[i2] <= x.to) continue;
+    if (x.k === 2 && x.to < 31 && +w[i2] <= 31) return `That month has only ${x.to} days, and the parts of a date have to agree.`;
+    return `That part is the ${x.k === 7 ? "day of the week" : UNITS[x.k]}, which ${x.k > 3 && x.k < 7 ? "go" : "goes"} from ${x.from} to ${x.to}.`;
+  }
+  return day ? `That month has no day ${day}, and the parts of a date have to agree.` : like2;
+}
 function dateWhy(n, want) {
-  const parts = touched(n, want);
-  if (!parts.some((p) => reads(p).size)) return null;
+  const parts = touched(n, want), from2 = parts.flatMap((p) => [...reads(p)]);
+  if (!from2.length) return null;
   let at2 = null;
   for (const p of parts) walk2(p, (x) => {
     if (!at2 && isDateOp(x) && x.at) at2 = x.at;
   });
   if (!at2) return null;
   const found = wanted(n, want);
-  if (!found.length) return { at: at2, reason: "Backwrite found no date that reads that way here. Its parts, such as the day, the month and the weekday, have to agree." };
+  if (!found.length) {
+    const T2 = from2.find((T3) => Number.isFinite(T3.v));
+    return { at: at2, reason: T2 ? impossible(T2, plan(n, T2), n.v, String(want)) : "This is not a valid date, so there is no day to change." };
+  }
   const moved = found.map(({ T: T2, t }) => Math.min(...ZONES.map((z) => {
     const a = z.of(T2.v), b = z.of(t);
     return a.filter((x, i2) => x !== b[i2]).length;
@@ -10129,8 +11232,245 @@ function dateWhy(n, want) {
   return { at: at2, reason: Math.min(...moved) > 1 ? "That moves more than one part of it, and no single number or text in your code does that. Try changing one part at a time." : "No single number or text in your code can move it there." };
 }
 
+// src/reasons.js
+var AP = Array.prototype;
+var SP2 = String.prototype;
+var TP = Object.getPrototypeOf(Uint8Array.prototype);
+var all = (names3, ...from2) => new Set(names3.split(" ").flatMap((k) => from2.map((o) => o[k])).filter(Boolean));
+var SEARCH = all("indexOf lastIndexOf search", AP, SP2, TP);
+var TEST = all("findIndex findLastIndex", AP, TP);
+var KEYS = all("keys", AP, TP);
+var PARTED = /^(resolvedOptions|formatToParts)$/;
+var LAST = all("lastIndexOf findLastIndex", AP, SP2, TP);
+var SYMBOLS = new Set(Object.getOwnPropertyNames(Symbol).map((k) => Symbol[k]).filter((x) => typeof x === "symbol"));
+function calledNote(f, r, at2) {
+  if (typeof r !== "number" || !at2) return null;
+  if (SEARCH.has(f) || TEST.has(f)) return { kind: "lost", at: at2, say(code2, on, is, show2) {
+    const what = at2.arg && show2(at2.arg), where = at2.on && show2(at2.on);
+    if (!what || !where) return `${is} a position, found by ${code2}${on}. It changes when what is searched changes.`;
+    if (r === -1) return TEST.has(f) ? `${is} the -1 that means no item of ${where} passes ${what}${on}.` : `${is} the -1 that means ${what} was not found in ${where}${on}.`;
+    return `${is} the place where ${TEST.has(f) ? `the ${LAST.has(f) ? "last" : "first"} item that passes ${what}` : what} was found in ${where}${on}. It changes when what is searched changes.`;
+  } };
+  return null;
+}
+var stepNote = (f, at2) => KEYS.has(f) && at2 ? { kind: "lost", at: at2, say: (code2, on, is, show2) => `${is} a position in ${at2.on ? show2(at2.on) : "a list"}, counted by ${code2}${on}. No number in your code sets it.` } : null;
+var filled = (f, at2) => PARTED.test(f?.name) && at2 ? { kind: "outside", at: at2, say: (code2, on) => `The browser filled this in for ${code2}${on}. Your code doesn't set it.` } : null;
+function readNote(v, name, r, at2) {
+  const note2 = (kind, say) => ({ kind, at: at2, say });
+  if (typeof v === "symbol") return name === "description" && SYMBOLS.has(v) ? note2("fixed") : null;
+  if (v === Number && typeof r === "number") return note2("fixed");
+  if (v === null || typeof v !== "object") return null;
+  if (v instanceof RegExp) return name === "lastIndex" ? note2("lost", (code2, on, is) => `${is} ${code2}${on}: the place where the pattern goes on searching. JavaScript moves it after each match.`) : name === "source" || name === "flags" ? note2("fixed", (code2, on) => `This is part of a search pattern, read by ${code2}${on}. Backwrite doesn't change patterns.`) : null;
+  if (name === "index" && Array.isArray(v) && "input" in v) return note2("lost", (code2, on, is) => `${is} the place where the pattern was found, read by ${code2}${on}. It changes when the text that is searched changes.`);
+  if (typeof r === "number" && /^byte(Offset|Length)$|^BYTES_PER_ELEMENT$/.test(name) && (ArrayBuffer.isView(v) || /ArrayBuffer\]$/.test(Object.prototype.toString.call(v)))) return note2("outside", (code2, on, is) => `${is} ${code2}${on}: a number of bytes that JavaScript works out by itself.`);
+  return null;
+}
+var typeNote = (r, at2) => ({ kind: "fixed", at: at2, say: (code2, on) => `This is what kind of value it is, asked by ${code2}${on}. JavaScript has fixed names for that, such as \u201C${r}\u201D.` });
+var engineNote = (at2) => ({ kind: "outside", at: at2, say: (code2, on) => `This is JavaScript's own error message, read by ${code2}${on}. It isn't written in your code.` });
+
+// src/nearly.js
+var LETTER = /\p{L}/u;
+var texts2 = (lits) => lits.filter((l) => typeof l.value === "string" && l.kind !== "key" && l.value.length <= 5e3);
+function homes(lits, old, text) {
+  const d = diff(old, text), out = [], low = (s) => {
+    const r = s.toLowerCase();
+    return r.length === s.length ? r : s;
+  }, seen = low(old);
+  for (const l of texts2(lits)) {
+    const v = l.value;
+    if (v.length < 4 || !LETTER.test(v) || v.length > old.length + 200) continue;
+    for (let i2 = seen.indexOf(low(v)), n = 0; i2 >= 0 && n < 20; i2 = seen.indexOf(low(v), i2 + 1), n++) {
+      if (i2 > d.s || i2 + v.length < d.e) continue;
+      let now = text.slice(i2, text.length - (old.length - i2 - v.length));
+      if (old.slice(i2, i2 + v.length) !== v) now = v === v.toLowerCase() ? now.toLowerCase() : v === v.toUpperCase() ? now.toUpperCase() : now;
+      if (now && now !== v) out.push([l, now, v.length]);
+      break;
+    }
+  }
+  return out.sort((a, b) => b[2] - a[2]).slice(0, 4);
+}
+function follow(root2, text, goals) {
+  const parts = flat(root2), d = diff(root2.v, text), out = [];
+  if (parts.length < 2) return out;
+  let at2 = 0;
+  const from2 = parts.map((p) => {
+    const x = at2;
+    at2 += p.v.length;
+    return x;
+  }), end = (i2) => from2[i2] + parts[i2].v.length;
+  const first = parts.findIndex((p, i2) => end(i2) > d.s), last = parts.findLastIndex((p, i2) => from2[i2] < d.e);
+  if (first < 0 || last <= first) return out;
+  const k = text.indexOf(parts[first + 1].v, from2[first] + 1), to = text.length - (root2.v.length - end(last)), b = text.lastIndexOf(parts[last - 1].v, to - 1 - parts[last - 1].v.length);
+  if (k > 0) out.push([parts[first], text.slice(from2[first], k)]);
+  if (b >= 0) out.push([parts[last], text.slice(b + parts[last - 1].v.length, to)]);
+  return out.filter(([p, now]) => now && now !== p.v).flatMap(([p, now]) => goals(p, now));
+}
+var chosen = (c) => c.kind === "number" && !c.inText && !c.more?.length && c.leaf?.t === "lit" && Number.isInteger(c.from) && c.from !== 0 && /^(data|named|arg|setting)$/.test(c.role) && !(c.lit.begins && Math.abs(c.from) <= 1) && !c.lit.turns && !c.lit.tally;
+function* hunt2(x0, y0, want) {
+  let left2 = 14;
+  const ask = function* (x) {
+    left2--;
+    const y = yield x;
+    return y;
+  };
+  let dir = 0, near2 = x0, far = null;
+  for (const s of [1, -1]) {
+    const y = yield* ask(x0 + s);
+    if (y === want) return x0 + s;
+    if (Number.isFinite(y) && y !== y0 && y > y0 === want > y0) {
+      dir = s;
+      near2 = x0 + s;
+      if (y > want === want > y0) return null;
+      break;
+    }
+  }
+  if (!dir) return null;
+  for (let step2 = 2; left2 > 0; step2 *= 2) {
+    const x = near2 + dir * step2, y = yield* ask(x);
+    if (y === want) return x;
+    if (!Number.isFinite(y) || y > want === want > y0) {
+      far = x;
+      break;
+    }
+    near2 = x;
+  }
+  while (far !== null && left2 > 0 && Math.abs(far - near2) > 1) {
+    const x = Math.round((near2 + far) / 2), y = yield* ask(x);
+    if (y === want) return x;
+    if (!Number.isFinite(y) || y > want === want > y0) far = x;
+    else near2 = x;
+  }
+  return null;
+}
+function reader(old, text) {
+  const d = diff(old, text), digit = /[\d.]/;
+  let s = d.s, e = d.e;
+  while (s > 0 && digit.test(old[s - 1])) s--;
+  if (/[-\u2212]/.test(old[s - 1] ?? "") && !/[\w)]/.test(old[s - 2] ?? "")) s--;
+  while (e < old.length && digit.test(old[e])) e++;
+  const before = old.slice(0, s), after = old.slice(e), num2 = (t) => /^-?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/.test(t) ? Number(t) : NaN;
+  return (v) => {
+    v = String(v);
+    return v.length >= before.length + after.length && v.startsWith(before) && v.endsWith(after) ? num2(v.slice(before.length, v.length - after.length)) : NaN;
+  };
+}
+var ABC = "abcdefghijklmnopqrstuvwxyz";
+function letters2(lits, old, text) {
+  const d = diff(old, text), out = [];
+  for (const l of texts2(lits)) {
+    const v = l.value, n = v.length;
+    if (n < 3 || !LETTER.test(v) || n > old.length || n > 400) continue;
+    for (let s = Math.max(0, d.e - n); s <= Math.min(d.s, old.length - n) && out.length < 3; s++) for (const turned of [false, true]) {
+      const seen = /* @__PURE__ */ new Map(), back = /* @__PURE__ */ new Map(), w = turned ? [...old.slice(s, s + n)].reverse().join("") : old.slice(s, s + n);
+      if (w === v && !turned || w.length !== n || ![...w].every((c, i2) => (seen.get(v[i2]) ?? c) === c && (back.get(c) ?? v[i2]) === v[i2] && (seen.set(v[i2], c), back.set(c, v[i2])))) continue;
+      if ([...seen.keys()].filter((c) => LETTER.test(c)).length < 3) continue;
+      const after = old.slice(s + n), asked = text.slice(s, text.length - after.length), sets = /[a-z]/.test(v) ? [ABC, ABC.toUpperCase()] : [ABC.toUpperCase(), ABC];
+      const probe = [...new Set(v + sets.join("") + "0123456789")].join("");
+      out.push({ lit: l, probe, solve(says2) {
+        if (typeof says2 !== "string" || !says2.startsWith(old.slice(0, s)) || !says2.endsWith(after) || says2.length !== s + probe.length + after.length) return null;
+        let m = [...says2.slice(s, s + probe.length)];
+        if (turned) m.reverse();
+        const was = /* @__PURE__ */ new Map();
+        m.forEach((c, i2) => {
+          if (!was.has(c)) was.set(c, probe[i2]);
+        });
+        const now = [...asked].map((c) => was.get(c));
+        if (turned) now.reverse();
+        return now.length && now.every((c) => c !== void 0) ? now.join("") : null;
+      } });
+      break;
+    }
+  }
+  return out;
+}
+var intact = (before, after) => before.size === after.size && [...before].every(([k, v]) => after.has(k) && !(/\b(undefined|NaN)\b/.test(after.get(k)) && !/\b(undefined|NaN)\b/.test(v)));
+var short = (s, n = 44) => {
+  s = String(s).replace(/\s*\n\s*/g, " \u23CE ");
+  return s.length > n ? s.slice(0, n - 1) + "\u2026" : s;
+};
+function around2(says2, asked) {
+  says2 = String(says2);
+  if (says2.length <= 50) return short(says2, 60);
+  const { s } = diff(says2, String(asked)), from2 = Math.max(0, Math.min(s - 18, says2.length - 44));
+  return (from2 ? "\u2026" : "") + short(says2.slice(from2), 46);
+}
+var off = (says2, asked) => {
+  const d = diff(says2, asked);
+  return Math.max(d.e - d.s, d.mid.length);
+};
+function filled2(root2, d) {
+  let at2 = 0;
+  for (const p of flat(root2)) {
+    const a = at2;
+    at2 += p.v.length;
+    if (p.t === "pad" && a <= d.s && at2 >= d.e && p.pad) return { fill: p.pad, width: p.v.length };
+  }
+  const stack = [root2], seen = /* @__PURE__ */ new Set();
+  while (stack.length && seen.size < 2e3) {
+    const n = stack.pop();
+    if (seen.has(n)) continue;
+    seen.add(n);
+    if (n.whole?.side) return { fill: " ", width: n.v.length, whole: true };
+    if (n.t === "pad" && n.pad) return { fill: n.pad, width: n.v.length };
+    if (n.t === "cat") stack.push(...n.parts);
+    else if (n.t === "sub") stack.push(n.src);
+  }
+  return null;
+}
+function whyNot(root2, old, asked, tried, name) {
+  const num2 = typeof old === "number", text = String(asked), was = String(old);
+  const to = (c) => c.kind === "number" ? String(c.to) : `\u201C${around2(c.to, c.from)}\u201D`, change2 = (c) => `Changing ${name(c.lit)} to ${to(c)}`;
+  const ran = tried.filter((t2) => t2.says !== void 0);
+  if (!ran.length) {
+    const t2 = tried.find((t3) => t3.error) || tried[0];
+    if (!t2) return null;
+    if (t2.error === void 0) return `${change2(t2.c)} doesn't work: this would not be shown any more.`;
+    if (/^It no longer ends/.test(t2.error)) return `${change2(t2.c)} makes the program run without end, so it cannot reach that value.`;
+    if (/^Stopped: /.test(t2.error)) return `${change2(t2.c)} makes the program run far longer than it does now, so Backwrite stopped it.`;
+    return `${change2(t2.c)} makes the program fail: \u201C${short(t2.error, 80).replace(/\.$/, "")}\u201D.`;
+  }
+  if (num2) {
+    const far = (t3) => Math.abs(Number(t3.says) - Number(asked)), t2 = ran.reduce((a, b) => far(b) < far(a) ? b : a);
+    if (typeof t2.says === "number" && far(t2) <= 1e-6 * Math.max(1, Math.abs(asked))) return `With ${name(t2.c.lit)} at ${to(t2.c)} this reads ${t2.says}. That is close, but Backwrite found nothing that gives exactly ${asked}.`;
+    return `${change2(t2.c)} cannot reach that: this would read ${around2(t2.says, text)}.${rounds(t2)}`;
+  }
+  const t = ran.reduce((a, b) => off(String(b.says), text) < off(String(a.says), text) ? b : a), says2 = String(t.says);
+  if (says2 === was) return `${change2(t.c)} makes no difference in the end: this still reads \u201C${around2(says2, text)}\u201D.${rounds(t)}`;
+  if (t.count) return `${change2(t.c)} also changes how many things are shown.${rounds(t)}`;
+  const pad2 = root2 && filled2(root2, diff(was, text)), bare2 = (s) => s.split(pad2.fill[0]).join("");
+  if (pad2 && bare2(says2) === bare2(text)) return `The code fills this up to a fixed width${pad2.whole ? "" : ` of ${pad2.width}`}, so with ${name(t.c.lit)} at ${to(t.c)} it reads \u201C${around2(says2, text)}\u201D. Type it that way, with the filling.`;
+  const uses = !root2 ? 0 : flat(root2).filter((p) => allLits(p).has(t.c.lit.id)).length;
+  return `${change2(t.c)} ${uses > 1 ? `changes more than that, because it is used in ${uses} parts of this text` : "cannot reach that"}: it would read \u201C${around2(says2, text)}\u201D.${rounds(t)}`;
+}
+var rounds = (t) => t.turns ? " The loops in the code would also run a different number of times." : "";
+var BITS = /^(&|\||\^|<<|>>|>>>|~)$/;
+function mixed(parts) {
+  parts = parts.filter((p) => p.t !== "lit" && p.t !== "k").slice(0, 8);
+  if (parts.length < 2) return false;
+  const sets = parts.map(allLits), shared = [...sets[0]].filter((i2) => sets.every((s) => s.has(i2)));
+  if (!shared.length) return false;
+  const seen = /* @__PURE__ */ new Set(), stack = [parts[0]];
+  let bits2 = 0;
+  while (stack.length && bits2 < 8) {
+    const n = stack.pop();
+    if (!(n instanceof N) || seen.has(n)) continue;
+    seen.add(n);
+    if (n.t === "op" && BITS.test(n.op)) bits2++;
+    stack.push(...kids(n));
+  }
+  if (bits2 < 8) return false;
+  const tries = leaves(parts[0]).filter((l) => l.t === "lit" && Number.isInteger(l.v) && shared.includes(l.id)).slice(0, 12);
+  let all2 = 0;
+  for (const l of tries) if (parts.every((p) => moves(p, l, l.v + 1)) && ++all2 > 1) return true;
+  return false;
+}
+function picked(parts, lits) {
+  const p = parts[0]?.src;
+  return parts.length > 1 && p?.t === "lit" && parts.every((q, i2) => q.t === "sub" && q.src === p && q.v.length === 1) && parts.some((q, i2) => i2 && q.s !== parts[i2 - 1].e) ? lits[p.id] : null;
+}
+
 // src/explain.js
-var isPrim2 = (x) => typeof x === "number" || typeof x === "string" || typeof x === "boolean";
+var isPrim2 = (x) => typeof x === "number" || typeof x === "bigint" || typeof x === "string" || typeof x === "boolean";
 var isObj2 = (x) => x !== null && typeof x === "object" && !(x instanceof N);
 var isNative = (f) => {
   try {
@@ -10139,8 +11479,9 @@ var isNative = (f) => {
     return false;
   }
 };
-var AP = Array.prototype;
-var PASS = /* @__PURE__ */ new Set([AP.pop, AP.shift, AP.find, AP.findLast, AP.at, AP.reduce, AP.reduceRight, AP.join, Map.prototype.get, WeakMap.prototype.get, Reflect.get, Reflect.apply, Function.prototype.call, Function.prototype.apply, Object.prototype.valueOf]);
+var AP2 = Array.prototype;
+var PASS = /* @__PURE__ */ new Set([AP2.pop, AP2.shift, AP2.find, AP2.findLast, AP2.at, AP2.reduce, AP2.reduceRight, AP2.join, Map.prototype.get, WeakMap.prototype.get, Reflect.get, Reflect.apply, Function.prototype.call, Function.prototype.apply, Object.prototype.valueOf]);
+var PLACES = /* @__PURE__ */ new Set([AP2.map, AP2.forEach, AP2.flatMap]);
 var NAMES2 = /* @__PURE__ */ new Set([Object.keys, Object.getOwnPropertyNames, Reflect.ownKeys]);
 var BUILTIN = [RegExp, Map, Set, ArrayBuffer, DataView, Date, Error, Promise, Function];
 var origin = (v, o) => Object.assign(new N("origin", v), { o });
@@ -10154,18 +11495,18 @@ function label(v, o, seen = /* @__PURE__ */ new Map()) {
   for (const k of Object.keys(v)) copy2[k] = label(v[k], o, seen);
   return copy2;
 }
-function addLabels({ rt, ours, special, timeOf }, { sites, marks, force }) {
-  const base = { ...rt }, dates = /* @__PURE__ */ new WeakMap(), fed = /* @__PURE__ */ new WeakMap(), choices = /* @__PURE__ */ new Map();
+function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, force }) {
+  const base = { ...rt }, dates = /* @__PURE__ */ new WeakMap(), fed = /* @__PURE__ */ new WeakMap(), thrown = /* @__PURE__ */ new WeakSet(), choices = /* @__PURE__ */ new Map();
   let cur = null, counting = null;
   const mark2 = (m) => m === void 0 ? cur : marks[m];
   const loose = (x) => isPrim2(x);
-  const known2 = (x) => x instanceof N || plainObj(x) && deep(x) !== x;
+  const known3 = (x) => x instanceof N || plainObj(x) && deep(x) !== x || ArrayBuffer.isView(x);
   const decide = (key, at2, val) => {
     let c = choices.get(key);
     if (!c) choices.set(key, c = { at: at2, seq: [] });
     const f = force?.get(key);
     if (f && c.seq.length < f.length) val = f[c.seq.length];
-    c.seq.push(val);
+    if (c.seq.length < 1e5) c.seq.push(val);
     return val;
   };
   const dated = (x, hint) => x instanceof Date && dates.has(x) && !timeOf(x) ? origin(hint === "number" ? +x : String(x), dates.get(x)) : x;
@@ -10184,21 +11525,41 @@ function addLabels({ rt, ours, special, timeOf }, { sites, marks, force }) {
       for (const e of r) if (loose(e[0])) e[0] = origin(e[0], { kind: "name", at: at2 });
       return r;
     }
-    const all = [self, ...a], date = all.find((x) => x instanceof Date && dates.has(x));
+    const all2 = [self, ...a], date = all2.find((x) => x instanceof Date && dates.has(x));
+    const note2 = loose(r) && calledNote(f, r, at2);
+    if (note2) return origin(r, note2);
+    if (loose(r) && self instanceof Error && !thrown.has(self) && f === Error.prototype.toString) return origin(r, engineNote(at2));
+    if (f === Error || Object.getPrototypeOf(f) === Error) thrown.add(r);
+    const keys = isObj2(r) && stepNote(f, at2);
+    if (keys) {
+      fed.set(r, keys);
+      return r;
+    }
+    const set = plainObj(r) && filled(f, at2);
+    if (set) {
+      inside2(r, set);
+      return r;
+    }
+    if (isObj2(self) && fed.get(self)?.say && plainObj(r)) {
+      inside2(r, fed.get(self));
+      return r;
+    }
     if (fed.has(Object(self)) && loose(r)) return origin(r, { kind: "lost", at: at2 });
     if (loose(r)) {
+      const nth = all2.filter(known3);
+      if (nth.length && nth.every((x) => x.o?.nth)) return origin(r, nth[0].o);
       if (f === Math.random || f.name === "randomUUID") return origin(r, { kind: "random", at: at2 });
       if (f === Date.now || f === Date || f.name === "now" && isNative(f)) return origin(r, { kind: "date", now: true, at: at2 });
       if (date) return origin(r, dates.get(date));
-      if (f === AP.push || f === AP.unshift) return origin(r, { kind: "count", at: at2, of: null });
-      if (!isNative(f)) return special.has(f) ? r : origin(r, { kind: "outside", at: at2 });
-      if (typeof r === "boolean" && (Array.isArray(self) || all.some(known2) || self instanceof Set || self instanceof Map)) return origin(r, { kind: "comparison", at: at2 });
-      return all.some(known2) || Array.isArray(self) ? origin(r, { kind: "lost", at: at2 }) : r;
+      if (f === AP2.push || f === AP2.unshift) return origin(r, { kind: "count", at: at2, onto: true });
+      if (!isNative(f) && !a.some(ArrayBuffer.isView)) return special.has(f) ? r : origin(r, { kind: "outside", at: at2 });
+      if (typeof r === "boolean" && (Array.isArray(self) || all2.some(known3) || self instanceof Set || self instanceof Map)) return origin(r, { kind: "comparison", at: at2 });
+      return all2.some(known3) || Array.isArray(self) ? origin(r, { kind: "lost", at: at2 }) : r;
     }
-    if (plainObj(r) && (!special.has(f) || f === RegExp.prototype.exec || f === JSON.parse || f.name === "structuredClone") && isNative(f) && all.some(known2)) {
+    if (plainObj(r) && (!special.has(f) || f === RegExp.prototype.exec || f === JSON.parse || f.name === "structuredClone") && isNative(f) && all2.some(known3)) {
       inside2(r, { kind: "lost", at: at2 });
     }
-    if (isObj2(r) && / Iterator\]$/.test(Object.prototype.toString.call(r)) && !special.has(f) && isNative(f) && all.some(known2)) fed.set(r, at2);
+    if (isObj2(r) && / Iterator\]$/.test(Object.prototype.toString.call(r)) && !special.has(f) && isNative(f) && all2.some(known3)) fed.set(r, at2);
     return r;
   }
   function* handed(x, o) {
@@ -10235,7 +11596,12 @@ function addLabels({ rt, ours, special, timeOf }, { sites, marks, force }) {
       cur = old;
     }
   };
+  const lostAt = (at2) => at2.say ? at2 : { kind: "lost", at: at2 };
   Object.assign(rt, {
+    type: (x, m) => {
+      const r = base.type(x);
+      return m === void 0 ? r : origin(r, typeNote(r, marks[m]));
+    },
     t(x, m) {
       const v = !!u(x);
       return m === void 0 ? v : decide("m" + m, marks[m], v);
@@ -10269,24 +11635,41 @@ function addLabels({ rt, ours, special, timeOf }, { sites, marks, force }) {
     get(o, k, m) {
       const r = base.get(o, k), v = u(o), name = u(k);
       if (fed.has(Object(v)) && isObj2(r) && !Array.isArray(r)) fed.set(r, true);
+      if (m !== void 0 && name === "index" && r instanceof N && r.t === "origin") {
+        const o2 = readNote(v, name, r.v, marks[m]);
+        if (o2) r.o = o2;
+      }
       if (m === void 0 || !loose(r) || v == null) return r;
       const at2 = marks[m];
       if (name === "length" && (typeof v === "string" || Array.isArray(v) || ArrayBuffer.isView(v))) return origin(r, { kind: "count", at: at2, letters: typeof v === "string" });
       if (name === "size" && (v instanceof Map || v instanceof Set)) return origin(r, { kind: "count", at: at2 });
+      const note2 = readNote(v, name, r, at2);
+      if (note2) return origin(r, note2);
+      if (/^(message|name)$/.test(name) && v instanceof Error && !thrown.has(v)) return origin(r, engineNote(at2));
       if (v === Math) return origin(r, { kind: "fixed", at: at2 });
       if (fed.has(Object(v))) return origin(r, { kind: "lost", at: at2 });
       return (typeof v === "object" || typeof v === "function") && hostGetter(v, name) ? origin(r, { kind: "outside", at: at2 }) : r;
     },
-    it: (x, m) => isObj2(x) && fed.get(x)?.start !== void 0 ? handed(x, { kind: "lost", at: fed.get(x) }) : /^\[object (Set|Map)( Iterator)?\]$/.test(Object.prototype.toString.call(x)) ? marked(x, mark2(m)) : base.it(x),
+    it: (x, m) => isObj2(x) && (fed.get(x)?.start ?? fed.get(x)?.say) !== void 0 ? handed(x, lostAt(fed.get(x))) : /^\[object (Set|Map)( Iterator)?\]$/.test(Object.prototype.toString.call(x)) ? marked(x, mark2(m)) : base.it(x),
     call: (f, a, s) => during(sites[s], () => called(base.call(f, a, s), f, void 0, a, sites[s])),
     callm(o, k, a, s) {
       return during(sites[s], () => {
         const v = u(o), f = v?.[u(k)];
-        if ((f === AP.filter || f === AP.some || f === AP.every || f === AP.find) && typeof a[0] === "function") {
-          const g = a[0];
+        if ((f === AP2.filter || f === AP2.some || f === AP2.every || f === AP2.find) && typeof a[0] === "function") {
+          const g2 = a[0];
           a = [function(...x) {
-            return decide("s" + s, sites[s], !!u(rt.sup(g, this, x)));
+            return decide("s" + s, sites[s], !!u(rt.sup(g2, this, x)));
           }, ...a.slice(1)];
+          mine.set(a[0], true);
+        }
+        const g = f === Array.from ? a[1] : PLACES.has(f) ? a[0] : null;
+        if (typeof g === "function" && !isNative(g)) {
+          const own4 = function(...x) {
+            if (typeof x[1] === "number") x[1] = origin(x[1], { kind: "count", nth: u(k), at: sites[s] });
+            return rt.sup(g, this, x);
+          };
+          mine.set(own4, true);
+          a = f === Array.from ? [a[0], own4, ...a.slice(2)] : [own4, ...a.slice(1)];
         }
         const r = base.callm(o, k, a, s);
         if (r instanceof N && r.t === "op" && (f === Math.max || f === Math.min)) {
@@ -10298,6 +11681,7 @@ function addLabels({ rt, ours, special, timeOf }, { sites, marks, force }) {
     },
     new(C, a, s, m) {
       const x = during(mark2(m), () => base.new(C, a, s));
+      if (x instanceof Error) thrown.add(x);
       if (C === Date) {
         const n = timeOf(x), o = n?.o?.kind === "date" ? n.o : a[0] instanceof Date && dates.get(a[0]) || { kind: "date", now: !a.length, at: mark2(m) };
         if (n?.now) {
@@ -10305,7 +11689,7 @@ function addLabels({ rt, ours, special, timeOf }, { sites, marks, force }) {
           n.o ??= o;
         } else if (n) n.at ??= o.at;
         dates.set(x, o);
-      } else if (isObj2(x) && !ours(C) && !plainObj(x) && !BUILTIN.some((B) => x instanceof B) && a.some(known2)) fed.set(x, true);
+      } else if (isObj2(x) && !ours(C) && !plainObj(x) && !BUILTIN.some((B) => x instanceof B) && a.some(known3)) fed.set(x, true);
       return x;
     }
   });
@@ -10323,8 +11707,8 @@ function onlyLabels(n) {
   return true;
 }
 var kids3 = (n) => n.args || n.parts || [n.num, n.str, n.src].filter(Boolean);
-function find(root, want) {
-  const seen = /* @__PURE__ */ new Set(), stack = [root], out = [];
+function find(root2, want) {
+  const seen = /* @__PURE__ */ new Set(), stack = [root2], out = [];
   while (stack.length) {
     const x = stack.pop();
     if (seen.has(x)) continue;
@@ -10367,39 +11751,44 @@ function place(source2, at2) {
 var and = (l) => l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1];
 var nameLit = (source2, l) => `${l.label ? snippet(l.label) : snippet(l.raw)} (line ${place(source2, l).line})`;
 function sayOrigin(source2, o, direct) {
-  const w = o.at && place(source2, o.at), code = w && snippet(w.text), on = w ? ` (line ${w.line})` : "";
+  const w = o.at && place(source2, o.at), code2 = w && snippet(w.text), on = w ? ` (line ${w.line})` : "";
   const is = direct ? "This is" : "This is worked out from";
   let reason;
+  if (o.far) return { kind: "lost", reason: `${is} so many steps, each using the last one again, that no single number leads to it.`.replace("This is so", "This took so") };
   if (!w) return null;
+  if (o.say) {
+    const reason2 = o.say(code2, on, is, ([a, b]) => snippet(source2.slice(a, b)));
+    return { kind: o.kind, reason: reason2, where: w };
+  }
   switch (o.kind) {
     case "count": {
-      const of = o.at.of ? snippet(source2.slice(...o.at.of)) : null;
-      reason = o.when !== void 0 ? `${is} a count of how often ${code}${on} is ${o.when}.` : o.steps ? `${is} a count, kept by ${code}${on}. It changes when that runs more or fewer times.` : !of ? `${is} a count, given back by ${code}${on}. It changes when there are more or fewer of them.` : o.letters ? `${is} the number of letters in ${of}${on}. To change it, change that text.` : `${is} a count of ${of}${on}. It changes when there are more or fewer of them.`;
+      const of = o.at.of ? snippet(source2.slice(...o.at.of).replace(o.onto ? /\s*\??\.\s*(push|unshift)$/ : /$^/, "")) : null;
+      reason = o.nth ? `${is} the place of an item in the list, counted by \`${o.nth}\`${on}. That number is not written in your code.` : o.when !== void 0 ? `${is} a count of how often ${code2}${on} is ${o.when}.` : o.steps ? `${is} a count, kept by ${code2}${on}. It changes when that runs more or fewer times.` : !of ? `${is} a count, given back by ${code2}${on}. It changes when there are more or fewer of them.` : o.letters ? `${is} the number of letters in ${of}${on}. To change it, change that text.` : `${is} a count of ${of}${on}. It changes when there are more or fewer of them.`;
       break;
     }
     case "comparison":
-      reason = `${is} the yes/no answer to ${code}${on}, so there is no single number to change.`;
+      reason = `${is} the yes/no answer to ${code2}${on}, so there is no single number to change.`;
       break;
     case "branch":
-      reason = `This shows because ${code}${on} was ${o.was ? "true" : "false"}. Change what goes into that check instead.`;
+      reason = `This shows because ${code2}${on} was ${o.was ? "true" : "false"}. Change what goes into that check instead.`;
       break;
     case "fixed":
-      reason = /^(true|false)$/.test(w.text) ? `${is} the word ${code}${on}. Backwrite changes numbers and text, not true or false.` : `${is} ${code}${on}, which is always the same.`;
+      reason = /^(true|false)$/.test(w.text) ? `${is} the word ${code2}${on}. Backwrite changes numbers and text, not true or false.` : `${is} ${code2}${on}, which is always the same.`;
       break;
     case "date":
-      reason = o.now ? `This comes from the current date and time, ${code}${on}, not from a number in your code.` : direct ? `This is a whole date, ${code}${on}. Backwrite can change it once it is shown as text, such as with toDateString().` : `This comes from a date, ${code}${on}, and Backwrite can't find what in your code set it.`;
+      reason = o.now ? `This comes from the current date and time, ${code2}${on}, not from a number in your code.` : direct ? `This is a whole date, ${code2}${on}. Backwrite can change it once it is shown as text, such as with toDateString().` : `This comes from a date, ${code2}${on}, and Backwrite can't find what in your code set it.`;
       break;
     case "random":
-      reason = `This comes from a random number, ${code}${on}, so there is nothing in your code to change.`;
+      reason = `This comes from a random number, ${code2}${on}, so there is nothing in your code to change.`;
       break;
     case "name":
-      reason = `This is a name inside an object, read by ${code}${on}. Backwrite can't tell where that name was written.`;
+      reason = `This is a name inside an object, read by ${code2}${on}. Backwrite can't tell where that name was written.`;
       break;
     case "outside":
-      reason = `This comes from ${code}${on}, which gets it from outside your code.`;
+      reason = `This comes from ${code2}${on}, which gets it from outside your code.`;
       break;
     case "lost":
-      reason = o.via ? `This comes out of ${code}${on}, which is a ${o.via === "set" ? "Set" : "Map"}. Backwrite can't work backwards through ${o.via === "set" ? "a Set" : "the keys of a Map"}.` : `This comes out of ${code}${on}. Backwrite can't work backwards through that.`;
+      reason = o.via ? `This comes out of ${code2}${on}, which is a ${o.via === "set" ? "Set" : "Map"}. Backwrite can't work backwards through ${o.via === "set" ? "a Set" : "the keys of a Map"}.` : `This comes out of ${code2}${on}. Backwrite can't work backwards through that.`;
       break;
   }
   return { kind: o.kind, reason, where: w };
@@ -10413,20 +11802,30 @@ function why(source2, node, value, { lits, locked, goal, only, dates, raw, fake 
     const w = place(source2, day.at);
     return { kind: "date", reason: `This comes from a date, ${snippet(w.text)} (line ${w.line}). ${day.reason}`, where: w };
   }
+  const clock = value === void 0 || goal ? [] : touched(node, String(value)).map((p) => find(p, (x) => x.o?.now)[0] || !(typeof p.v === "string" && (!/\p{L}/u.test(p.v) || String(value).includes(p.v))) && null).filter((x) => x !== false);
+  if (clock.length && clock.every(Boolean)) return sayOrigin(source2, clock[0].o);
   let parts = [node], wanted2 = [value];
   if (typeof node.v === "string" && value !== void 0 && !goal) {
-    const text = String(value), d = diff(node.v, text), all = flat(node);
+    const text = String(value), d = diff(node.v, text), all2 = flat(node);
     let at2 = 0;
     parts = [];
     wanted2 = [];
-    for (const p of all) {
+    for (const p of all2) {
       const a = at2, b = at2 += p.v.length;
       if (a <= d.s && b >= d.e) {
         parts.push(p);
         wanted2.push(text.slice(a, text.length - (node.v.length - b)));
       }
     }
-    if (!parts.length && all.length > 1) return { kind: "several", reason: `That changes more than one part of this at once${both(source2, all, d, lits)}. Try changing one part at a time.` };
+    at2 = 0;
+    const hit = parts.length ? [] : all2.filter((p) => {
+      const a = at2, b = at2 += p.v.length;
+      return b > d.s && a < d.e;
+    });
+    if (mixed(hit)) return { kind: "several", reason: "Every part of this is worked out from many of the same values at once, as in a checksum, so one part can't change on its own." };
+    const from2 = picked(hit, lits);
+    if (from2) return { kind: "several", reason: `These letters are picked out of ${nameLit(source2, from2)} one at a time, at places that the code works out. Backwrite can't tell what would pick other ones.` };
+    if (!parts.length && all2.length > 1) return { kind: "several", reason: `That changes more than one part of this at once${both(source2, all2, d, lits)}. Try changing one part at a time.` };
   } else if (typeof node.v === "string" && !goal) parts = flat(node);
   for (const p of parts) {
     if (allLits(p).size) {
@@ -10448,20 +11847,32 @@ function why(source2, node, value, { lits, locked, goal, only, dates, raw, fake 
     const one = from2.length === 1 ? from2[0] : null;
     return { kind: "number", reason: `This is a number${one ? `, from ${nameLit(source2, one)}` : ""}, so it needs a number.`, ...one ? { where: place(source2, one) } : {} };
   }
+  const tight = !goal && tooBig(source2, parts, wanted2);
+  if (tight) return tight;
   const goals = goal ? [goal] : parts.map((p, i2) => {
     const num2 = p.t === "fmt" ? p.num : typeof p.v === "number" ? p : null;
-    if (!num2) return null;
+    if (!num2 || typeof num2.v === "bigint") return null;
     const r = p.t === "fmt" && readBack(p.f, String(wanted2[i2])), t = r ? r.v : typeof wanted2[i2] === "number" ? wanted2[i2] : typedNumber(wanted2[i2]);
     if (p.t === "fmt") return r ? { num: num2, target: t, accept: (x) => p.f(x) === r.shown } : null;
     return { num: num2, target: t, accept: (x) => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)) };
   }).filter(Boolean);
-  const shown3 = !goals.length && parts.findIndex((p) => p.t === "fmt");
+  const shown3 = !goals.length && parts.findIndex((p) => p.t === "fmt" && typeof p.num.v !== "bigint");
+  if (shown3 !== false && shown3 >= 0 && /^\D*[\d.]+(?:\s*[,;]\s*|\s+)\d/.test(wanted2[shown3]) && String(wanted2[shown3]).startsWith(parts[shown3].v)) return { kind: "format", reason: `\u201C${wanted2[shown3]}\u201D is more than one number. Backwrite can change the \u201C${parts[shown3].v}\u201D that is here, but not put another one beside it.` };
   if (shown3 !== false && shown3 >= 0) return { kind: "format", reason: `This is a number that the code shows as \u201C${parts[shown3].v}\u201D. Shown that way, no number reads \u201C${wanted2[shown3]}\u201D.` };
   return inTheWay(source2, goals, { lits, locked, only });
 }
-function both(source2, all, d, lits) {
+function tooBig(source2, parts, wanted2) {
+  for (const [i2, p] of parts.entries()) {
+    const n = p.t === "fmt" && p.plain ? p.num : p;
+    if (!n.fits) continue;
+    const to = typeof n.v === "bigint" ? typedBig(wanted2[i2]) : typeof wanted2[i2] === "number" ? wanted2[i2] : typedNumber(wanted2[i2]), [lo, hi] = n.fits;
+    if (to !== null && (to < lo || to > hi)) return { kind: "limit", sure: true, reason: `This is kept as ${/^[IU8]/.test(n.kind) && !/^Uint/.test(n.kind) ? "an" : "a"} ${n.kind}, which only holds whole numbers from ${lo} to ${hi}.` };
+  }
+  return null;
+}
+function both(source2, all2, d, lits) {
   let at2 = 0;
-  const hit = all.filter((p) => {
+  const hit = all2.filter((p) => {
     const a2 = at2, b2 = at2 += p.v.length;
     return b2 > d.s && a2 < d.e;
   }).filter((p) => allLits(p).size);
@@ -10473,21 +11884,21 @@ function both(source2, all, d, lits) {
 }
 function mark(x, top) {
   const t = (x.tally ? x : x.args.find((a) => a.tally)).tally, direct = x === top || top.args?.includes(x) && tallied(top);
-  return { kind: "count", at: t, direct, first: t.first, ...t.is !== void 0 ? { when: t.is } : { steps: t.sort !== "given" } };
+  return { kind: "count", at: t, direct, first: t.first, plus: t.sort === "plus", ...t.is !== void 0 ? { when: t.is } : { steps: t.sort !== "given" } };
 }
-var LOST = ["lost", "outside", "random", "date", "name", "count", "comparison"];
+var LOST2 = ["lost", "outside", "random", "date", "name", "count", "comparison"];
 function sayMissing(source2, p) {
-  const rank2 = (o2) => LOST.indexOf(o2.kind) + (o2.first ? 0.5 : 0), top = p.t === "fmt" ? p.num : p;
-  const from2 = find(p, (x) => x.t === "origin" && LOST.includes(x.o.kind) || x.steps || tallied(x)).map((x) => x.steps ? { kind: "count", steps: true, at: x.steps, direct: x === top } : x.o || mark(x, top));
+  const rank2 = (o2) => LOST2.indexOf(o2.kind) + (o2.first ? 0.5 : o2.plus ? 0.7 : 0), top = p.t === "fmt" ? p.num : p;
+  const from2 = find(p, (x) => x.t === "origin" && LOST2.includes(x.o.kind) || x.steps || tallied(x)).map((x) => x.steps ? { kind: "count", steps: true, at: x.steps, direct: x === top } : x.o || mark(x, top));
   const o = from2.sort((a, b) => rank2(a) - rank2(b))[0], r = o && sayOrigin(source2, o, o.direct);
   if (r && /^This comes/.test(r.reason)) r.reason = r.reason.replace("This", "Part of this") + " Changing the numbers around it would only fake the answer.";
   return r;
 }
 function inTheWay(source2, goals, { lits, locked, only }) {
-  const until = Date.now() + 400;
-  const can = (g) => leaves(g.num).some((l) => Date.now() < until && (only === void 0 || l.id === only) && !(l.t === "lit" && locked?.(lits[l.id])) && solveLeaf(g.num, l, g.target, g.accept) !== null);
+  const until2 = Date.now() + 400;
+  const can = (g) => leaves(g.num).some((l) => Date.now() < until2 && (only === void 0 || l.id === only) && !(l.t === "lit" && locked?.(lits[l.id])) && solveLeaf(g.num, l, g.target, g.accept) !== null);
   for (const g of goals) for (const m of find(g.num, (x) => x.t === "op" && x.at && (x.op === "max" || x.op === "min")).slice(0, 40)) {
-    const w = place(source2, m.at), code = `${snippet(w.text)} (line ${w.line})`, args = m.args;
+    const w = place(source2, m.at), code2 = `${snippet(w.text)} (line ${w.line})`, args = m.args;
     let free = false;
     m.t = "k";
     m.args = void 0;
@@ -10497,10 +11908,10 @@ function inTheWay(source2, goals, { lits, locked, only }) {
       m.t = "op";
       m.args = args;
     }
-    if (free) return { kind: "limit", where: w, reason: `This is measured against ${code}, which moves along with it, so it can't get there.` };
+    if (free) return { kind: "limit", where: w, reason: `This is measured against ${code2}, which moves along with it, so it can't get there.` };
     const order = args.length < 2 ? [] : args.map((_, i2) => i2).sort((a, b) => (args[b].v === m.v) - (args[a].v === m.v));
     for (const i2 of order) {
-      if (Date.now() > until) break;
+      if (Date.now() > until2) break;
       m.args = [args[i2]];
       try {
         free = can(g);
@@ -10509,12 +11920,12 @@ function inTheWay(source2, goals, { lits, locked, only }) {
       }
       if (!free) continue;
       const cap = OPS[m.op](...args.filter((_, j) => j !== i2).map((a) => a.v));
-      return { kind: "limit", where: w, reason: `${code} stops this from getting there: it never goes ${m.op === "min" ? "above" : "below"} ${Number(cap.toPrecision(6))}.` };
+      return { kind: "limit", where: w, reason: `${code2} stops this from getting there: it never goes ${m.op === "min" ? "above" : "below"} ${Number(cap.toPrecision(6))}.` };
     }
   }
   return null;
 }
-function flipped(source2, change2, before, after, again2, works) {
+function flipped(source2, change2, before, after, again2, works2) {
   const cands = [];
   for (const [k, c] of before.choices) {
     const b = after.choices.get(k)?.seq || [], i2 = c.seq.findIndex((x, i3) => i3 < b.length && x !== b[i3]);
@@ -10522,7 +11933,7 @@ function flipped(source2, change2, before, after, again2, works) {
   }
   cands.sort((a, b) => a.at.end - a.at.start - (b.at.end - b.at.start));
   for (const c of cands.slice(0, 6)) {
-    if (!works(again2(/* @__PURE__ */ new Map([[c.k, c.seq]])))) continue;
+    if (!works2(again2(/* @__PURE__ */ new Map([[c.k, c.seq]])))) continue;
     const w = place(source2, c.at);
     return { kind: "branch", where: w, reason: `Changing ${nameLit(source2, change2)} would get there, but then ${snippet(w.text)} (line ${w.line}) turns ${c.was ? "false" : "true"} and different code runs.` };
   }
@@ -10563,14 +11974,18 @@ var safeJson = (v) => {
   }
 };
 function extra(text, shown3) {
-  const marks = (s) => plainSigns(s).replace(/(\d)e[-+]?\d+/gi, "$1").replace(/[\d\s.,_+()]/g, ""), left = [...marks(shown3)];
+  const marks = (s) => plainSigns(s).replace(/(\d)e[-+]?\d+/gi, "$1").replace(/[\d\s.,_+()]/g, ""), left2 = [...marks(shown3)];
   return [...marks(text)].some((c) => {
-    const i2 = left.indexOf(c);
-    if (i2 >= 0) left.splice(i2, 1);
+    const i2 = left2.indexOf(c);
+    if (i2 >= 0) left2.splice(i2, 1);
     return i2 < 0;
   });
 }
 function writeNumber(x, lit) {
+  if (isBig(x)) {
+    const s2 = writeBig(x, lit.raw);
+    return x < 0n && lit.tight ? `(${s2})` : s2;
+  }
   let s = String(x);
   if (/e/.test(s) && !/e/i.test(lit.raw)) s = x.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 20, maximumSignificantDigits: 17 }).replace(/^(-?)0?\./, "$10.");
   if (Number(s) !== x) s = String(x);
@@ -10586,9 +12001,9 @@ function writeText(text, lit) {
 var splice = (src, e) => e.more?.length ? [e, ...e.more].sort((a, b) => b.start - a.start).reduce((s, x) => s.slice(0, x.start) + x.text + s.slice(x.end), src) : src.slice(0, e.start) + e.text + src.slice(e.end);
 var textFor = (text, lit) => lit.kind === "key" ? writeName(text, lit, (t) => writeText(t, { ...lit, raw: /^["']/.test(lit.raw) ? lit.raw : '"' })) : lit.kind !== "tpl" && lit.raw.slice(1, -1) === lit.value && !/[\\\n\r"'`]/.test(text) ? lit.raw[0] + text + lit.raw[0] : writeText(text, lit);
 function spread2(e, key, text, first, lits) {
-  const all = together(key, text, first, lits);
-  if (!all) return null;
-  const made = [...all].map(([id2, to]) => {
+  const all2 = together(key, text, first, lits);
+  if (!all2) return null;
+  const made = [...all2].map(([id2, to]) => {
     const lit = lits[id2];
     return { lit, start: lit.start, end: lit.end, from: lit.value, to, before: lit.raw, text: typeof to === "number" ? writeNumber(to, lit) : textFor(to, lit) };
   });
@@ -10602,7 +12017,10 @@ function editFor(leaf, x, lits) {
     return { lit: lit2, start: lit2.start, end: lit2.end, text: writeNumber(x, lit2), from: leaf.v, to: x, kind: "number" };
   }
   const was = leaf.str.v.match(/[-+]?(\d[\d.]*|\.\d+)(e[-+]?\d+)?/i)?.[0] ?? "";
-  const write = (date) => textGoals(leaf.str, respell2(leaf.str.v, x, leaf.f, (date || /^0\d+$/.test(was)) && Number.isInteger(x) && x >= 0 ? String(x).padStart(was.length, "0") : String(x)))[0];
+  const write = (date) => {
+    const s = respell2(leaf.str.v, x, leaf.f, (date || /^0\d+$/.test(was)) && Number.isInteger(x) && x >= 0 ? String(x).padStart(was.length, "0") : String(x));
+    return s === null ? null : textGoals(leaf.str, s)[0];
+  };
   let goal = write();
   if (!goal || !goal.lit) return null;
   if (/^\d{4}-\d\d\b/.test(lits[goal.lit.id].value)) goal = write(true);
@@ -10610,8 +12028,8 @@ function editFor(leaf, x, lits) {
   const lit = lits[goal.lit.id], e = { lit, start: lit.start, end: lit.end, text: writeText(goal.text, lit), from: leaf.v, to: x, kind: "number", inText: true };
   return goal.key ? spread2(e, goal.key, goal.name, { id: lit.id, at: goal.at, to: goal.text }, lits) : e;
 }
-function execute(source2, code, names2, values, rt) {
-  const f = new Function(...rt ? ["__t"] : [], ...names2, "return (function () {" + code + "\n}).call(this)");
+function execute(source2, code2, names3, values, rt) {
+  const f = new Function(...rt ? ["__t"] : [], ...names3, "return (function () {" + code2 + "\n}).call(this)");
   return f.call(void 0, ...rt ? [rt] : [], ...values);
 }
 var failure = (e) => {
@@ -10633,11 +12051,11 @@ function plainRun(source2, opts, clock) {
     logs.push(...a.map(show));
   } : c[k] });
   const quiet = () => 0;
-  const all = { console: con, Math: math, Date: D2, setTimeout: quiet, setInterval: quiet, requestAnimationFrame: quiet, ...env };
+  const all2 = { console: con, Math: math, Date: D2, setTimeout: quiet, setInterval: quiet, requestAnimationFrame: quiet, ...env };
   if (clock) {
-    for (const k of Object.keys(clock)) if (typeof clock.G[k] !== "undefined" && (env[k] === void 0 || env[k] === clock.G[k]) && k !== "G") all[k] = clock[k];
+    for (const k of Object.keys(clock)) if (typeof clock.G[k] !== "undefined" && (env[k] === void 0 || env[k] === clock.G[k]) && k !== "G") all2[k] = clock[k];
   }
-  delete all.__html;
+  delete all2.__html;
   let value, error = null;
   const G = opts.window, ready = [], listen = (type, f) => {
     if (/^(DOMContentLoaded|load|pageshow)$/.test(type)) ready.push([type, f]);
@@ -10649,7 +12067,7 @@ function plainRun(source2, opts, clock) {
     if (env.document) env.document.addEventListener = listen;
   }
   try {
-    value = execute(source2, source2.replace(/^#!/, "//"), Object.keys(all), Object.values(all));
+    value = execute(source2, source2.replace(/^#!/, "//"), Object.keys(all2), Object.values(all2));
     if (G) {
       if (typeof G.onload === "function") ready.push(["onload", G.onload]);
       ready.sort((a, b) => (a[0] !== "DOMContentLoaded") - (b[0] !== "DOMContentLoaded"));
@@ -10671,19 +12089,19 @@ function plainRun(source2, opts, clock) {
   return { value: show(value), logs, error: error && String(error.message), html: env.__html?.(), page: () => env.__html?.() };
 }
 var Program = class _Program {
-  constructor(source2, opts, clock, most) {
+  constructor(source2, opts, clock, most2) {
     this.source = source2;
     this.opts = opts;
     this.clock = clock;
     this.error = null;
     this.logs = [];
-    const x = opts.explain, c = compile(source2, !!x);
+    const x = opts.explain, c = compile(source2, !!x, x ? null : opts.page?.() ?? null);
     this.lits = c.lits;
     this.code = c.code;
     this.ast = c.ast;
-    opts.reset?.();
+    opts.reset?.(source2);
     const env = x ? x.globals(c.ast) : opts.globals || {};
-    const r = createRuntime(c.lits, { carries: x && ((n) => n instanceof N && !onlyLabels(n)), source: source2, sites: c.sites, clock, maxLoops: most?.loops ?? opts.maxLoops, maxCalls: most?.calls, now: opts.now, window: opts.window, onLog: (k, a) => {
+    const r = createRuntime(c.lits, { carries: x && ((n) => n instanceof N && !onlyLabels(n)), source: source2, sites: c.sites, clock, maxLoops: most2?.loops ?? opts.maxLoops, maxCalls: most2?.calls, now: opts.now, window: opts.window, onLog: (k, a) => {
       if (r.phase.done) r.phase.late = true;
       this.logs.push(...a.map(show));
       if (opts.console) (opts.console[k] || opts.console.log)(...a);
@@ -10693,7 +12111,7 @@ var Program = class _Program {
     this.phase = r.phase;
     this.dispose = r.dispose;
     if (x) Object.assign(this, addLabels(r, { sites: c.sites, marks: c.marks, force: x.force }));
-    const G = opts.window, onload = G?.onload;
+    const G = opts.window, onload = G?.onload, began = Date.now();
     try {
       if (G) G.onload = null;
       const v = execute(source2, c.code, Object.keys(env), Object.values(env), r.rt);
@@ -10706,12 +12124,15 @@ var Program = class _Program {
     } finally {
       if (G) G.onload = onload;
     }
+    this.took = Date.now() - began;
+    if (r.phase.stopped) this.error = r.phase.stopped;
     this.syncHtml = opts.html?.();
+    opts.ran?.();
     r.phase.done = true;
   }
   /** Does anything happen, or could anything happen, after the first run? */
   get late() {
-    return this.phase.late || this.phase.timers || WAITS.test(this.source);
+    return this.phase.late || this.phase.timers || (this.waits ??= waits(this.source, this.ast));
   }
   #returned(v, path, record, depth2 = 0) {
     if (v instanceof N) {
@@ -10743,6 +12164,18 @@ var Program = class _Program {
     if (typeof target === "number") return this.logged[target];
     return target && this.find(target.key);
   }
+  /** Pages draw themselves again after every click, and then each text is a new output. Here it is as it was drawn the first
+   *  time: written by the same code, made from the same places in the source, and reading the same. Or, for a text that is
+   *  simply one number or text of the source, wherever that was shown. */
+  #again(old, was = show(old.value)) {
+    const from2 = (o) => o.node ? [...allLits(o.node)].sort().join() : "", lits = from2(old);
+    const all2 = [...this.outputs.values(), ...this.blind.values()].filter((o) => o.kind === old.kind && o.name === old.name && show(o.value) === was && from2(o) === lits);
+    const bare2 = (n) => {
+      const p = n instanceof N ? flat(str(n)) : [];
+      return p.length === 1 && (p[0].t === "lit" || p[0].t === "fmt" && p[0].plain && p[0].num.t === "lit");
+    };
+    return all2.find((o) => o.site === old.site) || (old.kind === "text" && bare2(old.node) ? all2.find((o) => bare2(o.node)) : void 0);
+  }
   /** How many outputs really move if this number changes. */
   #reach(c) {
     const id2 = c.lit.id, outs = [...this.outputs.values()].filter((o) => o.node);
@@ -10759,22 +12192,44 @@ var Program = class _Program {
     if (!out || !out.node) return { goals: [], list: [], out };
     const n = out.node;
     let goals;
+    if (n.d >= LOST && typeof n.v === "number") return { goals: [], list: [], out, reason: MUCH, kind: "much" };
     const clock = this.opts.now ?? 17672256e5;
     if (typeof n.v === "number") {
       const t = typeof value === "number" ? value : typedNumber(value);
+      if (typeof value === "string" && value.trim() && Number(value) === n.v) return { goals: [], list: [], out, reason: `\u201C${value.trim()}\u201D is the same number as ${n.v}, so there is nothing to change.`, kind: "number" };
       if (Number.isNaN(t) || typeof value !== "number" && (extra(value, n.v) || !Number.isFinite(n.v) && /\d/.test(value) && /[a-z]/i.test(value))) return { goals: [], list: [], out, reason: "This output is a number, so it needs a number.", kind: "number" };
       goals = dateGoals(n, t, clock) || [{ num: n, target: t, accept: (x) => x === t }, { num: n, target: t, accept: (x) => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }];
+    } else if (isBig(n.v)) {
+      const t = typedBig(value);
+      if (t === null) return { goals: [], list: [], out, reason: "This output is a whole number, so it needs a whole number.", kind: "number" };
+      goals = [{ num: n, target: t, accept: (x) => x === t }];
     } else goals = dateGoals(n, String(value), clock) || textGoals(n, String(value), together2);
+    if (goals.some((g) => g.num?.d >= LOST)) {
+      goals = goals.filter((g) => !(g.num?.d >= LOST));
+      if (!goals.length) return { goals, out, list: [], reason: MUCH, kind: "much" };
+    }
     const found = this.solve([...goals, ...measured(goals.filter((g) => g.num && g.accept && !g.test && !clocked(g.num, clock)))], n);
     if (found.clocked) return { goals, out, list: [], reason: "This is measured from the current date and time, not only from numbers in your code.", kind: "date" };
     if (found.counted) return { goals, out, list: [], reason: "This number comes from a counting loop, so there is no single value to change.", kind: "formula" };
-    const real = found.list.filter((c) => !fakes(c, c.goal));
-    if (found.list.length && !real.length)
+    const real2 = found.list.filter((c) => !fakes(c, c.goal));
+    const start = !real2.length && found.list.find((c) => c.lit.nil && c.from === 0 && !empty2(n, c.leaf, true, kids));
+    if (start) {
+      const where = place(this.source, start.lit);
+      return { goals, out, list: [], where, reason: `This comes from an empty list, so there is nothing to change yet. The ${start.lit.raw} on line ${where.line} is only what \`reduce\` starts from, and changing it would throw off every later answer.`, kind: "formula" };
+    }
+    if (found.list.length && !real2.length && unwritten(n) && !unwritten(n, false, true)) return { goals, out, list: [], reason: "This is worked out from the numbers that letters have, and no one letter in your code makes it say that.", kind: "none" };
+    if (found.list.length && !real2.length)
       return { goals, out, list: [], reason: "This is worked out from a count or another value that is not written in your code. The numbers left to change would only fake the answer.", kind: "formula" };
-    return { goals, out, ...found, list: real };
+    const no = real2.map((c) => never(c, n)), fair = real2.filter((c, i2) => !no[i2]);
+    if (real2.length && !fair.length) return { goals, out, list: [], ...this.#silly(no[0], real2[0]) };
+    if (!found.lockedOut) for (const c of fair) c.works = works(c, n);
+    return { goals, out, ...found, list: [...fair.filter((c) => !c.works), ...fair.filter((c) => c.works)] };
+  }
+  #silly(why2, c) {
+    return { kind: "formula", reason: says[why2](nameLit(this.source, c.lit)), where: place(this.source, c.lit), silly: true };
   }
   /** Rank every literal change that meets one of these goals. */
-  solve(goals, root) {
+  solve(goals, root2) {
     const list2 = [], seen = /* @__PURE__ */ new Set(), today = goals.filter((g) => clocked(g.num || g.lit, this.opts.now ?? 17672256e5));
     if (today.length) goals = goals.filter((g) => !today.includes(g));
     for (const g of goals) {
@@ -10786,7 +12241,7 @@ var Program = class _Program {
         continue;
       }
       if (g.leaf) {
-        const e = editFor(g.leaf, g.to, this.lits), c = e && { ...e, leaf: g.leaf, guess: g.guess, role: e.lit.role }, fed = c ? flat(root).filter((p) => g.leaf.t === "lit" ? allLits(p).has(g.leaf.id) : leaves(p).includes(g.leaf)) : [];
+        const e = editFor(g.leaf, g.to, this.lits), c = e && { ...e, leaf: g.leaf, guess: g.guess, role: e.lit.role }, fed = c ? flat(root2).filter((p) => g.leaf.t === "lit" ? allLits(p).has(g.leaf.id) : leaves(p).includes(g.leaf)) : [];
         if (c) list2.push({ ...c, goal: fed.find((p) => fakes(c, p)) });
         continue;
       }
@@ -10808,7 +12263,7 @@ var Program = class _Program {
     const counted = list2.length > 0 && list2.every((c) => c.lit.role === "loop");
     for (let i2 = list2.length; i2--; ) if (list2[i2].lit.role === "loop") list2.splice(i2, 1);
     const held = (c) => [c, ...c.more || []].filter((e) => locked(e.lit)), free = list2.filter((c) => !held(c).length);
-    for (const c of free) Object.assign(c, { role: c.inText ? !c.leaf.data && /[<>{:=]/.test(c.lit.value) && c.lit.kind === "tpl" ? "formula" : "data" : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf || c.node ? depth(root, c.leaf || c.node) : 0, before: c.lit.raw });
+    for (const c of free) Object.assign(c, { role: c.inText ? !c.leaf.data && /[<>{:=]/.test(c.lit.value) && c.lit.kind === "tpl" ? "formula" : "data" : c.lit.role, label: c.lit.label, reach: this.#reach(c), depth: c.leaf || c.node ? depth(root2, c.leaf || c.node) : 0, before: c.lit.raw });
     return { list: [...rank(free.filter((c) => c.kind === "number" || c.date)), ...free.filter((c) => c.kind === "text" && !c.date)], counted, clocked: today.length > 0 && !list2.length, lockedOut: list2.length > free.length ? list2.flatMap(held).map((c) => c.lit) : null };
   }
   /** What was asked for, as it will be displayed. */
@@ -10818,20 +12273,21 @@ var Program = class _Program {
     if (typeof v === "number") {
       return v === (typeof value === "number" ? value : extra(value, v) ? NaN : typedNumber(value));
     }
+    if (isBig(v)) return v === typedBig(value);
     if (v === String(value)) return true;
     if (extra(String(value), v)) return false;
-    const left = out.node ? textGoals(out.node, String(value)) : [];
-    return left.length > 0 && left.every((g) => g.num && g.fair !== false && g.accept(g.num.v));
+    const left2 = out.node ? textGoals(out.node, String(value)) : [];
+    return left2.length > 0 && left2.every((g) => g.num && g.fair !== false && g.accept(g.num.v));
   }
   // ---- saying why not ----
   /** The same program run off to one side with labels on. Null when that isn't safe or doesn't work. */
-  #labelled(source2 = this.source, force, clock) {
+  #labelled(source2 = this.source, force, clock, empty3) {
     const o = this.opts;
     if (o.verify === false || o.noExplain?.(source2)) return null;
-    if (!force && source2 === this.source && this.explained !== void 0) return this.explained;
+    if (!force && !empty3 && source2 === this.source && this.explained !== void 0) return this.explained;
     const quiet = () => 0;
     const globals = (ast) => {
-      const env = { ...!clock && { setTimeout: quiet, setInterval: quiet, requestAnimationFrame: quiet }, ...o.plainGlobals ? o.plainGlobals() : {} };
+      const env = { ...!clock && { setTimeout: quiet, setInterval: quiet, requestAnimationFrame: quiet }, ...o.plainGlobals ? o.plainGlobals(empty3) : {} };
       delete env.__html;
       if (!o.plainGlobals) for (const [k, v] of Object.entries(o.globals || {})) {
         const at2 = firstUse(ast, k);
@@ -10841,32 +12297,35 @@ var Program = class _Program {
     };
     let p = null;
     try {
-      p = new _Program(source2, { ...o, explain: { force, globals }, reset: void 0, html: void 0, console: void 0 }, clock, this.#most(source2));
+      p = new _Program(source2, { ...o, explain: { force, globals }, page: void 0, reset: void 0, ran: void 0, html: void 0, console: void 0 }, clock, this.#most(source2));
       if (!clock) p.dispose();
+      if (p.error instanceof TooLong) return null;
     } catch {
     }
-    if (!force && source2 === this.source) this.explained = p;
+    if (!force && !empty3 && source2 === this.source) this.explained = p;
     return p;
   }
   /** Why this output can't become `value` (or can't change at all, without one). Null when the cause isn't known. */
   why(target, value) {
-    return attempt4(() => this.#why(target, value));
+    return attempt6(() => this.#why(target, value));
   }
   #why(target, value, fake) {
-    const p = this.#labelled(), out = this.find(target), key = out ? out.key : target, e = p?.find(key);
+    const p = this.#labelled(), out = this.find(target), key = out ? out.key : target, e = p?.find(key) || p && out?.late && p.#again(out);
     if (!e || out && (e.kind !== out.kind || show(e.value) !== show(out.value))) return null;
     return why(this.source, e.node, value, { lits: this.lits, locked: this.opts.locked, dates: p.dates, raw: e.value, fake });
   }
   #cause(kind, target, value) {
-    const because = attempt4(() => this.#why(target, value, kind === "formula"));
+    const because = attempt6(() => this.#why(target, value, kind === "formula"));
     return kind !== "formula" || ["count", "date", "random", "lost", "outside", "comparison", "name"].includes(because?.kind) ? because : null;
   }
   /** The same for a dragged shape: `build` finds the number to move in a program, `to` says where it should go, `lit` is the number being changed. */
   whyMove(build, to, tol, lit) {
-    return attempt4(() => this.#whyMove(build, to, tol, lit));
+    return attempt6(() => this.#whyMove(build, to, tol, lit));
   }
   #whyMove(build, to, tol, lit) {
-    const p = this.#labelled(), n = p && build(p), own4 = build(this);
+    const own4 = build(this);
+    if (own4?.d >= LOST) return { kind: "much", reason: MUCH };
+    const p = this.#labelled(), n = p && build(p);
     if (!(n instanceof N) || typeof n.v !== "number" || u(own4) !== n.v) return null;
     const target = to(n.v), goal = { num: n, target, accept: (x) => Math.abs(x - target) <= tol }, { list: list2, lockedOut } = this.solve([goal], n);
     if (!list2.length && lockedOut) return lockedReason(this.source, lockedOut);
@@ -10880,10 +12339,10 @@ var Program = class _Program {
     if (list2.length && !lit) return null;
     return why(this.source, n, void 0, { lits: this.lits, locked: this.opts.locked, dates: p.dates, goal, only: lit?.id });
   }
-  #flip(c, works) {
+  #flip(c, works2) {
     if (this.clock) return null;
     const src = splice(this.source, c), a = this.#labelled(), b = a && this.#labelled(src);
-    return b ? flipped(this.source, c.lit, a, b, (force) => this.#labelled(src, force), (q) => !!q && !q.error && works(q)) : null;
+    return b ? flipped(this.source, c.lit, a, b, (force) => this.#labelled(src, force), (q) => !!q && !q.error && works2(q)) : null;
   }
   /** Would changing this name hurt? It must not swallow another one, or leave behind code that still uses the old one. */
   #misnamed(c, p, key, before, after) {
@@ -10910,7 +12369,7 @@ var Program = class _Program {
   }
   /** A try that makes a loop endless should not cost seconds: allow far more turns and calls than today's, and no more. */
   #most(source2) {
-    return source2 === this.source ? void 0 : { loops: Math.min(this.opts.maxLoops ?? 2e6, Math.max(1e5, this.phase.ticks * 20)), calls: Math.max(1e5, this.phase.calls * 20) };
+    return source2 === this.source ? void 0 : { loops: Math.min(this.opts.maxLoops ?? TURNS, Math.max(1e5, this.phase.ticks * 20)), calls: Math.max(1e5, this.phase.calls * 20) };
   }
   /**
    * Make an output read `value` by rewriting the source.
@@ -10919,38 +12378,61 @@ var Program = class _Program {
   edit(target, value, how) {
     const out = this.find(target);
     if (out?.late && show(out.value) !== String(value)) return this.#no({ kind: "late", reason: SAYS.late });
-    const g = this.#edit(target, value, how);
-    let s = g.next();
-    while (!s.done) {
-      const { from: from2, source: source2, check } = s.value;
-      let x = null;
-      if (check) x = check.mismatch();
-      else if (from2) try {
-        x = from2.rerun(source2);
-      } catch (e) {
-        s = g.throw(e);
-        continue;
+    const g = this.#edit(target, value, how), end = this.#end(), next2 = (x) => within(end, () => g.next(x));
+    let ran = false;
+    try {
+      let s = next2();
+      while (!s.done) {
+        const { from: from2, source: source2, check, back } = s.value;
+        let x = null;
+        if (check) x = check.mismatch();
+        else if (back) x = this.#back();
+        else if (from2) try {
+          ran = true;
+          x = within(end, () => from2.rerun(source2));
+        } catch (e) {
+          s = g.throw(e);
+          continue;
+        }
+        s = next2(x);
       }
-      s = g.next(x);
+      return s.value;
+    } catch (e) {
+      if (!(e instanceof TooLong)) throw e;
+      return { ok: false, kind: "slow", reason: SAYS.slow, source: this.source, program: ran ? this.#back() : this };
     }
-    return s.value;
+  }
+  /** When an edit has to be done. It leaves a moment to put a page back as it was. */
+  #end() {
+    return Date.now() + EDIT - (this.#page() ? Math.min(this.took, 1e3) : 0);
+  }
+  #page() {
+    const { window: window2, reset: reset2, html, console: console2 } = this.opts;
+    return !!(window2 || reset2 || html || console2 || this.late);
+  }
+  /** The program as it was, after others have run. Only a page, or something still waiting, has to be started again. */
+  #back() {
+    return this.#page() ? this.rerun(this.source) : this;
   }
   /**
    * The same edit for a program that goes on after its first run. Every run is followed to its end (or, when it has
    * none, for a fixed number of steps), and so is the plain program it is checked against. Resolves to what `edit`
    * returns, plus `settled`: whether the program came to an end. Set `signal.stopped` and dispose of `signal.now` to give up.
    */
-  async editLater(target, value, { was, signal = {}, ...how } = {}) {
-    const old = this.find(target), G = this.opts.window || globalThis, end = Date.now() + LIMITS.all;
+  async editLater(target, value, { was, out: seen, signal = {}, ...how } = {}) {
+    const old = this.find(target) || seen, G = this.opts.window || globalThis;
     if (old && (same(old.value, value) || show(old.value) === String(value))) return this.edit(target, value);
+    if (old && !old.late && !this.clock && !this.late && !this.opts.window && !this.opts.html && (was === void 0 || was === show(old.value))) return { ...this.edit(target, value, how), settled: true };
+    const end = this.#end();
     if (was === void 0 && old) was = show(old.value);
-    let steps = LIMITS.steps, base = null, last = this;
-    const follow2 = async (source2, from2, until, strict = true) => {
+    let steps = LIMITS2.steps, base = null, last = this;
+    const follow3 = async (source2, from2, until2, strict = true) => {
       if (last !== from2) last.dispose();
       const clock = new Clock(G);
-      const p = signal.now = last = from2.rerun(source2, clock);
-      p.after = p.error ? { errors: [], steps: 0, quiet: true } : await settle(clock, { steps, until: Math.min(until, end), strict, signal });
+      const p = signal.now = last = within(end, () => from2.rerun(source2, clock));
+      p.after = p.error ? { errors: [], steps: 0, quiet: true } : await settle(clock, { steps, until: Math.min(until2, end), strict, signal });
       p.lateHtml = this.opts.html?.();
+      this.opts.ran?.();
       return p;
     };
     const check = async (p) => {
@@ -10959,7 +12441,7 @@ var Program = class _Program {
       try {
         const q = plainRun(ownTimers(p.source, p.ast), this.opts, clock), logs = p.logs.length, first = p.mismatch(q);
         if (first || p.error) return first;
-        const end2 = await settle(clock, { steps, until: Math.min(Date.now() + LIMITS.one, end), strict: true, signal });
+        const end2 = await settle(clock, { steps, until: Math.min(Date.now() + LIMITS2.one, end), strict: true, signal });
         if (end2.errors.join("\n") !== p.after.errors.join("\n")) return end2.errors.length ? "the plain program failed later: " + end2.errors[0] : "only the traced program failed later: " + p.after.errors[0];
         if (end2.steps !== p.after.steps || end2.quiet !== p.after.quiet) return "it waits a different number of times";
         if (q.logs.length !== logs || q.logs.some((x, i2) => x !== p.logs[i2])) return "what it prints later differs";
@@ -10981,24 +12463,23 @@ var Program = class _Program {
       return { ...r, settled: base ? base.after.quiet : void 0 };
     };
     try {
-      base = await follow2(this.source, this, Date.now() + LIMITS.look, false);
+      base = await follow3(this.source, this, Date.now() + LIMITS2.look, false);
       if (!base.after.quiet) steps = base.after.steps;
-      const out = base.find(target), no = (kind, k = kind) => done({ ...base.#no({ kind: k, reason: SAYS[kind] }) });
-      if (!out) return !base.after.quiet ? no(old && !old.el ? "endless" : "moving", old && !old.el ? "late" : "moving") : old?.late ? no("outside", "late") : no("gone");
+      const out = base.find(target) || old && base.#again(old, was), no = (kind, k = kind) => done({ ...base.#no({ kind: k, reason: SAYS[kind] }) });
+      if (!out) return !base.after.quiet ? no(old && !old.el ? "endless" : "moving", old && !old.el ? "late" : "moving") : old?.late ? no(old.used ? "used" : "outside", "late") : no("gone");
       if (was !== void 0 && show(out.value) !== was) return no(base.after.quiet ? "differs" : "moving");
-      const g = base.#edit(target, value, how);
-      let s = g.next();
+      const g = base.#edit(out.key, value, how), next2 = (x) => within(end, () => g.next(x));
+      let s = next2();
       while (!s.done) {
-        const { from: from2, source: source2, check: p, labels } = s.value;
+        const { from: from2, source: source2, check: p, labels, back } = s.value;
         let x = null;
         if (p) x = await check(p);
-        else if (labels) await base.#labelLater(steps, signal);
+        else if (back) {
+          s = next2(await follow3(this.source, base, Date.now() + LIMITS2.one));
+          continue;
+        } else if (labels) await base.#labelLater(steps, signal, end);
         else try {
-          x = await follow2(source2, from2, Date.now() + LIMITS.one);
-          if (source2 === this.source) {
-            s = g.next(x);
-            continue;
-          }
+          x = await follow3(source2, from2, Date.now() + LIMITS2.one);
           if (x.after.errors.length && x.after.errors.join("\n") !== base.after.errors.join("\n")) throw new Error(x.after.errors[0]);
           if (base.after.quiet && !x.after.quiet) throw new Error("It no longer ends.");
         } catch (e) {
@@ -11006,11 +12487,11 @@ var Program = class _Program {
           s = g.throw(e);
           continue;
         }
-        s = g.next(x);
+        s = next2(x);
       }
-      return done(s.value);
+      return done({ ...s.value, asked: out.key });
     } catch (e) {
-      if (!(e instanceof Halt)) throw e;
+      if (!(e instanceof Halt || e instanceof TooLong)) throw e;
       if (e.why === "stopped") {
         last.dispose();
         return { ok: false, kind: "stopped", reason: SAYS.stopped, source: this.source, program: this };
@@ -11020,16 +12501,16 @@ var Program = class _Program {
   }
   /** `why`, for an output that came later. */
   async whyLater(target, value) {
-    await this.#labelLater(LIMITS.steps);
+    await this.#labelLater(LIMITS2.steps);
     return this.why(target, value);
   }
-  async #labelLater(steps, signal) {
+  async #labelLater(steps, signal, end = Infinity) {
     if (this.explained === null || this.explained?.after) return;
     const clock = new Clock(this.opts.window || globalThis);
     this.explained = void 0;
-    const p = this.#labelled(this.source, void 0, clock);
+    const p = within(end, () => this.#labelled(this.source, void 0, clock));
     try {
-      if (p) p.after = await settle(clock, { steps, until: Date.now() + LIMITS.look, signal });
+      if (p) p.after = await settle(clock, { steps, until: Math.min(Date.now() + LIMITS2.look, end), signal });
     } finally {
       p?.dispose();
       clock.stop();
@@ -11041,31 +12522,47 @@ var Program = class _Program {
     if (!out) return this.#no(this.why(target, value) || { kind: "gone", reason: "That output no longer exists." });
     if (same(out.value, value) || show(out.value) === String(value)) return { ok: true, unchanged: true, source: this.source, program: this, choices: [], also: [] };
     const unknown = { kind: "unknown", reason: typeof out.value === "boolean" ? "This is a yes/no answer, so there is no single number to change." : "This did not come from a number or text in your code that Backwrite can find." };
-    if (!out.node) yield { labels: true };
-    if (!out.node) return this.#no(this.why(target, value) || unknown);
-    const { list: list2, reason, kind, lockedOut } = this.options(target, value);
-    if (!list2.length) yield { labels: true };
-    if (!list2.length) return this.#no(lockedOut ? lockedReason(this.source, lockedOut) : this.#cause(kind, target, value) || (reason ? { reason, kind } : out.blind ? unknown : { kind: "none", reason: "No single number or text in your code can make this say that." }));
-    const mode = this.opts.choose;
-    if (mode === "ask" && pick === void 0 && list2.length > 1) return { ok: false, ask: true, reason: "More than one change would work. Pick one.", choices: list2, source: this.source, program: this };
-    const tries = pick !== void 0 ? [list2[pick]] : typeof mode === "function" ? [mode(list2)].filter(Boolean) : list2.slice(0, 8);
-    const before = this.#snapshot();
-    let why2 = "", because = null;
-    const until = Date.now() + 2500;
+    const { goals, list: list2, reason, kind, lockedOut, silly, where } = out.node ? this.options(target, value) : { goals: [], list: [] }, mode = this.opts.choose;
+    if (!list2.length) {
+      const ran2 = { n: 0 }, found2 = !lockedOut && !silly && mode === void 0 && !/^(date|number)$/.test(kind) && (yield* this.#guess(out, value, goals, [], ran2));
+      if (found2) return found2;
+      const near2 = out.node && !lockedOut && !reason && !out.blind && (yield* this.#nearest(out, value, ran2)), back2 = ran2.n ? yield { back: true } : this;
+      yield { labels: true };
+      const because2 = !out.node ? this.why(target, value) || unknown : lockedOut ? lockedReason(this.source, lockedOut) : (!silly || unwritten(out.node)) && this.#cause(kind, target, value) || (reason ? { reason, kind, ...where && { where } } : out.blind ? unknown : { kind: "none", reason: near2 || "No single number or text in your code can make this say that." });
+      return { ...this.#no(/^(several|none|unknown)$/.test(because2.kind) && !because2.sure && this.#home(out, value, ran2) || because2), program: back2 };
+    }
+    if (mode === "ask" && pick === void 0 && (list2.length > 1 || list2[0].works)) return { ok: false, ask: true, reason: list2.length > 1 ? "More than one change would work. Pick one." : "Only a number inside a formula could do this. Pick it if that is what you mean.", choices: list2, source: this.source, program: this };
+    const tries = pick !== void 0 ? [list2[pick]] : typeof mode === "function" ? [mode(list2)].filter(Boolean) : list2.filter((c, i2) => !c.works && list2.findIndex((o) => o.start === c.start && o.text === c.text) === i2).slice(0, 8), last = list2.find((c) => c.works), formula = () => {
+      const { silly: silly2, ...no } = this.#silly("works", last);
+      return { ...no, choices: list2 };
+    };
+    if (!tries.length && last) {
+      yield { labels: true };
+      return this.#no(this.#cause("formula", target, value) || formula());
+    }
+    const before = this.#snapshot(), tried = [], ran = { n: 0 };
+    let why2 = "", because = null, fails = null, broke = null;
+    const until2 = Date.now() + 2500;
     for (const c of tries) {
-      if (Date.now() > until) {
-        yield { from: this, source: this.source };
-        return this.#no({ kind: "slow", reason: SAYS.slow });
+      if (Date.now() > until2 || late()) {
+        const back2 = yield { back: true };
+        return { ...this.#no({ kind: "slow", reason: SAYS.slow }), program: back2 };
       }
       let edit = c, p, ok = false, key = out.key;
-      for (let round = 0; round < 4 && edit && (!round || Date.now() < until); round++) {
+      for (let round = 0; round < 4 && edit && (!round || Date.now() < until2); round++) {
         const source2 = splice(round ? p.source : this.source, edit);
         try {
           p = yield { from: round ? p : this, source: source2 };
-        } catch {
+        } catch (e) {
+          if (!round) tried.push({ c, error: String(e?.message ?? e) });
           break;
         }
-        if (p.error) break;
+        if (!round) tried.push(this.#seen(c, p, out));
+        if (p.error) {
+          broke ||= { c, p };
+          if (!this.error) fails ||= failed(this.source, c, p.error);
+          break;
+        }
         const now = p.find(out.key);
         if (this.#matches(now, value)) {
           ok = true;
@@ -11100,11 +12597,131 @@ var Program = class _Program {
         return { id: l.id, label: l.label, start: l.start, end: l.end, before: e.before, after: l.raw };
       }) } : {} }, choices: list2, chosen: list2.indexOf(c), close, also, key, moved: key !== out.key };
     }
-    for (const c of why2 || because ? [] : tries.slice(0, 3)) if (Date.now() < until && (because = attempt4(() => this.#flip(c, (q) => this.#matches(q.find(out.key), value))))) break;
-    const back = yield { from: this, source: this.source };
-    if (!because && !why2 && tries.every((c) => c.guess)) because = this.why(target, value);
+    const found = !why2 && !because && mode === void 0 && pick === void 0 && (yield* this.#guess(out, value, goals, list2, ran));
+    if (found) return found;
+    for (const c of why2 || because ? [] : tries.slice(0, 3)) if (Date.now() < until2 && !late() && (because = attempt6(() => this.#flip(c, (q) => this.#matches(q.find(out.key), value))))) break;
+    const slow = late(), back = yield { back: true };
+    if (!because && !why2 && !slow && this.opts.held?.()) {
+      for (const c of tries.slice(0, 3)) if (attempt6(() => this.#matches(this.#labelled(splice(this.source, c), void 0, void 0, true)?.find(out.key), value))) {
+        because = { kind: "saved", where: place(this.source, c), reason: `Changing ${nameLit(this.source, c.lit)} would do that, but this page has saved a copy of it, and shows what it saved instead of what the code says.` };
+        break;
+      }
+    }
+    if (!because && !why2 && broke && !tries.every((c) => c.guess)) because = { kind: "moved", where: place(this.source, broke.c), reason: `Changing ${nameLit(this.source, broke.c.lit)} to ${broke.c.text} makes the program fail: \u201C${broke.p.error.message}\u201D.` };
+    if (!because && !why2 && tries.every((c) => c.guess)) because = this.#home(out, value, ran) || this.why(target, value);
+    if (!because && !why2) {
+      const w = this.why(target, value);
+      because = w?.sure ? w : fails;
+    }
+    if (!because && !why2 && last) because = formula();
     if (because) return { ok: false, ...because, source: this.source, program: back };
-    return { ok: false, kind: why2 ? "unsafe" : "moved", reason: why2 || "Changing the code to do that would also move something this output depends on, so it cannot reach that value.", source: this.source, program: back };
+    if (!why2 && slow) return { ok: false, kind: "slow", reason: SAYS.slow, source: this.source, program: back };
+    return { ok: false, kind: why2 ? "unsafe" : "moved", reason: why2 || attempt6(() => whyNot(out.node, out.value, value, tried, (l) => nameLit(this.source, l))) || "Changing the code to do that would also move something this output depends on, so it cannot reach that value.", source: this.source, program: back };
+  }
+  /** Changes that the trail doesn't lead to. Each is only a guess: it counts when the whole output then reads exactly as asked, and nothing else is lost. */
+  *#guess(out, value, goals, list2, ran) {
+    const old = String(out.value), text = String(value), before = this.#snapshot(), locked = this.opts.locked || (() => false), until2 = Date.now() + 1200, done = new Set(list2.map((c) => c.start + ":" + c.text));
+    if (out.late && !this.clock || old === text || old.length > 5e3 || this.took > 250) return null;
+    const honest = (c) => {
+      try {
+        return !never(c, out.node) && !works(c, out.node);
+      } catch {
+        return false;
+      }
+    };
+    const change2 = (lit, to) => ({ lit, start: lit.start, end: lit.end, text: textFor(to, lit), from: lit.value, to, kind: "text" });
+    let cost = this.took;
+    const run2 = function* (c, home) {
+      if (Date.now() + cost > until2 || late()) return null;
+      const t = Date.now();
+      ran.n++;
+      try {
+        const p = yield { from: this, source: splice(this.source, c) };
+        if (home) ran.home ||= this.#seen(c, p, out);
+        return p.error ? null : p;
+      } catch {
+        return null;
+      } finally {
+        cost = Math.max(cost, Date.now() - t);
+      }
+    }.bind(this);
+    const attemptOne = function* (c, home) {
+      const key = c.start + ":" + c.text;
+      if (done.has(key) || locked(c.lit)) return null;
+      done.add(key);
+      const p = yield* run2(c, home), now = p?.find(out.key);
+      if (!now || show(now.value) !== text) return null;
+      const after = p.#snapshot();
+      if (!intact(before, after) || (yield { check: p })) return null;
+      const lit = p.lits[c.lit.id], also = [...after].filter(([k, v]) => k !== out.key && before.get(k) !== v).map(([k, v]) => ({ key: k, from: before.get(k), to: v }));
+      c = { ...c, label: c.lit.label, role: c.lit.role, before: c.lit.raw };
+      return { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw }, choices: [c, ...list2], chosen: 0, close: false, also, key: out.key, moved: false };
+    }.bind(this);
+    const inPlace = new Set(out.node ? flat(out.node).filter((p) => p.t === "lit").map((p) => p.id) : []);
+    if (typeof out.value === "string") {
+      for (const [l, to] of homes(this.lits.filter((l2) => !inPlace.has(l2.id)), old, text)) {
+        const r = yield* attemptOne(change2(l, to), true);
+        if (r) return r;
+      }
+      const more = out.node && attempt6(() => {
+        const goals2 = follow(out.node, text, textGoals);
+        return this.solve(goals2, out.node).list.filter((c) => !c.more?.length && !fakes(c, c.goal) && honest(c));
+      }) || [];
+      for (const c of more.slice(0, 5)) {
+        const r = yield* attemptOne(c);
+        if (r) return r;
+      }
+    }
+    const read3 = reader(old, text), want = read3(text);
+    const feeds = [...new Set(goals.map((g) => g.num).filter(Boolean))].slice(0, 2).flatMap((num2) => leaves(num2).filter((l) => l.t === "lit").map((leaf) => {
+      const lit = this.lits[leaf.id];
+      return { kind: "number", leaf, lit, from: leaf.v, role: lit.role, num: num2 };
+    }));
+    if (Number.isFinite(want) && Number.isFinite(read3(old))) for (const c of feeds.filter((c2, i2) => chosen(c2) && !fakes(c2, c2.num) && honest(c2) && feeds.findIndex((o) => o.lit === c2.lit) === i2).slice(0, 4)) {
+      const h = hunt2(c.from, read3(old), want);
+      let s = h.next();
+      while (!s.done && Date.now() < until2) {
+        const p = yield* run2(editFor(c.leaf, s.value, this.lits)), now = p?.find(out.key);
+        s = h.next(now ? read3(now.value) : NaN);
+      }
+      if (s.done && s.value !== null) {
+        const r = yield* attemptOne(editFor(c.leaf, s.value, this.lits));
+        if (r) return r;
+      }
+    }
+    if (typeof out.value === "string") for (const { lit, probe, solve } of letters2(this.lits, old, text)) {
+      if (locked(lit)) continue;
+      const p = yield* run2(change2(lit, probe)), to = solve(p?.find(out.key)?.value), r = to && (yield* attemptOne(change2(lit, to)));
+      if (r) return r;
+    }
+    return null;
+  }
+  /** Nothing makes this number exactly, but something may come very close. Then say how close. */
+  *#nearest(out, value, ran) {
+    const n = out.node, t = typeof out.value === "number" ? typeof value === "number" ? value : typedNumber(value) : NaN;
+    if (!n || !Number.isFinite(t)) return null;
+    for (const e of [1e-12, 1e-9, 1e-7]) {
+      const c = attempt6(() => this.solve([{ num: n, target: t, accept: (x) => Math.abs(x - t) <= e * Math.max(1, Math.abs(t)) }], n).list[0]);
+      if (!c) continue;
+      let says2;
+      try {
+        ran.n++;
+        const p = yield { from: this, source: splice(this.source, c) };
+        if (!p.error) says2 = p.find(out.key)?.value;
+      } catch {
+      }
+      return typeof says2 === "number" && says2 !== out.value && Math.abs(says2 - t) <= 1e-6 * Math.max(1, Math.abs(t)) ? whyNot(n, out.value, t, [{ c, says: says2 }], (l) => nameLit(this.source, l)) : null;
+    }
+    return null;
+  }
+  /** The same words are written in the code, but changing them there showed something else. */
+  #home(out, value, { home }) {
+    const reason = home && String(home.says) !== String(out.value) && attempt6(() => whyNot(out.node, out.value, value, [home], (l) => nameLit(this.source, l)));
+    return reason ? { kind: "moved", reason } : null;
+  }
+  /** What a try showed, for `whyNot`. */
+  #seen(c, p, out) {
+    return { c, turns: p.phase.ticks !== this.phase.ticks, count: p.outputs.size !== this.outputs.size, ...p.error ? { error: String(p.error.message) } : { says: p.find(out.key)?.value } };
   }
   #no(because) {
     return { ok: false, ...because, source: this.source, program: this };
@@ -11113,13 +12730,15 @@ var Program = class _Program {
     return new Map([...this.outputs].map(([k, o]) => [k, show(o.value)]));
   }
 };
-var attempt4 = (f) => {
+var failed = (source2, c, e) => c.kind === "number" && !c.more?.length && !/^Stopped/.test(e.message) ? { kind: "moved", where: place(source2, c.lit), reason: `Changing ${nameLit(source2, c.lit)} to ${String(c.text).slice(0, 40)} would do it, but then the program stops: ${String(e.message).replace(/\.$/, "").slice(0, 120)}.` } : null;
+var attempt6 = (f) => {
   try {
     return f();
   } catch {
     return null;
   }
 };
+var MUCH = "This number takes more steps to work out than Backwrite can follow, such as a very long sum, so it can't find what to change.";
 function firstUse(ast, name) {
   let at2 = null;
   (function walk3(n) {
@@ -11132,8 +12751,8 @@ function firstUse(ast, name) {
   })(ast);
   return at2;
 }
-function run(source2, opts = {}, clock, most) {
-  const p = new Program(source2, opts, clock, most);
+function run(source2, opts = {}, clock, most2) {
+  const p = new Program(source2, opts, clock, most2);
   p.syncLogs = p.logs.slice();
   return p;
 }
@@ -11147,7 +12766,7 @@ var memo = (f) => {
     return m.get(x);
   };
 };
-var within2 = (a, b) => a.start >= b.start && a.end <= b.end;
+var within4 = (a, b) => a.start >= b.start && a.end <= b.end;
 var plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 var listsOf = memo((p) => {
   const src = p.source, out = [];
@@ -11196,7 +12815,7 @@ var listsOf = memo((p) => {
   }
   return out.sort((x, y) => x.end - x.start - (y.end - y.start));
 });
-var homes = memo((p) => {
+var homes2 = memo((p) => {
   const lists = listsOf(p), seen = /* @__PURE__ */ new Map();
   return (pos) => {
     if (!seen.has(pos)) seen.set(pos, lists.flatMap((l) => {
@@ -11207,9 +12826,9 @@ var homes = memo((p) => {
     return seen.get(pos);
   };
 });
-function trail(p, root) {
-  const order = [], seen = /* @__PURE__ */ new Set(), stack = [[root, 0]], count = /* @__PURE__ */ new Map([[root, 1]]), out = /* @__PURE__ */ new Map();
-  if (!(root instanceof N)) return out;
+function trail2(p, root2) {
+  const order = [], seen = /* @__PURE__ */ new Set(), stack = [[root2, 0]], count2 = /* @__PURE__ */ new Map([[root2, 1]]), out = /* @__PURE__ */ new Map();
+  if (!(root2 instanceof N)) return out;
   const lines = new Map(listsOf(p).filter((l) => l.kind === "lines").map((l) => [l.lit, l]));
   while (stack.length) {
     const top = stack[stack.length - 1], [n, i2] = top;
@@ -11231,10 +12850,10 @@ function trail(p, root) {
   for (const n of order.reverse()) {
     let from2 = n.t === "sub" ? n.src : null;
     while (from2?.t === "cat" && from2.parts.length === 1) from2 = from2.parts[0];
-    const c = count.get(n), table = from2?.t === "lit" && lines.get(from2.id);
+    const c = count2.get(n), table2 = from2?.t === "lit" && lines.get(from2.id);
     if (!c) continue;
-    if (table) {
-      for (const e of table.els) if (e.vs < n.e && e.ve > n.s) add(e.start, c);
+    if (table2) {
+      for (const e of table2.els) if (e.vs < n.e && e.ve > n.s) add(e.start, c);
       continue;
     }
     if (n.t === "lit") {
@@ -11242,21 +12861,21 @@ function trail(p, root) {
       if (l) l.els.forEach((e) => add(e.start, c));
       else add(p.lits[n.id].start, c);
     }
-    for (const k of kids4(n)) count.set(k, Math.min((count.get(k) || 0) + c, 1e9));
+    for (const k of kids4(n)) count2.set(k, Math.min((count2.get(k) || 0) + c, 1e9));
   }
   return out;
 }
 var mask = (s) => String(s).replace(/[-+]?\d[\d.,]*/g, "#").replace(/\s+/g, " ").trim();
 var rootOf = (p) => p.opts.root;
-var pathOf = (el, root) => {
+var pathOf = (el, root2) => {
   const path = [];
-  for (; el !== root; el = el.parentNode) {
+  for (; el !== root2; el = el.parentNode) {
     if (!el?.parentNode) return null;
     path.unshift([...el.parentNode.children].indexOf(el));
   }
   return path;
 };
-var follow = (path, root) => path.reduce((e, i2) => e?.children[i2], root);
+var follow2 = (path, root2) => path.reduce((e, i2) => e?.children[i2], root2);
 var RULE = /^(br|hr|script|style)$/i;
 function look2(p, where) {
   const items = [];
@@ -11265,9 +12884,9 @@ function look2(p, where) {
     items.push(x);
     return x;
   };
-  const rooted = (n) => trail(p, n).size > 0;
+  const rooted = (n) => trail2(p, n).size > 0;
   const feed = (x, node, plain2) => {
-    for (const [pos, c] of trail(p, node)) {
+    for (const [pos, c] of trail2(p, node)) {
       x.uses.set(pos, (x.uses.get(pos) || 0) + c);
       if (!plain2) x.text.add(pos);
     }
@@ -11288,7 +12907,7 @@ function look2(p, where) {
     });
   }
   if (where.kind === "page") {
-    const box = follow(where.path, rootOf(p));
+    const box = follow2(where.path, rootOf(p));
     if (!box) return null;
     const byEl = /* @__PURE__ */ new Map(), latest = /* @__PURE__ */ new Map();
     for (const el of box.children) if (!RULE.test(el.localName)) byEl.set(el, item(el.localName, { el }));
@@ -11307,7 +12926,7 @@ function look2(p, where) {
       while (t = w.nextNode()) if (!latest.get(t)?.has("textundefined") && !latest.get(t.parentNode)?.has("textundefined")) x.free += mask(t.data) + " ";
     }
   }
-  const home = homes(p), owners = /* @__PURE__ */ new Map(), litAt = new Map(p.lits.map((l) => [l.start, l]));
+  const home = homes2(p), owners = /* @__PURE__ */ new Map(), litAt = new Map(p.lits.map((l) => [l.start, l]));
   for (const x of items) {
     x.by = /* @__PURE__ */ new Map();
     x.shape = /* @__PURE__ */ new Set();
@@ -11361,10 +12980,10 @@ function look2(p, where) {
 }
 function levels(p, target) {
   if (target?.nodeType) {
-    const root = rootOf(p), out2 = [];
+    const root2 = rootOf(p), out2 = [];
     let e = target.nodeType === 1 ? target : target.parentNode;
-    if (!root || !root.contains(e)) return null;
-    for (; e !== root; e = e.parentNode) if (!/^(td|th)$/.test(e.localName)) out2.push({ where: { kind: "page", path: pathOf(e.parentNode, root) }, el: e });
+    if (!root2 || !root2.contains(e)) return null;
+    for (; e !== root2; e = e.parentNode) if (!/^(td|th)$/.test(e.localName)) out2.push({ where: { kind: "page", path: pathOf(e.parentNode, root2) }, el: e });
     return out2.map((l) => ({ where: l.where, is: (x) => x.el === l.el }));
   }
   const o = p.find(target);
@@ -11389,14 +13008,14 @@ function candidates(p, target) {
       const own4 = v.own(list2), k = own4[i2];
       if (k === -2 && !out.length) why2 = `This depends on several rows${list2.name ? " of " + list2.name : ""}, so it is not clear which one you mean.`;
       if (k < 0 || list2.record || v.deco(list2)) continue;
-      const apart = (l) => !within2(l, list2) && !within2(list2, l) && !v.deco(l);
+      const apart = (l) => !within4(l, list2) && !within4(list2, l) && !v.deco(l);
       let group = v.items.map((_, j) => j).filter((j) => own4[j] === k);
       if (v.lists.some((l) => apart(l) && new Set(group.map((j) => v.own(l)[j]).filter((x) => x >= 0)).size > 1)) {
         if (!out.length) why2 = "This is made from two lists crossed with each other, so removing a row from either would change other items too.";
         continue;
       }
       out.push({ where, i: i2, list: list2, k, group, with: [] });
-      const pals = v.lists.filter((l) => l !== list2 && l.kind === list2.kind && l.els.length === list2.els.length && !within2(l, list2) && !within2(list2, l) && inStep(v, list2, l));
+      const pals = v.lists.filter((l) => l !== list2 && l.kind === list2.kind && l.els.length === list2.els.length && !within4(l, list2) && !within4(list2, l) && inStep(v, list2, l));
       for (const set of /* @__PURE__ */ new Set([pals.filter((l) => !v.deco(l)), pals])) if (set.length) out.push({ where, i: i2, list: list2, k, with: set, group: v.items.map((_, j) => j).filter((j) => [list2, ...set].some((l) => v.own(l)[j] === k)) });
     }
   }
@@ -11481,26 +13100,26 @@ function rewrite2(src, c, act) {
     spans2.sort((a, b) => a[0] - b[0]);
     for (const [s, e] of [...spans2].reverse()) out = out.slice(0, s) + out.slice(e);
   } else {
-    const all = lists.flatMap((l) => {
+    const all2 = lists.flatMap((l) => {
       const { put, skip } = inserts(src, l, c.k);
       return put.map(([at2, text], i2) => ({ at: at2, text, skip: i2 === put.length - 1 ? skip : -1 }));
     }).sort((a, b) => a.at - b.at);
     let add = 0;
-    for (const { at: at2, text, skip } of all) {
+    for (const { at: at2, text, skip } of all2) {
       spans2.push([at2 + add, at2 + add + text.length]);
       if (skip >= 0) gone.add(at2 + add + skip);
       add += text.length;
     }
-    for (const { at: at2, text } of [...all].reverse()) out = out.slice(0, at2) + text + out.slice(at2);
+    for (const { at: at2, text } of [...all2].reverse()) out = out.slice(0, at2) + text + out.slice(at2);
   }
   return { source: out, gone, toLong: (pos) => {
     for (const [s, e] of spans2) if (pos >= s) pos += e - s;
     return pos;
   } };
 }
-var visible = (p) => rootOf(p) ? rootOf(p).innerHTML : p.logs.join("\n") + [...p.outputs.values()].filter((o) => o.kind === "return").map((o) => o.value).join("\n");
-var broken = (p) => visible(p).match(/\b(undefined|NaN)\b|Infinity/g) || [];
-function compare(long, i2, group, gone, short, toLong, rows, primary) {
+var visible2 = (p) => rootOf(p) ? rootOf(p).innerHTML : p.logs.join("\n") + [...p.outputs.values()].filter((o) => o.kind === "return").map((o) => o.value).join("\n");
+var broken = (p) => visible2(p).match(/\b(undefined|NaN)\b|Infinity/g) || [];
+function compare(long, i2, group, gone, short2, toLong, rows, primary) {
   const ownersOf = (v, map) => v.items.map((_, j) => {
     const m = /* @__PURE__ */ new Map();
     for (const l of v.lists) if (!v.deco(l)) {
@@ -11509,11 +13128,11 @@ function compare(long, i2, group, gone, short, toLong, rows, primary) {
     }
     return m;
   });
-  const id2 = (x) => x, A = ownersOf(long, id2), B = ownersOf(short, toLong);
+  const id2 = (x) => x, A = ownersOf(long, id2), B = ownersOf(short2, toLong);
   const shape = (x, map) => [...x.shape].map(map).sort((a, b) => a - b).join();
-  const sa = long.items.map((x) => shape(x, id2)), sb = short.items.map((x) => shape(x, toLong));
+  const sa = long.items.map((x) => shape(x, id2)), sb = short2.items.map((x) => shape(x, toLong));
   const same2 = (a, b) => {
-    const x = long.items[a], y = short.items[b];
+    const x = long.items[a], y = short2.items[b];
     if (x.tag !== y.tag || x.free !== y.free) return false;
     if (!A[a].size) return sa[a] === sb[b];
     for (const [l, e] of A[a]) if (B[b].get(l) !== e) return false;
@@ -11525,26 +13144,26 @@ function compare(long, i2, group, gone, short, toLong, rows, primary) {
     const to = /* @__PURE__ */ new Set();
     for (const b of at2) {
       if (a === i2 || loose(a)) to.add(b);
-      if (a !== i2 && b < short.items.length && same2(a, b)) to.add(b + 1);
+      if (a !== i2 && b < short2.items.length && same2(a, b)) to.add(b + 1);
     }
     at2 = to;
   }
-  const count = (v, f) => {
+  const count2 = (v, f) => {
     const m = /* @__PURE__ */ new Map();
     v.items.forEach((x, j) => f(j) && m.set(x.tag, (m.get(x.tag) || 0) + 1));
     return m;
   };
-  const all = count(long, () => true), left = count(short, () => true), mine = count(long, (j) => group.includes(j)), idle = count(long, (j) => !group.includes(j) && loose(j));
-  const extra2 = rows === 1 && [...at2].some((b) => B.slice(b).every((m, j) => !m.size && !(short.items[b + j].tag === long.items[i2].tag && sb[b + j] === sa[i2])));
-  if (!at2.has(short.items.length) && !extra2) return false;
-  for (const [tag, n] of all) if (n - (left.get(tag) || 0) > (mine.get(tag) || 0) + Math.ceil((idle.get(tag) || 0) / rows)) return false;
+  const all2 = count2(long, () => true), left2 = count2(short2, () => true), mine = count2(long, (j) => group.includes(j)), idle = count2(long, (j) => !group.includes(j) && loose(j));
+  const extra2 = rows === 1 && [...at2].some((b) => B.slice(b).every((m, j) => !m.size && !(short2.items[b + j].tag === long.items[i2].tag && sb[b + j] === sa[i2])));
+  if (!at2.has(short2.items.length) && !extra2) return false;
+  for (const [tag, n] of all2) if (n - (left2.get(tag) || 0) > (mine.get(tag) || 0) + Math.ceil((idle.get(tag) || 0) / rows)) return false;
   return true;
 }
 function offstage(p, source2) {
   const o = p.opts, quiet = { ...o, console: void 0 };
   if (!o.root || !o.plainGlobals) return run(source2, quiet);
   const { __html, ...globals } = o.plainGlobals(), body = globals.document.body;
-  return run(source2, { ...quiet, globals: { ...o.globals, ...globals }, reset: void 0, html: void 0, root: o.root === o.root.ownerDocument.body ? body : body.firstElementChild });
+  return run(source2, { ...quiet, globals: { ...o.globals, ...globals }, reset: void 0, ran: void 0, page: void 0, html: void 0, root: o.root === o.root.ownerDocument.body ? body : body.firstElementChild });
 }
 var verb = { remove: "Removing", duplicate: "Duplicating" };
 var snap2 = (p, c) => ({ view: look2(p, c.where), bad: broken(p) });
@@ -11562,19 +13181,19 @@ function judge(was, q, c, act, w) {
   }
   const twin = (l) => l.els.findIndex((e) => w.gone.has(e.start)), lists = after.lists.filter((l) => twin(l) >= 0);
   const group = after.items.map((_, j) => j).filter((j) => lists.some((l) => after.own(l)[j] === twin(l)));
-  const chosen = before.items[c.i], shape = [...chosen.shape].map(w.toLong).sort().join();
+  const chosen2 = before.items[c.i], shape = [...chosen2.shape].map(w.toLong).sort().join();
   const from2 = c.list.els[c.k].start, main = lists.find((l) => l.start === w.toLong(c.list.start));
   const rel = (x, l, s) => (x.by.get(l) || []).map(([pos]) => pos - s).sort().join();
   const i2 = main ? group.find((j) => {
     const x = after.items[j];
-    return x.tag === chosen.tag && [...x.shape].sort().join() === shape && rel({ by: /* @__PURE__ */ new Map([[main, (x.by.get(main) || []).filter((e) => e[1] === twin(main))]]) }, main, main.els[twin(main)].start) === rel({ by: /* @__PURE__ */ new Map([[c.list, chosen.by.get(c.list).filter((e) => e[1] === c.k)]]) }, c.list, from2);
+    return x.tag === chosen2.tag && [...x.shape].sort().join() === shape && rel({ by: /* @__PURE__ */ new Map([[main, (x.by.get(main) || []).filter((e) => e[1] === twin(main))]]) }, main, main.els[twin(main)].start) === rel({ by: /* @__PURE__ */ new Map([[c.list, chosen2.by.get(c.list).filter((e) => e[1] === c.k)]]) }, c.list, from2);
   }) : void 0;
   if (i2 === void 0) return "The copy would not show up in the output.";
   c.made = after.items[i2];
   return compare(after, i2, group, w.gone, before, w.toLong, rows + 1, main) ? null : "Duplicating that row would change other items too, not just add one.";
 }
-function attempt5(p, c, act) {
-  const lits = p.lits.filter((l) => [c.list, ...c.with].some((x) => within2(l, x.els[c.k])));
+function attempt7(p, c, act) {
+  const lits = p.lits.filter((l) => [c.list, ...c.with].some((x) => within4(l, x.els[c.k])));
   if (act === "remove" && lits.some((l) => p.opts.locked?.(l))) return { why: "Something in this row is locked." };
   const w = rewrite2(p.source, c, act);
   let q;
@@ -11587,19 +13206,19 @@ function attempt5(p, c, act) {
   q.dispose();
   return why2 ? { why: why2 } : { w };
 }
-function around2(p, c) {
+function around3(p, c) {
   const row = c.list.els[c.k], here = look2(p, c.where), own4 = here.own(c.list), uses = (x) => [...x.keys()].some((pos) => pos >= row.start && pos < row.end);
-  const spots2 = new Set(outside(p, c.where).filter((o) => uses(trail(p, o.node))).map((o) => o.el || o.key));
+  const spots2 = new Set(outside(p, c.where).filter((o) => uses(trail2(p, o.node))).map((o) => o.el || o.key));
   const totals = here.items.filter((x, j) => !c.group.includes(j) && own4[j] === -2 && uses(x.uses));
   return spots2.size + totals.length;
 }
 function outside(p, where) {
-  const box = where.kind === "page" && follow(where.path, rootOf(p));
+  const box = where.kind === "page" && follow2(where.path, rootOf(p));
   return [...p.outputs.values()].filter((o) => o.node && (o.el ? o.el.isConnected && !(box && box !== o.el && box.contains(o.el)) : where.kind !== o.kind));
 }
 function shown2(p, where, start, gone, map = (x) => x) {
   return outside(p, where).filter((o) => o.kind === "text" || o.kind === "log").map((o) => {
-    const s = new Set([...trail(p, o.node).keys()].flatMap((pos) => homes(p)(pos).filter(([l]) => map(l.start) === start).map(([l, k]) => map(l.els[k].start))));
+    const s = new Set([...trail2(p, o.node).keys()].flatMap((pos) => homes2(p)(pos).filter(([l]) => map(l.start) === start).map(([l, k]) => map(l.els[k].start))));
     return s.size === 1 ? [...s][0] : null;
   }).filter((x) => x !== null && !gone.has(x)).sort((a, b) => a - b).join();
 }
@@ -11612,7 +13231,7 @@ Program.prototype.item = function(target, act) {
   const { out, why: why2 } = candidates(this, target);
   let reason = null;
   for (const a of act ? [act] : ["remove", "duplicate"]) for (const c of out.slice(0, 12)) {
-    const r = attempt5(this, c, a);
+    const r = attempt7(this, c, a);
     if (r.w) return { ok: true, program: this, target, row: c, ...tell(this, c), els: c.group.map((j) => look2(this, c.where).items[j].el).filter(Boolean) };
     if (!reason || /other items/.test(r.why) && !/other items/.test(reason)) reason = r.why;
   }
@@ -11624,10 +13243,10 @@ function change(p, target, act) {
     it = p.item(target?.row ? target.target : target, act);
     if (!it.ok) return it;
   }
-  const c = it.row, r = attempt5(p, c, act);
+  const c = it.row, r = attempt7(p, c, act);
   if (r.why) return refuse(p, r.why);
   const { w } = r, info = [c.list, ...c.with].map((list2) => tell(p, { ...c, list: list2 }));
-  const was = snap2(p, c), long = act === "remove" ? (x) => x : w.toLong, start = long(c.list.start), also = around2(p, c), had = shown2(p, c.where, start, w.gone, long);
+  const was = snap2(p, c), long = act === "remove" ? (x) => x : w.toLong, start = long(c.list.start), also = around3(p, c), had = shown2(p, c.where, start, w.gone, long);
   const q = p.rerun(w.source), bad = judge(was, q, c, act, w) || ((m) => m && `Refused: tracing this program changes how it behaves (${m}).`)(q.mismatch());
   if (bad) {
     q.dispose();
@@ -11647,25 +13266,25 @@ Program.prototype.duplicate = function(target) {
 };
 
 // src/select.js
-function selection({ win, doc, root, opts, finish, typing, busy = () => false, program }) {
+function selection({ win, doc, root: root2, opts, finish, typing, busy = () => false, program }) {
   let now = null, press = null, boxes = [];
   const color = opts.color || "#e8590c";
   const path = (el) => {
     const p = [];
-    for (; el && el !== root; el = el.parentNode) p.unshift([...el.parentNode?.children || []].indexOf(el));
+    for (; el && el !== root2; el = el.parentNode) p.unshift([...el.parentNode?.children || []].indexOf(el));
     return el ? p : null;
   };
-  const follow2 = (p) => p.reduce((e, i2) => e?.children[i2], root);
+  const follow3 = (p) => p.reduce((e, i2) => e?.children[i2], root2);
   const middle = (r) => [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
   function draw() {
     let rects = now ? now.els.filter((e) => e.isConnected).map((e) => e.getBoundingClientRect()) : [];
     if (rects.length > 1) {
-      const all = { left: Math.min(...rects.map((r) => r.left)), top: Math.min(...rects.map((r) => r.top)), right: Math.max(...rects.map((r) => r.right)), bottom: Math.max(...rects.map((r) => r.bottom)) };
-      const near = [...now.els[0].parentNode.children].filter((e) => !now.els.includes(e) && now.els.some((m) => m.localName === e.localName));
-      if (!near.some((e) => {
+      const all2 = { left: Math.min(...rects.map((r) => r.left)), top: Math.min(...rects.map((r) => r.top)), right: Math.max(...rects.map((r) => r.right)), bottom: Math.max(...rects.map((r) => r.bottom)) };
+      const near2 = [...now.els[0].parentNode.children].filter((e) => !now.els.includes(e) && now.els.some((m) => m.localName === e.localName));
+      if (!near2.some((e) => {
         const [x, y] = middle(e.getBoundingClientRect());
-        return x > all.left && x < all.right && y > all.top && y < all.bottom;
-      })) rects = [all];
+        return x > all2.left && x < all2.right && y > all2.top && y < all2.bottom;
+      })) rects = [all2];
     }
     while (boxes.length > rects.length) boxes.pop().remove();
     rects.forEach((r, i2) => {
@@ -11691,7 +13310,7 @@ function selection({ win, doc, root, opts, finish, typing, busy = () => false, p
   }
   const clear = () => set(null);
   function select(el, quiet) {
-    if (!el || !root.contains(el) || el === root) {
+    if (!el || !root2.contains(el) || el === root2) {
       clear();
       return null;
     }
@@ -11703,7 +13322,7 @@ function selection({ win, doc, root, opts, finish, typing, busy = () => false, p
   }
   function refresh() {
     if (!now || now.el.isConnected) return;
-    const el = follow2(now.path), q = now.quiet;
+    const el = follow3(now.path), q = now.quiet;
     now = null;
     if (el) select(el, q);
     if (!now) {
@@ -11716,21 +13335,21 @@ function selection({ win, doc, root, opts, finish, typing, busy = () => false, p
     const from2 = program().source, r = now.item ? program()[kind](now.item) : { ok: false, reason: now.reason };
     if (r.ok) set(null);
     finish(r, { from: from2, structure: r.structure, also: r.also || 0, changes: [] });
-    if (r.ok && kind === "duplicate" && r.at) select(follow2(r.at));
+    if (r.ok && kind === "duplicate" && r.at) select(follow3(r.at));
     return r;
   }
-  function next2(step = 1) {
+  function next2(step2 = 1) {
     refresh();
-    const all = [...root.querySelectorAll("*")], mine = now ? now.els : [];
+    const all2 = [...root2.querySelectorAll("*")], mine = now ? now.els : [];
     const inMine = (e) => mine.some((m) => m === e || m.contains(e) || e.contains(m));
-    let i2 = now ? step > 0 ? Math.max(...mine.map((m) => all.indexOf(m))) : Math.min(...mine.map((m) => all.indexOf(m))) : step > 0 ? -1 : all.length;
+    let i2 = now ? step2 > 0 ? Math.max(...mine.map((m) => all2.indexOf(m))) : Math.min(...mine.map((m) => all2.indexOf(m))) : step2 > 0 ? -1 : all2.length;
     for (let n = 0; n < 400; n++) {
-      i2 += step;
-      if (i2 < 0 || i2 >= all.length) break;
-      if (inMine(all[i2])) continue;
-      const item = program().item(all[i2]);
+      i2 += step2;
+      if (i2 < 0 || i2 >= all2.length) break;
+      if (inMine(all2[i2])) continue;
+      const item = program().item(all2[i2]);
       if (item.ok && !item.els.some((e) => mine.includes(e))) {
-        set({ el: all[i2], path: path(all[i2]), els: item.els, item });
+        set({ el: all2[i2], path: path(all2[i2]), els: item.els, item });
         item.els[0]?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
         draw();
         return item;
@@ -11781,11 +13400,80 @@ function selection({ win, doc, root, opts, finish, typing, busy = () => false, p
   } };
 }
 
+// src/saved.js
+var NAMES3 = ["localStorage", "sessionStorage"];
+var REACHED = /\.\s*(local|session)Storage\b|\[\s*['"`](local|session)Storage/;
+function storage(entries = []) {
+  const m = new Map(entries), text = (x) => String(u(x));
+  const api = { getItem: (k) => m.get(text(k)) ?? null, setItem: (k, v) => {
+    m.set(text(k), text(v));
+  }, removeItem: (k) => {
+    m.delete(text(k));
+  }, clear: () => m.clear(), key: (i2) => [...m.keys()][u(i2)] ?? null };
+  const own4 = (k) => typeof k === "string" && !(k in api) && k !== "length";
+  return new Proxy(Object.create({}, Object.fromEntries(Object.entries(api).map(([k, value]) => [k, { value, writable: true, configurable: true }]))), {
+    get: (t, k) => k === "length" ? m.size : own4(k) && m.has(k) ? m.get(k) : Reflect.get(t, k),
+    set: (t, k, v) => own4(k) ? (m.set(k, text(v)), true) : Reflect.set(t, k, v),
+    has: (t, k) => own4(k) && m.has(k) || k === "length" || Reflect.has(t, k),
+    deleteProperty: (t, k) => own4(k) ? (m.delete(k), true) : Reflect.deleteProperty(t, k),
+    ownKeys: () => [...m.keys()],
+    getOwnPropertyDescriptor: (t, k) => own4(k) && m.has(k) ? { value: m.get(k), writable: true, enumerable: true, configurable: true } : void 0
+  });
+}
+var read2 = (s) => {
+  const m = /* @__PURE__ */ new Map();
+  for (let i2 = 0; i2 < s.length; i2++) {
+    const k = s.key(i2);
+    m.set(k, s.getItem(k));
+  }
+  return m;
+};
+function savedData(win) {
+  const all2 = NAMES3.map((name) => {
+    try {
+      const s = win[name];
+      return s && typeof s.key === "function" ? { name, s, before: /* @__PURE__ */ new Map(), after: null } : null;
+    } catch {
+      return null;
+    }
+  }).filter(Boolean);
+  let on = false;
+  const each = (f) => {
+    for (const x of all2) try {
+      f(x);
+    } catch {
+    }
+  };
+  return {
+    /** Before a run: take back what the last one saved by itself. */
+    rewind: (source2) => each((x) => {
+      if (!(on = /Storage\b/.test(source2)) && !x.after) return;
+      const now = read2(x.s);
+      if (x.after) for (const k of /* @__PURE__ */ new Set([...x.before.keys(), ...x.after.keys()])) {
+        const was = x.before.get(k), left2 = x.after.get(k);
+        if (left2 !== was && now.get(k) === left2) was === void 0 ? x.s.removeItem(k) : x.s.setItem(k, was);
+      }
+      x.before = read2(x.s);
+      x.after = null;
+    }),
+    /** After a run: remember what it saved. */
+    note: () => on && each((x) => {
+      x.after = read2(x.s);
+    }),
+    /** Was anything there before the last run? */
+    get held() {
+      return all2.some((x) => x.before.size > 0);
+    },
+    /** Stand-ins holding what was saved before the last run, or nothing. */
+    copies: (empty3) => Object.fromEntries(all2.map((x) => [x.name, storage(empty3 ? [] : x.before)]))
+  };
+}
+
 // src/live.js
 var SVG = "http://www.w3.org/2000/svg";
-var MEASURES = /getBoundingClientRect|getComputedStyle|(client|offset|scroll)(Width|Height|Left|Top)|innerWidth|innerHeight|getBBox|localStorage|measureText/;
+var MEASURES = /getBoundingClientRect|getComputedStyle|(client|offset|scroll)(Width|Height|Left|Top)|innerWidth|innerHeight|getBBox|measureText/;
 var GEOMETRY = /^([xy][12]?|c[xy]|r[xy]?|width|height|left|top|right|bottom|transform)$/;
-var OUTSIDE = /localStorage|sessionStorage|indexedDB|\.cookie|\b(window|self|globalThis|parent|top|frames|defaultView)\s*(\?\.|\.|\[)\s*['"`]?document/;
+var OUTSIDE = /indexedDB|\.cookie|\b(window|self|globalThis|parent|top|frames|defaultView)\s*(\?\.|\.|\[)\s*['"`]?document/;
 function numberIn(n) {
   if (!(n instanceof N)) return null;
   if (typeof n.v === "number") return { num: n, unit: "" };
@@ -11801,36 +13489,42 @@ function translateIn(n) {
   return nums.length === 2 ? nums : null;
 }
 function live(source2, opts = {}) {
-  const win = opts.window || window, doc = win.document, root = opts.root || doc.body;
-  const first = root.innerHTML, headCount = doc.head.childNodes.length, bodyAttrs = [...doc.body.attributes].map((a) => [a.name, a.value]);
+  const win = opts.window || window, doc = win.document, root2 = opts.root || doc.body;
+  const first = root2.innerHTML, headCount = doc.head.childNodes.length, bodyAttrs = [...doc.body.attributes].map((a) => [a.name, a.value]);
+  const saved = savedData(win);
+  let was = null;
   let lastHover = null, program = null, drag = null, offer = null, box, input = null, dead = false, busy = null;
   const ids = (d) => Object.fromEntries([...d.querySelectorAll("[id]")].filter((e) => /^[a-zA-Z_$][\w$]*$/.test(e.id)).map((e) => [e.id, e]));
   const runOpts = {
     window: win,
-    root,
+    root: root2,
     choose: opts.choose,
     locked: opts.locked,
     maxLoops: opts.maxLoops,
     console: opts.console,
-    reset() {
-      root.innerHTML = first;
+    reset(source3) {
+      saved.rewind(source3);
+      root2.innerHTML = first;
       while (doc.head.childNodes.length > headCount) doc.head.lastChild.remove();
       for (const a of [...doc.body.attributes]) doc.body.removeAttribute(a.name);
       for (const [k, v] of bodyAttrs) doc.body.setAttribute(k, v);
     },
-    html: () => root.innerHTML,
-    skipCheck: (s) => MEASURES.test(s),
-    noExplain: (s) => OUTSIDE.test(s),
-    plainGlobals() {
+    page: () => first,
+    ran: saved.note,
+    held: () => saved.held,
+    html: () => root2.innerHTML,
+    skipCheck: (s) => MEASURES.test(s) || REACHED.test(s),
+    noExplain: (s) => OUTSIDE.test(s) || REACHED.test(s),
+    plainGlobals(empty3) {
       const d = doc.implementation.createHTMLDocument("");
       let r = d.body;
-      if (root !== doc.body) {
-        r = d.createElement(root.tagName);
-        for (const a of root.attributes) r.setAttribute(a.name, a.value);
+      if (root2 !== doc.body) {
+        r = d.createElement(root2.tagName);
+        for (const a of root2.attributes) r.setAttribute(a.name, a.value);
         d.body.append(r);
       }
       r.innerHTML = first;
-      return { document: d, ...ids(d), __html: () => r.innerHTML };
+      return { document: d, ...ids(d), ...saved.copies(empty3), __html: () => r.innerHTML };
     }
   };
   const giveUp = () => {
@@ -11947,9 +13641,9 @@ function live(source2, opts = {}) {
       return el.getBoundingClientRect();
     };
     const slopes = (o, n) => {
-      const st = el.style, v = n.num.v, step = n.unit && n.unit !== "px" ? Math.abs(v) * 0.1 || 1 : 8, css = el.getAttribute("style"), attr = el.getAttribute(o.name);
+      const st = el.style, v = n.num.v, step2 = n.unit && n.unit !== "px" ? Math.abs(v) * 0.1 || 1 : 8, css = el.getAttribute("style"), attr = el.getAttribute(o.name);
       let moved = null;
-      for (const d of [step, -step]) {
+      for (const d of [step2, -step2]) {
         st.setProperty("transition", "none", "important");
         st.setProperty("animation", "none", "important");
         const a = el.getBoundingClientRect(), to = v + d + (n.unit || "");
@@ -11980,8 +13674,8 @@ function live(source2, opts = {}) {
     }
     const t = get("transform", "style");
     if (t && translateIn(t.node)) for (const [i2, axis] of ["x", "y"].entries()) found.push({ axis, edge: axis === "x" ? "left" : "top", sign: 1, tol: 0.5, key: t.key, build: (p) => translateIn(latest(p, t.key))?.[i2], toLocal: local2 });
-    const near = (h) => Math.abs((h.axis === "x" ? x : y) - r[h.edge]) <= 7;
-    const resize = found.filter((h) => h.size && near(h) && found.some((o) => o.axis === h.axis && !o.size));
+    const near2 = (h) => Math.abs((h.axis === "x" ? x : y) - r[h.edge]) <= 7;
+    const resize = found.filter((h) => h.size && near2(h) && found.some((o) => o.axis === h.axis && !o.size));
     if (resize.length) return resize;
     list2.push(...found.filter((h) => !h.size || !found.some((o) => o.axis === h.axis && !o.size)));
     return list2;
@@ -12003,9 +13697,9 @@ function live(source2, opts = {}) {
     return best;
   }
   function stuckAt(el, x, y) {
-    const all = [...outs(), ...blind()];
-    for (let e = el, i2 = 0; e && e.nodeType === 1 && e !== root && i2 < 6; e = e.parentNode, i2++) {
-      const hs = all.some((o) => o.el === e && o.kind !== "text") ? handles(e, x, y, all) : [];
+    const all2 = [...outs(), ...blind()];
+    for (let e = el, i2 = 0; e && e.nodeType === 1 && e !== root2 && i2 < 6; e = e.parentNode, i2++) {
+      const hs = all2.some((o) => o.el === e && o.kind !== "text") ? handles(e, x, y, all2) : [];
       if (hs.length) return hs;
     }
     return null;
@@ -12014,7 +13708,7 @@ function live(source2, opts = {}) {
     if (because) opts.onEdit?.({ ok: false, ...because, source: program.source, changes: [], choices: [], also: 0, commit: true });
   }
   function shapeAt(el, x, y) {
-    for (let e = el, i2 = 0; e && e.nodeType === 1 && e !== root && i2 < 6; e = e.parentNode, i2++) {
+    for (let e = el, i2 = 0; e && e.nodeType === 1 && e !== root2 && i2 < 6; e = e.parentNode, i2++) {
       if (outs().some((o) => o.el === e && o.kind !== "text")) {
         const g = grips(e, x, y);
         if (g.x || g.y) return { el: e, g, r: e.getBoundingClientRect() };
@@ -12070,13 +13764,13 @@ function live(source2, opts = {}) {
   }
   function later(key, value, o, from2) {
     const mine = busy = { stopped: false };
-    return mine.done = program.editLater(key, value, { pick: o?.pick, was: o?.was, signal: mine }).catch((e) => {
+    return mine.done = program.editLater(key, value, { pick: o?.pick, was: o?.was, out: o?.out, signal: mine }).catch((e) => {
       opts.onError?.(e);
       return { ok: false, kind: "unsafe", reason: "This edit could not be checked, so nothing was changed.", source: from2, program: mine.stopped ? program : program.rerun(from2) };
     }).then((r) => {
       if (mine.stopped) return null;
       busy = null;
-      return finish(r, { key, value, from: from2 });
+      return finish(r, { key: r.asked ?? key, value, from: from2 });
     });
   }
   function openText(o) {
@@ -12086,8 +13780,8 @@ function live(source2, opts = {}) {
     input.setAttribute("data-backwrite", "");
     input.setAttribute("aria-label", "Edit this output");
     input.value = shown3;
-    const size2 = parseFloat(cs.fontSize) * (host.namespaceURI === SVG ? host.getScreenCTM?.()?.d || 1 : 1), left = r.left - 7;
-    input.style.cssText = `position:fixed;z-index:2147483647;box-sizing:border-box;left:${left}px;top:${r.top - 4}px;height:${r.height + 8}px;width:${Math.min(Math.max(r.width + 40, 70), Math.max(win.innerWidth - left - 4, 70))}px;font:${cs.fontStyle} ${cs.fontWeight} ${size2}px ${cs.fontFamily};letter-spacing:${cs.letterSpacing};color:#111;background:#fff;border:2px solid ${opts.color || "#e8590c"};border-radius:5px;padding:0 5px;outline:none;margin:0`;
+    const size2 = parseFloat(cs.fontSize) * (host.namespaceURI === SVG ? host.getScreenCTM?.()?.d || 1 : 1), left2 = r.left - 7;
+    input.style.cssText = `position:fixed;z-index:2147483647;box-sizing:border-box;left:${left2}px;top:${r.top - 4}px;height:${r.height + 8}px;width:${Math.min(Math.max(r.width + 40, 70), Math.max(win.innerWidth - left2 - 4, 70))}px;font:${cs.fontStyle} ${cs.fontWeight} ${size2}px ${cs.fontFamily};letter-spacing:${cs.letterSpacing};color:#111;background:#fff;border:2px solid ${opts.color || "#e8590c"};border-radius:5px;padding:0 5px;outline:none;margin:0`;
     doc.documentElement.append(input);
     input.focus();
     const m = shown3.match(/-?\d[\d,. ]*\d|\d/);
@@ -12100,7 +13794,7 @@ function live(source2, opts = {}) {
       const v = input.value;
       input.remove();
       input = null;
-      if (save && v !== shown3) edit(o.key, lead + v + tail, { el: o.el, was: text });
+      if (save && v !== shown3) edit(o.key, lead + v + tail, { el: o.el, was: text, out: o });
     };
     input.addEventListener("keydown", (e) => {
       e.stopPropagation();
@@ -12109,6 +13803,17 @@ function live(source2, opts = {}) {
     });
     input.addEventListener("blur", () => close(true));
     hide();
+  }
+  function given(e) {
+    if (e.target.closest?.("a,button,input,select,textarea,label,summary,option,[onclick],[role=button],[tabindex],[contenteditable]") || win.getComputedStyle(e.target).cursor === "pointer") return false;
+    const t = [...e.target.childNodes].find((n) => n.nodeType === 3 && n.data.trim() && inside2(rectOf({ el: n }), e.clientX, e.clientY));
+    if (!t) return false;
+    if (was === null) {
+      const d = doc.implementation.createHTMLDocument("");
+      d.body.innerHTML = first;
+      was = d.body.textContent;
+    }
+    return was.includes(t.data.trim());
   }
   const ours = (e) => e.target.closest?.("[data-backwrite]");
   function down(e) {
@@ -12119,6 +13824,7 @@ function live(source2, opts = {}) {
     if (!text && !shape) {
       const flat2 = textAt(e.target, e.clientX, e.clientY, blind()), hs = stuckAt(e.target, e.clientX, e.clientY);
       if (flat2 || hs) drag = { x: e.clientX, y: e.clientY, flat: flat2, hs };
+      else if (e.isTrusted !== false && given(e)) drag = { x: e.clientX, y: e.clientY, html: true };
       return;
     }
     drag = { x: e.clientX, y: e.clientY, text, shape, base: program, on: null, from: program.source, id: e.pointerId };
@@ -12132,7 +13838,7 @@ function live(source2, opts = {}) {
   }
   function move(e) {
     if (busy) return;
-    if (!drag || drag.flat || drag.hs) return hover(e);
+    if (!drag || drag.flat || drag.hs || drag.html) return hover(e);
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.on) {
       if (Math.hypot(dx, dy) < 4 || !drag.shape) return;
@@ -12171,8 +13877,8 @@ function live(source2, opts = {}) {
   function swung(h, d) {
     const el = program.outputs.get(h.key)?.el;
     if (!el?.isConnected || drag.on.length > 1) return false;
-    const was = middle(drag.shape.r), now = middle(el.getBoundingClientRect()), k = h.axis === "x" ? "y" : "x";
-    return Math.abs(now[k] - was[k]) > Math.max(20, 1.5 * Math.abs(d));
+    const was2 = middle(drag.shape.r), now = middle(el.getBoundingClientRect()), k = h.axis === "x" ? "y" : "x";
+    return Math.abs(now[k] - was2[k]) > Math.max(20, 1.5 * Math.abs(d));
   }
   function pull(dx, dy, tries = 0) {
     const { base, on: on2 } = drag;
@@ -12221,14 +13927,14 @@ function live(source2, opts = {}) {
         return pull(dx, dy);
       }
     }
-    const off = on2.map((h) => h.size && goals.find((g) => g.h === h).target === 0 ? 0 : lag(h, dx, dy)), swing = on2.some((h) => swung(h, h.axis === "x" ? dx : dy)), far = swing || off.some((d) => Math.abs(d) > 2);
+    const off2 = on2.map((h) => h.size && goals.find((g) => g.h === h).target === 0 ? 0 : lag(h, dx, dy)), swing = on2.some((h) => swung(h, h.axis === "x" ? dx : dy)), far = swing || off2.some((d) => Math.abs(d) > 2);
     drag.off = far;
-    const left = Math.max(...off.map(Math.abs)), better = !tries || left < drag.left - 0.5;
-    drag.left = left;
+    const left2 = Math.max(...off2.map(Math.abs)), better = !tries || left2 < drag.left - 0.5;
+    drag.left = left2;
     if (far && !swing && better && tries < 5) {
       on2.forEach((h, i2) => {
-        const want = h.axis === "x" ? dx : dy, asked = want + h.more, went = want - off[i2], gain = asked / went;
-        h.more = Math.abs(went) > 1 && gain > 0.05 && gain < 50 ? want * gain - want : h.more + off[i2];
+        const want = h.axis === "x" ? dx : dy, asked = want + h.more, went = want - off2[i2], gain = asked / went;
+        h.more = Math.abs(went) > 1 && gain > 0.05 && gain < 50 ? want * gain - want : h.more + off2[i2];
       });
       return pull(dx, dy, tries + 1);
     }
@@ -12254,10 +13960,10 @@ function live(source2, opts = {}) {
   };
   function settle2(p, goals) {
     for (let i2 = 0; i2 < 4 && !p.error; i2++) {
-      const off = goals.find((g) => g.leaf.t === "lit" && missed(p, g));
-      if (!off) break;
-      const n = off.h.build(p), leaf = n instanceof N && leaves(n).find((l) => l.t === "lit" && l.id === off.leaf.id);
-      const x = leaf && solveLeaf(n, leaf, off.target, (v) => Math.abs(v - off.target) <= off.h.tol);
+      const off2 = goals.find((g) => g.leaf.t === "lit" && missed(p, g));
+      if (!off2) break;
+      const n = off2.h.build(p), leaf = n instanceof N && leaves(n).find((l) => l.t === "lit" && l.id === off2.leaf.id);
+      const x = leaf && solveLeaf(n, leaf, off2.target, (v) => Math.abs(v - off2.target) <= off2.h.tol);
       const e = x != null && x !== false && editFor(leaf, x, p.lits);
       if (!e) {
         p.dispose();
@@ -12295,20 +14001,20 @@ function live(source2, opts = {}) {
     opts.onEdit?.({ ok: true, source: program.source, changes, choices: [], also: 0, drag: true, ...info });
   }
   function rivals({ h, leaf, target }, { base, shape }, max) {
-    const all = base.solve([{ num: h.node, target, accept: (x) => Math.abs(x - target) <= h.tol }], h.node).list;
-    const used = all.find((c) => c.leaf === leaf || leaf.t === "lit" && c.leaf.t === "lit" && c.leaf.id === leaf.id);
+    const all2 = base.solve([{ num: h.node, target, accept: (x) => Math.abs(x - target) <= h.tol }], h.node).list;
+    const used = all2.find((c) => c.leaf === leaf || leaf.t === "lit" && c.leaf.t === "lit" && c.leaf.id === leaf.id);
     if (!used) return [];
     const parts = [...base.outputs.values()].filter((o) => o.el === shape.el && o.node && GEOMETRY.test(o.name)).flatMap((o) => translateIn(o.node) || numberIn(o.node)?.num || []);
     const cost = (c) => c.score - spread(c), small = (c) => (!c.label || c.label.endsWith("]")) && c.role !== "formula" && Number.isInteger(c.from) && Math.abs(c.from) < 10;
     const bare2 = (c) => c.role === "formula";
-    const good = all.filter((c) => c !== used && cost(c) < (bare2(c) ? 6 : 5) && !(small(c) && !Number.isInteger(c.to)) && parts.every((n) => Math.abs(replay(n, c.leaf, c.to) - replay(n, used.leaf, used.to)) <= h.tol * 3));
+    const good = all2.filter((c) => c !== used && cost(c) < (bare2(c) ? 6 : 5) && !(small(c) && !Number.isInteger(c.to)) && parts.every((n) => Math.abs(replay(n, c.leaf, c.to) - replay(n, used.leaf, used.to)) <= h.tol * 3));
     const best = [...good.filter((c) => !bare2(c)), ...good.filter((c) => bare2(c) && cost(c) < 5)];
     return [used, ...(best.length ? best : good).slice(0, max)];
   }
   function present(asking) {
-    const two = offer.sides.filter((s) => s.c).length > 1, open2 = asking ? [offer.ask[0]] : offer.sides;
+    const two2 = offer.sides.filter((s) => s.c).length > 1, open2 = asking ? [offer.ask[0]] : offer.sides;
     offer.shown = open2.flatMap((side) => side.list.filter((c) => asking || c !== side.c).map((c) => ({ side, c })));
-    const choices = offer.shown.map(({ side, c }) => ({ ...brief(c, offer.base.source), ...two && { axis: side.h.axis } }));
+    const choices = offer.shown.map(({ side, c }) => ({ ...brief(c, offer.base.source), ...two2 && { axis: side.h.axis } }));
     if (asking) opts.onEdit?.({ ok: false, ask: true, reason: "More than one change would work. Pick one.", source: program.source, changes: [], choices, also: 0, commit: false, drag: true, from: offer.base.source });
     else tell2(offer.sides.map((s) => (s.c || s.h).lit), { commit: true, from: offer.base.source, choices, chosen: -1, stuck: offer.stuck, ...offer.stuck && offer.why });
   }
@@ -12348,12 +14054,18 @@ function live(source2, opts = {}) {
   }
   function up(e) {
     if (!drag) return;
+    if (drag.html) {
+      const far = Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
+      drag = null;
+      if (e.type === "pointerup" && far < 4) explain({ kind: "html", reason: "This text is written in the HTML, not in this code, so there is nothing here to change." });
+      return;
+    }
     if (drag.flat || drag.hs) {
       const { flat: flat2, hs } = drag, dx = e.clientX - drag.x, dy = e.clientY - drag.y, far = Math.hypot(dx, dy);
       drag = null;
       if (e.type !== "pointerup") return;
       if (flat2 && far < 4) return program.late ? void program.whyLater(flat2.key).then((b) => {
-        if (!busy && !dead) explain(b);
+        if (!busy && !dead) explain(b || flat2.used && { kind: "late", reason: SAYS.used });
       }) : explain(program.why(flat2.key));
       return hs && far >= 6 && explain(whyStill(hs, dx, dy));
     }
@@ -12365,10 +14077,10 @@ function live(source2, opts = {}) {
       win.cancelAnimationFrame(drag.frame);
       if (e.type === "pointerup") pull(...drag.next);
     }
-    const why2 = drag.moved && drag.stuck && stuckWhy(drag), short = drag.moved && drag.stuck && !drag.off && why2?.kind !== "limit" && drag.on.some((h) => Math.abs(lag(h, ...drag.next)) > 4);
-    if (drag.moved && (drag.off || short)) {
+    const why2 = drag.moved && drag.stuck && stuckWhy(drag), short2 = drag.moved && drag.stuck && !drag.off && why2?.kind !== "limit" && drag.on.some((h) => Math.abs(lag(h, ...drag.next)) > 4);
+    if (drag.moved && (drag.off || short2)) {
       program = program.rerun(drag.from);
-      opts.onEdit?.({ ok: false, kind: "layout", reason: "The page would not let this shape follow the pointer, so nothing was changed.", ...short && why2, source: program.source, changes: [], choices: [], also: 0, commit: true });
+      opts.onEdit?.({ ok: false, kind: "layout", reason: "The page would not let this shape follow the pointer, so nothing was changed.", ...short2 && why2, source: program.source, changes: [], choices: [], also: 0, commit: true });
     } else if (drag.moved) {
       const bad = program.mismatch();
       if (bad) {
@@ -12384,7 +14096,10 @@ function live(source2, opts = {}) {
     }
     const text = !drag.on && e.type === "pointerup" && drag.text;
     drag = null;
-    if (text && text.el.isConnected) openText(text);
+    if (!text) return;
+    const now = text.el.isConnected ? text : outs().find((o) => o.kind === "text" && o.key === text.key) || textAt(e.target, e.clientX, e.clientY);
+    if (now) openText(now);
+    else explain({ kind: "moving", reason: SAYS.moving });
   }
   function whyStill(hs, dx, dy) {
     const axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y", h = hs.find((h2) => h2.axis === axis);
@@ -12420,7 +14135,7 @@ function live(source2, opts = {}) {
   start(source2);
   for (const [k, f] of on) doc.addEventListener(k, f, { passive: false, capture: true });
   doc.documentElement.addEventListener("pointerleave", leave);
-  const picker2 = selection({ win, doc, root, opts, finish, typing: () => input, busy: () => !!busy, program: () => program });
+  const picker2 = selection({ win, doc, root: root2, opts, finish, typing: () => input, busy: () => !!busy, program: () => program });
   return {
     get program() {
       return program;
