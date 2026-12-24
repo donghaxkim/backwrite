@@ -40,7 +40,7 @@ test('locked numbers stay', async () => {
 })
 test('other programs: an orbit, an easing, and one that is typed in', async () => {
   await preset('Orbit'); assert.ok(await drag(60, [25, 25], true) < 1.5); assert.match(await said(), /planet|sun/)
-  await preset('Easing'); assert.ok(await drag(40, [60, 0], true) < 1.5); assert.match(await said(), /up or down/)
+  await preset('Easing'); assert.ok(await drag((await p.evaluate(() => window.look())).frame, [60, 0], true) < 1.5); assert.match(await said(), /up or down/)
   // A square is taken anywhere on it.
   await preset('Easing'); { const a = await p.evaluate(() => window.moment(2, window.look().frame)), x = a.x + 12 * a.scale, y = a.y + 9 * a.scale; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 20, y, { steps: 4 }); await p.mouse.move(x + 40 * a.scale, y, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(60); await idle(p); const n = await p.evaluate(() => window.moment(2, window.look().frame)); assert.ok(Math.abs(n.x - a.x - 40 * a.scale) < 2 * a.scale, `${n.x - a.x}`) }
   await p.click('nav >> text=Your own code'); await idle(p)
