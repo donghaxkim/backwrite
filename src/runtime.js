@@ -5,11 +5,12 @@ import { keepJson } from './json.js'
 import { createEdge, shy, twins } from './edge.js'
 import { dateOps, trackDates } from './dates.js'
 import { createNames } from './names.js'
+import { LOST, TURNS, begin, count, trail, watch } from './budget.js'
 import { cutOf, note, rejoined, shownText, unpadded } from './whole.js'
 
-/** A traced value: `v` is the plain value; the rest says how it was made. */
+/** A traced value: `v` is the plain value; the rest says how it was made. `d` is how many steps lie under it at most (see budget.js). */
 export class N {
-  constructor(t, v) { this.t = t; this.v = v }
+  constructor(t, v) { this.t = t; this.v = v; this.d = 0 }
   valueOf() { return this.v }
   toString() { return String(this.v) }
   toJSON() { return N.hold ? N.hold(this) : this.v }
@@ -18,9 +19,10 @@ export class N {
   [Symbol.iterator]() { if (typeof this.v !== 'string') throw new TypeError(this.v + ' is not iterable'); return chars(this)[Symbol.iterator]() }
 }
 const chars = x => { let at = 0; return Array.from(x.v, c => slice(x, at, at += c.length)) }
-export const u = x => x instanceof N ? x.v : x
-export const mk = (t, v, props) => Object.assign(new N(t, v), props)
-export const K = v => mk('k', v)
+export const u = x => typeof x === 'object' && x instanceof N ? x.v : x
+const most = list => { let d = 0; for (const x of list) if (x instanceof N && x.d > d) d = x.d; return d }
+export const mk = (t, v, props) => { const n = Object.assign(new N(t, v), props); if (props) n.d = props.args ? most(props.args) + 1 : props.parts ? most(props.parts) : (props.num || props.str || props.src)?.d || 0; return n }
+export const K = v => new N('k', v)
 const isObj = x => x !== null && (typeof x === 'object' || typeof x === 'function') && !(x instanceof N)
 /** Proxies made by the program: they look like what they wrap, but can't be cloned. */
 export const wraps = new WeakSet()
@@ -39,15 +41,37 @@ const COMPARE = {
 for (const k of ['abs', 'round', 'floor', 'ceil', 'trunc', 'sqrt', 'cbrt', 'exp', 'expm1', 'log', 'log2', 'log10', 'log1p', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sinh', 'cosh', 'tanh', 'hypot', 'sign', 'fround']) OPS[k] = Math[k]
 Object.assign(OPS, dateOps())
 
-export const op = (name, ...args) => args.some(a => a instanceof N) ? mk('op', OPS[name](...args.map(u)), { op: name, args: args.map(wrap) }) : OPS[name](...args)
+/** A step with one or two inputs. There are millions of these, so they are small, and their list of inputs is only made when asked for. */
+class Step extends N {
+  constructor(op, v, a, b, d, one, by) { super('op', v); this.d = d; this.op = op; this.a = a; this.b = b; this.one = one; this.by = by; this.list = null }
+  get args() { return this.list === null ? this.list = this.one ? [wrap(this.a)] : [wrap(this.a), wrap(this.b)] : this.list }
+  set args(l) { this.list = l }
+}
+/** The value is right, but how it was made is not kept. */
+const lost = v => { const n = new N('k', v); n.d = LOST; return n }
+function step(name, v, a, b, one, by) {
+  count()
+  const x = a instanceof N ? a.d : 0, y = b instanceof N ? b.d : 0, d = (x > y ? x : y) + 1
+  return d > trail.deep ? lost(v) : new Step(name, v, a, b, d, one, by)
+}
+export const op = (name, ...args) => {
+  const [a, b] = args
+  if (args.length === 1) return a instanceof N ? step(name, OPS[name](a.v), a, undefined, true) : OPS[name](a)
+  if (args.length === 2) return a instanceof N || b instanceof N ? step(name, OPS[name](u(a), u(b)), a, b, false) : OPS[name](a, b)
+  if (!args.some(a => a instanceof N)) return OPS[name](...args)
+  const n = mk('op', OPS[name](...args.map(u)), { op: name, args: args.map(wrap) })
+  count(); return n.d > trail.deep ? lost(n.v) : n
+}
 
 // ---- traced strings ----
-const fmt = (num, f, plain) => mk('fmt', f(num.v), { num, f, plain: !!plain })
+const fmt = (num, f, plain) => { const n = new N('fmt', f(num.v)); n.d = num.d; n.num = num; n.f = f; n.plain = !!plain; return n }
+const joined = (v, parts) => { const n = new N('cat', v); n.d = most(parts); n.parts = parts; return n }
+const cut = (v, src, s, e) => { const n = new N('sub', v); n.d = src.d; n.src = src; n.s = s; n.e = e; return n }
 export const str = x => !(x instanceof N) ? x : typeof x.v === 'number' ? fmt(x, String, true) : typeof x.v === 'string' ? x : mk(x.t, String(x.v), { o: x.o })
 export function cat(parts) {
   const ps = parts.map(p => p instanceof N ? str(p) : K(String(p)))
   let v = ''; for (const p of ps) v += p.v // joined this way, a long text built bit by bit is not copied each time
-  const n = mk('cat', v, { parts: ps }); if (ps.some(p => p.holds)) n.holds = true
+  const n = joined(v, ps); if (ps.some(p => p.holds)) n.holds = true
   return n
 }
 /** All leaf pieces of a joined string, in order. */
@@ -75,11 +99,11 @@ export function slice(n, s, e) {
       const p = ps[lo], at = n.starts[lo], a = Math.max(s - at, 0), b = Math.min(e - at, p.v.length)
       if (a < b) got.push(slice(p, a, b))
     }
-    if (n.holds) return cutOf(n, s, mk('cat', n.v.slice(s, e), { parts: got }))
-    return got.length === 1 ? got[0] : mk('cat', n.v.slice(s, e), { parts: got })
+    if (n.holds) return cutOf(n, s, joined(n.v.slice(s, e), got))
+    return got.length === 1 ? got[0] : joined(n.v.slice(s, e), got)
   }
-  if (n.t === 'sub') return mk('sub', n.v.slice(s, e), { src: n.src, s: n.s + s, e: n.s + e })
-  return mk('sub', n.v.slice(s, e), { src: n, s, e })
+  if (n.t === 'sub') return cut(n.v.slice(s, e), n.src, n.s + s, n.s + e)
+  return cut(n.v.slice(s, e), n, s, e)
 }
 export const parseNode = (n, f) => {
   const p = flat(n)
@@ -156,8 +180,12 @@ export function createRuntime(lits, opts = {}) {
   const blind = new Map(), carries = opts.carries || (x => x instanceof N)
   const outputs = new Map(), counts = new Map(), owner = new WeakMap(), last = new WeakMap(), cleanup = []
   const mine = new WeakMap(), nodes = new Array(lits.length)
-  const limit = opts.maxLoops ?? 2e6, most = opts.maxCalls ?? Infinity
-  const busy = () => { throw new Error('Stopped: it called its functions more than ' + most.toLocaleString('en-US') + ' times.') }
+  const limit = opts.maxLoops ?? TURNS, most = opts.maxCalls ?? Infinity, watched = watch()
+  /** Ends the program. It may catch the error itself, so it is noted as well. */
+  const stop = e => { phase.stopped ||= e; throw e }
+  const look = () => { try { watched.look() } catch (e) { stop(e) } }
+  begin(look)
+  const busy = () => { stop(new Error('Stopped: it called its functions more than ' + most.toLocaleString('en-US') + ' times.')) }
   let ticks = 0, seed = 0x2f6e2b1, superArgs = null
   const today = () => (opts.now ?? 1767225600000) + Math.floor(opts.clock?.now() ?? 0)
 
@@ -208,6 +236,7 @@ export function createRuntime(lits, opts = {}) {
   const raw = (self, a, s, f) => f.apply(items(self), a.map(cb))
   const AP = Array.prototype
   def(AP, 'push unshift splice concat slice map forEach reduce reduceRight flat flatMap reverse fill pop shift entries values at sort toSorted toReversed toSpliced with copyWithin', raw)
+  { const f = AP.push, old = special.get(f); special.set(f, (self, a, s) => a.length === 1 && typeof a[0] !== 'function' && Array.isArray(self) ? f.call(self, a[0]) : old(self, a, s, f)) }
   def(AP, 'filter find findIndex findLast findLastIndex some every', (self, a, s, f) => f.call(items(self), truthy(a[0]), a[1]))
   def(AP, 'includes indexOf lastIndexOf', (self, a, s, f) => { self = items(self); const l = new Array(self?.length >>> 0); for (let i = 0; i < l.length; i++) if (i in self) l[i] = u(self[i]); return f.apply(l, a.map(u)) })
   // An array inside itself is shown as nothing.
@@ -256,7 +285,7 @@ export function createRuntime(lits, opts = {}) {
   def(Promise, 'withResolvers', (self, a, s, f) => { const r = f.call(self); takes.add(r.resolve).add(r.reject); return r })
   def(Array, 'fromAsync', (self, a, s, f) => f.call(self, a[0], ...a.slice(1).map(cb)))
   def(Object.getPrototypeOf(async function* () {}).prototype, 'next return throw', raw)
-  def(Math, Object.getOwnPropertyNames(Math).filter(k => OPS[k]).join(' '), (self, a, s, f, k) => op(k, ...a.map(x => num(prim(x, 'number')))))
+  def(Math, Object.getOwnPropertyNames(Math).filter(k => OPS[k]).join(' '), (self, a, s, f, k) => a.length === 1 && typeof a[0] === 'number' ? f(a[0]) : op(k, ...a.map(x => typeof x === 'number' ? x : num(prim(x, 'number')))))
   def(Math, 'pow', (self, a) => rt.B('**', num(a[0]), num(a[1])))
   def(Math, 'random', () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 })
   def(Date, 'now', today)
@@ -291,7 +320,7 @@ export function createRuntime(lits, opts = {}) {
     if (!f) continue
     special.set(f, (self, a) => {
       phase.timers = true
-      const g = cb(a[0]), go = typeof g !== 'function' ? u(g) : function (...x) { ticks = 0; return g.apply(this, x) }, rest = [...a.slice(1, extra).map(u), ...a.slice(extra)]
+      const g = cb(a[0]), go = typeof g !== 'function' ? u(g) : function (...x) { ticks = 0; watched.fresh(); return g.apply(this, x) }, rest = [...a.slice(1, extra).map(u), ...a.slice(extra)]
       const id = own ? own[k](go, ...rest) : f.call(G, go, ...rest)
       if (!own) cleanup.push(() => G[clear]?.(id))
       return id
@@ -433,48 +462,85 @@ export function createRuntime(lits, opts = {}) {
   }
 
   // Counting up in a loop is one addition, not a chain of thousands.
-  const step = (x, d) => {
-    if (x instanceof N && x.by !== undefined) { const r = op('+', x.args[0], x.by + d); r.by = x.by + d; return r }
-    const r = op('+', x, d); if (r instanceof N && Number.isSafeInteger(x.v)) r.by = d
+  const more = (x, d) => {
+    if (!(x instanceof N)) return x + d
+    if (x.by !== undefined) return step('+', x.v + d, x instanceof Step ? x.a : x.args[0], x.by + d, false, x.by + d)
+    return step('+', x.v + d, x, d, false, Number.isSafeInteger(x.v) ? d : undefined)
+  }
+  /** An operator on anything but two numbers. */
+  function slow(o, a, b) {
+    const c = COMPARE[o]
+    if (c) {
+      const x = u(a), y = u(b)
+      if (o === 'in') names.see(y, a)
+      if (o === 'instanceof') return edge.lineage(() => c(x, y))
+      if (o === '===' || o === '!==' || o === 'in') return c(x, y)
+      const ox = isObj(x), oy = isObj(y)
+      if (!ox && !oy) return c(x, y)
+      if (o === '==' || o === '!=') return ox && oy || x == null || y == null ? c(x, y) : c(u(prim(x)), u(prim(y)))
+      return c(u(prim(x, 'number')), u(prim(y, 'number')))
+    }
+    if (isObj(a)) a = prim(a, o === '+' ? 'default' : 'number')
+    if (isObj(b)) b = prim(b, o === '+' ? 'default' : 'number')
+    if (!(a instanceof N) && !(b instanceof N)) return OPS[o](a, b)
+    const x = u(a), y = u(b)
+    if (typeof x === 'symbol' || typeof y === 'symbol') return OPS[o](x, y)
+    if (o === '+' && (typeof x === 'string' || typeof y === 'string')) return cat([a, b])
+    if (typeof x === 'bigint' || typeof y === 'bigint') return OPS[o](x, y)
+    return op(o, num(a), num(b))
+  }
+  /** A list, a record, or an instance of a class written in the program that has no built-in parent. */
+  const simple = o => {
+    if (typeof o !== 'object' || o === null) return false
+    const p = Object.getPrototypeOf(o)
+    if (p === AP) return Array.isArray(o)
+    if (p === OP) return !acts
+    if (p === lately) return true
+    let r = tame.get(p)
+    if (r === undefined) { r = p !== null; for (let q = p; r && q !== OP; q = Object.getPrototypeOf(q)) { const c = q && Object.getOwnPropertyDescriptor(q, 'constructor')?.value; r = typeof c === 'function' && ours(c) && c.prototype === q } if (acts) r = false; if (p !== null) tame.set(p, r) }
+    if (r) lately = p
     return r
   }
+  // A program may write objects that act like a part of a page.
+  const tame = new WeakMap(), OP = Object.prototype, acts = /cssText|nodeType/.test(opts.source); let lately = 0
+  const called = () => { if ((++phase.calls & 1023) === 0) look(); return phase.calls > most }
   const LOG = new Set(['log', 'info', 'warn', 'error', 'debug'])
   const rt = {
-    u, num: numeric, type: x => typeof u(x), t: x => !!u(x),
+    u, num: numeric, type: x => typeof u(x), t: x => typeof x === 'boolean' ? x : !!u(x),
     L: id => nodes[id] ||= mk('lit', lits[id].value, { id, tally: lits[id].tally }),
-    tick() { phase.ticks++; if (++ticks > limit) throw new Error('Stopped: a loop ran more than ' + limit.toLocaleString('en-US') + ' times.') },
+    tick() { phase.ticks++; if (++ticks > limit) stop(new Error('Stopped: a loop ran more than ' + limit.toLocaleString('en-US') + ' times.')); if ((ticks & 1023) === 0) look() },
     T: (ids, xs) => { const p = []; ids.forEach((id, i) => { p.push(rt.L(id)); if (i < xs.length) p.push(text(xs[i])) }); return cat(p) },
     B(o, a, b) {
-      const c = COMPARE[o]
-      if (c) {
-        const x = u(a), y = u(b)
-        if (o === 'in') names.see(y, a)
-        if (o === 'instanceof') return edge.lineage(() => c(x, y))
-        if (o === '===' || o === '!==' || o === 'in') return c(x, y)
-        const ox = isObj(x), oy = isObj(y)
-        if (!ox && !oy) return c(x, y)
-        if (o === '==' || o === '!=') return ox && oy || x == null || y == null ? c(x, y) : c(u(prim(x)), u(prim(y)))
-        return c(u(prim(x, 'number')), u(prim(y, 'number')))
+      const p = typeof a === 'number' ? a : typeof a === 'object' && a instanceof N ? a.v : undefined
+      if (typeof p === 'number') {
+        const q = typeof b === 'number' ? b : typeof b === 'object' && b instanceof N ? b.v : undefined
+        if (typeof q === 'number') {
+          let v
+          switch (o) {
+            case '+': v = p + q; break; case '-': v = p - q; break; case '*': v = p * q; break; case '/': v = p / q; break; case '%': v = p % q; break
+            case '<': return p < q; case '>': return p > q; case '<=': return p <= q; case '>=': return p >= q
+            case '===': case '==': return p === q; case '!==': case '!=': return p !== q; case 'in': case 'instanceof': return slow(o, a, b)
+            default: v = OPS[o](p, q)
+          }
+          return typeof a === 'number' && typeof b === 'number' ? v : step(o, v, a, b, false)
+        }
       }
-      if (isObj(a)) a = prim(a, o === '+' ? 'default' : 'number')
-      if (isObj(b)) b = prim(b, o === '+' ? 'default' : 'number')
-      if (!(a instanceof N) && !(b instanceof N)) return OPS[o](a, b)
-      const x = u(a), y = u(b)
-      if (typeof x === 'symbol' || typeof y === 'symbol') return OPS[o](x, y)
-      if (o === '+' && (typeof x === 'string' || typeof y === 'string')) return cat([a, b])
-      if (typeof x === 'bigint' || typeof y === 'bigint') return OPS[o](x, y)
-      return op(o, num(a), num(b))
+      return slow(o, a, b)
     },
     U(o, a) {
       if (isObj(a)) a = prim(a, 'number')
       if (!(a instanceof N)) return o === '-' ? -a : o === '+' ? +a : ~a
       return o === '+' ? num(a) : op(o === '-' ? 'neg' : '~', num(a))
     },
-    inc: (x, d) => typeof u(x) === 'bigint' ? u(x) + BigInt(d) : step(numeric(x), d),
+    inc: (x, d) => typeof x === 'number' ? x + d : typeof u(x) === 'bigint' ? u(x) + BigInt(d) : more(numeric(x), d),
     ref: (o, k) => ({ o, k, v: rt.get(o, k) }),
     upd(o, k, d, prefix, s) { const old = numeric(rt.get(o, k)), next = rt.inc(old, d); rt.set(o, k, next, s); return prefix ? next : old },
     opset: (r, o, x, s) => rt.set(r.o, r.k, rt.B(o, r.v, x), s),
+    /** Is this a list, where the way to a place in it doesn't matter? See dates.pick for when it does. */
+    list: o => Array.isArray(o) && !dates.any() && !edge.odd(o),
     get(o, k) {
+      // Lists and records remember nothing beside what is in them, so most reads end here.
+      if (typeof k !== 'object' && !edge.odd(o) && simple(o)) return o[k]
       const i = k; if (k instanceof N) { if (!(o instanceof N)) names.see(o, k); k = k.v }
       if (o instanceof N) { const i = typeof k === 'number' ? k : /^\d+$/.test(String(k)) ? +k : -1; return typeof o.v === 'string' && i >= 0 && i < o.v.length ? slice(o, i, i + 1) : o.v[k] }
       if (edge.odd(o)) return o[k]
@@ -486,6 +552,7 @@ export function createRuntime(lits, opts = {}) {
     },
     set(o, k, v, site) {
       const key = k; k = u(k)
+      if (typeof key !== 'object' && !edge.odd(o) && simple(o)) { if (typeof site !== 'number' || opts.sites?.[site]?.strict) o[k] = v; else loosely(o, k, v); return v }
       const put = typeof site !== 'number' || opts.sites?.[site]?.strict ? (o, k, v) => { o[k] = v } : loosely
       if (o instanceof N) { put(o.v, k, v); return v }
       if (edge.odd(o)) { put(o, k, v); return v }
@@ -504,7 +571,7 @@ export function createRuntime(lits, opts = {}) {
       return v
     },
     // A function of the program's own is called right here: one step less on the stack, so recursion can go deeper.
-    call: (f, a, s) => ++phase.calls > most ? busy() : mine.get(f) === true ? Reflect.apply(f, undefined, a) : invoke(f, undefined, a, s),
+    call: (f, a, s) => called() ? busy() : mine.get(f) === true ? Reflect.apply(f, undefined, a) : invoke(f, undefined, a, s),
     tag: (f, ids, raws, xs, s) => rt.call(f, [edge.strings(ids, raws), ...xs], s),
     tagm: (o, k, ids, raws, xs, s) => rt.callm(o, k, [edge.strings(ids, raws), ...xs], s),
     built: (x, a) => a.names ? names.gave(x, a) : edge.built(noted(x, a), a),
@@ -519,7 +586,7 @@ export function createRuntime(lits, opts = {}) {
     },
     callref: (r, a, s) => edge.odd(r.o) ? rt.sup(r.v, r.o, a, s) : rt.callm(r.o, r.k, a, s),
     callm(o, k, a, s) {
-      if (++phase.calls > most) busy()
+      if (called()) busy()
       k = u(k)
       const v = u(o)
       if (typeof v === 'string' || typeof v === 'number') return primitive(o, k, a, s)

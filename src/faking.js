@@ -9,6 +9,7 @@
 // someone chose (`let score = 100`). `let balance = 0` can't be told from an empty sum, so it is refused, and the reason
 // says what was lost. With nothing missing ranking decides, except that the 1 of a count (see tally.js) and the 0 that a sum
 // or a count starts from are never offered: what was added is the real source. "10 - attempts" stays open: someone chose the 10.
+import { LOST } from './budget.js'
 import { flat } from './runtime.js'
 import { kids, unwritten } from './solve.js'
 import { countedFrom, empty } from './tally.js'
@@ -52,7 +53,7 @@ export function belongsToLost(parts, d) {
   let at = 0
   for (const p of parts) {
     const a = at, b = at += p.v.length
-    if (p.t !== 'k') continue
+    if (p.t !== 'k' && !(p.num?.d >= LOST)) continue
     if (b === d.s && word.test(p.v[p.v.length - 1]) && word.test(d.mid[0]) || a === d.s && word.test(p.v[0]) && word.test(d.mid[d.mid.length - 1])) return true
   }
   return false

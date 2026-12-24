@@ -1,5 +1,6 @@
 // Works backwards: given a trail and a wanted result, find new literal values.
 import { N, OPS, flat } from './runtime.js'
+import { spend } from './budget.js'
 import { guesses } from './edge.js'
 import { belongsToLost } from './faking.js'
 import { misplaced } from './dates.js'
@@ -21,11 +22,13 @@ export function leaves(root) {
     else if (n.t === 'parse' && textSource(n.str) && Number.isFinite(n.v)) { out.set(n, n); continue }
     stack.push(...kids(n))
   }
+  spend(seen.size)
   return [...out.values()]
 }
 export function allLits(root) {
   const seen = new Set(), ids = new Set(), stack = [root]
   while (stack.length) { const n = stack.pop(); if (seen.has(n)) continue; seen.add(n); if (n.t === 'lit') ids.add(n.id); stack.push(...kids(n)) }
+  spend(seen.size)
   return ids
 }
 // "1,200" with its comma taken out is in pieces, but still one number written in one text.
@@ -45,6 +48,7 @@ export function plan(root, leaf) {
     dep.set(n, d); if (d) order.push(n)
     stack.pop()
   }
+  spend(dep.size)
   const val = new Map()
   // With another value a step may have nothing to work on (a cut from a text that is no longer made). Then it gives
   // nothing, and so does every step that needs it: `run` never throws, and undefined means "can't tell".
@@ -66,7 +70,7 @@ export function plan(root, leaf) {
     return at(root)
   }
   // Another value can make a step on the way fail, such as a slice of a text that is no longer there.
-  const safely = x => { try { return run(x) } catch { return undefined } }
+  const safely = x => { spend(order.length); try { return run(x) } catch { return undefined } }
   return { run: safely, dep, size: order.length, isDep: n => dep.get(n) === true, odd: x => order.some(n => misplaced(n, a => a === leaf || a.t === 'lit' && leaf.t === 'lit' && a.id === leaf.id, x)) }
 }
 
@@ -244,5 +248,6 @@ export function unwritten(root, lost) {
     if (n.t === 'op' && !(lost && n.by !== undefined) && n.args.some(a => a.t === 'k' && /^(number|string|boolean)$/.test(typeof a.v) && !KNOWN.has(a.v))) return true
     stack.push(...kids(n))
   }
+  spend(seen.size)
   return false
 }

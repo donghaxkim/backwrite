@@ -28,6 +28,7 @@ export function misplaced(n, isLeaf, x) {
 export function trackDates({ N, mk, op, u, deep, numeric, prim: plainly, def, special, invoke, clock }) {
   // While late output is followed, the clock moves on a little.
   const isNow = t => typeof t === 'number' && t >= clock() - 6e4 && t <= clock()
+  let any = false
   const times = new WeakMap(), clean = new WeakSet(), time = P.getTime
   const isDate = x => { try { time.call(x); return true } catch { return false } }
   const now = (v, from) => mk(from?.o ? 'origin' : 'k', v, { now: true, ...(from?.o && { o: from.o }) })
@@ -37,7 +38,7 @@ export function trackDates({ N, mk, op, u, deep, numeric, prim: plainly, def, sp
     const stack = [root], seen = []
     while (stack.length) {
       const n = stack.pop(); if (clean.has(n)) continue
-      if (n.now || n.o?.now || n.t === 'k' && isNow(n.v)) { for (const x of seen) clean.delete(x); return n }
+      if (n.now || n.o?.now || n.t === 'k' && !n.d && isNow(n.v)) { for (const x of seen) clean.delete(x); return n }
       clean.add(n); seen.push(n)
       stack.push(...(n.args || n.parts || [n.num, n.str, n.src].filter(Boolean)))
     }
@@ -54,7 +55,7 @@ export function trackDates({ N, mk, op, u, deep, numeric, prim: plainly, def, sp
   function read(n, f, r) {
     if (!n || typeof r !== 'number' && typeof r !== 'string') return r
     const g = t => { try { return f(t) } catch { return undefined } }
-    return Object.is(g(n.v), r) ? mk('when', r, { src: n, f: g }) : r
+    any = true; return Object.is(g(n.v), r) ? mk('when', r, { src: n, f: g }) : r
   }
 
   def(P, 'getTime valueOf', (self, a, s, f) => { const r = f.call(self); return timeOf(self) ?? r })
@@ -84,7 +85,7 @@ export function trackDates({ N, mk, op, u, deep, numeric, prim: plainly, def, sp
   const reads = (n, deep = 0) => n instanceof N && (n.t === 'when' || deep < 6 && n.t === 'op' && !isDateOp(n) && n.args.some(a => reads(a, deep + 1)))
 
   return {
-    timeOf, reads,
+    timeOf, reads, any: () => any,
     make(a) {
       if (!a.length) return (t => keep(new D(t), now(t), []))(clock())
       if (a.length > 1) { const p = a.slice(0, 7).map(numeric); return keep(new D(...p.map(u)), op('Date.local', ...p), p) }
@@ -101,6 +102,7 @@ export function trackDates({ N, mk, op, u, deep, numeric, prim: plainly, def, sp
     },
     /** names[d.getDay()]: which word is shown depends on the date, so keep both. */
     pick(list, k, x) {
+      if (!any) return x
       const v = u(x)
       return typeof v === 'string' && Array.isArray(list) && list.length < 400 && reads(k) ? mk('pick', v, { args: [k, x instanceof N ? x : mk('k', x)], list: list.map(u) }) : x
     },
