@@ -15,7 +15,7 @@ import { notes } from './xraynotes.js'
 import { lineOf, lines, pieces, sentence, verdict, works } from './xraytrail.js'
 
 /** The numbers in a text. One glued to a letter (Q3) is part of a word, and a date or a time is one thing. */
-export const numbersIn = text => [...String(text).matchAll(/\d{4}-\d\d?-\d\d?|\d{1,2}([/.])\d{1,2}\1\d{4}|\d{1,2}:\d\d(?::\d\d)?|(?<![\p{L}\d_])(?:\d{1,3}(?:\.\d{3})+,\d\d?(?!\d)|\d+,(?:\d\d(?![\d,])|\d(?=\s?%))|(?:\d{1,3}(?:[,\u202f\u00a0]\d{3})+|\d{1,2}(?:,\d\d)+,\d{3}|\d+)(?:\.\d+)?)/gu)].map(m => ({ text: m[0], at: m.index }))
+export const numbersIn = text => [...String(text).matchAll(/\d{4}-\d\d?-\d\d?|\d{1,2}([/.])\d{1,2}\1\d{4}|\d{1,2}:\d\d(?::\d\d)?|(?<![\p{L}\d_])(?:\d{1,3}(?:\.\d{3})+,\d\d?(?!\d)|\d+,(?:\d\d(?![\d,])|\d(?=\s?%))|(?:\d{1,3}(?:[,\u202f\u00a0]\d{3})+(?!\d)|\d{1,2}(?:,\d\d)+,\d{3}(?!\d)|\d+)(?:\.\d+)?)/gu)].map(m => ({ text: m[0], at: m.index }))
 /** What it says: 1,200.50 and 1.200,50 are the same amount, and 12,50,000 is written the Indian way. */
 const amount = t => /[-:/]|\..*\..*\d{4}/.test(t) ? NaN : Number(/,\d\d?$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/[,\u202f\u00a0]/g, ''))
 const sign = (t, at) => /(^|[\s(:$€£¥])[-−]\s?(?:[A-Z]{0,3}[$€£¥₹]\s?)?$/.test(t.slice(0, at)) ? -1 : 1
@@ -59,7 +59,7 @@ function given(p, first, known) {
 
 // ---- which numbers in the source are data ----
 const HOW = /^(toFixed|toPrecision|toLocaleString|toString|padStart|padEnd|slice|substring|substr|setTimeout|setInterval|repeat|parseInt|NumberFormat|DateTimeFormat|format|charAt|at|splice|createElement\w*|setAttribute\w*|querySelector\w*|getContext|animate|scrollTo|add|push|log)$/
-const LOOKS = /(digits|width|height|size|margin|padding|radius|opacity|index|delay|duration|speed|ease|color|zoom|font|stroke|dash|angle|^[xy]\d?$|^r$|^z$)/i
+const LOOKS = /(digits|width|height|size|margin|padding|radius|opacity|index|delay|duration|speed|ease|color|zoom|font|stroke|dash|angle|\.[xyzr]\d?$)/i
 /** Numbers to change: the ones that go in, not those that say how to work something out or how it looks. */
 function dataOf(p) {
   const at = new Map(p.lits.map(l => [l.start, l])), skip = new Set()
@@ -75,7 +75,7 @@ function dataOf(p) {
   // Texts that a number is read out of, such as the lines of a table. Every step is seen once, however many numbers share it.
   const texts = new Set(), seen = new Set(), stack = [...p.outputs.values()].map(o => o.node).filter(Boolean)
   while (stack.length) { const n = stack.pop(); if (seen.has(n)) continue; seen.add(n); if (n.t === 'parse') for (const id of allLits(n)) texts.add(id); stack.push(...kids(n)) }
-  return p.lits.filter(l => l.kind === 'num' ? typeof l.value === 'number' && !works(l) && !skip.has(l.id) && !LOOKS.test((l.label || '').split('.').pop()) : texts.has(l.id) && /\d/.test(l.raw))
+  return p.lits.filter(l => l.kind === 'num' ? typeof l.value === 'number' && !works(l) && !skip.has(l.id) && !LOOKS.test((l.label || '').match(/\.?[^.]*$/)[0]) : texts.has(l.id) && /\d/.test(l.raw))
 }
 /** A bit more, and not the same bit for each, so that two changes don't cancel out. */
 const more = (v, i, big) => { const f = big ? 2.3 : 1.08 + 0.32 * ((i * 0.618034) % 1), x = v * f; return v === 0 ? 1 + i % 3 : Number.isInteger(v) ? (Math.round(x) === v ? v + Math.sign(v) : Math.round(x)) : Number(x.toFixed((String(v).split('.')[1] || '').length + 1)) }
@@ -126,7 +126,7 @@ Program.prototype.xray = function (key, { ms = 1500 } = {}) {
   order(items)
 
   const tried = { runs: 0, changed: 0, of: 0, checks: 0, done: true }
-  if (from && ms > 0) experiment(this, from, items, tried, until); else if (ms > 0) tried.done = false
+  if (from && ms > 0) experiment(this, from, items, tried, until); else tried.done = false
   const facts = attempt(() => notes(items, from || this)) || new Map()
   const out = items.filter(x => own === undefined || x.key === own).map(x => finish(this, x, facts.get(x)))
   return { numbers: out, tried, late: this.late }

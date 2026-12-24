@@ -119,6 +119,8 @@ export function painter(source, lits) {
     const by = new Map(); for (const t of terms) { const k = shape(t); by.set(k, [...(by.get(k) || []), t]) }
     const best = [...by.values()].sort((a, b) => b.length - a.length)[0]
     const listed = best && (best[0].t !== 'lit' || /\]|\./.test(lits[best[0].id].label || ''))
+    // One sum added to another, of something else.
+    if (best && best.length < terms.length && n.args[1].t === 'op' && sumOf(n.args[1])) return null
     const r = best && best.length > 1 && listed && terms.length - best.length <= 2 ? { terms: best, more: terms.filter(t => !best.includes(t)) } : null
     sums.set(n, r); return r
   }
@@ -203,6 +205,7 @@ export function verdict(p, node, s, e) {
     }
     const made = n.made || seen.sum?.made || n.at || first(n)
     const base = { made: made ? place(source, made) : null, rounded: !!seen.rounded, odd: [], num: n, ...(limit && { limit: { op: limit.op, value: limit.value, ...(limit.at && place(source, limit.at)) } }) }
+    if (n.t === 'lit' && lits[n.id].role === 'loop') return { ...base, kind: 'counted', loop: true, made: place(source, lits[n.id]), from: [], ids: [] }
     if (n.t === 'lit' && x.num !== n && !limit && lits[n.id].role === 'formula' && lits[n.id].tight) return { ...base, kind: 'typed', constant: true, from: [spot(source, lits[n.id])], ids: [n.id], is: paint.say(x.num) }
     if (n.t === 'lit') return { ...base, kind: 'typed', from: [spot(source, lits[n.id])], ids: [n.id], ...(seen.sum && !n.tally && /\]/.test(lits[n.id].label || '') && { alone: true }) }
     if (n.t === 'parse') { const w = written(n.str); if (w) return { ...base, kind: 'typed', from: [spot(source, lits[w.lit.id], w.a, w.b)], ids: [w.lit.id] } }
@@ -211,6 +214,7 @@ export function verdict(p, node, s, e) {
     const data = r.lits.filter(l => !works(lits[l.id]) && !l.tally && !(l.v === 0 && lits[l.id].begins)), inputs = [...data.map(l => ({ id: l.id, node: l, at: spot(source, lits[l.id]) })), ...r.texts.map(t => ({ id: t.lit.id, node: t.node, at: spot(source, t.lit, t.a, t.b), text: true }))]
     const from = inputs.map(i => i.at).sort((a, b) => a.start - b.start), ids = [...new Set(inputs.map(i => i.id))], formula = r.lits.filter(l => works(lits[l.id]) && !l.tally && l.v !== 0)
     if (r.odd.length) return { ...base, ...strange(r), num: n, ...(inputs.length ? { kind: 'mixed', from, ids } : {}), odd: r.odd, is: paint.say(n) }
+    if (!inputs.length && !r.odd.length && r.lits.length && r.lits.length <= 2 && r.ops <= 1 && r.lits.some(l => lits[l.id].role === 'loop') && r.lits.every(l => lits[l.id].role === 'loop' || Math.abs(l.v) <= 1)) return { ...base, kind: 'counted', loop: true, from: [], ids: [] }
     if (isCount(n) || r.counts.length && !inputs.length && (r.tally || !r.ops || r.counts.length === 1 && !formula.length)) { const o = r.counts[0]?.o; return { ...base, kind: 'counted', from: [], ids: [], ...(o?.at && { made: place(source, o.at) }), of: o && o.steps === undefined ? paint.what(o) : null, letters: !!o?.letters, placed: !!o?.nth } }
     if (n.v === 0 && !inputs.length && !r.counts.length && r.lits.some(l => l.v === 0 && lits[l.id].begins)) return { ...base, kind: 'typed', start: true, from: [spot(source, lits[r.lits.find(l => l.v === 0 && lits[l.id].begins).id])], ids: [] }
     if (!inputs.length && !r.counts.length && formula.length) return { ...base, kind: 'typed', constant: true, from: formula.map(l => spot(source, lits[l.id])).sort((a, b) => a.start - b.start), ids: formula.map(l => l.id), is: paint.say(n) }
@@ -251,7 +255,7 @@ export function sentence(x, source) {
     case 'calculated': if (x.glued) return `Calculated, in pieces that the code puts together.${x.from.length ? ` It uses numbers typed in on ${lines(x.from.map(f => f.line))}.` : ''}`
       return `Calculated${x.is.length > 110 || /…(?!\])/.test(x.is) ? ' in a longer formula' : ': ' + x.is}${x.rounded ? ', rounded' : ''}${x.made ? at(x.made) : ''}.${x.from.length ? ` It uses ${x.from.length === 1 ? 'the number' : x.from.length + ' numbers'} typed in on ${lines(x.from.map(f => f.line))}.` : ''}`
     case 'mixed': return x.glued ? 'Put together from pieces of different kinds.' : `Worked out from numbers typed in on ${lines(x.from.map(f => f.line))} and from ${origins(x.odd, source)}.`
-    case 'counted': return x.placed ? `Counted: the place of an item in a list${x.made ? at(x.made) : ''}.` : x.of ? `Counted: how many ${x.letters ? 'letters' : 'items'} there are in \`${x.of}\`${x.made ? at(x.made) : ''}.` : `Counted while the code runs${x.made ? at(x.made) : ''}.`
+    case 'counted': return x.loop ? `Counted: the first turn of a loop${at(x.made)}.` : x.placed ? `Counted: the place of an item in a list${x.made ? at(x.made) : ''}.` : x.of ? `Counted: how many ${x.letters ? 'letters' : 'items'} there are in \`${x.of}\`${x.made ? at(x.made) : ''}.` : `Counted while the code runs${x.made ? at(x.made) : ''}.`
     case 'random': return `Random: it comes from ${x.via || 'a random number'}${x.made ? at(x.made) : ''} and changes every time.`
     case 'date': return `Comes from ${x.now ? 'the current date and time' : 'a date'}${x.via ? `, ${x.via}${at(x.made)}` : ''}.`
     case 'outside': return `Comes from outside the code${x.via ? `, through ${x.via}${at(x.made)}` : ''}.`
