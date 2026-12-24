@@ -41,7 +41,6 @@ export function live(source, opts = {}) {
   let was = null
   let lastHover = null, program = null, drag = null, offer = null, refused = null, box, input = null, dead = false, busy = null
 
-  const ids = d => Object.fromEntries([...d.querySelectorAll('[id]')].filter(e => /^[a-zA-Z_$][\w$]*$/.test(e.id)).map(e => [e.id, e]))
   const runOpts = {
     window: win, root, choose: opts.choose, locked: opts.locked, maxLoops: opts.maxLoops, console: opts.console,
     reset(source) {
@@ -60,7 +59,7 @@ export function live(source, opts = {}) {
       let r = d.body
       if (root !== doc.body) { r = d.createElement(root.tagName); for (const a of root.attributes) r.setAttribute(a.name, a.value); d.body.append(r) }
       r.innerHTML = first; writes(d, r)
-      return { document: d, ...ids(d), ...saved.copies(empty), __html: () => r.innerHTML }
+      return { document: d, ...saved.copies(empty), __html: () => r.innerHTML }
     },
   }
   /** Stop an edit that is still being checked: the page is about to be used for something else. */

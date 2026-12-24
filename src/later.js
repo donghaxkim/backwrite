@@ -109,15 +109,16 @@ export async function settle(clock, { steps, until, strict, signal }) {
   return { errors, steps: n, quiet: !clock.waiting }
 }
 
-/** The same program with `window.setTimeout` written as `setTimeout`, so that a plain run can be handed its own clock. */
-export function ownTimers(source, ast) {
+/** The same program with `window.setTimeout` written as `setTimeout`, so that a plain run can be handed its own clock. Or `window.document`,
+ *  for its own document: that one can't be replaced on a window. */
+export function ownTimers(source, ast, which = NAMES) {
   const made = new Set(), at = [], names = n => { if (!n) return; if (n.type === 'Identifier') made.add(n.name); each(n, names) }
   const each = (n, f) => { for (const k in n) { const v = n[k]; for (const c of Array.isArray(v) ? v : [v]) if (c && typeof c.type === 'string') f(c) } }
   ;(function walk(n) {
     if (n.type === 'VariableDeclarator') names(n.id)
     if (/Function|^Class/.test(n.type)) { names(n.id); n.params?.forEach(names) }
     if (n.type === 'CatchClause') names(n.param)
-    if (n.type === 'MemberExpression' && !n.computed && n.object.type === 'Identifier' && /^(window|self|globalThis)$/.test(n.object.name) && NAMES.includes(n.property.name)) at.push(n)
+    if (n.type === 'MemberExpression' && !n.computed && n.object.type === 'Identifier' && /^(window|self|globalThis)$/.test(n.object.name) && which.includes(n.property.name)) at.push(n)
     each(n, walk)
   })(ast)
   let out = source

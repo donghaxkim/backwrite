@@ -30,7 +30,7 @@ export function borrow(G, given) {
     const was = Object.getOwnPropertyDescriptor(G, k)
     if (was && (!isFunction || !was.configurable)) continue
     // Such a function is called by the page itself, which wants plain answers.
-    const plain = new WeakMap(), out = v => { if (typeof v !== 'function' || /^class\b/.test(rawText(v))) return u(v); if (!plain.has(v)) plain.set(v, standFor(function (...a) { return u(Reflect.apply(v, this, a)) }, v)); return plain.get(v) }
+    const plain = new WeakMap(), out = v => { if (typeof v !== 'function' || /^class\b/.test(rawText(v))) return u(v); if (!plain.has(v)) plain.set(v, standFor(function () { 'use strict'; return u(Reflect.apply(v, this, arguments)) }, v)); return plain.get(v) }
     try { Object.defineProperty(G, k, { configurable: true, enumerable: false, get: () => out(get()), set: v => { if (set) set(v); else throw new TypeError('Assignment to constant variable.') } }) } catch { continue }
     back.push(() => { if (was) Object.defineProperty(G, k, was); else delete G[k] })
   }

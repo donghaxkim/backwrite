@@ -12,8 +12,12 @@ export function noted(G, f) {
 }
 /** Run `f` as if no program had left anything, and put it all back afterwards. */
 export function clear(G, f) {
+  const back = cleared(G)
+  try { return f() } finally { back() }
+}
+/** The same in two halves: what this returns puts it all back. */
+export function cleared(G) {
   const held = []
   for (const p of live) if (p.G === G) for (const k of p.names) { const d = Object.getOwnPropertyDescriptor(G, k); if (d && drop(G, k)) held.push([k, d]) }
-  if (!held.length) return f()
-  try { return f() } finally { for (const [k, d] of held) try { Object.defineProperty(G, k, d) } catch {} }
+  return () => { for (const [k, d] of held.splice(0)) try { Object.defineProperty(G, k, d) } catch {} }
 }

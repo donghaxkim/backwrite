@@ -12,6 +12,7 @@ import { LOST, TURNS, begin, count, trail, watch } from './budget.js'
 import { asBound, pose, rawText, written as placeOf } from './functext.js'
 import { writer } from './writing.js'
 import { createEval } from './direct.js'
+import { starters } from './aside.js'
 import { cutOf, note, rejoined, shownText, unpadded } from './whole.js'
 
 /** A traced value: `v` is the plain value; the rest says how it was made. `d` is how many steps lie under it at most (see budget.js). */
@@ -221,7 +222,7 @@ export function createRuntime(lits, opts = {}) {
   // What was compiled: the source, but for the types of TypeScript.
   const SRC = opts.text ?? opts.source
   // `blind` holds outputs we saw but can't change, so that a click on one can be answered.
-  const written = new WeakMap(), ready = []
+  const written = new WeakMap(), ready = starters(opts.window || globalThis)
   // `phase` notes whether anything happens after the first run; `takes` holds the resolve and reject of a promise.
   const phase = { ticks: 0, calls: 0, done: false, late: false, timers: false }, takes = new WeakSet(), errors = new WeakMap()
   const blind = new Map(), carries = opts.carries || (x => x instanceof N)
@@ -489,14 +490,19 @@ export function createRuntime(lits, opts = {}) {
     return u(name) === '' ? m : m.v === '' ? name : cat([name, ': ', m])
   })
   names.builtins(special, cb)
-  if (G.EventTarget) special.set(G.EventTarget.prototype.addEventListener, (self, a) => {
-    self ??= G
-    const when = String(u(a[0]))
-    if ((self === G || self.nodeType === 9) && /^(DOMContentLoaded|load|pageshow)$/.test(when)) { ready.push([when, a[1]]); return }
-    const args = a.map(x => deep(x))
-    self.addEventListener(...args)
-    cleanup.push(() => self.removeEventListener(...args))
+  // `aside` stands for the window where the program is not on the page itself; see aside.js.
+  const EP = G.EventTarget?.prototype, begins = x => x === G || x?.nodeType === 9, inform = a => [String(u(a[0])), u(a[1]), ...a.slice(2).map(x => deep(x))], heard = new Set()
+  def(EP, 'addEventListener', (self, a, s, f) => {
+    self ??= G; if (a.length < 2) return f.apply(self, a.map(u))
+    const args = inform(a); if (begins(self)) ready.add(self, ...args)
+    if (opts.aside && self === G) return opts.aside.add(...args)
+    f.apply(self, args); if (opts.aside && self.nodeType === 9) opts.aside.last(args[0])
+    // Taken away with the program, but not remembered for good where thousands come and go.
+    if (heard.size < 1e4) heard.add([self, args])
   })
+  def(EP, 'removeEventListener', (self, a, s, f) => { self ??= G; if (a.length < 2) return f.apply(self, a.map(u)); const args = inform(a); if (begins(self)) ready.remove(self, ...args); return opts.aside && self === G ? opts.aside.remove(...args) : f.apply(self, args) })
+  def(EP, 'dispatchEvent', (self, a, s, f) => { self ??= G; return opts.aside && self === G ? opts.aside.send(u(a[0])) : f.apply(self, a.map(u)) })
+  if (EP) { const { removeEventListener } = EP; cleanup.push(() => { for (const [o, args] of heard) removeEventListener.apply(o, args) }) }
   if (G.Element) {
     const E = G.Element.prototype
         const nodesIn = (self, a, s, f) => f.apply(self, a.map(x => { if (!(x instanceof N) && typeof x !== 'string' && typeof x !== 'number') return x; const t = G.document.createTextNode(u(x)); record(s, { kind: 'text', el: t }, str(x)); return t }))
@@ -856,10 +862,7 @@ export function createRuntime(lits, opts = {}) {
   /** Start-up handlers: the page has already loaded, so the browser will not call them. */
   function start(onload) {
     wrote()
-    ready.sort((a, b) => (a[0] !== 'DOMContentLoaded') - (b[0] !== 'DOMContentLoaded'))
-    const E = G.Event || class { constructor(type) { this.type = type } }
-    for (let i = 0; i < ready.length; i++) { const [type, f] = ready[i], e = new E(type); if (typeof f === 'function') f.call(G, e); else f?.handleEvent?.(e) }
-    if (typeof onload === 'function') onload.call(G, new E('load'))
+    ready.fire(onload, opts.aside ? doc : G.document, (o, ...x) => opts.aside && o === G ? opts.aside.remove(...x) : o.removeEventListener(...x))
   }
 
   // ---- document.write, while the program starts (see writing.js) ----
@@ -906,7 +909,8 @@ export function createRuntime(lits, opts = {}) {
       else for (const a of toks[i].attrs) attr(el, a.name, slice(s, a.s, a.e), from)
     }
   }
-  return { rt, start, page: doc => { if (doc?.write?.root) paper(doc, doc, doc.write.root) }, phase, outputs, blind, ours, mine, special, record, timeOf: dates.timeOf, dispose: () => { while (cleanup.length) cleanup.pop()() } }
+  let doc = null
+  return { rt, start, aside: opts.aside, page: d => { doc = d; if (doc?.write?.root) paper(doc, doc, doc.write.root) }, phase, outputs, blind, ours, mine, special, record, timeOf: dates.timeOf, dispose: () => { while (cleanup.length) cleanup.pop()() } }
 }
 
 const styles = text => { const out = [], re = /([\w-]+)\s*:\s*([^;]*?)\s*(?:;|$)/g; let m; while ((m = re.exec(text)) && m[0]) { const s = m.index + m[0].indexOf(m[2], m[1].length + 1); out.push({ name: m[1].toLowerCase(), s, e: s + m[2].length }) } return out }
