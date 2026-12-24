@@ -1,5 +1,5 @@
 // Values that came from the source carry a trail back to it.
-import { MARK, STRICT } from './compile.js'
+import { MARK, STRICT, compileInner } from './compile.js'
 import { builtin, exec, splitAt, trace, traceAll, traceEach, traceResult, template } from './regex.js'
 import { keepJson } from './json.js'
 import { createEdge, shy, twins } from './edge.js'
@@ -11,6 +11,7 @@ import { borrow } from './inline.js'
 import { LOST, TURNS, begin, count, trail, watch } from './budget.js'
 import { asBound, pose, rawText, written as placeOf } from './functext.js'
 import { writer } from './writing.js'
+import { createEval } from './direct.js'
 import { cutOf, note, rejoined, shownText, unpadded } from './whole.js'
 
 /** A traced value: `v` is the plain value; the rest says how it was made. `d` is how many steps lie under it at most (see budget.js). */
@@ -425,9 +426,9 @@ export function createRuntime(lits, opts = {}) {
   }
   /** The code that was called, as error messages write it: `a.b(...).c`. */
   const where = s => {
-    const x = opts.sites?.[s]; if (!x) return 'That value'
-    let out = '', depth = 0
-    for (const c of opts.source.slice(...(x.of || [x.start, x.end]))) { if (c === ')' && !--depth) out += '(...)'; else if (c === '(') depth++; else if (!depth) out += c }
+    let x = opts.sites?.[s]; if (!x) return 'That value'
+    let out = '', depth = 0, src = opts.source; if (x.text) { x = x.text; src = x.src }
+    for (const c of src.slice(...(x.of || [x.start, x.end]))) { if (c === ')' && !--depth) out += '(...)'; else if (c === '(') depth++; else if (!depth) out += c }
     return /^\(|[`'{]/.test(out) || depth ? 'That value' : out.trim() || 'That value'
   }
 
@@ -688,7 +689,10 @@ export function createRuntime(lits, opts = {}) {
     sa: a => superArgs = a,
     it: x => { if (edge.odd(x)) return x; const y = names.it(x); return y === x ? edge.it(x) : y },
     O: names.made, nm: names.name, gone: names.gone,
+    /** A template inside an eval: `tmpl` hands over its fixed pieces. */
+    tmpl: list => list, X: (l, xs) => { const p = []; l.forEach((s, i) => { p.push(s); if (i < xs.length) p.push(text(xs[i])) }); return p.some(x => x instanceof N) ? cat(p) : p.join('') },
   }
+  Object.assign(rt, { as: opts.name, ...createEval({ opts, stop, look, count: () => { if (called()) busy() }, compile: compileInner, call: (f, a, s) => rt.call(f, a, s), evaluated: edge.evaluated }) })
 
   /** HTML read back from the page: put the traced pieces back where they are. */
   function reread(el, k, v) {

@@ -1,6 +1,6 @@
 // Turns ordinary JavaScript into the same JavaScript with every operation
 // routed through a small runtime. Text is spliced, so lines stay where they were.
-import { parse } from 'acorn'
+import { parse, Parser } from 'acorn'
 import { scanStarts } from './faking.js'
 import { scanTallies } from './tally.js'
 import { scanPlaces } from './honest.js'
@@ -10,7 +10,14 @@ import { home, noteFor } from './functext.js'
 export const MARK = '/*backwrite*/'
 /** The same in strict code, where `this` stays a bare number or text. */
 export const STRICT = MARK + '/*strict*/'
-const T = '__t'
+/** What the generated code calls the runtime: a name that the program itself doesn't use anywhere. */
+const nameFor = src => { let t = '__t'; while (src.includes(t)) t += '_'; return t }
+/** Reads a text given to a direct eval. Where it stands decides whether super, new.target and #names are allowed, and that
+ *  is left to the engine: all of them are written out again as they are. */
+class Inner extends Parser {
+  get allowNewDotTarget() { return true }
+  get allowDirectSuper() { return true }
+}
 const FN = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'])
 const SKIP = new Set(['type', 'start', 'end', 'loc', 'range', 'raw', 'regex', 'bigint', 'value_'])
 
@@ -31,6 +38,8 @@ function children(node) {
 const isNum = n => n.type === 'Literal' && (typeof n.value === 'number' || typeof n.value === 'bigint')
 const isStr = n => n.type === 'Literal' && typeof n.value === 'string'
 const isNeg = n => n.type === 'UnaryExpression' && n.operator === '-' && isNum(n.argument)
+
+const wholeOf = (n, src) => [n.start + (n.static ? /^static(\s|\/\*[^]*?\*\/|\/\/.*)*/.exec(src.slice(n.start, n.end))[0].length : 0), n.end]
 
 /** Find every editable literal, with a role (how likely a person means it) and a label. */
 function annotate(ast, src) {
@@ -81,7 +90,7 @@ function annotate(ast, src) {
   }
   ;(function walk(n, parent) {
     if (n.directive) return
-    if (method(n)) whole.set(n.value, [n.start + (n.static ? /^static(\s|\/\*[^]*?\*\/|\/\/.*)*/.exec(src.slice(n.start, n.end))[0].length : 0), n.end])
+    if (method(n)) whole.set(n.value, wholeOf(n, src))
     if (n.type === 'ClassBody') whole.set(n, [parent.start, parent.end])
     if (isNeg(n)) return add(n, 'num', -n.argument.value, n.start, n.end)
     if (isNum(n)) return add(n, 'num', n.value, n.start, n.end)
@@ -102,26 +111,54 @@ function annotate(ast, src) {
   return { lits, byNode, nameIds, whole }
 }
 
+/** The same for a text that is not in the source: nothing in it can be edited. */
+function unwritten(ast, src) {
+  const whole = new Map()
+  ;(function walk(n, parent) {
+    if (n.type === 'MethodDefinition' || n.type === 'Property' && (n.method || n.kind !== 'init')) whole.set(n.value, wholeOf(n, src))
+    if (n.type === 'ClassBody') whole.set(n, [parent.start, parent.end])
+    for (const c of children(n)) walk(c, n)
+  })(ast, null)
+  return { lits: [], byNode: new Map(), nameIds: new Map(), whole }
+}
+
 /** `explain` adds the places of checks, counts and so on; see explain.js. Without it nothing extra is written.
  *  `page` is the HTML the program runs in, when that may use the program's names; see inline.js. */
-export function compile(src, explain = false, page = null) {
+export function compile(src, explain = false, page = null) { return make(src, explain, page, null) }
+
+/**
+ * The text of a direct eval, made into code that runs in the same place: `eval(T.code())` stays a direct eval, so scope, `this`,
+ * leaking `var`s and the value of the last statement are the language's own work. Throws when the text can't be read.
+ * `at`: { name: what the runtime is called there, strict, parent, from: the first free number for a temp, sites: the list to
+ * add to, call: the site of the eval, tells: note where values are lost }.
+ * Its numbers and texts are not in the source, so they are plain constants (evaluate.js can lead simple sums back).
+ */
+export const compileInner = (src, at) => make(src, false, null, at)
+
+function make(src, explain, page, inner) {
+  const T = inner ? inner.name : nameFor(src)
   let ast
   try {
-    ast = parse(src, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, allowHashBang: true })
+    ast = inner ? new Inner({ ecmaVersion: 'latest', sourceType: 'script', strict: inner.strict, allowSuperOutsideMethod: true, checkPrivateFields: false, allowHashBang: true }, src).parse() : parse(src, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, allowHashBang: true })
   } catch (e) {
     if (/'import' and 'export'/.test(e.message)) e.message = 'import and export are not supported yet. Paste a plain script.'
     throw e
   }
-  const { lits, byNode, nameIds, whole } = annotate(ast, src), here = home(src)
+  const { lits, byNode, nameIds, whole } = inner ? unwritten(ast, src) : annotate(ast, src), here = home(src)
   /** Goes right before the last } of a function or class; see functext.js. */
   const note = n => noteFor(here, ...(whole.get(n) || [n.start, n.end]))
   // Most programs never read names back, and then nothing has to be remembered about each object.
   const named = /\b(?:keys|entries|ownKeys|getOwnPropertyNames|in)\b/.test(src)
-  const sites = [], marks = []
+  const sites = inner ? inner.sites : [], marks = []
   // `strict`: is this code strict? `parent`: where the class being written keeps its parent. `gives`: is this a toString or valueOf, and what are its answers wrapped in?
-  let temps = [], tempN = 0, strict = ast.body.some(s => s.directive === 'use strict'), parent = null, gives = null, special = null
+  const own = ast.body.some(s => s.directive === 'use strict')
+  let temps = [], tempN = inner ? inner.from : 0, strict = own || !!inner?.strict, parent = inner?.parent ?? null, gives = null, special = null
   const temp = () => { const t = T + ++tempN; temps.push(t); return t }
-  const site = n => { sites.push({ start: n.start, end: n.end, strict, ...(n.type === 'CallExpression' && { of: [n.callee.start, n.callee.end], ...(n.callee.object && { on: [n.callee.object.start, n.callee.object.end] }), ...(n.arguments[0] && { arg: [n.arguments[0].start, n.arguments[0].end] }) }) }); return sites.length - 1 }
+  // Inside an eval the place in the source is that of the eval; `text` is where it really stands.
+  const spots = n => ({ start: n.start, end: n.end, ...(n.type === 'CallExpression' && { of: [n.callee.start, n.callee.end], ...(n.callee.object && { on: [n.callee.object.start, n.callee.object.end] }), ...(n.arguments[0] && { arg: [n.arguments[0].start, n.arguments[0].end] }) }) })
+  const site = n => { sites.push(inner ? { ...inner.call, strict, text: { src, ...spots(n) } } : { ...spots(n), strict }); return sites.length - 1 }
+  // Does the value of a statement matter here? Only in an eval, and not inside its functions.
+  let valued = !!inner
   const mark = (n, extra) => explain ? ',' + (marks.push({ start: n.start, end: n.end, ...extra }) - 1) : ''
   const member = n => mark(n, { of: [n.object.start, n.object.end] })
   const decl = list => list.length ? `let ${list.join(',')};` : ''
@@ -158,7 +195,8 @@ export function compile(src, explain = false, page = null) {
   }
 
   function fn(n) {
-    const outer = temps, was = [strict, gives]
+    const outer = temps, was = [strict, gives, valued]
+    valued = false
     strict ||= n.body.type === 'BlockStatement' && n.body.body.some(s => s.directive === 'use strict')
     gives = n.generator || n.async ? null : special; special = null
     const mine = gives, own = strict ? STRICT : MARK; gives = null
@@ -179,7 +217,7 @@ export function compile(src, explain = false, page = null) {
       const inner = (gives ? `${T}.give(${gives === 'plain' ? 0 : T + '.asked()'},` : '') + splice(n, [rep(n.body, body)], arrow, n.end) + (gives ? ')' : '')
       text = splice(n, [...params, [arrow, n.end, `{${own}${decl(temps)}return (${inner});${note(n)}}`]])
     }
-    temps = outer; [strict, gives] = was
+    temps = outer; [strict, gives, valued] = was
     return text
   }
 
@@ -211,6 +249,13 @@ export function compile(src, explain = false, page = null) {
     try { const t = temp(); return [`(${t}=${o})`, `(${T}.list(${t})?${bare(p)}:${gen(p)})`] } finally { twice = false }
   }
 
+  // `eval(x)` sees the names around it, but only when it is the real one, which is known when it runs. Then it stays what it is.
+  const direct = n => n.callee.type === 'Identifier' && n.callee.name === 'eval' && !n.optional
+  function evaluate(n) {
+    const a = args(n.arguments), s = site(n); Object.assign(sites[s], { parent, spread: n.arguments.length === 1 && n.arguments[0].type === 'SpreadElement' })
+    return `(${T}.ask(eval,${a},${s})?${T}.did(${T}.now(),eval(${T}.code())):${T}.other())`
+  }
+
   function chain(n) {
     const conds = []
     const guard = (text, ref) => { const t = temp(); conds.push([t, text, ref]); return t }
@@ -223,6 +268,7 @@ export function compile(src, explain = false, page = null) {
       }
       if (n.type === 'CallExpression') {
         const c = n.callee
+        if (direct(n)) return evaluate(n)
         if (c.type === 'MemberExpression' && !native(c)) {
           let o = walk(c.object)
           if (c.optional) o = guard(o)
@@ -239,8 +285,10 @@ export function compile(src, explain = false, page = null) {
     return conds.reduceRight((acc, [t, text, ref]) => `((${t}=${text})${ref ? '.v' : ''}==null?undefined:${acc})`, body)
   }
 
+  // A declaration has no value, so that `eval("for (...) x")` still gives that of x.
+  const tick = () => valued ? `const ${T}z=${T}.tick();` : `${T}.tick();`
   function loop(n, reps) {
-    reps.push(rep(n.body, `{${T}.tick();${gen(n.body)}}`))
+    reps.push(rep(n.body, `{${tick()}${gen(n.body)}}`))
     return splice(n, reps)
   }
   const semi = text => /;\s*$/.test(text) ? text : text + ';'
@@ -255,11 +303,12 @@ export function compile(src, explain = false, page = null) {
   function gen(n) {
     const lit = byNode.get(n)
     if (lit) return `${T}.L(${lit.id})`
+    if (inner?.tells && n.type === 'Literal' && /^(number|bigint|string|boolean)$/.test(typeof n.value)) return `${T}.lost(${src.slice(n.start, n.end)},${inner.at})`
     if (explain && n.type === 'Literal' && typeof n.value === 'boolean') { const b = branch.get(n); return `${T}.fixed(${n.value}${mark(n)}${b ? `${mark(b.test)},${b.was}` : ''})` }
     switch (n.type) {
       case 'ExpressionStatement':
         if (n.directive) return src.slice(n.start, n.end)
-        if (n.expression.type === 'UpdateExpression' && n.expression.argument.type === 'Identifier') return update(n.expression, true) + ';'
+        if (!valued && n.expression.type === 'UpdateExpression' && n.expression.argument.type === 'Identifier') return update(n.expression, true) + ';'
         return semi(splice(n, [rep(n.expression, gen(n.expression))]))
       case 'VariableDeclaration': return semi(splice(n, n.declarations.map(d => rep(d, gen(d)))))
       case 'VariableDeclarator': return splice(n, [rep(n.id, pattern(n.id)), ...(n.init ? [rep(n.init, gen(n.init))] : [])])
@@ -291,9 +340,11 @@ export function compile(src, explain = false, page = null) {
         return named && (ids.length || more.length) ? `${T}.O(${text},[${ids}],[${more}])` : text
       }
       case 'SequenceExpression': return `(${generic(n)})`
-      case 'TemplateLiteral': return `${T}.T([${n.quasis.map(q => byNode.get(q).id)}],[${n.expressions.map(gen).join(',')}])`
+      case 'TemplateLiteral': if (inner) return `${T}.X(${T}.tmpl${splice(n, n.expressions.map(e => rep(e, '0')))},[${n.expressions.map(gen).join(',')}])`
+        return `${T}.T([${n.quasis.map(q => byNode.get(q).id)}],[${n.expressions.map(gen).join(',')}])`
       case 'TaggedTemplateExpression': if (n.tag.type !== 'MemberExpression' || !native(n.tag)) {
         const q = n.quasi, m = n.tag.type === 'MemberExpression'
+        if (inner) return `${T}.call${m ? 'm' : ''}(${m ? gen(n.tag.object) + ',' + key(n.tag) : gen(n.tag)},[${T}.tmpl${splice(q, q.expressions.map(e => rep(e, '0')))}${q.expressions.map(e => ',' + gen(e)).join('')}],${site(n)})`
         return `${T}.tag${m ? 'm' : ''}(${m ? gen(n.tag.object) + ',' + key(n.tag) : gen(n.tag)},[${q.quasis.map(e => byNode.get(e).id)}],${JSON.stringify(q.quasis.map(e => e.value.raw))},${args(q.expressions)},${site(n)})`
       } return splice(n, [rep(n.tag, gen(n.tag)), ...n.quasi.expressions.map(e => rep(e, `${T}.u(${gen(e)})`))])
       case 'BinaryExpression':
@@ -326,6 +377,7 @@ export function compile(src, explain = false, page = null) {
       case 'ChainExpression': return chain(n.expression)
       case 'CallExpression': {
         const c = n.callee
+        if (direct(n)) return evaluate(n)
         if (c.type === 'MemberExpression' && c.object.type === 'Super') return `${T}.sup(${gen(c)},this,${args(n.arguments)},${site(n)})`
         if (c.type === 'Super' && n.arguments.length) { const t = temp(); return `${T}.built(super(...(${t}=${T}.base(${parent},${args(n.arguments)}))),${t})` }
         if (c.type === 'Super' || (c.type === 'MemberExpression' && native(c)))
@@ -349,7 +401,7 @@ export function compile(src, explain = false, page = null) {
         const v = n.left.type === 'VariableDeclaration' ? n.left.declarations[0] : null, id = v ? v.id : n.left
         if (n.type === 'ForInStatement' && id.type === 'Identifier' && !v?.init) {
           const k = T + 'k' + ++tempN, o = temp(), name = `${T}.nm(${o},${k})`
-          return splice(n, [rep(n.left, `const ${k}`), rep(n.right, `${o}=${T}.u(${gen(n.right)})`), rep(n.body, `{${T}.tick();${v ? n.left.kind + ' ' : ''}${id.name}=${explain ? `${T}.name(${name}${mark(n.right)})` : name};${gen(n.body)}}`)])
+          return splice(n, [rep(n.left, `const ${k}`), rep(n.right, `${o}=${T}.u(${gen(n.right)})`), rep(n.body, `{${tick()}${v ? n.left.kind + ' ' : valued ? `const ${T}y=` : ''}${id.name}=${explain ? `${T}.name(${name}${mark(n.right)})` : name};${gen(n.body)}}`)])
         }
         const left = n.left.type === 'VariableDeclaration' ? splice(n.left, n.left.declarations.map(d => rep(d.id, pattern(d.id)))) : pattern(n.left)
         return loop(n, [rep(n.left, left), rep(n.right, `${T}.${n.type === 'ForOfStatement' ? 'it' : 'u'}(${gen(n.right)}${n.type === 'ForOfStatement' ? mark(n.right) : ''})`)])
@@ -408,5 +460,5 @@ export function compile(src, explain = false, page = null) {
   const dirs = ast.body.filter(s => s.directive)
   const body = splice(ast, ast.body.map(s => rep(s, gen(s))), 0, src.length)
   const names = page === null ? '' : lend(ast, [page, ...lits.filter(l => typeof l.value === 'string').map(l => l.value)], T + '.lend')
-  return { code: (strict ? '"use strict";' : '') + decl(temps) + names + body.replace(/^#!/, '//'), lits, sites, marks, ast, home: here }
+  return { name: T, temps: tempN, code: (own ? '"use strict";' : '') + decl(temps) + names + body.replace(/^#!/, '//'), lits, sites, marks, ast, home: here }
 }
