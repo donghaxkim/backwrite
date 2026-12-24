@@ -30,6 +30,8 @@ export function pack(name, range = 'latest') {
   const d = `${DIR}/libs/${k.replace(/[^\w.@-]/g, '_')}`; if (!fs.existsSync(d + '/node_modules/' + name)) { fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(d + '/package.json', '{"private":true}'); execFileSync('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock', '--before=' + PACKAGES_BEFORE, k], { cwd: d, timeout: 90000, stdio: 'ignore' }) }
   const r = { dir: d + '/node_modules/' + name, version: readJSON(`${d}/node_modules/${name}/package.json`).version }; versions.set(k, r); return r
 }
+/** Scripts from elsewhere that show nothing of the program's own (icons, counters, styles, help for very old browsers): left out. */
+export const SILENT = /fontawesome|font-awesome|ionicons|feather-icons|googletagmanager|google-analytics|buttons\.github\.io|cdn\.tailwindcss|@tailwindcss|html5shiv|respond(\.min)?\.js|pagead|vercel-insights|cloudflareinsights/
 /** The address of a library on a CDN -> npm package, version, file. */
 export function cdn(url) {
   const u = url.replace(/^(https?:)?\/\//, ''); let m
@@ -57,9 +59,9 @@ export async function bundle(repo, entries, { tests = false } = {}) {
     stdin: { contents: entries.map(e => `import ${JSON.stringify('./' + e)}`).join('\n'), resolveDir: root, sourcefile: 'entry.js' }, absWorkingDir: root, bundle: true, write: false, metafile: true, format: 'iife', platform: 'browser', target: 'esnext', charset: 'utf8', logLevel: 'silent', tsconfigRaw: '{}', nodePaths: [deps], legalComments: 'none',
     define: { 'process.env.NODE_ENV': '"development"', process: 'undefined', Buffer: 'undefined', global: 'globalThis' }, inject: tests ? [shim] : [],
     plugins: [{ name: 'ours', setup(b) {
-      if (tests) b.onResolve({ filter: /^(vitest|@jest\/globals|node:test|assert|node:assert|assert\/strict|node:assert\/strict)$/ }, () => ({ path: shim }))
+      if (tests) b.onResolve({ filter: /^(vitest|@jest\/globals|chai|node:test|assert|node:assert|assert\/strict|node:assert\/strict)$/ }, () => ({ path: shim }))
       if (own && /^[@\w./-]+$/.test(own)) b.onResolve({ filter: new RegExp('^' + own.replace(/[.\/]/g, '\\$&') + '$') }, a => a.pluginData === 'own' ? null : b.resolve('./', { resolveDir: root, kind: a.kind, importer: '', pluginData: 'own' }))
-      b.onResolve({ filter: /^\// }, () => ({ errors: [{ text: 'absolute path' }] }))
+      b.onResolve({ filter: /^\// }, a => a.path === shim ? null : { errors: [{ text: 'absolute path' }] })
     } }],
   })
   let r; try { r = await go() } catch (e) {
@@ -89,7 +91,7 @@ export async function makePage(r) {
   for (const m of clean.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
     const type = m[1].match(/\btype\s*=\s*["']?([^"'\s>]+)/i)?.[1]; if (type && !/^(module|(text|application)\/(java|ecma)script)$/i.test(type)) { if (/babel|jsx|importmap/i.test(type)) throw new Error('JSX or import map'); continue }
     const src = m[1].match(/\bsrc\s*=\s*["']?([^"'\s>]+)/i)?.[1]
-    if (src && /^(https?:)?\/\//.test(src)) { const l = library(src); if (!l) throw new Error('library that could not be found unminified on npm'); libs.push(l.name); parts.push(l.text); continue }
+    if (src && /^(https?:)?\/\//.test(src)) { if (SILENT.test(src)) continue; const l = library(src); if (!l) throw new Error('library that could not be found unminified on npm'); libs.push(l.name); parts.push(l.text); continue }
     const text = src ? read(join(r.path, src)) : m[2]; if (!text.trim()) continue; if (minified(text)) throw new Error('minified script'); own += text + '\n'
     if (/module/i.test(type || '')) { if (src) modules.push(join(r.path, src)); else { const f = `${path.dirname(r.path)}/__inline${k++}.js`.replace(/^\.\//, ''); fs.writeFileSync(`${root}/${f}`, text); modules.push(f) } } else parts.push(text)
   }
