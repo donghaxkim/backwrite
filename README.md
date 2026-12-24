@@ -51,7 +51,7 @@ Options for both:
 | `choose: "ask"` | Never pick between several possible changes; return them instead |
 | `choose: list => item` | Pick with your own rule |
 | `locked: literal => boolean` | Numbers and text that must not change |
-| `maxLoops` | Stop runaway loops (default 2,000,000) |
+| `maxLoops` | Stop runaway loops (default 20,000,000; a run is also stopped after about 4.5 seconds of work) |
 
 ### When an edit can't be done
 

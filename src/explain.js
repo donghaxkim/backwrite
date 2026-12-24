@@ -47,7 +47,8 @@ export function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, f
     let c = choices.get(key); if (!c) choices.set(key, c = { at, seq: [] })
     const f = force?.get(key)
     if (f && c.seq.length < f.length) val = f[c.seq.length]
-    c.seq.push(val); return val
+    if (c.seq.length < 1e5) c.seq.push(val) // enough to find the first that went another way
+    return val
   }
   const dated = (x, hint) => x instanceof Date && dates.has(x) && !timeOf(x) ? origin(hint === 'number' ? +x : String(x), dates.get(x)) : x
 

@@ -179,7 +179,30 @@ export function compile(src, explain = false, page = null) {
   const key = m => m.computed ? gen(m.property) : JSON.stringify(m.property.name)
   const native = m => m.object.type === 'Super' || m.property.type === 'PrivateIdentifier'
   const args = list => '[' + list.map(gen).join(',') + ']'
-  const test = n => `${T}.t(${gen(n)}${checks(n) ? '' : mark(n)})`
+  const test = n => explain ? `${T}.t(${gen(n)}${checks(n) ? '' : mark(n)})` : sure(n)
+
+  // A comparison keeps no trail, so what goes into it needs none either: the language itself does the sum, on plain values.
+  const SUM = /^(\*\*|[-+*/%&|^]|<<|>>>?)$/, RANK = /^([!=]==?|[<>]=?)$/
+  const bare = n => {
+    if (n.type === 'Literal' && (typeof n.value === 'number' || typeof n.value === 'string')) return ` ${src.slice(n.start, n.end)}`
+    if (n.type === 'BinaryExpression' && (SUM.test(n.operator) || RANK.test(n.operator))) return `(${bare(n.left)}${n.operator} ${bare(n.right)})`
+    if (n.type === 'UnaryExpression' && /^[-+~]$/.test(n.operator)) return `(${n.operator} ${bare(n.argument)})`
+    if (n.type === 'UnaryExpression' && /^(typeof|!)$/.test(n.operator)) return gen(n)
+    return `${T}.u(${gen(n)})`
+  }
+  /** Only whether it holds matters here. */
+  const sure = n => n.type === 'LogicalExpression' && n.operator !== '??' ? `(${sure(n.left)}${n.operator}${sure(n.right)})`
+    : n.type === 'UnaryExpression' && n.operator === '!' ? `(!${sure(n.argument)})`
+    : n.type === 'BinaryExpression' && (SUM.test(n.operator) || RANK.test(n.operator)) ? bare(n) : `${T}.t(${gen(n)})`
+  /** A sum inside [ ]: a place in a list needs no trail either, and whether it is a list is known only when it runs. */
+  let twice = false
+  const within = (n, re) => re.test(n.type) || children(n).some(c => within(c, re))
+  function spot(m) {
+    const p = m.property, o = gen(m.object)
+    if (explain || twice || !m.computed || p.type !== 'BinaryExpression' || !SUM.test(p.operator) || p.end - p.start > 60 || within(p, /^(Call|New|TaggedTemplate|Class|Function|ArrowFunction)Expression$/)) return [o, key(m)]
+    twice = true
+    try { const t = temp(); return [`(${t}=${o})`, `(${T}.list(${t})?${bare(p)}:${gen(p)})`] } finally { twice = false }
+  }
 
   function chain(n) {
     const conds = []
@@ -268,6 +291,7 @@ export function compile(src, explain = false, page = null) {
       } return splice(n, [rep(n.tag, gen(n.tag)), ...n.quasi.expressions.map(e => rep(e, `${T}.u(${gen(e)})`))])
       case 'BinaryExpression':
         if (n.left.type === 'PrivateIdentifier') return splice(n, [rep(n.right, gen(n.right))])
+        if (!explain && RANK.test(n.operator)) return bare(n)
         return `${T}.B(${JSON.stringify(n.operator)},${gen(n.left)},${gen(n.right)}${COMPARES.test(n.operator) ? mark(n) : ''})`
       case 'LogicalExpression': {
         const t = temp(), l = `${t}=${gen(n.left)}`, m = n.operator === '??' || checks(n.left) ? '' : mark(n.left)
@@ -291,7 +315,7 @@ export function compile(src, explain = false, page = null) {
       case 'AssignmentExpression': return assign(n)
       case 'MemberExpression':
         if (native(n)) return splice(n, [...(n.object.type === 'Super' ? [] : [rep(n.object, gen(n.object))]), ...(n.computed ? [rep(n.property, `${T}.u(${gen(n.property)})`)] : [])])
-        return `${T}.get(${gen(n.object)},${key(n)}${member(n)})`
+        { const [o, k] = spot(n); return `${T}.get(${o},${k}${member(n)})` }
       case 'ChainExpression': return chain(n.expression)
       case 'CallExpression': {
         const c = n.callee
@@ -358,7 +382,7 @@ export function compile(src, explain = false, page = null) {
     const { left, right, operator: op } = n
     const member = left.type === 'MemberExpression'
     if (op === '=') {
-      if (member && !native(left)) return `${T}.set(${gen(left.object)},${key(left)},${member && FN.has(right.type) && PRIMS.test(src.slice(left.property.start, left.property.end)) ? (special = 'asked', gen(right)) : gen(right)},${site(n)})`
+      if (member && !native(left)) { const [o, k] = spot(left); return `${T}.set(${o},${k},${member && FN.has(right.type) && PRIMS.test(src.slice(left.property.start, left.property.end)) ? (special = 'asked', gen(right)) : gen(right)},${site(n)})` }
       return `(${splice(n, [rep(left, member ? gen(left) : pattern(left)), rep(right, gen(right))])})`
     }
     const bin = op.slice(0, -1), logical = bin === '&&' || bin === '||' || bin === '??'

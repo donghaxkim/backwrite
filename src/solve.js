@@ -1,5 +1,6 @@
 // Works backwards: given a trail and a wanted result, find new literal values.
 import { N, OPS, flat } from './runtime.js'
+import { spend } from './budget.js'
 import { guesses } from './edge.js'
 import { belongsToLost } from './faking.js'
 import { misplaced } from './dates.js'
@@ -25,11 +26,13 @@ export function leaves(root) {
     stack.push(...kids(n))
   }
   for (const l of single(letters)) out.set(l, l)
+  spend(seen.size)
   return [...out.values()]
 }
 export function allLits(root) {
   const seen = new Set(), ids = new Set(), stack = [root]
   while (stack.length) { const n = stack.pop(); if (seen.has(n)) continue; seen.add(n); if (n.t === 'lit') ids.add(n.id); stack.push(...kids(n)) }
+  spend(seen.size)
   return ids
 }
 // "1,200" with its comma taken out is in pieces, but still one number written in one text.
@@ -49,28 +52,34 @@ export function plan(root, leaf) {
     dep.set(n, d); if (d) order.push(n)
     stack.pop()
   }
-  const val = new Map()
+  spend(dep.size)
+  // Each step once, in order: `from` says where its inputs are, as a place in the list or, under 0, a value that stays as it is.
+  const place = new Map(order.map((n, i) => [n, i + 1])), fixed = [], val = new Array(order.length + 1)
+  const isLeaf = n => n === leaf || n.t === 'lit' && leaf.t === 'lit' && n.id === leaf.id
+  const where = n => isLeaf(n) ? 0 : place.get(n) ?? -fixed.push(n.v)
+  const kind = { op: 1, cat: 2, fn: 3, pick: 4, sub: 5 }, steps = []
   // With another value a step may have nothing to work on (a cut from a text that is no longer made). Then it gives
   // nothing, and so does every step that needs it: `run` never throws, and undefined means "can't tell".
+  const get = p => { const v = p < 0 ? fixed[-p - 1] : val[p]; if (v === undefined) throw GONE; return v }
   const run = x => {
-    const at = n => n === leaf || n.t === 'lit' && leaf.t === 'lit' && n.id === leaf.id ? x : val.has(n) ? val.get(n) : n.v
-    const g = n => { const v = at(n); if (v === undefined) throw GONE; return v }
-    for (const n of order) try {
-      let v
-      if (n.t === 'op') v = n.args.length === 2 ? OPS[n.op](g(n.args[0]), g(n.args[1])) : OPS[n.op](...n.args.map(g))
-      else if (n.t === 'fn') v = n.f(...n.args.map(g))
-      else if (n.t === 'cat') v = n.parts.map(g).join('')
-      else if (n.t === 'fmt') v = n.f(g(n.num))
-      else if (n.t === 'parse') v = n.f(g(n.str))
-      else if (n.t === 'pick') { const i = g(n.args[0]); v = i === n.args[0].v ? g(n.args[1]) : n.list[i] }
-      else if (n.t === 'sub') v = g(n.src).slice(n.s, n.e)
-      else v = n.f(g(n.src))
-      val.set(n, v)
-    } catch { val.set(n, undefined) }
-    return at(root)
+    if (!steps.length) for (const n of order) steps.push({ n, k: kind[n.t] || 0, f: n.t === 'op' ? OPS[n.op] : n.f, from: kids(n).map(where) })
+    val[0] = x
+    for (let i = 0; i < steps.length; i++) {
+      const { n, k, f, from } = steps[i]; let v
+      try {
+        if (k === 1) v = from.length === 2 ? f(get(from[0]), get(from[1])) : f(...from.map(get))
+        else if (k === 2) { v = ''; for (const p of from) v += get(p) }
+        else if (k === 3) v = f(...from.map(get))
+        else if (k === 4) { const i = get(from[0]); v = i === n.args[0].v ? get(from[1]) : n.list[i] }
+        else if (k === 5) v = get(from[0]).slice(n.s, n.e)
+        else v = f(get(from[0]))
+      } catch { v = undefined }
+      val[i + 1] = v
+    }
+    return isLeaf(root) ? x : place.has(root) ? val[place.get(root)] : root.v
   }
   // Another value can make a step on the way fail, such as a slice of a text that is no longer there.
-  const safely = x => { try { return run(x) } catch { return undefined } }
+  const safely = x => { spend(order.length); try { return run(x) } catch { return undefined } }
   return { run: safely, dep, size: order.length, big: [leaf, root, ...order].some(n => typeof n.v === 'bigint'), isDep: n => dep.get(n) === true, odd: x => order.some(n => misplaced(n, a => a === leaf || a.t === 'lit' && leaf.t === 'lit' && a.id === leaf.id, x)) }
 }
 
@@ -249,5 +258,6 @@ export function unwritten(root, lost, letters) {
     if (n.t === 'op' && !(lost && n.by !== undefined) && n.args.some(a => a.t === 'k' && /^(number|string|boolean|bigint)$/.test(typeof a.v) && !KNOWN.has(a.v))) return true
     stack.push(...kids(n))
   }
+  spend(seen.size)
   return false
 }

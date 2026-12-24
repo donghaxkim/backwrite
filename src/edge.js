@@ -115,7 +115,10 @@ export function createEdge(c) {
     // Array.map hands over an index and the whole list too; the function never looks at them.
     const s = snap([self instanceof N || isPrim(self) ? self : null, ...a.slice(0, arity)])
     if (!s || !s.ns.length || typeof r !== 'string' && !Array.isArray(r)) return r
-    const me = u(self), n = lift(r, s.ns, val => { const [x, ...rest] = fill(s.shape, val); return Reflect.apply(f, self instanceof N ? x : me, rest) })
+    const me = u(self), n = lift(r, s.ns, val => { const [x, ...rest] = fill(s.shape, val)
+      // A search tries any number, and a text of millions of letters is never the answer.
+      if (f === SP.repeat && String(self instanceof N ? x : me).length * rest[0] > 1e5 + 20 * r.length) return undefined
+      return Reflect.apply(f, self instanceof N ? x : me, rest) })
     for (const x of [n].flat()) x.back = back && ((...y) => back(...y, me))
     return n
   }
