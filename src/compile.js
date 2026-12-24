@@ -6,6 +6,7 @@ import { scanTallies } from './tally.js'
 import { scanPlaces } from './honest.js'
 import { scanWhole } from './wholly.js'
 import { scanOnce } from './once.js'
+import { scanUnseen } from './unseen.js'
 import { lend } from './inline.js'
 import { home, noteFor } from './functext.js'
 
@@ -169,6 +170,8 @@ function make(src, explain, page, inner, unit) {
   }
   const once = unit ? new Set(ast.body.flatMap(m => [...scanOnce(m, children)])) : scanOnce(ast, children)
   const { lits, byNode, nameIds, whole } = alien ? unwritten(ast, src) : unit ? merge(ast.body.map(m => annotate(m, src, once))) : annotate(ast, src, once), here = home(src)
+  // Names that need no trail, and calls that need no look; see unseen.js.
+  const unseen = explain || alien || unit ? { plain: new Set(), number: new Set(), straight: new Set(), maths: new Set() } : scanUnseen(ast, children)
   /** Goes right before the last } of a function or class; see functext.js. */
   const note = n => noteFor(here, ...(whole.get(n) || [n.start, n.end]))
   // Most programs never read names back, and then nothing has to be remembered about each object.
@@ -262,12 +265,18 @@ function make(src, explain, page, inner, unit) {
   // A comparison keeps no trail, so what goes into it needs none either: the language itself does the sum, on plain values.
   const SUM = /^(\*\*|[-+*/%&|^]|<<|>>>?)$/, RANK = /^([!=]==?|[<>]=?)$/
   const bare = n => {
+    if (unseen.plain.has(n)) return ` ${n.name}`
+    if (n.type === 'AssignmentExpression' && unseen.plain.has(n.left) || n.type === 'UpdateExpression' && unseen.plain.has(n.argument)) return gen(n)
     if (n.type === 'Literal' && (typeof n.value === 'number' || typeof n.value === 'string')) return ` ${src.slice(n.start, n.end)}`
     if (n.type === 'BinaryExpression' && (SUM.test(n.operator) || RANK.test(n.operator))) return `(${bare(n.left)}${n.operator} ${bare(n.right)})`
     if (n.type === 'UnaryExpression' && /^[-+~]$/.test(n.operator)) return `(${n.operator} ${bare(n.argument)})`
     if (n.type === 'UnaryExpression' && /^(typeof|!)$/.test(n.operator)) return gen(n)
+    // Places keep their numbers, also where nothing is noted: an output is known by its number, with and without labels.
+    if (unseen.maths.has(n)) { const text = ` ${src.slice(n.callee.start, n.callee.end)}(${n.arguments.map(bare).join()})`; site(n); return text }
     return `${T}.u(${gen(n)})`
   }
+  /** One step instead of two; see F in runtime.js. */
+  const fuses = (o, r) => !explain && (o === '+' || o === '-') && r.type === 'BinaryExpression' && r.operator === '*' && !known(r.left) && !known(r.right) && !byNode.has(r)
   /** `true` in a sum is a 1 that is written in the code, not the answer to some check. */
   const known = n => n.type === 'Literal' && (typeof n.value === 'boolean' || n.raw === 'null')
   /** Only whether it holds matters here. */
@@ -277,8 +286,11 @@ function make(src, explain, page, inner, unit) {
   /** A sum inside [ ]: a place in a list needs no trail either, and whether it is a list is known only when it runs. */
   let twice = false
   const within = (n, re) => re.test(n.type) || children(n).some(c => within(c, re))
+  /** Made of nothing but numbers without a trail and numbers in the code. */
+  const counted = n => n.type === 'Identifier' ? unseen.number.has(n) : n.type === 'BinaryExpression' ? SUM.test(n.operator) && counted(n.left) && counted(n.right) : n.type === 'Literal' && typeof n.value === 'number'
   function spot(m) {
     const p = m.property, o = gen(m.object)
+    if (m.computed && p.type === 'BinaryExpression' && counted(p)) return [o, bare(p)]
     if (explain || twice || !m.computed || p.type !== 'BinaryExpression' || !SUM.test(p.operator) || p.end - p.start > 60 || within(p, /^(Call|New|TaggedTemplate|Class|Function|ArrowFunction)Expression$/)) return [o, key(m)]
     twice = true
     try { const t = temp(); return [`(${t}=${o})`, `(${T}.list(${t})?${bare(p)}:${gen(p)})`] } finally { twice = false }
@@ -351,7 +363,8 @@ function make(src, explain, page, inner, unit) {
         if (!valued && n.expression.type === 'UpdateExpression' && n.expression.argument.type === 'Identifier') return update(n.expression, true) + ';'
         return semi(splice(n, [rep(n.expression, gen(n.expression))]))
       case 'VariableDeclaration': return semi(splice(n, n.declarations.map(d => rep(d, gen(d)))))
-      case 'VariableDeclarator': return splice(n, [rep(n.id, pattern(n.id)), ...(n.init ? [rep(n.init, gen(n.init))] : [])])
+      case 'VariableDeclarator': if (n.init && unseen.plain.has(n.id)) return splice(n, [rep(n.init, bare(n.init))])
+        return splice(n, [rep(n.id, pattern(n.id)), ...(n.init ? [rep(n.init, gen(n.init))] : [])])
       case 'ReturnStatement': if (gives && n.argument) return semi(splice(n, [rep(n.argument, `${T}.give(${gives === 'plain' ? 0 : T + 'g'},${gen(n.argument)})`)]))
         if (maker && n.argument && !OBJECTS.test(n.argument.type) && !(n.argument.type === 'Literal' && !byNode.has(n.argument))) { const t = temp(); return semi(splice(n, [rep(n.argument, `(${t}=${gen(n.argument)},new.target?${T}.u(${t}):${t})`)])) }
       // falls through
@@ -394,6 +407,7 @@ function make(src, explain, page, inner, unit) {
         if (n.left.type === 'PrivateIdentifier') return splice(n, [rep(n.right, gen(n.right))])
         if (!explain && RANK.test(n.operator)) return bare(n)
         if (!explain && SUM.test(n.operator) && (known(n.left) || known(n.right))) return `${T}.sure(${JSON.stringify(n.operator)},${gen(n.left)},${gen(n.right)})`
+        if (fuses(n.operator, n.right)) return `${T}.F(${JSON.stringify(n.operator)},${gen(n.left)},${gen(n.right.left)},${gen(n.right.right)})`
         return `${T}.B(${JSON.stringify(n.operator)},${gen(n.left)},${gen(n.right)}${COMPARES.test(n.operator) ? mark(n) : sum(n)})`
       case 'LogicalExpression': {
         const t = temp(), l = `${t}=${gen(n.left)}`, m = n.operator === '??' || checks(n.left) ? '' : mark(n.left)
@@ -426,6 +440,7 @@ function make(src, explain, page, inner, unit) {
         if (c.type === 'Super' && n.arguments.length) { const t = temp(); return `${T}.built(super(...(${t}=${T}.base(${parent},${args(n.arguments)}))),${t})` }
         if (c.type === 'Super' || (c.type === 'MemberExpression' && native(c)))
           return splice(n, [...(c.type === 'Super' ? [] : [rep(c, gen(c))]), ...(c.type === 'Super' && n.arguments.length ? [[n.arguments[0].start, n.arguments[n.arguments.length - 1].end, `...${T}.sa(${args(n.arguments)})`]] : n.arguments.map(a => rep(a, gen(a))))])
+        if (unseen.straight.has(n)) { const text = `(${T}.on(),${splice(n, n.arguments.map(a => rep(a, gen(a))))})`; site(n); return text }
         if (c.type === 'MemberExpression') return `${T}.callm(${gen(c.object)},${key(c)},${args(n.arguments)},${site(n)})`
         return `${T}.call(${gen(c)},${args(n.arguments)},${site(n)})`
       }
@@ -473,6 +488,7 @@ function make(src, explain, page, inner, unit) {
 
   function update(n, discard) {
     const d = n.operator === '++' ? 1 : -1, a = n.argument, inc = once.has(n) ? 'once' : 'inc'
+    if (unseen.plain.has(a)) return src.slice(n.start, n.end)
     if (a.type === 'Identifier') {
       if (n.prefix || discard) return `(${a.name}=${T}.${inc}(${a.name},${d}${mark(n)}))`
       const t = temp()
@@ -485,6 +501,7 @@ function make(src, explain, page, inner, unit) {
   function assign(n) {
     const { left, right, operator: op } = n
     const member = left.type === 'MemberExpression'
+    if (unseen.plain.has(left)) return `(${left.name}${op}${bare(right)})`
     if (op === '=') {
       if (member && !native(left)) { const [o, k] = spot(left); return `${T}.set(${o},${k},${member && FN.has(right.type) && PRIMS.test(src.slice(left.property.start, left.property.end)) ? (special = 'asked', gen(right)) : gen(right)},${site(n)})` }
       return `(${splice(n, [rep(left, member ? gen(left) : pattern(left)), rep(right, gen(right))])})`
@@ -492,6 +509,7 @@ function make(src, explain, page, inner, unit) {
     const bin = op.slice(0, -1), logical = bin === '&&' || bin === '||' || bin === '??'
     if (!member || native(left)) {
       const L = member ? gen(left) : left.name
+      if (!logical && fuses(bin, right)) return `(${L}=${T}.F(${JSON.stringify(bin)},${L},${gen(right.left)},${gen(right.right)}))`
       if (!logical) return `(${L}=${T}.B(${JSON.stringify(bin)},${L},${gen(right)}${sum(n)}))`
       const set = `(${L}=${gen(right)})`
       return bin === '&&' ? `(${T}.t(${L})?${set}:${L})` : bin === '||' ? `(${T}.t(${L})?${L}:${set})` : `(${L}!=null?${L}:${set})`

@@ -65,6 +65,12 @@ Step.prototype = Object.create(N.prototype, {
   args: { get() { return this.list === null ? this.list = this.b === NONE ? [wrap(this.a)] : [wrap(this.a), wrap(this.b)] : this.list }, set(l) { this.list = l } },
 })
 Count.prototype = Object.create(Step.prototype, { by: { get() { return this.b } } })
+/** `a + b * c` and `a - b * c`, by far the most common sum in a loop, take one step. The product is there when asked for. */
+function Fused(op, v, a, b, c, d) { this.v = v; this.d = d; this.op = op; this.a = a; this.b = b; this.c = c; this.pair = null }
+Fused.prototype = Object.create(N.prototype, {
+  t: { value: 'op', writable: true },
+  args: { get() { if (this.pair === null) { const x = u(this.b), y = u(this.c); const e = Math.max(this.b instanceof N ? this.b.d : 0, this.c instanceof N ? this.c.d : 0) + 1; this.pair = [wrap(this.a), new Step('*', x * y, this.b, this.c, e)] } return this.pair }, set(l) { this.pair = l } },
+})
 /** The value is right, but how it was made is not kept. */
 const lost = v => { const n = new N('k', v); n.d = LOST; return n }
 function step(name, v, a, b, counts) {
@@ -90,14 +96,23 @@ function opList(name, args) {
 }
 
 // ---- traced strings ----
-const fmt = (num, f, plain) => { const n = new N('fmt', f(num.v)); n.d = num.d; n.num = num; n.f = f; n.plain = !!plain; return n }
-const joined = (v, parts) => { const n = new N('cat', v); n.d = most(parts); n.parts = parts; return n }
-const cut = (v, src, s, e) => { const n = new N('sub', v); n.d = src.d; n.src = src; n.s = s; n.e = e; return n }
+// These too have all their fields from the start, so that the engine sees few kinds of things.
+function Shown(v, num, f, plain) { this.v = v; this.d = num.d; this.num = num; this.f = f; this.plain = plain; this.spot = undefined; this.met = undefined }
+function Joined(v, parts) { this.v = v; this.d = most(parts); this.parts = parts; this.pieces = undefined; this.holds = false; this.spot = undefined; this.met = undefined }
+function Cut(v, src, s, e) { this.v = v; this.d = src.d; this.src = src; this.s = s; this.e = e; this.spot = undefined; this.met = undefined }
+for (const [C, t] of [[Shown, 'fmt'], [Joined, 'cat'], [Cut, 'sub']]) C.prototype = Object.create(N.prototype, { t: { value: t, writable: true } })
+const fmt = (num, f, plain) => new Shown(f(num.v), num, f, !!plain)
+const joined = (v, parts) => new Joined(v, parts)
+const cut = (v, src, s, e) => new Cut(v, src, s, e)
 export const str = x => !(x instanceof N) ? x : typeof x.v === 'number' || isBig(x.v) ? fmt(x, String, true) : typeof x.v === 'string' ? x : mk(x.t, String(x.v), { o: x.o })
 export function cat(parts) {
-  const ps = parts.map(p => p instanceof N ? str(p) : K(`${p}`))
-  let v = ''; for (const p of ps) v += p.v // joined this way, a long text built bit by bit is not copied each time
-  const n = joined(v, ps); if (ps.some(p => p.holds)) n.holds = true
+  const ps = new Array(parts.length)
+  for (let i = 0; i < ps.length; i++) { const p = parts[i]; ps[i] = p instanceof N ? str(p) : K(`${p}`) }
+  return glue(ps)
+}
+function glue(ps) {
+  let v = '', holds = false; for (const p of ps) { v += p.v; if (p.holds) holds = true } // joined this way, a long text built bit by bit is not copied each time
+  const n = joined(v, ps); if (holds) n.holds = true
   return n
 }
 /** All leaf pieces of a joined string, in order. */
@@ -245,13 +260,14 @@ export function createRuntime(lits, opts = {}) {
   const truthy = f => typeof f !== 'function' ? f : function (...a) { return !!u(invoke(f, this, a)) }
 
   /** JavaScript's own object-to-primitive rule, keeping the trail when a class defines toString or valueOf. */
+  const { toString: listText, join: nativeJoin } = Array.prototype
   function prim(o, hint = 'default') {
     if (o === null || typeof o !== 'object' && typeof o !== 'function' || o instanceof N) return o
     const ex = o[Symbol.toPrimitive]
     if (ex != null) { const r = directly(ex, o, [hint]); if (r instanceof N || r === null || typeof r !== 'object') return r; throw new TypeError('Cannot convert object to primitive value') }
     for (const k of hint === 'string' ? ['toString', 'valueOf'] : ['valueOf', 'toString']) {
       const f = o[k]
-      if (typeof f === 'function') { const r = Array.isArray(o) && f === AP.toString ? invoke(AP.join, o, []) : directly(f, o, []); if (r instanceof N || r === null || typeof r !== 'object' && typeof r !== 'function') return r }
+      if (typeof f === 'function') { const r = Array.isArray(o) && f === listText && o.join === AP.join ? invoke(AP.join, o, []) : directly(f, o, []); if (r instanceof N || r === null || typeof r !== 'object' && typeof r !== 'function') return r }
     }
     throw new TypeError('Cannot convert object to primitive value')
   }
@@ -265,14 +281,21 @@ export function createRuntime(lits, opts = {}) {
   const def = (o, names, f) => { for (const k of names.split(' ')) { const g = o && o[k]; if (g) special.set(g, typeof f === 'function' ? (self, a, s) => f(self, a, s, g, k) : f) } }
   // Array methods borrowed for a text see its letters. Those that change the list can't change a text, and the language says so.
   const items = x => { const n = x instanceof N ? x : edge.unboxed(x); return !(n instanceof N) ? x : typeof n.v === 'string' ? Array.from(n.v.split(''), (_, i) => slice(n, i, i + 1)) : u(x) }
-  const raw = (self, a, s, f) => f.apply(items(self), a.map(cb))
+  const raw = (self, a, s, f) => a.length === 1 ? f.call(items(self), cb(a[0])) : f.apply(items(self), a.map(cb))
   const AP = Array.prototype
   /** What is only put somewhere has to come out as the same thing, also when it is a function. */
   const kept = (self, a, s, f) => f.apply(u(self), a)
   /** A place in a list or a text, as the language reads it. */
   const int = x => Math.trunc(+x) || 0
-  def(AP, 'map forEach reduce reduceRight flatMap toSorted', raw)
-  def(AP, 'sort', (self, a, s, f) => f.call(u(self), cb(u(a[0]))))
+  def(AP, 'map forEach reduce reduceRight flatMap', raw)
+  def(AP, 'toSorted', (self, a, s, f) => { const by = u(a[0]); return f.call(items(self), typeof by !== 'function' ? by : (x, y) => u(invoke(by, undefined, [x, y]))) })
+  def(AP, 'sort', (self, a, s, f) => {
+    // Sorting by text asks every item for its text again and again; a traced one is slow to answer.
+    if (a[0] === undefined && Array.isArray(self) && !edge.odd(self) && !Object.isFrozen(self) && traced(self)) { const l = Array.from(self, x => ({ x, k: u(x) })).sort((a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : 0); for (let i = 0; i < l.length; i++) self[i] = l[i].x; return self }
+    const by = u(a[0]); return f.call(u(self), typeof by !== 'function' ? by : ours(by) ? (x, y) => u(by(x, y)) : cb(by))
+  })
+  /** Nothing but texts, some of them traced. */
+  const traced = l => { let any = false; for (let i = 0; i < l.length; i++) { const x = l[i]; if (typeof x === 'string') continue; if (!(x instanceof N) || typeof x.v !== 'string') return false; any = true } return any }
   def(AP, 'push unshift reverse pop shift', kept)
   // The places may be traced numbers or anything that can be read as one; what is put there stays what it is.
   def(AP, 'splice', (self, a, s, f) => f.apply(u(self), a.map((x, i) => i < 2 ? u(x) : x)))
@@ -307,18 +330,27 @@ export function createRuntime(lits, opts = {}) {
   const joining = new Set()
   def(AP, 'join', (self, a) => {
     self = items(self)
-    if (joining.has(self)) return ''
+    if (joining.size && joining.has(self)) return ''
     const n = length(self), sep = !a.length || a[0] === undefined ? ',' : typeof a[0] === 'string' ? a[0] : text(a[0])
-    joining.add(self)
-    try { return join(self, n, sep) } finally { joining.delete(self) }
+    // Read once, in order: each item may be the answer of a getter.
+    const list = new Array(n), later = []; let any = sep instanceof N && n > 1
+    for (let i = 0; i < n; i++) {
+      const x = self[i]
+      if (x === null || x === undefined) list[i] = ''
+      else if (typeof x === 'object' || typeof x === 'function' || typeof x === 'symbol') { if (x instanceof N) { list[i] = str(x); any = true } else { if (!later.length) joining.add(self); later.push(0); try { if ((list[i] = text(x)) instanceof N) any = true } catch (e) { joining.delete(self); throw e } } }
+      else list[i] = x
+    }
+    if (later.length) joining.delete(self)
+    if (!any) return nativeJoin.call(list, sep)
+    const parts = [], by = sep instanceof N ? str(sep) : K(sep)
+    for (let i = 0; i < n; i++) { if (i) parts.push(by); parts.push(list[i] instanceof N ? list[i] : K(`${list[i]}`)) }
+    const r = glue(parts); return parts[0].t === 'sub' ? rejoined(r, list, u(sep)) : r
   })
-  const join = (self, n, sep) => {
-    const parts = []; let any = sep instanceof N && n > 1
-    for (let i = 0; i < n; i++) { let x = self[i]; x = x === null || x === undefined ? '' : typeof x === 'string' ? x : text(x); if (x instanceof N) any = true; if (i) parts.push(sep); parts.push(x) }
-    return any ? rejoined(cat(parts), parts.filter((x, i) => i % 2 === 0), u(sep)) : parts.join('')
-  }
   def(Array, 'from of', (self, a, s, f, k) => k === 'from' ? f.call(self, a[0] instanceof N && typeof a[0].v !== 'string' ? a[0].v : rt.it(a[0]), ...a.slice(1).map(cb)) : kept(self, a, s, f))
   special.set(Array, (self, a) => rt.new(Array, a))
+  def(Array, 'isArray', (self, a, s, f) => f(a[0]))
+  def(Number, 'isInteger isSafeInteger isFinite isNaN', (self, a, s, f) => f(u(a[0])))
+  for (const k of ['isNaN', 'isFinite']) special.set(globalThis[k], (self, a, s, f) => { const x = a[0]; return f(typeof x === 'number' ? x : u(prim(x, 'number'))) })
   special.set(Object, (self, a) => a[0] instanceof N ? edge.box(a[0]) : Object(a[0]))
   const plainArgs = (self, a, s, f) => f.apply(u(self), a.map(x => u(x)))
   def(Object, Object.getOwnPropertyNames(Object).filter(k => typeof Object[k] === 'function').join(' '), plainArgs)
@@ -501,8 +533,11 @@ export function createRuntime(lits, opts = {}) {
   }
 
   // ---- methods on traced strings and numbers ----
+  const isPlain = x => x === undefined || x === null || typeof x !== 'object' && typeof x !== 'function'
   function primitive(o, k, a, site) {
     const v = u(o), t = typeof v
+    // Nothing traced goes in, so nothing traced comes out.
+    if (t === 'string' && !(o instanceof N) && a.length < 3 && isPlain(a[0]) && isPlain(a[1])) { const f = v[k]; if (typeof f === 'function' && !ours(f)) return a.length === 1 ? f.call(v, a[0]) : a.length ? f.call(v, a[0], a[1]) : f.call(v) }
     if (t === 'number' || t === 'bigint') {
       if (['toFixed', 'toString', 'toLocaleString', 'toPrecision', 'toExponential'].includes(k)) {
         const pa = a.map(x => deep(x))
@@ -635,6 +670,10 @@ export function createRuntime(lits, opts = {}) {
   // A program may write objects that act like a part of a page.
   const tame = new WeakMap(), OP = Object.prototype, acts = opts.acts ?? /cssText|nodeType/.test(SRC); let lately = 0
   const called = () => { if ((++phase.calls & 1023) === 0) look(); return phase.calls > most }
+  /** Methods that are looked at before they are called. */
+  const ODD = new Set(['toString', 'valueOf', 'format', 'formatToParts'])
+  /** The function of the program's own that was last called at each place: mostly the same one again. */
+  const hot = [], cold = [], ways = []
   const LOG = new Set(['log', 'info', 'warn', 'error', 'debug'])
   const rt = {
     u, num: numeric, type: x => typeof u(x), t: x => typeof x === 'boolean' ? x : !!u(x),
@@ -658,6 +697,18 @@ export function createRuntime(lits, opts = {}) {
       }
       return slow(o, a, b)
     },
+    /** o is + or -: a + b * c. All three are there before anything is worked out, as the language has it. */
+    F(o, a, b, c) {
+      const x = typeof a === 'number' ? a : typeof a === 'object' && a instanceof N ? a.v : undefined, y = typeof b === 'number' ? b : typeof b === 'object' && b instanceof N ? b.v : undefined, z = typeof c === 'number' ? c : typeof c === 'object' && c instanceof N ? c.v : undefined
+      if (typeof x !== 'number' || typeof y !== 'number' || typeof z !== 'number') return rt.B(o, a, rt.B('*', b, c))
+      const r = typeof b !== 'number' || typeof c !== 'number', v = o === '+' ? x + y * z : x - y * z
+      if (!r) return typeof a === 'number' ? v : step(o, v, a, y * z)
+      // A number of a library says so in a way of its own; see `step`.
+      if (b?.given === true || c?.given === true || a?.given === true) return rt.B(o, a, rt.B('*', b, c))
+      count()
+      const p = typeof b === 'number' ? 0 : b.d, q = typeof c === 'number' ? 0 : c.d, e = (p > q ? p : q) + 1, s = typeof a === 'number' ? 0 : a.d, d = (s > e ? s : e) + 1
+      return d > trail.deep ? lost(v) : new Fused(o, v, a, b, c, d)
+    },
     U(o, a) {
       if (isObj(a)) a = prim(a, 'number')
       if (!(a instanceof N)) return o === '-' ? -a : o === '+' ? +a : ~a
@@ -680,8 +731,11 @@ export function createRuntime(lits, opts = {}) {
     /** Is this a list, where the way to a place in it doesn't matter? See dates.pick for when it does. */
     list: o => Array.isArray(o) && !dates.any() && !edge.odd(o),
     get(o, k) {
-      // Lists and records remember nothing beside what is in them, so most reads end here.
-      if (typeof k !== 'object' && !edge.odd(o) && simple(o)) return o[k]
+      // Lists and records remember nothing beside what is in them, so most reads end here. Which place in a list it is
+      // doesn't matter either, unless a date picked it.
+      if (typeof o === 'object' && o !== null) {
+        if (typeof k !== 'object') { if (!edge.odd(o) && simple(o)) return o[k] } else if (k instanceof N && typeof k.v === 'number' && Array.isArray(o) && !dates.any() && !edge.odd(o)) return o[k.v]
+      }
       const i = k; if (k instanceof N) { if (!(o instanceof N)) names.see(o, k); k = k.v }
       if (o instanceof N) { const i = typeof k === 'number' ? k : /^\d+$/.test(String(k)) ? +k : -1; return typeof o.v === 'string' && i >= 0 && i < o.v.length ? slice(o, i, i + 1) : o.v[k] }
       if (edge.odd(o)) return o[k]
@@ -694,7 +748,7 @@ export function createRuntime(lits, opts = {}) {
     },
     set(o, k, v, site) {
       const key = k; k = u(k)
-      if (typeof key !== 'object' && !edge.odd(o) && simple(o)) { if (typeof site !== 'number' || opts.sites?.[site]?.strict) o[k] = v; else loosely(o, k, v); return v }
+      if ((typeof key !== 'object' || typeof k === 'number' && Array.isArray(o)) && !edge.odd(o) && simple(o)) { if (typeof site !== 'number' || opts.sites?.[site]?.strict) o[k] = v; else loosely(o, k, v); return v }
       const put = typeof site !== 'number' || opts.sites?.[site]?.strict ? (o, k, v) => { o[k] = v } : loosely
       if (o instanceof N) { put(o.v, k, v); return v }
       if (edge.odd(o)) { put(o, k, v); return v }
@@ -730,9 +784,18 @@ export function createRuntime(lits, opts = {}) {
       return P === Number || P === String || P === Boolean || P?.BYTES_PER_ELEMENT ? a.map(x => deep(x)) : a
     },
     callref: (r, a, s) => edge.odd(r.o) ? rt.sup(r.v, r.o, a, s) : rt.callm(r.o, r.k, a, s),
+    on() { if (called()) busy() },
     callm(o, k, a, s) {
       if (called()) busy()
-      k = u(k)
+      if (typeof k === 'object') k = u(k)
+      if (typeof o === 'object' && o !== null && !(o instanceof N) && !ODD.has(k) && !edge.boxed() && (typeof console === 'undefined' || o !== console)) {
+        const f = o[k]
+        if (typeof f !== 'function') throw new TypeError(where(s) + ' is not a function')
+        if (hot[s] === f) return Reflect.apply(f, o, a)
+        if (mine.get(f) === true) { if (typeof s === 'number') hot[s] = f; return Reflect.apply(f, o, a) }
+        if (typeof s === 'number') { if (cold[s] === f) return ways[s](o, a, s, f); const w = special.get(f); if (w) { cold[s] = f; ways[s] = w; return w(o, a, s, f) } }
+        return invoke(f, o, a, s)
+      }
       const v = u(o)
       if (typeof v === 'string' || typeof v === 'number' || isBig(v)) return primitive(o, k, a, s)
       if (typeof v === 'object') { const n = edge.unboxed(v); if (n !== v && v[k] === n.v[k]) return primitive(n, k, a, s) }

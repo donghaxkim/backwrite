@@ -40,6 +40,13 @@ export function createNames(lits, L) {
   const usable = k => k instanceof N && (typeof k.v === 'string' || typeof k.v === 'number')
   /** `k` was used to write to `o`. */
   function keep(o, k) {
+    if (isBag(o)) {
+      if (!usable(k)) return
+      let r = at.get(o); if (!r) at.set(o, r = { own: null, lit: null })
+      const old = find(r, k.v); if (old === k) return
+      k = bare(k); if (old) { if (old !== k) join(old, k) } else (r.own ||= new Map()).set(k.v, k)
+      return
+    }
     if (!usable(k) || o === null || typeof o !== 'object' && typeof o !== 'function' || Array.isArray(o) || ArrayBuffer.isView(o)) return
     k = bare(k); if (!isBag(o)) k = str(k)
     let r = at.get(o); if (!r) at.set(o, r = { own: null, lit: null })
@@ -50,7 +57,7 @@ export function createNames(lits, L) {
   function see(o, k) {
     if (!usable(k) || typeof k.v === 'number' && Array.isArray(o)) return
     const r = at.get(o), old = r && find(r, isBag(o) ? k.v : String(k.v))
-    if (old && old !== k) join(old, bare(k))
+    if (old && old !== k && k.met !== old) { join(old, bare(k)); if (k.met !== undefined || 'met' in k) k.met = old }
   }
   function gone(o, k) {
     const v = u(k), r = at.get(o)
@@ -78,11 +85,11 @@ export function createNames(lits, L) {
   // `pair`: 0 gives names, 1 gives [name, value], 2 gives [name, name].
   const fix = ({ o, pair }, v) => { if (!pair) return name(o, v); v[0] = name(o, v[0]); if (pair === 2) v[1] = name(o, v[1]); return v }
   const walk = (i, r) => ({ next() { const s = i.next(); return s.done ? s : { done: false, value: fix(r, s.value) } }, [Symbol.iterator]() { return this } })
-  const MP = Map.prototype, SP = Set.prototype, mapIt = MP.entries, setIt = SP.values
+  const MP = Map.prototype, SP = Set.prototype, mapIt = MP.entries, setIt = SP.values, { set } = MP, { add } = SP
   function it(x) {
     if (x === null || typeof x !== 'object' || Array.isArray(x) || x instanceof N) return x
     const r = iters.get(x)
-    if (r) return walk(x, r)
+    if (r) return at.has(r.o) ? walk(x, r) : x
     if (!at.has(x)) return x
     if (x instanceof Map && x[Symbol.iterator] === mapIt) return walk(mapIt.call(x), { o: x, pair: 1 })
     if (x instanceof Set && x[Symbol.iterator] === setIt) return walk(setIt.call(x), { o: x, pair: 0 })
@@ -92,8 +99,10 @@ export function createNames(lits, L) {
   const tap = (x, f) => x == null ? x : function* () { for (const e of it(x)) yield f(e) }()
 
   const pairs = (x, keys) => tap(x, e => { if (e === null || typeof e !== 'object' || e instanceof N) return u(e); const k = e[0]; keys.push(k); return [u(k), e[1]] })
-  const newMap = x => { const keys = [], m = new Map(pairs(x, keys)); keys.forEach(k => keep(m, k)); return m }
-  const newSet = x => { const keys = [], s = new Set(tap(x, k => (keys.push(k), u(k)))); keys.forEach(k => keep(s, k)); return s }
+  const newMap = x => { if (x instanceof Map && x[Symbol.iterator] === mapIt && MP.set === set) { const m = new Map(mapIt.call(x)); copy(x, m); return m }
+    const keys = [], m = new Map(pairs(x, keys)); keys.forEach(k => keep(m, k)); return m }
+  const newSet = x => { if (x instanceof Set && x[Symbol.iterator] === setIt && SP.add === add) { const s = new Set(setIt.call(x)); copy(x, s); return s }
+    const keys = [], s = new Set(tap(x, k => (keys.push(k), u(k)))); keys.forEach(k => keep(s, k)); return s }
 
   /** The same, for a class that extends Map or Set: the parent gets plain names, and `gave` remembers them afterwards. */
   const bare2 = (P, a) => { const keys = [], x = a[0]; return Object.assign([x == null ? x : P === Map ? pairs(x, keys) : tap(x, k => (keys.push(k), u(k)))], { names: keys }) }
@@ -114,10 +123,10 @@ export function createNames(lits, L) {
       const keys = [], f = cb(a[1]), r = C.groupBy(it(a[0]), typeof f !== 'function' ? f : (x, i) => { const k = f(x, i); keys.push(k); return u(k) })
       keys.forEach(k => keep(r, k)); return r
     })
-    after(MP, 'get has', (r, self, a) => (see(self, a[0]), r))
-    after(SP, 'has', (r, self, a) => (see(self, a[0]), r))
-    after(MP, 'set', (r, self, a) => (keep(self, a[0]), r))
-    after(SP, 'add', (r, self, a) => (keep(self, a[0]), r))
+    // These run more often than anything else, so they do no more than they have to.
+    for (const f of [MP.get, MP.has, SP.has]) special.set(f, (self, a) => { const k = a[0]; if (!(k instanceof N)) return f.call(self, k); const r = f.call(self, k.v); see(self, k); return r })
+    special.set(set, (self, a) => { const k = a[0]; if (!(k instanceof N)) return set.call(self, k, a[1]); set.call(self, k.v, a[1]); keep(self, k); return self })
+    special.set(add, (self, a) => { const k = a[0]; if (!(k instanceof N)) return add.call(self, k); add.call(self, k.v); keep(self, k); return self })
     for (const P of [MP, SP]) {
       after(P, 'delete', (r, self, a) => (gone(self, a[0]), r))
       after(P, 'clear', (r, self) => (at.delete(self), r))

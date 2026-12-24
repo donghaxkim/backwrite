@@ -471,7 +471,7 @@ export function createEdge(c) {
   }
   return {
     evaluated: sums.evaluated,
-    call, build, box, unboxed, odd, lineage, got, it, strings, added, order, inside,
+    call, build, box, unboxed, boxed: () => boxed, odd, lineage, got, it, strings, added, order, inside,
     set: put2, rebuilds: o => made.has(o),
     /** A class of the program's own called super(...) on a built-in error. */
     built(x, a) { if (x instanceof Error) keep(x, a); return x },
