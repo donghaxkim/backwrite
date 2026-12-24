@@ -1,11 +1,12 @@
 import { compile } from './compile.js'
-import { createRuntime, deep, flat, N, u } from './runtime.js'
-import { leaves, allLits, solveLeaf, textGoals, moves, depth, unwritten } from './solve.js'
+import { createRuntime, deep, flat, N, str, u } from './runtime.js'
+import { kids, leaves, allLits, solveLeaf, textGoals, moves, depth, unwritten } from './solve.js'
 import { plainSigns, respell, typedNumber } from './formats.js'
 import { isBig, typedBig, writeBig } from './bigint.js'
 import { together } from './together.js'
 import { fakes } from './faking.js'
 import { never, says, works } from './honest.js'
+import { empty } from './tally.js'
 import { rank } from './choose.js'
 import { Clock, Halt, LIMITS, SAYS, WAITS, ownTimers, settle } from './later.js'
 import { clocked, dateGoals, measured } from './datesolve.js'
@@ -130,9 +131,9 @@ function plainRun(source, opts, clock) {
 export class Program {
   constructor(source, opts, clock, most) {
     this.source = source; this.opts = opts; this.clock = clock; this.error = null; this.logs = []
-    const x = opts.explain, c = compile(source, !!x)
+    const x = opts.explain, c = compile(source, !!x, x ? null : opts.page?.() ?? null)
     this.lits = c.lits; this.code = c.code; this.ast = c.ast
-    opts.reset?.()
+    opts.reset?.(source)
     const env = x ? x.globals(c.ast) : opts.globals || {}
     const r = createRuntime(c.lits, { carries: x && (n => n instanceof N && !onlyLabels(n)), source, sites: c.sites, clock, maxLoops: most?.loops ?? opts.maxLoops, maxCalls: most?.calls, now: opts.now, window: opts.window, onLog: (k, a) => { if (r.phase.done) r.phase.late = true; this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
     this.outputs = r.outputs; this.blind = r.blind; this.phase = r.phase; this.dispose = r.dispose
@@ -147,6 +148,7 @@ export class Program {
       this.#returned(v, 'return', r.record)
     } catch (e) { this.error = failure(e) } finally { if (G) G.onload = onload }
     this.syncHtml = opts.html?.()
+    opts.ran?.()
     r.phase.done = true
   }
   /** Does anything happen, or could anything happen, after the first run? */
@@ -174,6 +176,15 @@ export class Program {
     if (typeof target === 'string') return this.outputs.get(target) || this.blind.get(target)
     if (typeof target === 'number') return this.logged[target]
     return target && this.find(target.key)
+  }
+  /** Pages draw themselves again after every click, and then each text is a new output. Here it is as it was drawn the first
+   *  time: written by the same code, made from the same places in the source, and reading the same. Or, for a text that is
+   *  simply one number or text of the source, wherever that was shown. */
+  #again(old, was = show(old.value)) {
+    const from = o => o.node ? [...allLits(o.node)].sort().join() : '', lits = from(old)
+    const all = [...this.outputs.values(), ...this.blind.values()].filter(o => o.kind === old.kind && o.name === old.name && show(o.value) === was && from(o) === lits)
+    const bare = n => { const p = n instanceof N ? flat(str(n)) : []; return p.length === 1 && (p[0].t === 'lit' || p[0].t === 'fmt' && p[0].plain && p[0].num.t === 'lit') }
+    return all.find(o => o.site === old.site) || (old.kind === 'text' && bare(old.node) ? all.find(o => bare(o.node)) : undefined)
   }
   /** How many outputs really move if this number changes. */
   #reach(c) {
@@ -204,6 +215,8 @@ export class Program {
     // A count, a date or something lost feeds this: a change that would only fake it is not offered (see faking.js).
     const real = found.list.filter(c => !fakes(c, c.goal))
     if (found.list.length && !real.length && !unwritten(n, false, true)) return { goals, out, list: [], reason: 'This is worked out from the numbers that letters have, and no one letter in your code makes it say that.', kind: 'none' }
+    const start = !real.length && found.list.find(c => c.lit.nil && c.from === 0 && !empty(n, c.leaf, true, kids))
+    if (start) { const where = place(this.source, start.lit); return { goals, out, list: [], where, reason: `This comes from an empty list, so there is nothing to change yet. The ${start.lit.raw} on line ${where.line} is only what \`reduce\` starts from, and changing it would throw off every later answer.`, kind: 'formula' } }
     if (found.list.length && !real.length)
       return { goals, out, list: [], reason: 'This is worked out from a count or another value that is not written in your code. The numbers left to change would only fake the answer.', kind: 'formula' }
     const no = real.map(c => never(c, n)), fair = real.filter((c, i) => !no[i])
@@ -264,26 +277,26 @@ export class Program {
   }
   // ---- saying why not ----
   /** The same program run off to one side with labels on. Null when that isn't safe or doesn't work. */
-  #labelled(source = this.source, force, clock) {
+  #labelled(source = this.source, force, clock, empty) {
     const o = this.opts
     if (o.verify === false || o.noExplain?.(source)) return null
-    if (!force && source === this.source && this.explained !== undefined) return this.explained
+    if (!force && !empty && source === this.source && this.explained !== undefined) return this.explained
     const quiet = () => 0
     const globals = ast => {
-      const env = { ...(!clock && { setTimeout: quiet, setInterval: quiet, requestAnimationFrame: quiet }), ...(o.plainGlobals ? o.plainGlobals() : {}) }
+      const env = { ...(!clock && { setTimeout: quiet, setInterval: quiet, requestAnimationFrame: quiet }), ...(o.plainGlobals ? o.plainGlobals(empty) : {}) }
       delete env.__html
       if (!o.plainGlobals) for (const [k, v] of Object.entries(o.globals || {})) { const at = firstUse(ast, k); env[k] = at ? label(v, { kind: 'outside', at }) : v }
       return env
     }
     let p = null
-    try { p = new Program(source, { ...o, explain: { force, globals }, reset: undefined, html: undefined, console: undefined }, clock, this.#most(source)); if (!clock) p.dispose() } catch {}
-    if (!force && source === this.source) this.explained = p
+    try { p = new Program(source, { ...o, explain: { force, globals }, page: undefined, reset: undefined, ran: undefined, html: undefined, console: undefined }, clock, this.#most(source)); if (!clock) p.dispose() } catch {}
+    if (!force && !empty && source === this.source) this.explained = p
     return p
   }
   /** Why this output can't become `value` (or can't change at all, without one). Null when the cause isn't known. */
   why(target, value) { return attempt(() => this.#why(target, value)) }
   #why(target, value, fake) {
-    const p = this.#labelled(), out = this.find(target), key = out ? out.key : target, e = p?.find(key)
+    const p = this.#labelled(), out = this.find(target), key = out ? out.key : target, e = p?.find(key) || p && out?.late && p.#again(out)
     if (!e || out && (e.kind !== out.kind || show(e.value) !== show(out.value))) return null
     return why(this.source, e.node, value, { lits: this.lits, locked: this.opts.locked, dates: p.dates, raw: e.value, fake })
   }
@@ -351,8 +364,8 @@ export class Program {
    * none, for a fixed number of steps), and so is the plain program it is checked against. Resolves to what `edit`
    * returns, plus `settled`: whether the program came to an end. Set `signal.stopped` and dispose of `signal.now` to give up.
    */
-  async editLater(target, value, { was, signal = {}, ...how } = {}) {
-    const old = this.find(target), G = this.opts.window || globalThis, end = Date.now() + LIMITS.all
+  async editLater(target, value, { was, out: seen, signal = {}, ...how } = {}) {
+    const old = this.find(target) || seen, G = this.opts.window || globalThis, end = Date.now() + LIMITS.all
     if (old && (same(old.value, value) || show(old.value) === String(value))) return this.edit(target, value)
     if (was === undefined && old) was = show(old.value)
     let steps = LIMITS.steps, base = null, last = this
@@ -362,6 +375,7 @@ export class Program {
       const p = signal.now = last = from.rerun(source, clock)
       p.after = p.error ? { errors: [], steps: 0, quiet: true } : await settle(clock, { steps, until: Math.min(until, end), strict, signal })
       p.lateHtml = this.opts.html?.()
+      this.opts.ran?.()
       return p
     }
     const check = async p => {
@@ -387,10 +401,10 @@ export class Program {
     try {
       base = await follow(this.source, this, Date.now() + LIMITS.look, false)
       if (!base.after.quiet) steps = base.after.steps
-      const out = base.find(target), no = (kind, k = kind) => done({ ...base.#no({ kind: k, reason: SAYS[kind] }) })
-      if (!out) return !base.after.quiet ? no(old && !old.el ? 'endless' : 'moving', old && !old.el ? 'late' : 'moving') : old?.late ? no('outside', 'late') : no('gone')
+      const out = base.find(target) || old && base.#again(old, was), no = (kind, k = kind) => done({ ...base.#no({ kind: k, reason: SAYS[kind] }) })
+      if (!out) return !base.after.quiet ? no(old && !old.el ? 'endless' : 'moving', old && !old.el ? 'late' : 'moving') : old?.late ? no(old.used ? 'used' : 'outside', 'late') : no('gone')
       if (was !== undefined && show(out.value) !== was) return no(base.after.quiet ? 'differs' : 'moving')
-      const g = base.#edit(target, value, how)
+      const g = base.#edit(out.key, value, how)
       let s = g.next()
       while (!s.done) {
         const { from, source, check: p, labels } = s.value
@@ -405,7 +419,7 @@ export class Program {
         } catch (e) { if (e instanceof Halt) throw e; s = g.throw(e); continue }
         s = g.next(x)
       }
-      return done(s.value)
+      return done({ ...s.value, asked: out.key })
     } catch (e) {
       if (!(e instanceof Halt)) throw e
       if (e.why === 'stopped') { last.dispose(); return { ok: false, kind: 'stopped', reason: SAYS.stopped, source: this.source, program: this } }
@@ -437,7 +451,7 @@ export class Program {
     const tries = pick !== undefined ? [list[pick]] : typeof mode === 'function' ? [mode(list)].filter(Boolean) : list.filter(c => !c.works).slice(0, 8), last = list.find(c => c.works), formula = () => { const { silly, ...no } = this.#silly('works', last); return { ...no, choices: list } }
     if (!tries.length && last) { yield { labels: true }; return this.#no(this.#cause('formula', target, value) || formula()) }
     const before = this.#snapshot()
-    let why = '', because = null, fails = null
+    let why = '', because = null, fails = null, broke = null
     const until = Date.now() + 2500
     for (const c of tries) {
       if (Date.now() > until) { yield { from: this, source: this.source }; return this.#no({ kind: 'slow', reason: SAYS.slow }) }
@@ -445,7 +459,7 @@ export class Program {
       for (let round = 0; round < 4 && edit && (!round || Date.now() < until); round++) {
         const source = splice(round ? p.source : this.source, edit)
         try { p = yield { from: round ? p : this, source } } catch { break }
-        if (p.error) { if (!this.error) fails ||= failed(this.source, c, p.error); break }
+        if (p.error) { broke ||= { c, p }; if (!this.error) fails ||= failed(this.source, c, p.error); break }
         const now = p.find(out.key)
         if (this.#matches(now, value)) { ok = true; break }
         // Sorted by the value that changed: what was asked for is on the page, in a different place.
@@ -465,6 +479,9 @@ export class Program {
     }
     for (const c of why || because ? [] : tries.slice(0, 3)) if (Date.now() < until && (because = attempt(() => this.#flip(c, q => this.#matches(q.find(out.key), value))))) break
     const back = yield { from: this, source: this.source }
+    // The page saved its own copy, and reads that instead of the code.
+    if (!because && !why && this.opts.held?.()) for (const c of tries.slice(0, 3)) if (attempt(() => this.#matches(this.#labelled(splice(this.source, c), undefined, undefined, true)?.find(out.key), value))) { because = { kind: 'saved', where: place(this.source, c), reason: `Changing ${nameLit(this.source, c.lit)} would do that, but this page has saved a copy of it, and shows what it saved instead of what the code says.` }; break }
+    if (!because && !why && broke && !tries.every(c => c.guess)) because = { kind: 'moved', where: place(this.source, broke.c), reason: `Changing ${nameLit(this.source, broke.c.lit)} to that would stop the program: “${broke.p.error.message}”.` }
     // No one change explained every piece, so say that and not that one of the guesses failed.
     if (!because && !why && tries.every(c => c.guess)) because = this.why(target, value)
     if (!because && !why) { const w = this.why(target, value); because = w?.sure ? w : fails }

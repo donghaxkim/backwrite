@@ -19,7 +19,7 @@ function paint() {
 }
 function show(src) { source = src; causes = []; if (ta.value !== src) ta.value = src; paint() }
 const post = m => frame.contentWindow.postMessage(m, '*')
-let html = '', tab = 'js', missing = []
+let html = '', tab = 'js', missing = [], failed = false
 /** A whole pasted page: its scripts go in the editor, the rest becomes the page they run in. */
 function splitPage(text) {
   const d = new DOMParser().parseFromString(text, 'text/html'), all = [...d.querySelectorAll('script')], code = all.filter(s => !s.src && /^(|text\/javascript|application\/javascript|module)$/i.test(s.type)), skipped = all.filter(s => s.src).map(s => s.getAttribute('src'))
@@ -99,7 +99,7 @@ addEventListener('message', e => {
   if (m.type === 'select') rowPicked(m.s)
   if (m.type === 'undo') $('#undo').click()
   if (m.type === 'log') { log.textContent += m.text + '\n' }
-  if (m.type === 'ran') { if (m.error) rec.innerHTML = `<p>${esc(m.error)}${missing.length ? `. This page also loads ${esc(missing.join(', '))}, which is not here. Paste that code above the rest.` : ''}</p>`; else if (m.plain) rec.innerHTML = '<p>This is your program on its own, with no tracing. Same code, same result, nothing to grab.</p>'; else if (!m.outputs && !last && !html) rec.innerHTML = '<p>Nothing on the page yet. Add something to <code>document.body</code> to edit it.</p>' }
+  if (m.type === 'ran') { if (!m.error && failed) hint(current); failed = !!m.error; if (m.error) rec.innerHTML = `<p>${esc(m.error)}${!html && /\bnull\b/.test(m.error) ? '. If this code needs a page to work on, paste that under HTML.' : ''}${missing.length ? `. This page also loads ${esc(missing.join(', '))}, which is not here. Paste that code above the rest.` : ''}</p>`; else if (m.plain) rec.innerHTML = '<p>This is your program on its own, with no tracing. Same code, same result, nothing to grab.</p>'; else if (!m.outputs && !last && !html) rec.innerHTML = '<p>Nothing on the page yet. Add something to <code>document.body</code> to edit it.</p>' }
 })
 ta.addEventListener('input', () => {
   if (ta.value === source) return
@@ -119,6 +119,6 @@ $('#share').onclick = async e => { const b = e.target; const u = location.href.s
 for (const [n, s] of Object.entries(DEMOS)) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { history.replaceState(null, '', location.href.split('#')[0]); load(s, n) }; nav.append(b) }
 const yours = document.createElement('button'); yours.textContent = 'Paste your own'; yours.onclick = () => { load('', 'Paste your own'); rec.innerHTML = '<p>Paste plain JavaScript, or a whole HTML page with its script. Imports and frameworks are not supported yet.</p>'; ta.focus() }; nav.append(yours)
 const tag = 'script'
-frame.srcdoc = `<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:; font-src data:"><style>${STAGE.css}</style><body></body><${tag}>${STAGE.js}</${tag}>`
+frame.srcdoc = `<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'"><style>${STAGE.css}</style><body></body><${tag}>${STAGE.js}</${tag}>`
 const h = location.hash.match(/^#code=(.+)/)
 if (h) Promise.all(h[1].split('&html=').map(unpack)).then(([s, page]) => load(s, null, page)).catch(() => load(DEMOS.Invoice, 'Invoice')); else load(DEMOS.Invoice, 'Invoice')

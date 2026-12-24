@@ -286,7 +286,7 @@ function offstage(p, source) {
   const o = p.opts, quiet = { ...o, console: undefined }
   if (!o.root || !o.plainGlobals) return run(source, quiet)
   const { __html, ...globals } = o.plainGlobals(), body = globals.document.body
-  return run(source, { ...quiet, globals: { ...o.globals, ...globals }, reset: undefined, html: undefined, root: o.root === o.root.ownerDocument.body ? body : body.firstElementChild })
+  return run(source, { ...quiet, globals: { ...o.globals, ...globals }, reset: undefined, ran: undefined, page: undefined, html: undefined, root: o.root === o.root.ownerDocument.body ? body : body.firstElementChild })
 }
 const verb = { remove: 'Removing', duplicate: 'Duplicating' }
 const snap = (p, c) => ({ view: look(p, c.where), bad: broken(p) })

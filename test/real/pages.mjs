@@ -10,7 +10,9 @@ if (cmd === 'list') {
 } else {
   process.env.LIST = cand; const rn = await import('../strangers/run.mjs'), { DIR } = await import('../strangers/fetch.mjs'); await rn.browser()
   const read = id => ['program.js', 'body.html', 'style.css'].map(f => fs.readFileSync(`${DIR}/${id}/${f}`, 'utf8')), lim = (q, ms) => Promise.race([q, wait(ms).then(() => { throw new Error('HANG') })])
-  const show = async (src, body, css) => { const f = await rn.frame(css), a = await lim(f.evaluate(([b, s]) => H.plain(b, s, true, true), [body, src]), 10000); await wait(500); return { error: a.error, texts: await f.evaluate(() => H.texts().map(n => [n.data, H.made(n)])) } }
+  // Texts that fade in are not counted as shown until they have: wait for animations that end, however busy the machine is.
+  const settled = async f => { await wait(500); await f.evaluate(() => Promise.race([Promise.allSettled(document.getAnimations().filter(a => a.effect?.getComputedTiming().endTime < 5000).map(a => a.finished)), new Promise(r => setTimeout(r, 5000))]).then(() => {})) }
+  const show = async (src, body, css) => { const f = await rn.frame(css), a = await lim(f.evaluate(([b, s]) => H.plain(b, s, true, true), [body, src]), 10000); await settled(f); return { error: a.error, texts: await f.evaluate(() => H.texts().map(n => [n.data, H.made(n)])) } }
   if (cmd === 'pick') {
     const ok = [], skip = {}, no = w => { skip[w] = (skip[w] || 0) + 1 }
     for (const r of J(cand)) { if (ok.length >= 60) break; try { const [src, body, css] = read(r.id), a = await show(src, body, css); if (a.error) { no('throws'); continue } if (a.texts.filter(t => t[1]).length < 5) { no('fewer than 5 texts of its own'); continue } const b = await show(src, body, css); if (JSON.stringify(a.texts) !== JSON.stringify(b.texts)) { no('not the same twice'); continue } ok.push(r) } catch (e) { no(e.message === 'HANG' ? 'over 10 seconds' : 'could not be loaded'); await rn.browser() } }
@@ -22,7 +24,7 @@ if (cmd === 'list') {
       const o = { path: `${r.repo}/${r.html}`, id: r.id, tier: 'pages', lines: r.lines, edits: [] }; rows.push(o)
       try {
         const [src, body, css] = read(r.id), a = await show(src, body, css), mine = a.texts.map((t, i) => t[1] ? t[0] : null), list = edits(mine)
-        const start = async () => { const f = await rn.frame(css, true), l = await lim(f.evaluate(([b, s]) => H.live(b, s, true), [body, src]), 15000); await wait(500); return { f, l } }
+        const start = async () => { const f = await rn.frame(css, true), l = await lim(f.evaluate(([b, s]) => H.live(b, s, true), [body, src]), 15000); await settled(f); return { f, l } }
         const { f, l } = await start(), now = await f.evaluate(() => H.texts().map(n => n.data))
         o.load = l.error ? 'NOTICED' : l.bad ? 'NOTICED' : JSON.stringify(now) === JSON.stringify(a.texts.map(t => t[0])) ? 'ok' : 'DIFFERENT'; o.said = l.error || l.bad || undefined
         if (o.load === 'ok') for (const [kind, i, to] of list) {

@@ -4,6 +4,7 @@ import { parse } from 'acorn'
 import { scanStarts } from './faking.js'
 import { scanTallies } from './tally.js'
 import { scanPlaces } from './honest.js'
+import { lend } from './inline.js'
 
 export const MARK = '/*backwrite*/'
 /** The same in strict code, where `this` stays a bare number or text. */
@@ -41,11 +42,11 @@ function annotate(ast, src) {
 
   const path = [], says = scanStarts(ast, src, children), tallies = scanTallies(ast, src, children), places = scanPlaces(ast, children)
   function describe(node) {
-    let role = null, label = '', begins = false, turns = false, bare = false
+    let role = null, label = '', begins = false, turns = false, bare = false, nil = false
     let child = node
     for (let i = path.length - 1; i >= 0; i--) {
-      const p = path[i], s = says(p, child === node)
-      begins ||= !!s.begins; turns ||= !!s.turns; bare ||= !!s.bare
+      const p = path[i], s = says(p, child === node, child)
+      nil ||= !!s.nil && (child === node || begins); begins ||= !!s.begins; turns ||= !!s.turns; bare ||= !!s.bare
       if (p.type === 'ArrayExpression') { role ??= 'data'; label = `[${p.elements.indexOf(child)}]` + label }
       else if (p.type === 'ObjectExpression') { /* key was added by Property */ }
       else if (p.type === 'Property' || p.type === 'PropertyDefinition') {
@@ -68,7 +69,7 @@ function annotate(ast, src) {
       else { role ??= 'formula'; if (label) break; else break }
       child = p
     }
-    return { role: role || 'formula', label: label.replace(/^\./, ''), begins, turns, bare }
+    return { role: role || 'formula', label: label.replace(/^\./, ''), begins, turns, bare, nil }
   }
   function add(node, kind, value, start, end) {
     const d = describe(node), parent = path[path.length - 1]
@@ -96,8 +97,9 @@ function annotate(ast, src) {
   return { lits, byNode, nameIds }
 }
 
-/** `explain` adds the places of checks, counts and so on; see explain.js. Without it nothing extra is written. */
-export function compile(src, explain = false) {
+/** `explain` adds the places of checks, counts and so on; see explain.js. Without it nothing extra is written.
+ *  `page` is the HTML the program runs in, when that may use the program's names; see inline.js. */
+export function compile(src, explain = false, page = null) {
   let ast
   try {
     ast = parse(src, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, allowHashBang: true })
@@ -270,7 +272,7 @@ export function compile(src, explain = false) {
       case 'LogicalExpression': {
         const t = temp(), l = `${t}=${gen(n.left)}`, m = n.operator === '??' || checks(n.left) ? '' : mark(n.left)
         if (n.operator === '&&') return `(${T}.t(${l}${m})?${gen(n.right)}:${t})`
-        if (n.operator === '||') return `(${T}.t(${l}${m})?${t}:${gen(n.right)})`
+        if (n.operator === '||') return `(${T}.t(${l}${m})?${t}:${isNum(n.right) && Object.is(n.right.value, 0) ? `${T}.zero(${t},${gen(n.right)})` : gen(n.right)})`
         return `((${l})!=null?${t}:${gen(n.right)})`
       }
       case 'ConditionalExpression': return `(${test(n.test)}?${gen(n.consequent)}:${gen(n.alternate)})`
@@ -374,5 +376,6 @@ export function compile(src, explain = false) {
 
   const dirs = ast.body.filter(s => s.directive)
   const body = splice(ast, ast.body.map(s => rep(s, gen(s))), 0, src.length)
-  return { code: (strict ? '"use strict";' : '') + decl(temps) + body.replace(/^#!/, '//'), lits, sites, marks, ast }
+  const names = page === null ? '' : lend(ast, [page, ...lits.filter(l => typeof l.value === 'string').map(l => l.value)], T + '.lend')
+  return { code: (strict ? '"use strict";' : '') + decl(temps) + names + body.replace(/^#!/, '//'), lits, sites, marks, ast }
 }

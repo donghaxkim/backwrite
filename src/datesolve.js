@@ -6,7 +6,7 @@ import { diff, plan, solveLeaf, textGoals } from './solve.js'
 import { isDateOp } from './dates.js'
 
 const kids = n => n.args || n.parts || [n.num, n.str, n.src].filter(Boolean)
-function walk(root, see) {
+export function walk(root, see) {
   const seen = new Set(), stack = [root]
   while (stack.length) { const n = stack.pop(); if (seen.has(n)) continue; seen.add(n); if (see(n) !== false) stack.push(...kids(n)) }
 }
@@ -39,12 +39,13 @@ const fixed = off => ({
   of: t => { const d = new Date(t + off); return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds(), d.getUTCMilliseconds()] },
   to: f => { const d = new Date(0); d.setUTCFullYear(f[0], f[1], f[2]); d.setUTCHours(...f.slice(3)); return d.getUTCMonth() === f[1] && d.getUTCDate() === f[2] ? +d - off : NaN },
 })
-const utc = fixed(0), ZONES = [local, utc]
+const utc = fixed(0)
+export const ZONES = [local, utc]
 const upto = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i)
 const uniq = l => [...new Set(l)]
 
 /** The moments nearest to `t0` for which `test` holds: change one part of the date first, then what the text names, then step away. */
-function moments(t0, test, want) {
+export function moments(t0, test, want) {
   const seen = new Set(), hits = []
   let left = 9000
   const near = list => {
@@ -75,7 +76,7 @@ const like = (w, name) => { const x = w.length <= 3 ? name.slice(0, 3) : w.lengt
 const which = (list, w) => w.length < 3 ? -1 : list.findIndex(n => n.toLowerCase().startsWith(w.toLowerCase()))
 /** The same date text, in the same style, for another moment. Null when that style can't say it. */
 export function respell(s, to) {
-  const from = Date.parse(s), zone = s.match(/([+-])(\d\d):?(\d\d)$/), end = zone && /\d:\d/.test(s.slice(0, zone.index)) ? zone.index : s.length
+  const from = Date.parse(s), zone = s.match(/([+-])(\d\d?):?(\d\d)$/), end = zone && /\d:\d/.test(s.slice(0, zone.index)) ? zone.index : s.length
   const off = end < s.length ? (zone[1] === '-' ? -1 : 1) * (zone[2] * 60 + +zone[3]) * 6e4 : null
   const head = s.slice(0, end), padded = /^\d{4}-\d\d\b/.test(s) || /(^|\D)0\d(\D|$)/.test(s)
   for (const z of off === null ? ZONES : [fixed(off)]) {
@@ -92,13 +93,16 @@ export function respell(s, to) {
       const n = +w, put = x => padded && w.length > 1 ? String(x).padStart(w.length, '0') : String(x), out = []
       if (n === a[0] && w.length > 2) out.push(String(b[0]).padStart(4, '0'))
       if (w.length < 3) for (const [x, y] of [[a[1] + 1, b[1] + 1], [a[2], b[2]], [a[3], b[3]], [half(a[3]), half(b[3])], [a[4], b[4]], [a[5], b[5]]]) if (n === x) out.push(put(y))
-      if (w.length === 2 && n === a[0] % 100) out.push(put(b[0] % 100))
+      if (w.length === 2 && n === a[0] % 100) out.push(put(b[0] % 100), String(b[0]))
       if (w.length === 3 && n === a[6]) out.push(String(b[6]).padStart(3, '0'))
       return uniq([...out, w])
     })
     if (ways.reduce((n, l) => n * l.length, 1) > 4000) continue
     for (const l of ways.reduce((rows, l) => rows.flatMap(r => l.map(x => r + x)), [''])) if (Date.parse(l + s.slice(end)) === to) return l + s.slice(end)
   }
+  // A time written without seconds gets them when they are asked for.
+  const short = s.match(/^(.*?\d:\d\d)(?![\d:])/s), sec = new Date(to).getUTCSeconds()
+  if (short && sec && to % 1000 === 0) { const at = short[1].length, l = respell(s, to - sec * 1000) ?? (from === to - sec * 1000 ? s : null), m = l?.match(/^(.*?\d:\d\d)(?![\d:])/s); if (at && m) { const out = m[1] + ':' + String(sec).padStart(2, '0') + l.slice(m[1].length); if (Date.parse(out) === to) return out } }
   return null
 }
 const texts = root => { const found = []; walk(root, n => { if (n.t === 'op' && n.op === 'Date.parse' && Number.isFinite(n.v)) found.push(n) }); return found }
@@ -128,7 +132,7 @@ export function measured(goals) {
 }
 
 /** The moments that would make this output read `want`, for each date it reads. */
-function wanted(n, want) {
+export function wanted(n, want) {
   const out = []
   for (const T of new Set(touched(n, want).flatMap(p => [...reads(p)]))) {
     const p = plan(n, T), test = t => p.run(t) === want
@@ -149,16 +153,4 @@ export function dateGoals(n, want, clock) {
   if (goals.length) return goals
   // Renaming a word in a list of names, or a difference between two dates.
   return (typeof n.v === 'number' ? [{ num: n, target: want, accept: x => x === want }] : textGoals(n, want)).filter(g => g.lit || reads(g.num).size !== 1)
-}
-
-/** Why a date can't be made to read `want`: null when the edited part isn't from a date. */
-export function dateWhy(n, want) {
-  const parts = touched(n, want)
-  if (!parts.some(p => reads(p).size)) return null
-  let at = null; for (const p of parts) walk(p, x => { if (!at && isDateOp(x) && x.at) at = x.at })
-  if (!at) return null
-  const found = wanted(n, want)
-  if (!found.length) return { at, reason: 'Backwrite found no date that reads that way here. Its parts, such as the day, the month and the weekday, have to agree.' }
-  const moved = found.map(({ T, t }) => Math.min(...ZONES.map(z => { const a = z.of(T.v), b = z.of(t); return a.filter((x, i) => x !== b[i]).length })))
-  return { at, reason: Math.min(...moved) > 1 ? 'That moves more than one part of it, and no single number or text in your code does that. Try changing one part at a time.' : 'No single number or text in your code can move it there.' }
 }

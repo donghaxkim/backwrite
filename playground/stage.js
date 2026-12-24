@@ -1,9 +1,10 @@
 import { live } from '../src/live.js'
+import { storage } from '../src/saved.js'
+import { alone as loner } from '../src/inline.js'
 let app = null, plain = false
 // A sandboxed frame has no saved storage, so give programs one that lasts as long as the page.
 for (const name of ['localStorage', 'sessionStorage']) {
-  const store = new Map(), api = { getItem: k => store.has(String(k)) ? store.get(String(k)) : null, setItem: (k, v) => { store.set(String(k), String(v)) }, removeItem: k => { store.delete(String(k)) }, clear: () => store.clear(), key: i => [...store.keys()][i] ?? null, get length() { return store.size } }
-  Object.defineProperty(window, name, { configurable: true, value: api })
+  Object.defineProperty(window, name, { configurable: true, value: storage() })
 }
 const defaults = document.querySelector('style'), touch = document.createElement('style')
 touch.textContent = 'html{touch-action:none;-webkit-user-select:none;user-select:none}'
@@ -19,7 +20,8 @@ function page(html) {
   if (d.documentElement.className) document.documentElement.className = d.documentElement.className
   document.body.innerHTML = [...d.head.querySelectorAll('style')].map(s => s.outerHTML).join('') + d.body.innerHTML
 }
-function alone(source) { window.onload = null; new Function(source)(); document.dispatchEvent(new Event('DOMContentLoaded')); window.dispatchEvent(new Event('load')) }
+let back = null
+function alone(source) { window.onload = null; back?.(); back = null; back = loner(source, document.body.innerHTML, window)(); document.dispatchEvent(new Event('DOMContentLoaded')); window.dispatchEvent(new Event('load')) }
 const moveLocks = (locked, ids) => locked.map(i => ids[i]).filter(i => i >= 0)
 // Ctrl or Cmd+Z on the page itself undoes the last edit; inside a text box it stays the box's own.
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z' && !/^(input|textarea)$/i.test(e.target.localName || '')) { e.preventDefault(); send({ type: 'undo' }) } })
@@ -28,7 +30,7 @@ const quietConsole = { log: (...a) => send({ type: 'log', text: a.map(x => typeo
 addEventListener('message', e => {
   const m = e.data; if (e.source !== parent || !m) return
   if (m.type === 'set') {
-    if (app) { app.destroy(); app = null } page(m.html); document.documentElement.style.cursor = ''
+    if (app) { app.destroy(); app = null } back?.(); back = null; page(m.html); document.documentElement.style.cursor = ''
     plain = m.plain
     if (plain) { let error = null; try { alone(m.source) } catch (x) { error = x.message } return send({ type: 'ran', error, plain }) }
     try {
