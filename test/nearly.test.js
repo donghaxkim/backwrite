@@ -28,7 +28,7 @@ works('a place in a list and what is there', 'const list = ["x", "y", "z"], i = 
 works('a place in a text', 'const s = "hello";\nlet i = 1;\nconsole.log(`Letter ${i} is ${s.charAt(i)}`);', 0, 'Letter 4 is o', 'i = 4')
 works('a name and what is kept under it', 'const price = { pear: 3, plum: 8 };\nconst item = "pear";\nconsole.log(`${item} costs ${price[item]}`);', 0, 'plum costs 8', 'item = "plum"')
 works('what goes in and what comes out', 'const ways = n => n < 2 ? 1 : ways(n - 1) + ways(n - 2);\nconst n = 6;\nconsole.log("ways(" + n + ") = " + ways(n));', 0, 'ways(8) = 34', 'n = 8')
-refuses('the rest does not follow', 'const list = ["x", "y", "z"], i = 1;\nconsole.log("Item " + i + " is " + list[i]);', 0, 'Item 2 is y', 'moved', /^Changing `i` \(line 1\) to 2 cannot reach that: it would read “Item 2 is z”\.$/)
+refuses('the rest does not follow', 'const list = ["x", "y", "z"], i = 1;\nconsole.log("Item " + i + " is " + list[i]);', 0, 'Item 2 is y', 'moved', /^Changing `i` \(line 1\) to 2 changes more than that: it would read “Item 2 is z”\.$/)
 refuses('two that have nothing to do with each other', 'const list = ["x", "y", "z"], i = 1;\nconsole.log("Item " + i + " is " + list[i]);', 0, 'Item 2 is q', 'several', /one part at a time/)
 
 // ---- found by running ----

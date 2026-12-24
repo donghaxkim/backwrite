@@ -11,11 +11,12 @@ import { empty } from './tally.js'
 import { rank } from './choose.js'
 import { EDIT, LOST, TURNS, TooLong, late, within } from './budget.js'
 import { Clock, Halt, LIMITS, SAYS, waits, ownTimers, settle } from './later.js'
-import { clocked, dateGoals, measured } from './datesolve.js'
+import { clocked, dateGoals, measured, touched } from './datesolve.js'
 import { addLabels, flipped, label, lockedReason, nameLit, onlyLabels, place, snippet, why } from './explain.js'
-import { aside, chosen, follow, homes, hunt, intact, letters, reader, whyNot } from './nearly.js'
+import { aside, chosen, follow, homes, hunt, intact, letters, numeral, numerals, reader, whyNot } from './nearly.js'
 import { compare } from './also.js'
 import { apart, posing, standFor } from './functext.js'
+import { offers, root, zeros } from './offers.js'
 import { keysFrom, onlyRenamed, taken, together as sameName, writeName, written } from './names.js'
 
 const same = (a, b) => Object.is(a, b) || a === b
@@ -146,6 +147,7 @@ export class Program {
     const r = createRuntime(c.lits, { carries: x && (n => n instanceof N && !onlyLabels(n)), source, home: c.home, sites: c.sites, clock, maxLoops: most?.loops ?? opts.maxLoops, maxCalls: most?.calls, now: opts.now, window: opts.window, onLog: (k, a) => { if (r.phase.done) r.phase.late = true; this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
     this.outputs = r.outputs; this.blind = r.blind; this.phase = r.phase; this.dispose = r.dispose
     if (x) Object.assign(this, addLabels(r, { sites: c.sites, marks: c.marks, force: x.force }))
+    r.page(env.document)
     const G = opts.window, onload = G?.onload, began = Date.now()
     try {
       if (G) G.onload = null
@@ -225,12 +227,13 @@ export class Program {
     if (goals.some(g => g.num?.d >= LOST)) { goals = goals.filter(g => !(g.num?.d >= LOST)); if (!goals.length) return { goals, out, list: [], reason: MUCH, kind: 'much' } }
     const found = this.solve([...goals, ...measured(goals.filter(g => g.num && g.accept && !g.test && !clocked(g.num, clock)))], n)
     if (found.clocked) return { goals, out, list: [], reason: 'This is measured from the current date and time, not only from numbers in your code.', kind: 'date' }
-    if (found.counted) return { goals, out, list: [], reason: 'This number comes from a counting loop, so there is no single value to change.', kind: 'formula' }
+    if (found.counted) return { goals, out, list: [], reason: goals.every(g => g.num && touched(n, String(value)).some(p => p === g.num || root(p).num === g.num)) ? 'This number comes from a counting loop, so there is no single value to change.' : 'The only change Backwrite found for this is to where a loop starts or stops, and that would change everything the loop does.', kind: 'formula' }
     // A count, a date or something lost feeds this: a change that would only fake it is not offered (see faking.js).
     const real = found.list.filter(c => !fakes(c, c.goal))
     const start = !real.length && found.list.find(c => c.lit.nil && c.from === 0 && !empty(n, c.leaf, true, kids))
     if (start) { const where = place(this.source, start.lit); return { goals, out, list: [], where, reason: `This comes from an empty list, so there is nothing to change yet. The ${start.lit.raw} on line ${where.line} is only what \`reduce\` starts from, and changing it would throw off every later answer.`, kind: 'formula' } }
     if (found.list.length && !real.length && unwritten(n) && !unwritten(n, false, true)) return { goals, out, list: [], reason: 'This is worked out from the numbers that letters have, and no one letter in your code makes it say that.', kind: 'none' }
+    if (found.list.length && !real.length && !found.list.some(c => unwritten(c.goal || n))) return { goals, out, list: [], reason: 'Backwrite found no single number that goes into this and makes it say that. All it found is the 0 that the adding begins from, and changing that would only fake the answer.', kind: 'none' }
     if (found.list.length && !real.length)
       return { goals, out, list: [], reason: 'This is worked out from a count or another value that is not written in your code. The numbers left to change would only fake the answer.', kind: 'formula' }
     const no = real.map(c => never(c, n)), fair = real.filter((c, i) => !no[i])
@@ -282,7 +285,7 @@ export class Program {
     return { list: [...rank(free.filter(c => c.kind === 'number' || c.date)), ...free.filter(c => c.kind === 'text' && !c.date)], counted, clocked: today.length > 0 && !list.length, lockedOut: list.length > free.length ? list.flatMap(held).map(c => c.lit) : null }
   }
   /** What was asked for, as it will be displayed. */
-  #matches(out, value) {
+  #matches(out, value, was) {
     if (!out) return false
     const v = out.value
     if (typeof v === 'number') { return v === (typeof value === 'number' ? value : extra(value, v) ? NaN : typedNumber(value)) }
@@ -291,7 +294,7 @@ export class Program {
     // "$600" is fine where the program prints "$600.00", but nothing looser than that.
     if (extra(String(value), v)) return false
     const left = out.node ? textGoals(out.node, String(value)) : []
-    return left.length > 0 && left.every(g => g.num && g.fair !== false && g.accept(g.num.v))
+    return left.length > 0 && left.every(g => g.num && g.fair !== false && g.accept(g.num.v)) || was !== undefined && v !== was && zeros(out.node, v, String(value))
   }
   // ---- saying why not ----
   /** The same program run off to one side with labels on. Null when that isn't safe or doesn't work. */
@@ -320,7 +323,7 @@ export class Program {
   }
   #cause(kind, target, value) {
     const because = attempt(() => this.#why(target, value, kind === 'formula'))
-    return kind !== 'formula' || ['count', 'date', 'random', 'lost', 'outside', 'comparison', 'name'].includes(because?.kind) ? because : null
+    return kind !== 'formula' || ['count', 'date', 'random', 'lost', 'outside', 'comparison', 'name'].includes(because?.kind) || because?.sure ? because : null
   }
   /** The same for a dragged shape: `build` finds the number to move in a program, `to` says where it should go, `lit` is the number being changed. */
   whyMove(build, to, tol, lit) { return attempt(() => this.#whyMove(build, to, tol, lit)) }
@@ -367,6 +370,14 @@ export class Program {
   edit(target, value, how) {
     const out = this.find(target)
     if (out?.late && show(out.value) !== String(value)) return this.#no({ kind: 'late', reason: SAYS.late })
+    return this.#remember(this.#now(target, value, how), out?.key ?? target, value)
+  }
+  /** What a refusal offered can be picked from the program that it came with: `edit(target, value, { pick })`. */
+  #remember(r, key, value) {
+    if (r.program) r.program.offers = r.ok || !r.choices?.length || r.ask ? undefined : { source: r.program.source, key, value: String(value), list: r.choices }
+    return r
+  }
+  #now(target, value, how) {
     const g = this.#edit(target, value, how), end = this.#end(), next = x => within(end, () => g.next(x))
     let ran = false
     try {
@@ -395,7 +406,8 @@ export class Program {
    * none, for a fixed number of steps), and so is the plain program it is checked against. Resolves to what `edit`
    * returns, plus `settled`: whether the program came to an end. Set `signal.stopped` and dispose of `signal.now` to give up.
    */
-  async editLater(target, value, { was, out: seen, signal = {}, ...how } = {}) {
+  async editLater(target, value, how) { const r = await this.#later(target, value, how); return r.program && r.kind !== 'stopped' ? this.#remember(r, r.asked ?? this.find(target)?.key ?? target, value) : r }
+  async #later(target, value, { was, out: seen, signal = {}, ...how } = {}) {
     const old = this.find(target) || seen, G = this.opts.window || globalThis
     if (old && (same(old.value, value) || show(old.value) === String(value))) return this.edit(target, value)
     // Nothing here can come later, so there is nothing to wait for.
@@ -438,6 +450,7 @@ export class Program {
       const out = base.find(target) || old && base.#again(old, was), no = (kind, k = kind) => done({ ...base.#no({ kind: k, reason: SAYS[kind] }) })
       if (!out) return !base.after.quiet ? no(old && !old.el ? 'endless' : 'moving', old && !old.el ? 'late' : 'moving') : old?.late ? no(old.used ? 'used' : 'outside', 'late') : no('gone')
       if (was !== undefined && show(out.value) !== was) return no(base.after.quiet ? 'differs' : 'moving')
+      if (this.offers && this.offers.key === (old?.key ?? target)) base.offers = { ...this.offers, key: out.key }
       const g = base.#edit(out.key, value, how), next = x => within(end, () => g.next(x))
       let s = next()
       while (!s.done) {
@@ -476,21 +489,29 @@ export class Program {
     if (same(out.value, value) || show(out.value) === String(value)) return { ok: true, unchanged: true, source: this.source, program: this, choices: [], also: [], note: '' }
     const unknown = { kind: 'unknown', reason: typeof out.value === 'boolean' ? 'This is a yes/no answer, so there is no single number to change.' : "This did not come from a number or text in your code that Backwrite can find." }
     const { goals, list, reason, kind, lockedOut, silly, where } = out.node ? this.options(target, value) : { goals: [], list: [] }, mode = this.opts.choose
+    // One of the choices that came with a refusal was picked (see offers.js).
+    const own = pick !== undefined && this.offers?.source === this.source && this.offers.key === out.key && this.offers.value === String(value) ? this.offers.list[pick] : undefined
     // With nothing to try, there may still be a guess worth a run (see nearly.js). If not, say why.
-    if (!list.length) {
+    if (!list.length && !own) {
       const ran = { n: 0 }, found = !lockedOut && !silly && mode === undefined && !/^(date|number)$/.test(kind) && (yield* this.#guess(out, value, goals, [], ran))
       if (found) return found
-      const near = out.node && !lockedOut && !reason && !out.blind && (yield* this.#nearest(out, value, ran)), back = ran.n ? yield { back: true } : this
+      const near = out.node && !lockedOut && !reason && !out.blind && (yield* this.#nearest(out, value, ran))
+      let back = ran.n ? yield { back: true } : this
       yield { labels: true }
-      const because = !out.node ? this.why(target, value) || unknown : lockedOut ? lockedReason(this.source, lockedOut) : (!silly || unwritten(out.node)) && this.#cause(kind, target, value) || (reason ? { reason, kind, ...(where && { where }) } : out.blind ? unknown : { kind: 'none', reason: near || 'No single number or text in your code can make this say that.' })
-      return { ...this.#no(/^(several|none|unknown)$/.test(because.kind) && !because.sure && this.#home(out, value, ran) || because), program: back }
+      const seen = !out.node ? this.why(target, value) || unknown : lockedOut ? lockedReason(this.source, lockedOut) : (!silly || unwritten(out.node)) && this.#cause(kind, target, value) || (reason ? { reason, kind, ...(where && { where }) } : out.blind ? unknown : { kind: 'none', reason: near || NONE })
+      const because = near && seen.unsure ? { kind: 'none', reason: near } : seen
+      const { reads, ...no } = /^(several|none|unknown)$/.test(because.kind) && !because.sure && this.#home(out, value, ran) || because
+      const choices = lockedOut ? [] : reads === undefined ? offers(out.value, value, ran.home ? [ran.home] : []) : yield* this.#reading(out, reads)
+      if (reads !== undefined) back = yield { back: true }
+      return { ...this.#no(no), ...(choices.length && { choices }), program: back }
     }
-    if (mode === 'ask' && pick === undefined && (list.length > 1 || list[0].works)) return { ok: false, ask: true, reason: list.length > 1 ? 'More than one change would work. Pick one.' : list[0].no.kind === 'caption' ? `${list[0].no.reason} Pick it if that is what you mean.` : 'Only a number inside a formula could do this. Pick it if that is what you mean.', choices: list, source: this.source, program: this }
-    const tries = pick !== undefined ? [list[pick]] : typeof mode === 'function' ? [mode(list)].filter(Boolean) : list.filter((c, i) => !c.works && list.findIndex(o => o.start === c.start && o.text === c.text) === i).slice(0, 8)
+    if (!own && mode === 'ask' && pick === undefined && (list.length > 1 || list[0].works)) return { ok: false, ask: true, reason: list.length > 1 ? 'More than one change would work. Pick one.' : list[0].no.kind === 'caption' ? `${list[0].no.reason} Pick it if that is what you mean.` : 'Only a number inside a formula could do this. Pick it if that is what you mean.', choices: list, source: this.source, program: this }
+    const goal = own?.reads ?? value, tries = own ? [own] : pick !== undefined ? [list[pick]].filter(Boolean) : typeof mode === 'function' ? [mode(list)].filter(Boolean) : list.filter((c, i) => !c.works && list.findIndex(o => o.start === c.start && o.text === c.text) === i).slice(0, 8)
     // Changes that only a person may pick are tried too, but only to know that they would do it before saying so.
     const only = pick !== undefined || typeof mode === 'function' ? [] : list.filter(c => c.works).slice(0, 3)
     tries.push(...only)
     const before = this.#snapshot(), tried = [], ran = { n: 0 }
+    const does = []
     let why = '', because = null, fails = null, broke = null, soft = null
     // A change that works but makes another output go away is kept aside while others of about the same rank are tried: one
     // that loses nothing is better. Only when that costs no time worth mentioning.
@@ -506,7 +527,8 @@ export class Program {
         if (!round) tried.push(this.#seen(c, p, out))
         if (p.error) { broke ||= { c, p }; if (!this.error) fails ||= failed(this.source, c, p.error); break }
         const now = p.find(out.key)
-        if (this.#matches(now, value)) { ok = true; break }
+        if (own?.reads !== undefined) { ok = !!now && show(now.value) === goal; break }
+        if (this.#matches(now, goal, out.value)) { ok = true; break }
         // Sorted by the value that changed: what was asked for is on the page, in a different place.
         const elsewhere = [...p.outputs.values()].find(o => o.site === out.site && o.kind === out.kind && o.key !== key && o.node && this.#matches(o, value) && allLits(o.node).has(c.lit.id))
         if (elsewhere) { ok = true; key = elsewhere.key; break }
@@ -514,7 +536,7 @@ export class Program {
         edit = now?.node && c.leaf?.t === 'lit' ? p.options(out.key, value).list.find(o => o.lit.id === c.lit.id) : null
       }
       if (!ok) { if (c.name) because ||= this.#misnamed(c, null); continue }
-      if (only.includes(c)) { soft = c; break }
+      if (only.includes(c)) { soft ||= c; does.push(c); continue }
       const bad = yield { check: p }
       if (bad) { why = 'Refused: tracing this program changes how it behaves (' + bad + ').'; continue }
       const lit = p.lits[c.lit.id], after = p.#snapshot(), no = c.name && this.#misnamed(c, p, { was: out.key, now: key }, before, after)
@@ -522,7 +544,7 @@ export class Program {
       const { also, note } = compare(before, after, out.key, key), loses = also.some(a => a.to === undefined)
       if (kept && loses) continue
       const close = list.filter(o => o !== c && o.score !== undefined && c.score !== undefined && Math.abs(o.score - c.score) < 0.5).length > 0
-      const r = { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw, ...(c.more?.length ? { more: c.more.map(e => { const l = p.lits[e.lit.id]; return { id: l.id, label: l.label, start: l.start, end: l.end, before: e.before, after: l.raw } }) } : {}) }, choices: list, chosen: list.indexOf(c), close, also, note, key, moved: key !== out.key }
+      const r = { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw, ...(c.more?.length ? { more: c.more.map(e => { const l = p.lits[e.lit.id]; return { id: l.id, label: l.label, start: l.start, end: l.end, before: e.before, after: l.raw } }) } : {}) }, ...(own ? { choices: [], chosen: -1, ...(own.reads !== undefined && { reads: own.reads }) } : { choices: list, chosen: list.indexOf(c) }), close, also, note, key, moved: key !== out.key }
       if (!loses || this.took > 100 || !tries.slice(tries.indexOf(c) + 1).some(o => near(c)(o) && !only.includes(o))) return r
       kept = { c, r, until: Math.min(until, Date.now() + 500) }
     }
@@ -533,8 +555,8 @@ export class Program {
       for (const aside of mode !== undefined ? [] : [...(tries.length > only.length ? [false] : []), ...(soft.no.kind !== 'caption' ? [true] : [])]) { const found = yield* this.#guess(out, value, goals, list, Object.assign(ran, { aside })); if (found) return found }
       const back = yield { back: true }
       yield { labels: true }
-      const { silly, ...no } = soft.no, reason = list.filter(c => c.works).length > 1 ? several(no.reason) : no.reason
-      return { ...this.#no(soft.no.kind !== 'caption' && this.#cause('formula', target, value) || { ...no, reason, choices: list }), program: back }
+      const { silly, ...no } = soft.no, reason = does.length > 1 ? several(no.reason) : no.reason, choices = does.filter(neat)
+      return { ...this.#no(soft.no.kind !== 'caption' && this.#cause('formula', target, value) || { ...no, reason, ...(choices.length && { choices }) }), program: back }
     }
     const found = !why && !because && mode === undefined && pick === undefined && (yield* this.#guess(out, value, goals, list, ran))
     if (found) return found
@@ -546,11 +568,12 @@ export class Program {
     if (!because && !why && !slow && this.opts.held?.()) for (const c of tries.slice(0, 3)) if (attempt(() => this.#matches(this.#labelled(splice(this.source, c), undefined, undefined, true)?.find(out.key), value))) { because = { kind: 'saved', where: place(this.source, c), reason: `Changing ${nameLit(this.source, c.lit)} would do that, but this page has saved a copy of it, and shows what it saved instead of what the code says.` }; break }
     if (!because && !why && broke && !tries.every(c => c.guess)) because = { kind: 'moved', where: place(this.source, broke.c), reason: `Changing ${nameLit(this.source, broke.c.lit)} to ${broke.c.text} makes the program fail: “${broke.p.error.message}”.` }
     // No one change explained every piece, so say that and not that one of the guesses failed.
-    if (!because && !why && tries.every(c => c.guess)) because = this.#home(out, value, ran) || this.why(target, value)
+    if (!because && !why && tries.every(c => c.guess)) because = this.#home(out, value, ran) || (w => w?.unsure ? null : w)(this.why(target, value))
     if (!because && !why) { const w = this.why(target, value); because = w?.sure ? w : fails }
-    if (because) return { ok: false, ...because, source: this.source, program: back }
+    const close = own || why ? [] : offers(out.value, value, tried)
+    if (because) return { ok: false, ...(close.length && { choices: close }), ...because, source: this.source, program: back }
     if (!why && slow) return { ok: false, kind: 'slow', reason: SAYS.slow, source: this.source, program: back }
-    return { ok: false, kind: why ? 'unsafe' : 'moved', reason: why || attempt(() => whyNot(out.node, out.value, value, tried, l => nameLit(this.source, l))) || 'Changing the code to do that would also move something this output depends on, so it cannot reach that value.', source: this.source, program: back }
+    return { ok: false, kind: why ? 'unsafe' : 'moved', reason: why || attempt(() => whyNot(out.node, out.value, value, tried, l => nameLit(this.source, l))) || 'Changing the code to do that would also move something this output depends on, so it cannot reach that value.', ...(close.length && { choices: close }), source: this.source, program: back }
   }
   /** Changes that the trail doesn't lead to. Each is only a guess: it counts when the whole output then reads exactly as asked, and nothing else is lost. */
   *#guess(out, value, goals, list, ran) {
@@ -600,12 +623,26 @@ export class Program {
       while (!s.done && Date.now() < until) { const p = yield* run(editFor(c.leaf, s.value, this.lits)), now = p?.find(out.key); s = h.next(now ? read(now.value) : NaN) }
       if (s.done && s.value !== null) { const r = yield* attemptOne(editFor(c.leaf, s.value, this.lits)); if (r) return r }
     }
+    if (Number.isFinite(want) && Number.isFinite(read(old))) for (const lit of numerals(this.lits).filter(l => !locked(l) && !inPlace.has(l.id)).slice(0, 3)) {
+      const h = numeral(lit.value, read(old), want); let s = h.next()
+      while (!s.done && Date.now() < until) { const now = (yield* run(change(lit, s.value)))?.find(out.key); s = h.next(now ? read(now.value) : NaN) }
+      if (s.done && s.value !== null) { const r = yield* attemptOne(change(lit, s.value)); if (r) return r }
+    }
     if (typeof out.value === 'string') for (const { lit, probe, solve } of letters(this.lits, old, text)) {
       if (locked(lit)) continue
       const p = yield* run(change(lit, probe)), to = solve(p?.find(out.key)?.value), r = to && (yield* attemptOne(change(lit, to)))
       if (r) return r
     }
     return null
+  }
+  /** Changes that make this output read `reads`, each of them tried. */
+  *#reading(out, reads) {
+    const found = [], until = Date.now() + 1200
+    for (const c of attempt(() => this.options(out.key, reads).list.filter(c => !c.works)) || []) {
+      if (found.length === 2 || Date.now() > until || late()) break
+      try { const p = yield { from: this, source: splice(this.source, c) }; if (!p.error && show(p.find(out.key)?.value) === reads) found.push({ ...c, reads }) } catch {}
+    }
+    return found
   }
   /** Nothing makes this number exactly, but something may come very close. Then say how close. */
   *#nearest(out, value, ran) {
@@ -625,7 +662,7 @@ export class Program {
   }
   /** What a try showed, for `whyNot`. */
   #seen(c, p, out) { return { c, turns: p.phase.ticks !== this.phase.ticks, count: p.outputs.size !== this.outputs.size, ...(p.error ? { error: String(p.error.message) } : { says: p.find(out.key)?.value }) } }
-  #no(because) { return { ok: false, ...because, source: this.source, program: this } }
+  #no({ unsure, reads, ...because }) { return { ok: false, ...because, source: this.source, program: this } }
   /** What every output reads. `there` maps those that are on show now, and not only after a click, to their kind. */
   #snapshot() {
     const m = new Map([...this.outputs].map(([k, o]) => [k, show(o.value)]))
@@ -638,9 +675,12 @@ export class Program {
 const failed = (source, c, e) => c.kind === 'number' && !c.more?.length && !/^Stopped/.test(e.message) ? { kind: 'moved', where: place(source, c.lit), reason: `Changing ${nameLit(source, c.lit)} to ${String(c.text).slice(0, 40)} would do it, but then the program stops: ${String(e.message).replace(/\.$/, '').slice(0, 120)}.` } : null
 
 /** The same reason when there are other changes like it. */
-const several = reason => reason.replace('The only change that could do this is to', 'That would take a change to')
+const several = reason => reason.replace('The only change Backwrite found for this is to', 'That would take a change to')
 
 /** Failing to find a reason must never turn a refusal into a crash. */
+/** `x ** 2.1634376997` does it, but nobody would pick that from a list. */
+const neat = c => String(c.to).replace(/\D/g, '').length <= 8
+const NONE = 'Backwrite found no single number or text in your code that makes this say that.'
 const attempt = f => { try { return f() } catch { return null } }
 const MUCH = 'This number takes more steps to work out than Backwrite can follow, such as a very long sum, so it can\'t find what to change.'
 

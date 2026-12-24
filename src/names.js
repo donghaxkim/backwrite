@@ -23,7 +23,7 @@ function spot(n) {
 
 export function createNames(lits, L) {
   // For each object: `own` holds keys made while running, `lit` the names written in its { } (shared by every object made there).
-  const at = new WeakMap(), iters = new WeakMap(), tables = [], rings = new Map()
+  const fronts = new WeakMap(), at = new WeakMap(), iters = new WeakMap(), tables = [], rings = new Map()
   const find = (r, k) => r.own?.get(k) ?? r.lit?.get(k)
   const isBag = o => o instanceof Map || o instanceof Set
 
@@ -59,6 +59,7 @@ export function createNames(lits, L) {
   }
   /** A name read back from `o`, with its trail if it has one. The value is never different. */
   function name(o, k) {
+    while (fronts.has(o)) o = fronts.get(o)
     const r = at.get(o), n = r && find(r, k)
     return n && Object.is(n.v, k) ? Object.assign(new N('key', k), { src: n, f: id, of: o, kin }) : k
   }
@@ -127,7 +128,9 @@ export function createNames(lits, L) {
     for (const [P, k, pair] of [[MP, 'keys', 0], [MP, 'entries', 1], [SP, 'values', 0], [SP, 'entries', 2]]) after(P, k, (r, self) => (iters.set(r, { o: self, pair }), r))
     for (const C of [Map, Set]) after(Object.getPrototypeOf(new C().values()), 'next', (r, self) => { const x = iters.get(self); if (x && !r.done) r.value = fix(x, r.value); return r })
   }
-  return { bare: bare2, gave, keep, see, gone, name, made, it, newMap, newSet, builtins }
+  /** A proxy shows the names of what is behind it. Its traps are never asked for this. */
+  const front = (proxy, target) => { fronts.set(proxy, target) }
+  return { front, bare: bare2, gave, keep, see, gone, name, made, it, newMap, newSet, builtins }
 }
 
 // ---- changing a name ----

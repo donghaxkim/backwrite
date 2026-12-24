@@ -29,7 +29,7 @@ edits('hex through a formula', 'const c = 8;\nconsole.log((c * 16).toString(16))
 edits('a fraction in base 2', 'const c = 0.5;\nconsole.log(c.toString(2));', '10.11', 'c = 2.75')
 refuses('digits the base does not have', 'console.log((5).toString(2));', '12', '1e1', '101.')
 refuses('hex the program would write otherwise', 'const c = 255;\nconsole.log(c.toString(16));', '1A', '0f', '#40', '4 0', '12345678901234567')
-test('refused with the reason', () => { const r = run('console.log((5).toString(2));').edit(0, '12'); assert.equal(r.kind, 'format'); assert.match(r.reason, /shows as “101”.*no number reads “12”/) })
+test('refused with the reason', () => { const r = run('console.log((5).toString(2));').edit(0, '12'); assert.equal(r.kind, 'format'); assert.match(r.reason, /shows as “101”.*found no number that reads “12”/) })
 // numbers read from a text in another base
 edits('a hex text read as numbers', 'const rgb = "#3366ff".match(/\\w\\w/g).map(h => parseInt(h, 16));\nconsole.log(`rgb(${rgb.join(", ")})`);', 'rgb(51, 102, 0)', '#336600')
 edits('hex digits in capitals', 'const h = "FF";\nconsole.log(parseInt(h, 16));', '171', '"AB"')

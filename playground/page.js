@@ -49,7 +49,7 @@ function result(r) {
   if (r.unchanged) return
   if (r.structure) return rowResult(r)
   if (r.ask) { last = r; hits = marks = []; show(r.source); rec.innerHTML = `<p>More than one change would work${r.choices[0].axis ? ' ' + WAY[r.choices[0].axis] : ''}. Which one?</p><div class="row">${choices(r, -1)}</div>`; return }
-  if (!r.ok) { hits = []; if (r.source && r.source !== source) show(r.source); /* a refused drag had shown its half-way numbers */ point(r); rec.innerHTML = `<p>${say(r.reason)}</p>`; return }
+  if (!r.ok) { hits = []; if (r.source && r.source !== source) show(r.source); /* a refused drag had shown its half-way numbers */ point(r); rec.innerHTML = `<p>${say(r.reason)}</p>${instead(r)}`; return }
   // Highlight only what differs inside a long piece of text.
   hits = r.changes.map(c => { if (c.end - c.start < 30) return c; const a = c.before, b = c.after; let s = 0; while (s < a.length && a[s] === b[s]) s++; let e = 0; while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++; const w = /[\w.-]/; while (s > 0 && w.test(b[s - 1])) s--; while (e > 0 && w.test(b[b.length - e])) e--; return { start: c.start + s, end: c.end - e } })
   marks = []; show(r.source)
@@ -61,6 +61,15 @@ function result(r) {
   if (r.commit && r.changes.length) h += '<div class="row">' + others(r) + r.changes.map(c => `<button data-lock="${c.id}">Lock ${esc(c.label && c.label.length < 20 ? c.label : 'this number')}</button>`).join('') + (locked.length ? `<button data-unlock>Unlock ${locked.length}</button>` : '') + '</div>'
   rec.innerHTML = h
 }
+/** What a refusal offers instead: the whole output as it would read, or a number in a formula that does it. */
+function instead(r) {
+  if (!r.choices?.length || r.drag) return ''
+  last = r
+  if (r.choices[0].reads === undefined) return `<div class="row">Or change: ${choices(r, -1)}</div>`
+  return `<div class="row">Or let it read: ${r.choices.map((c, i) => `<button data-pick="${i}" title="${esc(c.reads)}">${esc(part(r.value, c.reads))}</button>`).join('')}</div>`
+}
+/** The new text, or if it is long, the part of it that wasn't typed. */
+function part(typed, reads) { if (reads.length <= 44) return reads.trim(); const b = pair(String(typed), reads)[1], at = reads.indexOf(b); return (at > 0 ? '…' : '') + val(b.length < 12 ? reads.slice(at > 0 ? at : 0).slice(0, 24) : b) + '…' }
 const WAY = { x: 'sideways', y: 'up and down' }
 /** After dragging in two directions, each direction has its own list. */
 const others = r => [...new Set(r.choices.map(c => c.axis))].map(a => { const h = choices(r, r.chosen, a); return h && (a ? `Or, ${WAY[a]}, change: ` : 'Or change: ') + h }).join('')
@@ -88,7 +97,7 @@ function rowPicked(s) {
 document.querySelector('.rowtools').addEventListener('click', e => { const b = e.target.closest('[data-row]'); if (b) { post({ type: 'row', act: b.dataset.row }); if (b.dataset.row !== 'next') $('[data-row=next]').focus() } })
 rec.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return
-  if (b.dataset.pick !== undefined) { const r = last; if (r.drag) return post({ type: 'edit', drag: true, pick: +b.dataset.pick }); if (!r.ask) undo.pop(); show(r.from); push(); post({ type: 'edit', key: r.key, value: r.value, pick: +b.dataset.pick }) }
+  if (b.dataset.pick !== undefined) { const r = last; if (r.drag) return post({ type: 'edit', drag: true, pick: +b.dataset.pick }); if (!r.ok && !r.ask) return post({ type: 'edit', key: r.key, value: r.value, pick: +b.dataset.pick }); if (!r.ask) undo.pop(); show(r.from); push(); post({ type: 'edit', key: r.key, value: r.value, pick: +b.dataset.pick }) }
   if (b.dataset.lock !== undefined) { locked.push(+b.dataset.lock); push(); rec.innerHTML = '<p>Locked. Edits will leave it alone until you change the code.</p><div class="row"><button data-unlock>Unlock</button></div>' }
   if (b.dataset.unlock !== undefined) { locked = []; push(); hint(current) }
 })

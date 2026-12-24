@@ -52,7 +52,7 @@ const near = (s, i) => s.length <= 90 ? s : (i > 30 ? '…' : '') + s.slice(i > 
 
 function impossible(T, p, was, want) {
   const m = meant(T, p, was, want), s = String(was); let c = 0; while (c < s.length && s[c] === want[c]) c++
-  if (m) return `${m.others ? 'Its parts have to agree. A' : 'A'} date like that reads “${near(m.reads, c)}” here, so type that instead.`
+  if (m) return !m.others ? `A date like that reads “${near(m.reads, c)}” here, so type that instead.` : { reads: m.reads, reason: `Its parts have to agree. A date like that reads “${near(m.reads, c)}” here, so type that instead.` }
   const a = bits(was), w = bits(want), like = `A date is always written like “${near(s, c)}” here.`
   if (a.length !== w.length) return like
   let day = 0
@@ -78,8 +78,10 @@ export function dateWhy(n, want) {
   const found = wanted(n, want)
   if (!found.length) {
     const T = from.find(T => Number.isFinite(T.v))
-    return { at, reason: T ? impossible(T, plan(n, T), n.v, String(want)) : 'This is not a valid date, so there is no day to change.' }
+    const no = T && impossible(T, plan(n, T), n.v, String(want))
+    if (no?.reads) return { at, ...no }
+    return { at, reason: no || 'This is not a valid date, so there is no day to change.' }
   }
   const moved = found.map(({ T, t }) => Math.min(...ZONES.map(z => { const a = z.of(T.v), b = z.of(t); return a.filter((x, i) => x !== b[i]).length })))
-  return { at, reason: Math.min(...moved) > 1 ? 'That moves more than one part of it, and no single number or text in your code does that. Try changing one part at a time.' : 'No single number or text in your code can move it there.' }
+  return { at, reason: Math.min(...moved) > 1 ? 'That moves more than one part of it, and Backwrite found no single number or text in your code that does that. Try changing one part at a time.' : 'Backwrite found no single number or text in your code that moves it there.' }
 }
