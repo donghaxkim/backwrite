@@ -88,6 +88,8 @@ The three wrong edits gave the edited line the value that was asked for, but swi
 
 Replaced words are nearly always fine. For numbers alone, 41 of 232 were silly in set 2 and 18 of 167 in set 3.
 
+The same lists again with the finished engine, now that every set has been used for fixing: 309, 320 and 225 edits right, 2 marked wrong for the reason above, none frozen or crashed. The counts went down where silly edits are now refused. Of the 34 pages all load the same, and 65 of 98 edits are right.
+
 Read these numbers with care. The readers were AI agents, a different one each time, and not people. Most programs are short examples and puzzles. About four in ten edits are refused. In set 3 the reader agreed with most refusals, but found about thirty of the 165 where a person would expect the edit to work, and about fifteen reasons that were false or misleading. Programs that work very hard are stopped: 7 of the 201 in set 3.
 
 ## Run it

@@ -13893,7 +13893,8 @@ var Program = class _Program {
         because ||= no;
         continue;
       }
-      const { also, note: note2 } = compare(before2, after, out.key, key), loses = also.some((a) => a.to === void 0);
+      const { also, note: rest2 } = compare(before2, after, out.key, key), loses = also.some((a) => a.to === void 0), says2 = show(p.find(key).value);
+      const note2 = [own4 || typeof value !== "string" || typeof p.find(key).value !== "string" || says2 === value ? "" : `The program writes this as \u201C${says2.trim()}\u201D.`, rest2].filter(Boolean).join(" ");
       if (kept && loses) continue;
       const close2 = list2.filter((o) => o !== c && o.score !== void 0 && c.score !== void 0 && Math.abs(o.score - c.score) < 0.5).length > 0;
       const r = { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw, ...c.more?.length ? { more: c.more.map((e) => {

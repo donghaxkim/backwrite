@@ -138,7 +138,7 @@ It works on lists written as `[...]` and on the lines of a text table. It refuse
 - So that a program can print its own functions, `Function.prototype.toString` is replaced while a program is alive. `program.dispose()` (or `destroy()` on what `live` returned) puts it back. A function logged to a browser's own console still shows Backwrite's version of the code.
 - Counts and lengths (`list.length`), yes/no results and data from outside have no trail back.
 - Several changes often give the same result. It makes a reasonable guess, shows the others, and can be told to ask.
-- "Exact" means the output reads as you typed it. If the program shows two decimals, the number behind it may have more.
+- "Exact" means the output reads as you typed it. A number may be written the program's own way: type "5.0" where it prints whole numbers without a point, and it shows "5" and says so in `note`. If the program shows two decimals, the number behind it may have more.
 - Dragging works on HTML and SVG shapes, not canvas. SVG paths can't be reshaped, and shapes that keep moving by themselves are hard to catch.
 - If one end of a shape is fixed by the page, pulling that end moves the other one.
 - An edit reruns the program from the start, so anything a user had clicked or typed is lost.
@@ -150,7 +150,7 @@ It works on lists written as `[...]` and on the lines of a text table. It refuse
 
 `npm install && npm test` (the browser tests need Google Chrome). For other browsers: `npx playwright-core install firefox webkit`, then `BROWSER=firefox npm test`. How the strangers' programs were chosen and tested is in `docs/testing.md`.
 
-Results on 23 December 2026:
+Results on 24 December 2026:
 
 | Check | Result |
 |---|---|
@@ -165,6 +165,7 @@ Results on 23 December 2026:
 | 30 strangers' programs, before the fixes: 99 edits | 41 correct, 12 silly, 11 fairly refused, 25 should have worked, 4 wrong, 6 crashed |
 | 15 more strangers' programs, after the fixes: 51 edits | 25 correct, 2 silly, 19 fairly refused, 5 should have worked, 0 wrong, 0 crashed. Two wrong drags turned up in 7 extra pulls and were fixed afterwards |
 | A ladder of 89 programs, from basics to small apps. First run of each step, before anything was fixed for it | 81 of 129, then 61 of 69 and 57 of 64 edits right or fairly refused. One wrong edit was found on the way and fixed. The engine from before the ladder gets 43 of 69 and 34 of 64 on the last two |
+| 201 real snippets from MDN and Rosetta Code that no fix had seen: 396 edits | 231 right, 165 refused, 0 wrong. An AI reader found 18 of the 231 silly, though exact. 8 programs did not load. The engine from before the last round of fixes gets 215 right. More in `docs/testing.md` |
 | Drag exam, 13 new strangers' programs, pulled up, down, left and right | First run found two bugs that misplaced or half-finished 18 pulls. Now 89 pulls: 17 followed the pointer, 10 moved the shape's other end because the near one is fixed, 62 did nothing or were refused, 0 wrong |
 | The same pulls on 7 earlier programs | Found one more bug. Now 62 pulls: 12, 12, 38 and 0 wrong |
 | Browser tests in Chrome, Firefox 162 and WebKit 27 (Safari's engine) | All pass in all three |

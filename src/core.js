@@ -546,7 +546,9 @@ export class Program {
       if (bad) { why = 'Refused: tracing this program changes how it behaves (' + bad + ').'; continue }
       const lit = p.lits[c.lit.id], after = p.#snapshot(), no = c.name && this.#misnamed(c, p, { was: out.key, now: key }, before, after)
       if (no) { because ||= no; continue }
-      const { also, note } = compare(before, after, out.key, key), loses = also.some(a => a.to === undefined)
+      const { also, note: rest } = compare(before, after, out.key, key), loses = also.some(a => a.to === undefined), says = show(p.find(key).value)
+      // "5.0" typed where the program writes 5: the same number, but not what was typed.
+      const note = [own || typeof value !== 'string' || typeof p.find(key).value !== 'string' || says === value ? '' : `The program writes this as “${says.trim()}”.`, rest].filter(Boolean).join(' ')
       if (kept && loses) continue
       const close = list.filter(o => o !== c && o.score !== undefined && c.score !== undefined && Math.abs(o.score - c.score) < 0.5).length > 0
       const r = { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw, ...(c.more?.length ? { more: c.more.map(e => { const l = p.lits[e.lit.id]; return { id: l.id, label: l.label, start: l.start, end: l.end, before: e.before, after: l.raw } }) } : {}) }, ...(own ? { choices: [], chosen: -1, ...(own.reads !== undefined && { reads: own.reads }) } : { choices: list, chosen: list.indexOf(c) }), close, also, note, key, moved: key !== out.key }

@@ -23,3 +23,9 @@ test('later lines', async () => {
   const r = await run('let x = 1; setTimeout(() => { if (x === 1) console.log("Hi"); console.log(x) }, 5)').editLater('1:0', 2, { was: '1' })
   assert.ok(r.ok, r.reason); assert.deepEqual(r.also.map(a => [a.from, a.to]), [['Hi', undefined]]); assert.equal(r.note, '“Hi” is no longer shown.'); r.program.dispose()
 })
+
+test('a number that the program writes in another way is mentioned', () => {
+  const r = run('const a = 4.5;\nconsole.log("x " + a);').edit(0, 'x 5.0')
+  assert.ok(r.ok); assert.equal(r.note, 'The program writes this as “x 5”.')
+  assert.equal(run('const a = 4.5;\nconsole.log("x " + a);').edit(0, 'x 5').note, '')
+})
