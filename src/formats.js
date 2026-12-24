@@ -93,7 +93,9 @@ export function readBack(f, typed) {
   return near
 }
 /** A number typed over a bare number. NaN when it isn't one. */
-export const typedNumber = text => readBack(String, String(text).trim())?.v ?? NaN
+export const typedNumber = text => readBack(String, String(text).trim())?.v ?? exactly(text)
+/** A number is kept to about 17 digits. Typed with that many or more, it is the nearest one that can be kept, though it reads back with another last digit. */
+export const exactly = text => { const t = String(text).trim().replace(/^\u2212/, '-'), v = Number(t); return /^-?\d+\.\d+$/.test(t) && t.replace(/^-?0*\.?0*|\./g, '').length >= 17 ? v : NaN }
 
 /** Goal for a shown number: { target, accept }, with `fair` false when only a real run can tell whether the text comes out as typed. */
 export function numberGoal(n, text) {
