@@ -110,7 +110,7 @@ function told(r, p, wrap) {
 function ofLibrary(set, p, r, key, value) {
   if (r.kind === 'outside' && set.skipped.size && r.where && !r.where.library) return { reason: r.reason.replace(/, which gets it from outside your code\.$/, `. Backwrite did not follow ${set.skipped.size > 1 ? 'the libraries' : 'the library'} ${[...set.skipped].slice(0, 3).join(', ')}, so it can't tell which number that came from.`) }
   if (r.kind !== 'none' && r.kind !== 'unknown') return null
-  for (const g of p.options(key, value).goals || []) for (const n of g.num ? written(g.num) : []) if (solveLeaf(g.num, n, g.target, g.accept) !== null) return { kind: 'library', reason: `Only a number inside the library ${set.link.owner(n.lib)} could do this, and Backwrite never changes a library.` }
+  for (const g of p.options(key, value).goals || []) for (const n of g.num ? written(g.num) : []) if (solveLeaf(g.num, n, g.target, g.accept) !== null) return { kind: 'library', reason: `Backwrite found no number in your code that does this, only one inside the library ${set.link.owner(n.lib)}, and it never changes a library.` }
 }
 /** Numbers in this trail that a library says. */
 function written(root) { const seen = new Set(), stack = [root], out = []; while (stack.length && seen.size < 1e5) { const n = stack.pop(); if (seen.has(n)) continue; seen.add(n); if (n.lib !== undefined) out.push(n); stack.push(...kids(n)) } return out.slice(0, 50) }
@@ -129,7 +129,7 @@ const attempt = f => { try { return f() } catch { return undefined } }
  *   jsx, env, conditions, host, read, root } and the options of `run`.
  */
 export async function project(opts) {
-  const set = setUp(opts), { files, libs, entry, untraced, alias, jsx, env, conditions, host, read, root, locked, ...rest } = opts
+  const set = setUp(opts), { files, libs, entry, untraced, alias, jsx, env, conditions, host, read, seen, root, locked, ...rest } = opts
   const go = () => run(set.text, { ...rest, build: set.link.build, ...(locked && { locked: l => locked({ ...l, file: set.link.fileOf(l.start) }) }) })
   // Following a library can take too long. Then the one that was busy runs as it is, and after a few of those all of them.
   let p = go()

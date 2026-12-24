@@ -13,6 +13,7 @@ const decode = s => s.replace(/&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi, (all, h, d, n
 /** Where a place in a text is: { line, column }. */
 export const spot = (text, pos) => { const from = text.lastIndexOf('\n', pos - 1) + 1; return { line: text.slice(0, pos).split('\n').length, column: pos - from + 1 } }
 export function fail(path, text, pos, message) {
+  if (pos !== undefined) pos = Number(pos)
   const e = new SyntaxError(`${path}:${pos === undefined ? '' : spot(text, pos).line + ':'} ${message}`)
   return Object.assign(e, { file: path, ...(pos !== undefined && spot(text, pos)) })
 }
@@ -28,7 +29,7 @@ export function read(path, source, { hint, how, own, mode }) {
   const kind = KIND(path), out = { path, kind, source, own, text: source, body: [], imports: [], stars: [], exports: new Map(), deps: [], dynamic: [], needs: [], refs: new Map(), changing: new Set(), wait: false }
   if (kind === 'json') {
     let e
-    try { e = Parser.parseExpressionAt(source, 0, wants); if (source.slice(e.end).trim()) throw Object.assign(new SyntaxError('Unexpected text after the end'), { pos: e.end }); JSON.parse(source) } catch (x) { throw fail(path, source, x.pos, 'This is not valid JSON.') }
+    try { e = Parser.parseExpressionAt(source, 0, wants); if (source.slice(e.end).trim()) throw Object.assign(new SyntaxError('Unexpected text after the end'), { pos: e.end }); JSON.parse(source) } catch (x) { throw fail(path, source, x.pos ?? (/position (\d+)/.exec(x.message) || [])[1], 'This is not valid JSON.') }
     ;(function mark(n) {
       if (n.type === 'Literal' || n.type === 'UnaryExpression') n.also = { json: true, write: t => JSON.stringify(t) }
       if (n.type === 'Property') { n.key.also = { write: t => JSON.stringify(t) }; if (n.key.value === '__proto__') n.proto = true; return mark(n.value) }

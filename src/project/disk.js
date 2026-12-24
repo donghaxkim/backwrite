@@ -1,7 +1,6 @@
 // For Node: a project from a folder. It reads only the files that take part, and writes nothing.
 import fs from 'node:fs'
 import path from 'node:path'
-import { KIND } from './read.js'
 
 /** A place that may not be looked at (see `node --permission`) is not there. */
 const there = p => { try { return fs.existsSync(p) } catch { return false } }
@@ -21,7 +20,7 @@ export const builtin = name => CALM.test(name) ? process.getBuiltinModule(name) 
 export function fromDisk(from, entry) {
   let dir = path.resolve(from)
   if (fs.statSync(dir).isFile()) { entry = path.basename(dir); dir = path.dirname(dir); for (let d = dir; ; d = path.dirname(d)) { if (there(path.join(d, 'package.json'))) { entry = slashes(path.relative(d, path.join(dir, entry))); dir = d; break } if (d === path.dirname(d)) break } }
-  const base = roof(dir), full = p => path.resolve(base, p), prefix = slashes(path.relative(base, dir)), sizes = new Map()
+  const base = roof(dir), full = p => path.resolve(base, p), prefix = slashes(path.relative(base, dir)), seen = new Map()
   const text = p => { const f = full(p); if (path.relative(base, f).startsWith('..')) return undefined; try { return fs.statSync(f).isFile() ? fs.readFileSync(f, 'utf8') : undefined } catch { return undefined } }
   const files = {}, name = p => prefix ? prefix + '/' + p : p
   ;(function walk(d) {
@@ -31,14 +30,12 @@ export function fromDisk(from, entry) {
       if (e.isFile() && OWN.test(e.name) && !/^(package-lock\.json|.*\.min\.js|.*\.d\.[cm]?ts)$/.test(e.name) && fs.statSync(path.join(dir, p)).size < 2e6) files[name(p)] = text(name(p))
     }
   })('')
-  return { files, entry: entry && name(slashes(entry)), read: text, host: builtin, root: slashes(base), dir: base, prefix }
+  const read = p => { const t = text(p); if (t !== undefined) seen.set(p, t); return t }
+  return { files, entry: entry && name(slashes(entry)), read, seen, host: builtin, root: slashes(base), dir: base, prefix }
 }
 
-/** Only the files that `p` (from project()) uses, as plain data that a browser can be given: { files, libs, entry }. */
+/** The files that `p` (from project()) needs, as plain data that a browser can be given: { files, libs, entry }. */
 export function collect(p, given) {
-  const used = new Set(p.used), files = {}, libs = {}
-  for (const k of Object.keys(given.files)) if (used.has(k) || /(^|\/)(package|tsconfig)\.json$/.test(k)) files[k] = p.files[k]
-  for (const k of used) if (!(k in files) && KIND(k) && given.read) { const t = given.read(k); if (t !== undefined) { libs[k] = t; const m = /^(.*node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(k); if (m) libs[m[1] + '/package.json'] ??= given.read(m[1] + '/package.json') } }
-  for (const k in libs) if (libs[k] === undefined) delete libs[k]
-  return { files, libs, entry: given.entry }
+  const used = new Set(p.used), now = p.files
+  return { files: Object.fromEntries(Object.entries(now).filter(([k]) => used.has(k) || /(^|\/)(package|tsconfig[^/]*)\.json$|\.html$/.test(k))), libs: Object.fromEntries([...given.seen].filter(([k]) => !(k in now))), entry: given.entry }
 }

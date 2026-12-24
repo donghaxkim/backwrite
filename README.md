@@ -55,6 +55,47 @@ Options for both:
 | `locked: literal => boolean` | Numbers and text that must not change |
 | `maxLoops` | Stop runaway loops (default 20,000,000; a run is also stopped after about 4.5 seconds of work) |
 
+### Whole projects
+
+`dist/backwrite-project.js` (built with `npm run build:project`) takes several files: ES modules and CommonJS, TypeScript, JSX, JSON, style sheets and libraries from npm. An edit changes the file that the number or text stands in. All other files stay as they are, byte for byte.
+
+```js
+import { project, live } from "./backwrite-project.js";
+
+const p = await project({
+  files: { "main.ts": "...", "data.js": "...", "settings.json": "..." },
+  entry: "main.ts",
+  libs: { "tiny-scale": "export const scale = ..." },   // text, { "package.json": ..., "index.js": ... }, or an object
+});
+const r = p.edit(0, "$600");
+
+r.files              // { "data.js": new source }, only the files that changed
+r.change             // { file: "data.js", line: 3, label, before, after, start, end }
+r.program            // the project after the edit, to go on with
+p.edit("return.total", 5)   // what the first file exports can be edited as well
+
+const app = await live({ files, libs }, { onEdit: r => save(r.files) });   // on a page; uses index.html if there is one
+```
+
+| Option | What it does |
+|---|---|
+| `libs` | Libraries by name or by address (`"https://..."`), or files under `node_modules/...` |
+| `untraced` | Libraries to run without following them: `true`, a list of names, or a function |
+| `alias`, `jsx`, `env` | Short paths, how JSX is written (`{ factory: "h" }` or `{ source: "preact" }`), and `import.meta.env`. `tsconfig.json` is read too |
+| `read` | `path => text`, asked for files that are not in `files` or `libs` |
+| `host` | `name => object`, for modules such as `node:fs` |
+
+A library is followed like your own code, so a trail goes through `scaleLinear` or `format` and out on the other side. It is never changed. If only a number inside a library would do, the refusal says so (`kind: "library"`). A library that keeps the program busy for too long is run again without being followed, and named in `p.untraced`; what it gives back can then not be edited.
+
+For a folder on disk, with its `node_modules`:
+
+```
+node bin/backwrite-project.js my-app --entry src/main.ts --edit 0='$600'          # shows the change
+node bin/backwrite-project.js my-app --entry src/main.ts --edit 0='$600' --write  # and writes it
+```
+
+Not supported: decorators, `export =`, namespaces with dotted names, Vue and Svelte files, `import.meta.glob`. Types are removed, never checked. Imported pictures give their path.
+
 ### When something close by can be done
 
 Some edits are refused although a slightly different one would work. If one word in the code is shown twice and only one copy was retyped, both have to change. If the day of a date was retyped, its weekday follows. Then the refusal has `choices`, and `reads` says what the whole output would become:
@@ -89,6 +130,7 @@ The reason names the cause and its line, such as "This is a count of `list` (lin
 | `locked` | Everything that could change it is locked |
 | `saved` | The page has saved its own copy and shows that |
 | `html` | The text is in the page's HTML, not made by the code |
+| `library` | Only a number inside a library could do it |
 | `number` | Text was typed where a number is needed |
 | `several` | The edit changes more than one part at once |
 | `none`, `unknown`, `moved`, `unsafe`, `gone` | General refusals, with no `where` |
@@ -128,7 +170,8 @@ It works on lists written as `[...]` and on the lines of a text table. It refuse
 
 ## Limits
 
-- Plain scripts only. No `import`, TypeScript or frameworks. React support is an experiment (`src/react.js`).
+- `run` and `live` in `backwrite.js` take plain scripts only. For `import`, TypeScript and libraries, see [Whole projects](#whole-projects). Every edit reads and runs the whole project again: well under a second for a few dozen files, several seconds for a very large one.
+- The plain run that checks an edit to a project uses the files joined into one program, not the browser's own module loader.
 - It changes one number or piece of text at a time (a name used in several places changes in all of them), or removes or duplicates one row of a list. It adds no other code.
 - Output that arrives later, from a promise or a timer, can be edited but not dragged. Use `editLater` instead of `edit` for it. Waiting on a real network is not supported.
 - What a program writes with `document.write` while it starts is put at the end of the page, as if its script stood there. Scripts written that way are not run.
