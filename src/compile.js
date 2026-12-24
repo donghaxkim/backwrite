@@ -163,6 +163,8 @@ function make(src, explain, page, inner) {
   // Does the value of a statement matter here? Only in an eval, and not inside its functions.
   let valued = !!inner
   const mark = (n, extra) => explain ? ',' + (marks.push({ start: n.start, end: n.end, ...extra }) - 1) : ''
+  /** Where a sum stands, for xray.js. */
+  const sum = n => explain ? ',void 0' + mark(n) : ''
   const member = n => mark(n, { of: [n.object.start, n.object.end] })
   const decl = list => list.length ? `let ${list.join(',')};` : ''
 
@@ -356,7 +358,7 @@ function make(src, explain, page, inner) {
         if (n.left.type === 'PrivateIdentifier') return splice(n, [rep(n.right, gen(n.right))])
         if (!explain && RANK.test(n.operator)) return bare(n)
         if (!explain && SUM.test(n.operator) && (known(n.left) || known(n.right))) return `${T}.sure(${JSON.stringify(n.operator)},${gen(n.left)},${gen(n.right)})`
-        return `${T}.B(${JSON.stringify(n.operator)},${gen(n.left)},${gen(n.right)}${COMPARES.test(n.operator) ? mark(n) : ''})`
+        return `${T}.B(${JSON.stringify(n.operator)},${gen(n.left)},${gen(n.right)}${COMPARES.test(n.operator) ? mark(n) : sum(n)})`
       case 'LogicalExpression': {
         const t = temp(), l = `${t}=${gen(n.left)}`, m = n.operator === '??' || checks(n.left) ? '' : mark(n.left)
         if (n.operator === '&&') return `(${T}.t(${l}${m})?${gen(n.right)}:${t})`
@@ -453,12 +455,12 @@ function make(src, explain, page, inner) {
     const bin = op.slice(0, -1), logical = bin === '&&' || bin === '||' || bin === '??'
     if (!member || native(left)) {
       const L = member ? gen(left) : left.name
-      if (!logical) return `(${L}=${T}.B(${JSON.stringify(bin)},${L},${gen(right)}))`
+      if (!logical) return `(${L}=${T}.B(${JSON.stringify(bin)},${L},${gen(right)}${sum(n)}))`
       const set = `(${L}=${gen(right)})`
       return bin === '&&' ? `(${T}.t(${L})?${set}:${L})` : bin === '||' ? `(${T}.t(${L})?${L}:${set})` : `(${L}!=null?${L}:${set})`
     }
     const ref = `${T}.ref(${gen(left.object)},${key(left)})`
-    if (!logical) return `${T}.opset(${ref},${JSON.stringify(bin)},${gen(right)},${site(n)})`
+    if (!logical) return `${T}.opset(${ref},${JSON.stringify(bin)},${gen(right)},${site(n)}${mark(n)})`
     const t = temp(), set = `${T}.set(${t}.o,${t}.k,${gen(right)},${site(n)})`
     return bin === '&&' ? `(${T}.t((${t}=${ref}).v)?${set}:${t}.v)` : bin === '||' ? `(${T}.t((${t}=${ref}).v)?${t}.v:${set})` : `((${t}=${ref}).v!=null?${t}.v:${set})`
   }

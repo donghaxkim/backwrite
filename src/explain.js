@@ -116,10 +116,11 @@ export function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, f
     not: (x, m) => origin(!u(x), { kind: 'comparison', at: marks[m] }),
     fixed: (v, m, c, was) => origin(v, c === undefined ? { kind: 'fixed', at: marks[m] } : { kind: 'branch', at: marks[c], was }),
     name: (v, m) => v instanceof N ? v : origin(v, { kind: 'name', at: marks[m] }),
-    B(o, a, b, m) {
-      if (m === undefined) { const h = o === '+' ? 'string' : 'number'; return base.B(o, dated(a, h), dated(b, h)) }
+    B(o, a, b, m, s) {
+      if (m === undefined) { const h = o === '+' ? 'string' : 'number', r = base.B(o, dated(a, h), dated(b, h)); if (s !== undefined && r instanceof N && r.t === 'op') r.made ??= marks[s]; return r }
       return origin(decide('m' + m, marks[m], base.B(o, a, b)), { kind: 'comparison', at: marks[m] })
     },
+    opset: (r, o, x, s, m) => rt.set(r.o, r.k, rt.B(o, r.v, x, undefined, m), s),
     inc(x, d, m) { const r = base.inc(x, d); if (r instanceof N) r.steps = m === undefined ? counting : marks[m]; return r },
     once(x, d, m) { const r = base.once(x, d); if (r instanceof N) r.steps = marks[m]; return r },
     upd(o, k, d, prefix, s, m) { const old = counting; counting = marks[m]; try { return base.upd(o, k, d, prefix, s) } finally { counting = old } },
