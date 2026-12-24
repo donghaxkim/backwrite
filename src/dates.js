@@ -48,6 +48,7 @@ export function trackDates({ N, mk, op, u, deep, numeric, prim: plainly, def, sp
   /** The traced time of a date. Nothing if we never had one, or something else has moved the date since. */
   const timeOf = d => { const n = times.get(d); return n && Object.is(n.v, time.call(d)) ? n : undefined }
   function keep(d, n, from) {
+    any = true
     const c = from.map(current).find(Boolean)
     if (c) n = now(time.call(d), c)
     if (n instanceof N && Object.is(n.v, time.call(d))) times.set(d, n); else times.delete(d)
@@ -56,7 +57,7 @@ export function trackDates({ N, mk, op, u, deep, numeric, prim: plainly, def, sp
   function read(n, f, r) {
     if (!n || typeof r !== 'number' && typeof r !== 'string') return r
     const g = t => { try { return f(t) } catch { return undefined } }
-    any = true; return Object.is(g(n.v), r) ? mk('when', r, { src: n, f: g }) : r
+    return Object.is(g(n.v), r) ? mk('when', r, { src: n, f: g }) : r
   }
 
   def(P, 'getTime valueOf', (self, a, s, f) => { const r = f.call(self); return timeOf(self) ?? r })

@@ -191,9 +191,10 @@ export function compile(src, explain = false) {
     : n.type === 'BinaryExpression' && (SUM.test(n.operator) || RANK.test(n.operator)) ? bare(n) : `${T}.t(${gen(n)})`
   /** A sum inside [ ]: a place in a list needs no trail either, and whether it is a list is known only when it runs. */
   let twice = false
+  const within = (n, re) => re.test(n.type) || children(n).some(c => within(c, re))
   function spot(m) {
     const p = m.property, o = gen(m.object)
-    if (explain || twice || !m.computed || p.type !== 'BinaryExpression' || !SUM.test(p.operator) || p.end - p.start > 60 || /=>|function|class/.test(src.slice(p.start, p.end))) return [o, key(m)]
+    if (explain || twice || !m.computed || p.type !== 'BinaryExpression' || !SUM.test(p.operator) || p.end - p.start > 60 || within(p, /^(Call|New|TaggedTemplate|Class|Function|ArrowFunction)Expression$/)) return [o, key(m)]
     twice = true
     try { const t = temp(); return [`(${t}=${o})`, `(${T}.list(${t})?${bare(p)}:${gen(p)})`] } finally { twice = false }
   }
