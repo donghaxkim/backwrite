@@ -179,7 +179,7 @@ function find(root, want) {
 
 // ---- words ----
 /** Code short enough to sit inside a sentence. */
-function snippet(text) {
+export function snippet(text) {
   let s = text.replace(/\s+(?=\??\.[a-zA-Z_$])/g, '').replace(/\s+/g, ' ')
   if (s.length > 34) {
     let out = '', depth = 0, q = ''

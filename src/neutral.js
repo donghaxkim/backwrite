@@ -1,0 +1,83 @@
+// Numbers that stand for "nothing yet", "none" or "the rest builds on this". They are right where they are written, whatever
+// the program is about, so a person who edits a result hardly ever means them. Each can still be picked (see honest.js):
+//   other    the 0 of `paid ? total / n : 0`, used when there is nothing to work out
+//   floor    the 0 of `Math.max(0, left)` and the 1 of `Math.min(1, part)`
+//   counter  the 0 or 1 of a name that a loop outside it steps by one: `let row = 1; while (...) { ...; row++ }`
+//   fold     the 0 or 1 given to a function that hands it on as the start of a reduce: `foldr(f, [0, m], list)`
+//   bottom   the 0 or 1 that a function gives back where it stops calling itself, and the same in a list it fills in
+//   entry    one number out of a long table that the code only looks things up in
+// Two notes are not kinds of their own: `exponent`, and `back` for a number that a function simply gives back.
+const FN = /Function(Declaration|Expression)$/, LOOP = /^(For|ForOf|ForIn|While|DoWhile)Statement$/
+const member = n => n.type === 'MemberExpression'
+const called = (n, on, names) => n.type === 'CallExpression' && member(n.callee) && !n.callee.computed && names.test(n.callee.property.name) && (!on || n.callee.object.name === on)
+const number = n => n.type === 'Literal' && /^(number|bigint)$/.test(typeof n.value) || n.type === 'UnaryExpression' && n.argument.type === 'Literal'
+const inside = (a, b) => a.start >= b.start && a.end <= b.end
+const MANY = 20
+/** The function that a name is given: `n => ...`, or the one handed back by `(() => { const seen = []; return n => ... })()`. */
+const made = n => FN.test(n.type) ? n : n.type === 'CallExpression' && FN.test(n.callee.type) && n.callee.body.type === 'BlockStatement' ? n.callee.body.body.flatMap(s => s.type === 'ReturnStatement' && s.argument && FN.test(s.argument.type) ? [s.argument] : [])[0] : undefined
+
+export function scanNeutral(ast, children) {
+  const fns = new Map(), steps = [], inits = new Map(), uses = new Map(), sets = [], path = []
+  const has = (n, f) => f(n) || children(n).some(c => has(c, f)), one = n => number(n) && Number(n.value) === 1
+  ;(function scan(n) {
+    const p = path[path.length - 1], home = () => path.findLast(q => FN.test(q.type)) || ast
+    if (n.type === 'FunctionDeclaration' && n.id) fns.set(n.id.name, n)
+    if (n.type === 'VariableDeclarator' && n.id.type === 'Identifier' && n.init) { inits.set(n.id.name, inits.has(n.id.name) ? null : n.init); const f = made(n.init); if (f) fns.set(n.id.name, f) }
+    const is = x => x.type === 'Identifier' && x.name
+    const step = n.type === 'UpdateExpression' ? is(n.argument) : n.type !== 'AssignmentExpression' ? false : /^[-+]=$/.test(n.operator) && one(n.right) ? is(n.left)
+      : n.operator === '=' && is(n.left) && n.right.type === 'BinaryExpression' && /^[-+]$/.test(n.right.operator) && (one(n.right.right) && is(n.right.left) === is(n.left) || n.right.operator === '+' && one(n.right.left) && is(n.right.right) === is(n.left)) && is(n.left)
+    if (step) steps.push({ name: step, loops: path.filter(q => LOOP.test(q.type)) })
+    if (n.type === 'AssignmentExpression' && member(n.left) && n.left.computed && n.left.object.type === 'Identifier') sets.push({ name: n.left.object.name, right: n.right, fn: home() })
+    if (n.type === 'Identifier' && p && !(p.type === 'VariableDeclarator' && p.id === n) && !(member(p) && !p.computed && p.property === n) && !(p.type === 'Property' && !p.computed && p.key === n && !p.shorthand)) {
+      // Read by a place that the code works out, asked for its size or its names: nothing here shows the table itself.
+      const only = p.type === 'MemberExpression' && p.object === n && (p.computed ? p.property.type !== 'Literal' && !(path[path.length - 2]?.type === 'AssignmentExpression' && path[path.length - 2].left === p) : p.property.name === 'length') || called(p, 'Object', /^(keys|hasOwn)$/) || p.type === 'BinaryExpression' && p.operator === 'in'
+      uses.set(n.name, (uses.get(n.name) ?? true) && only)
+    }
+    path.push(n); children(n).forEach(scan); path.pop()
+  })(ast)
+
+  const again = new Set([...fns].filter(([name, f]) => has(f.body, x => x.type === 'CallExpression' && x.callee.type === 'Identifier' && x.callee.name === name)).map(([, f]) => f))
+  const nameOf = f => [...fns].find(([, g]) => g === f)?.[0]
+  /** Is this worked out from what the function gives back for a smaller case, perhaps with names in between? */
+  const deeper = (n, name, left = 4) => has(n, x => x.type === 'Identifier' && (x.name === name || left > 0 && inits.get(x.name) && !FN.test(inits.get(x.name).type) && deeper(inits.get(x.name), name, left - 1)))
+  const memo = new Map()
+  for (const { name, right, fn } of sets) for (const f of again) if ((f === fn || inside(fn, f)) && deeper(right, nameOf(f))) memo.set(name, nameOf(f))
+
+  // Which argument of which function starts a reduce. `f => start => list => ...` takes one at each call.
+  const folds = new Map()
+  for (const [name, f] of fns) for (let g = f, depth = 0; g && FN.test(g.type); depth++) {
+    const names = g.params.map(p => p.name)
+    has(f.body, x => { if (called(x, null, /^reduce(Right)?$/) && x.arguments[1]?.type === 'Identifier' && names.includes(x.arguments[1].name)) folds.set(name + '/' + depth + '/' + names.indexOf(x.arguments[1].name), true); return false })
+    const b = g.body; g = b.type !== 'BlockStatement' ? b : b.body.length === 1 && b.body[0].type === 'ReturnStatement' ? b.body[0].argument : null
+  }
+
+  return (node, value, path, named) => {
+    const out = {}, p = path[path.length - 1], v = Number(value); if (!p) return out
+    if ((p.type === 'BinaryExpression' && p.operator === '**' || p.type === 'AssignmentExpression' && p.operator === '**=') && p.right === node || called(p, 'Math', /^pow$/) && p.arguments[1] === node) out.exponent = true
+    // Through `[1]`, `{ n: 1 }` and `x ? 1 : 2` up to the place that takes the value.
+    let i = path.length - 1, child = node
+    while (i >= 0 && (/^(Array|Object)Expression$|^Property$/.test(path[i].type) || path[i].type === 'ConditionalExpression' && path[i].test !== child)) child = path[i--]
+    const q = path[i] || p, fn = path.findLast(q => FN.test(q.type))
+    if (q.type === 'ReturnStatement' || q.type === 'ArrowFunctionExpression' && q.body === child) out.back = true
+
+    if (q.type === 'VariableDeclarator' && child !== node && child.type !== 'ConditionalExpression' && q.id.type === 'Identifier') {
+      const all = child.type === 'ArrayExpression' ? child.elements : child.type === 'ObjectExpression' ? child.properties.map(x => x.value) : []
+      if (all.length >= MANY && all.every(x => x && number(x)) && uses.get(q.id.name)) out.soft = { why: 'entry', name: q.id.name, many: all.length }
+    }
+    if (v !== 0 && v !== 1) return out
+    const soft = (why, at, more) => { out.soft = { why, at: at && [at.start, at.end], ...more } }
+    if (out.back && again.has(fn) && (q !== fn || child.type === 'ConditionalExpression') && path.slice(path.indexOf(fn)).some(x => /^(If|Switch)Statement$|^ConditionalExpression$/.test(x.type))) soft('bottom', null, { name: nameOf(fn) })
+    else if (q.type === 'VariableDeclarator' && memo.has(q.id.name) && child !== node) soft('memo', null, { name: memo.get(q.id.name) })
+    else if (v === 0 && p.type === 'ConditionalExpression' && p.test !== node && !number(p.consequent === node ? p.alternate : p.consequent)) soft('other', p.test, { when: p.consequent === node })
+    else if (called(p, 'Math', /^(max|min)$/) && p.arguments.includes(node) && (v === 0 || p.callee.property.name === 'min') && p.arguments.some(a => a !== node && named(a))) soft('floor', p, { least: p.callee.property.name === 'max' })
+    else if (q.type === 'CallExpression' && q.callee !== child) {
+      let f = q.callee, depth = 0; while (f.type === 'CallExpression') { f = f.callee; depth++ }
+      if (f.type === 'Identifier' && folds.has(f.name + '/' + depth + '/' + q.arguments.indexOf(child))) soft('fold', null, { name: f.name })
+    }
+    else if (child === node && (q.type === 'VariableDeclarator' && q.id.type === 'Identifier' || q.type === 'AssignmentExpression' && q.operator === '=' && q.left.type === 'Identifier')) {
+      const name = (q.id || q.left).name, scope = fn || ast
+      if (!path.some(x => x.type === 'ForStatement' && x.init && inside(node, x.init)) && steps.some(s => s.name === name && s.loops.some(l => inside(l, scope) && !inside(node, l)))) soft('counter', null, { name })
+    }
+    return out
+  }
+}
