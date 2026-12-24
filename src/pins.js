@@ -8,6 +8,8 @@
 // same way. So the program is run with what was found, the pins are read again, and if a ball now bounces a frame sooner it
 // goes on from there. Nothing counts until a real run shows every pin where it was asked for, and the untouched program
 // agrees with that run.
+// `choices` come best first: `distance` is how far the numbers are from what was written (see `apart`), and `price` adds to
+// that how unlikely they are to be meant, such as a `const` where a `let` would do.
 //
 // Options:
 //   keep     outputs that stay as they are: keys, or { key, prop, within }
@@ -118,6 +120,8 @@ function declared(ast) {
   })(ast)
   return { how, lets }
 }
+/** Names of things that are what they are: G, MAX_SPEED, gravity, mass. */
+const FIXED = /^[A-Z][A-Z0-9_]*$|^(g|grav|gravity|mass|friction|fps|dt|delta|timestep)$/
 const ROLE = { data: 0, setting: 0.35, named: 0.8, arg: 2, formula: 3.6, seed: 1.2 }
 /** Numbers that may be changed, the likeliest first, and those that only a person may pick. */
 function candidates(p, tape, goals, feeds, locked, pins) {
@@ -138,12 +142,13 @@ function candidates(p, tape, goals, feeds, locked, pins) {
   }
   // `sun.mass` belongs to the scene a little as well, when `sun.x` does.
   const owner = l => /^(.+)\.[^.]+$/.exec(l?.label ?? '')?.[1], owners = new Set([...scene].map(n => owner(p.lits[+n.split(':')[0]])).filter(Boolean))
+  const angles = tape.angles()
   for (const { name, leaf, slot } of tape.leaves) {
     const id = +name.split(':')[0], lit = p.lits[id]; if (!lit || lit.role === 'loop' || lit.never || leaf.t === 'lit' && keysFrom(goals[0].num, leaf)[0]) continue
     if (locked(lit)) { shut.push(lit); continue }
     const inText = leaf.t !== 'lit', c = { kind: 'number', leaf, lit, from: leaf.v, inText, role: inText ? (!leaf.data && /[<>{:=]/.test(lit.value) && lit.kind === 'tpl' ? 'formula' : 'data') : lit.role, label: lit.label }
-    const roots = goals.filter((g, i) => feeds[i].has(name)).map(g => ({ ...c, goal: g.num })), v = { name, leaf, slot, lit, c }
-    v.cost = (ROLE[c.role] ?? 1) + (c.role === 'seed' && leaf.v === 0 ? 1.5 : 0) + (early.has(name) ? 2.5 : 0) + (lets && how.get(lit.start) === 'const' ? 1 : 0) + ({ set: 2.5, step: 1.5 }[how.get(lit.start)] ?? 0) + (leaf.v === 0 || Math.abs(leaf.v) === 1 ? 0.4 : 0) + (owners.has(owner(lit)) ? 1 : 0)
+    const roots = goals.filter((g, i) => feeds[i].has(name)).map(g => ({ ...c, goal: g.num })), v = { name, leaf, slot, lit, c, angle: angles.get(name), early: early.has(name) }
+    v.cost = (ROLE[c.role] ?? 1) + (c.role === 'seed' && leaf.v === 0 ? 1.5 : 0) + (early.has(name) ? 1.5 : 0) + (lets && how.get(lit.start) === 'const' ? 0.5 : 0) + (FIXED.test(lit.label.replace(/^.*\./, '')) ? 0.3 : 0) + ({ set: 2.5, step: 1.5 }[how.get(lit.start)] ?? 0) + (leaf.v === 0 || Math.abs(leaf.v) === 1 ? 0.4 : 0) + (owners.has(owner(lit)) ? 1 : 0)
     v.fixed = lets > 0 && how.get(lit.start) === 'const'
     if (roots.some(r => fakes(r, r.goal))) continue
     if (scene.has(name)) { v.scene = true; soft.push(v); continue }
@@ -151,6 +156,15 @@ function candidates(p, tape, goals, feeds, locked, pins) {
   }
   const sort = l => l.sort((a, b) => a.cost - b.cost || a.lit.start - b.lit.start)
   return { fair: sort(fair), soft: sort(soft), shut }
+}
+
+/** From `a` to `b`: twice as much is as far as half as much, the other side of 0 is far, and an angle counts by how far it turns. */
+export function apart(a, b, angle) {
+  if (a === b) return 0
+  if (angle) return Math.abs(b - a) * angle
+  if (a === 0) return Math.log1p(Math.abs(b))
+  if (b === 0) return 2
+  return Math.abs(Math.log(Math.abs(b / a))) + (a * b < 0 ? 3 : 0)
 }
 
 // ---- finding values ----
@@ -263,9 +277,9 @@ class Search {
     return near ? best : null
   }
   note(vars, x, err) {  const l = this.near ||= []; l.push({ vars, x, err }); l.sort((a, b) => a.err - b.err); if (l.length > 6) l.pop() }
-  /** What a set of values is worth: the likelier the numbers and the smaller the change, the better. A share such as 0.98 stays below 1,
-   *  and a small whole number without a name, an index or a side, whole. */
-  price(vars, x) { return vars.reduce((s, v, i) => { const a = v.leaf.v, b = x[i]; return s + v.cost + (a === 0 ? 0.5 : b === 0 || Math.sign(a) !== Math.sign(b) ? 3 : Math.min(Math.abs(Math.log(b / a)), 8)) + (Number.isInteger(a) && !Number.isInteger(b) ? v.lit.whole || Math.abs(a) < 10 && /^$|\]$/.test(v.lit.label) ? 2 : 0.2 : 0) + (Math.abs(a) < 1 && Math.abs(a) > 0.5 && Math.abs(b) >= 1 ? 1.5 : 0) }, 0) }
+  /** How far a set of values is from today's, and how likely its numbers are to be meant: the lower the better. A share
+   *  such as 0.98 stays below 1, and a small whole number without a name, an index or a side, whole. */
+  price(vars, x) { return vars.reduce((s, v, i) => { const a = v.leaf.v, b = x[i]; return s + v.cost + apart(a, b, v.angle) + (Number.isInteger(a) && !Number.isInteger(b) ? v.lit.whole || Math.abs(a) < 10 && v.c.role === 'data' && /^$|\]$/.test(v.lit.label) ? 2 : 0.2 : 0) + (Math.abs(a) < 1 && Math.abs(a) > 0.5 && Math.abs(b) >= 1 ? 1.5 : 0) }, 0) }
   /** Would a person make this change? See honest.js. */
   fair(vars, x) {
     if (vars.some((v, i) => v.fixed && v.leaf.v * x[i] < 0)) return 'soft'
@@ -280,7 +294,7 @@ class Search {
   }
   take(vars, r, list, asked) {
     if (!r) return
-    if (!asked && vars.some((v, i) => r.x[i] === v.leaf.v)) return // fewer numbers do it as well, and those have been tried
+    if (!asked && !(this.opts.least > 1) && vars.some((v, i) => r.x[i] === v.leaf.v)) return // fewer numbers do it as well, and those have been tried
     const kind = this.fair(vars, r.x); if (kind === 'never') return
     const film = r.program.film, reads = film ? film.shapes.flatMap(s => s.points.flatMap(p => p.map(Number))) : JSON.stringify([...r.program.snapshot()]), price = this.price(vars, r.x)
     const alike = o => film ? o.vars.map(v => v.name).join() === vars.map(v => v.name).join() && o.reads.length === reads.length && reads.every((v, i) => Math.abs(v - o.reads[i]) < 3) : o.reads === reads, same = list.find(alike)
@@ -288,7 +302,8 @@ class Search {
     // With only one answer asked for, `pin` itself checks it last.
     const bad = this.opts.choices === false && this.base.film ? null : r.program.mismatch(); if (bad) { this.unsafe = bad; return }
     if (same) list.splice(list.indexOf(same), 1)
-    list.push({ vars, x: r.x, source: r.source, edits: r.edits, program: r.program, price, reads, soft: kind === 'soft' || price > FAR * vars.length, wild: kind !== 'soft' })
+    // A start on the other side of 0, such as below the ground, is as far-fetched as a price past `FAR`.
+    list.push({ vars, x: r.x, source: r.source, edits: r.edits, program: r.program, price, reads, soft: kind === 'soft' || price > FAR * vars.length || vars.some((v, i) => v.early && v.leaf.v * r.x[i] < 0), wild: kind !== 'soft' })
   }
   *sets(l, k, from = 0, head = []) { if (head.length === k) { yield head; return } for (let i = from; i < l.length; i++) if (!head.some(h => h.lit === l[i].lit)) yield* this.sets(l, k, i + 1, [...head, l[i]]) }
   /** Places to start from: where the picture, really drawn, is nearest to what was asked. */
@@ -337,14 +352,16 @@ class Search {
       const list = this.own ? [this.own] : []
       for (let k = this.own ? this.own.vars.length : opts.least ?? 1; k <= Math.min(most, l.length); k++) {
         const sets = [...this.sets(l.slice(0, k === 3 ? 9 : 16), k)].filter(s => miss.every(g => s.some(v => v.on.includes(g))) && s.every(v => v.on.length)).sort((a, b) => a.reduce((s, v) => s + v.cost, 0) - b.reduce((s, v) => s + v.cost, 0)).slice(0, 80)
-        const had = list.length, done = () => this.over || (opts.choices === false ? list.slice(had).some(r => r.price < 4) : list.length - had >= MANY)
+        const had = list.length, sum = s => s.reduce((n, v) => n + v.cost, 0)
+        // A set can't be better than what its numbers cost to begin with, so past that point the best has been seen.
+        const done = s => this.over || list.length - had >= (opts.choices === false ? 1 : MANY) && (!s || sum(s) >= Math.min(...list.map(r => r.price)))
         const rough = function* () { for (const s of sets) yield { s, ...descend((first.tape.reset(), first.tape), first.nums, s.map(v => v.slot), s.map(v => v.leaf.v), 20) } }
-        for (const { s, x, err } of rough()) { if (done()) break; if (s === this.own?.vars) continue; if (err > first.nums.length * 1.5 && !this.bends(s)) { this.note(s, x, err); continue } this.tried++; this.take(s, this.settle(s, s.map(v => v.leaf.v)), list) }
+        for (const { s, x, err } of rough()) { if (done(s)) break; if (s === this.own?.vars) continue; if (err > first.nums.length * 1.5 && !this.bends(s)) { this.note(s, x, err); continue } this.tried++; this.take(s, this.settle(s, s.map(v => v.leaf.v)), list) }
         // Nothing near today's values: look further away.
-        if (list.length === had) for (const s of sets.slice(0, 24)) { if (done()) break; for (const x of this.starts(s, k > 2)) { if (done()) break; this.take(s, this.settle(s, x), list) } }
+        if (list.length === had) for (const s of sets.slice(0, 24)) { if (done(s)) break; for (const x of this.starts(s, k > 2)) { if (done()) break; this.take(s, this.settle(s, x), list) } }
         if (list.length && opts.choices !== false) for (const s of new Set([sets[0], [...list].sort((a, b) => a.price - b.price)[0].vars])) if (s.length === k) for (const x of this.starts(s, k > 2)) if (!this.over) this.take(s, this.settle(s, x), list)
         // One number is better than two, but not when it is one that nobody would think of.
-        if (list.some(r => !r.soft && r.price < 4) || this.over) break
+        if (list.some(r => !r.soft && r.price < 1.8 + 1.2 * k) || this.over) break
       }
       return list.sort((a, b) => (b === this.own) - (a === this.own) || a.price - b.price)
     }
@@ -385,7 +402,7 @@ function told(p, r, program) {
   const now = program?.lits
   return r.edits.map(e => { const l = now?.[e.lit.id] ?? e.lit; return { id: e.lit.id, label: e.lit.label, start: l.start, end: l.end, before: e.lit.raw, after: now ? l.raw : e.text, from: e.from, to: e.to, line: line(p.source, e.start) } })
 }
-const shape = (p, r) => ({ source: r.source, changes: told(p, r, r.program), numbers: r.vars.map(v => v.name), values: r.x, ...(r.soft && { works: true }) })
+const shape = (p, r) => ({ source: r.source, price: r.price, distance: r.vars.reduce((s, v, i) => s + apart(v.leaf.v, r.x[i], v.angle), 0), changes: told(p, r, r.program), numbers: r.vars.map(v => v.name), values: r.x, ...(r.soft && { works: true }) })
 
 /** See the top of this file. */
 Program.prototype.pin = function (pins, opts = {}) {

@@ -50,7 +50,7 @@ function region(p, key, names, holds) {
 /** The same place at another moment: a flatter throw gets there sooner, a higher one later. */
 function others(p, key, to, holds) {
   const [f, i] = key.split('.').map(Number), out = [], names = numbers(p, paths(p)).filter(n => !locked.has(n.id))
-  const say = (g, r) => { if (r.ok && !r.unchanged && !out.some(o => (o.frame < f) === (g < f))) out.push({ frame: g, source: r.source, changes: r.changes }) }
+  const say = (g, r) => { if (r.ok && !r.unchanged && !r.changes.some(c => c.from * c.to < 0) && !out.some(o => (o.frame < f) === (g < f))) out.push({ frame: g, source: r.source, changes: r.changes }) }
   if (held?.numbers?.length === 2) for (const k of [0.72, 0.8, 0.6, 1.35, 1.2, 1.6]) { const g = Math.round(f * k); if (g > 3 && g < p.film.frames && !out.some(o => (o.frame < f) === (g < f))) say(g, p.pin([{ key: g + '.' + i, to }], { ...lock, keep: keep(holds), prefer: held.numbers, only: true, choices: false, within: 1.5 })) }
   if (held?.numbers?.length === 1 || names.length === 1) {
     // One free number: look along the whole path of many throws for the ones that pass here.
@@ -64,11 +64,18 @@ function others(p, key, to, holds) {
 /** Something that can only go sideways follows the pointer sideways. */
 const along = to => held.axis === 'x' ? { x: to.x, y: held.at[1] } : held.axis === 'y' ? { x: held.at[0], y: to.y } : to
 
+const better = (a, b) => a.price < b.price - 0.2, apart = (a, b) => a.values.some((v, i) => Math.abs(v - b.values[i]) > 0.02 * Math.max(Math.abs(v), 0.01))
+/** The best answer from today's numbers, as if nothing had been dragged yet. */
+function fresh(to, proper) {
+  const { key, holds, axis } = held, r = base.pin([{ key, to }], { ...lock, keep: keep(holds), most: 2, least: axis ? 1 : 2, within: 1, ...(proper ? { time: 700 } : { choices: false, time: 150 }), explain: false })
+  return r.ok && !r.unchanged ? r : null
+}
+
 const act = {
   load({ source, locks }) { locked = new Set(locks || []); held = null; base = film(source, size); last = base; const f = pack(base); const bad = base.error ? null : base.mismatch(); return { film: f, bad, numbers: base.error ? [] : numbers(base, f.paths) } },
   /** Which numbers does pulling here change? Tried with a small pull to one side. */
   grab({ key, holds, locks }) {
-    locked = new Set(locks); held = { key, holds, numbers: null, warm: null }; const at = spot(base, key); if (!at) return {}
+    locked = new Set(locks); held = { key, holds, numbers: null, warm: null, steps: 0 }; const at = spot(base, key); if (!at) return {}
     const pull = (to, least) => { const r = base.pin([{ key, to }], { ...lock, keep: keep(holds), most: 2, least, within: 4, choices: false, explain: false, time: 500 }); if (!r.ok || !r.numbers.length) return false; held.numbers = r.numbers; return true } // the drag itself starts from today's values
     // With the top held only sideways may be possible, and each miss costs time.
     const [x, y] = at, ways = holds.length ? [[24, 0], [-24, 0]] : [[24, -24], [-24, 24]]
@@ -81,23 +88,29 @@ const act = {
     if (!held.numbers) { const free = numbers(base, paths(base)).filter(n => !locked.has(n.id)); held.numbers = free.slice(0, 2).map(n => String(n.id)) }
     return { numbers: held.numbers, axis: held.axis }
   },
-  drag({ to, want }) {
+  drag({ to, want, rest }) {
     to = along(to)
-    const t = performance.now(), { key, holds, numbers, warm } = held
+    const t = performance.now(), { key, holds, numbers } = held
     if (!numbers.length) return { stuck: true, at: spot(base, key) }
-    const r = base.pin([{ key, to }], { ...lock, keep: keep(holds), prefer: numbers, only: true, warm, choices: false, within: 1 }), far = p => { const q = p && spot(p, key); return q ? Math.hypot(q[0] - to.x, q[1] - to.y) : Infinity }
+    if (!held.steps) { held.steps = 0; const c = fresh(to); if (c) { held.numbers = c.numbers; held.warm = c } }
+    const r = base.pin([{ key, to }], { ...lock, keep: keep(holds), prefer: held.numbers, only: true, warm: held.warm, choices: false, within: 1 }), far = p => { const q = p && spot(p, key); return q ? Math.hypot(q[0] - to.x, q[1] - to.y) : Infinity }
     let p = null, now = r.ok ? r : null
-    if (r.ok) p = r.program
-    else if (r.nearest && far(r.nearest.program) < far(warm?.program || base) - 1) { p = r.nearest.program; now = r.nearest } // no jumping about for nothing
-    if (now) { held.warm = r.unchanged ? { ...r, numbers, values: numbers.map(n => base.lits[+n]?.value) } : now; last = p }
-    return { film: p && pack(p), changes: now ? now.changes : undefined, ok: r.ok, off: far(last), region: !r.ok && want ? region(base, key, numbers, holds) : undefined, ms: performance.now() - t }
+    // Going on from the step before is quick, but it stays with the same numbers and the same way of getting there, when by
+    // now another may be nearer to what was written. So look afresh now and then, and properly when the pointer rests.
+    if (rest || ++held.steps % 6 === 0) { const c = fresh(to, rest); if (c && (!r.ok || better(c, r))) { held.numbers = c.numbers; now = c } }
+    if (now) p = now.program
+    else if (r.nearest && far(r.nearest.program) < far(held.warm?.program || base) - 1) { p = r.nearest.program; now = r.nearest } // no jumping about for nothing
+    if (now) { held.warm = r.unchanged ? { ...r, numbers: held.numbers, values: held.numbers.map(n => base.lits[+n]?.value) } : now; last = p }
+    return { film: p && pack(p), changes: now ? now.changes : undefined, ok: !!now?.ok, off: far(last), region: !now?.ok && want ? region(base, key, held.numbers, holds) : undefined, ms: performance.now() - t }
   },
   drop({ to }) {
     to = along(to)
     const { key, holds, numbers, warm } = held, o = { ...lock, keep: keep(holds), within: 1, most: 2, time: 1400 }
-    let r = base.pin([{ key, to }], { ...o, prefer: numbers, warm })
+    let r = base.pin([{ key, to }], o)
+    // The same as what the drag showed, unless something clearly nearer has turned up.
+    if (r.ok && !r.unchanged && warm?.ok) { const mine = base.pin([{ key, to }], { ...o, prefer: numbers, warm, only: true, choices: false }); if (mine.ok && !mine.unchanged && !better(r, mine)) r = { ...mine, choices: [mine, ...r.choices.filter(c => c.numbers.join() !== mine.numbers.join() || apart(c, mine))] } }
     if (r.unchanged) { last = base; return { ...brief(r), film: pack(base), to, axis: held.axis } }
-    if (r.ok) { const p = r.program, used = r.numbers.join() === numbers.join(); if (used || !warm) { last = p; return { ...brief(r), film: pack(p), to, axis: held.axis } } }
+    if (r.ok) { const p = r.program; { held.numbers = r.numbers; last = p; return { ...brief(r), film: pack(p), to, axis: held.axis } } }
     // Not with the numbers that were being changed. The shape stays as near as it got; anything else is only offered.
     const p = last, at = spot(p, key), changes = warm?.changes || []
     return { ...brief(r), to, ok: false, other: r.ok, film: pack(p), changes: p === base ? [] : changes, off: at && Math.hypot(at[0] - to.x, at[1] - to.y), choices: r.ok ? brief(r).choices : (r.kind === 'formula' ? brief(r).choices : []) }

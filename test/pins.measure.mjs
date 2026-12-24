@@ -19,7 +19,7 @@ const P = {
   'chasing a target': `const goal = { x: 480, y: 120 }, lag = 0.04; let x = 60, y = 340; const dot = ${DOT};\nfunction f() { x += (goal.x - x) * lag; y += (goal.y - y) * lag; dot(x, y); requestAnimationFrame(f) } f();`,
 }
 const bare = (src, n) => { let at; const jobs = [], every = [], ctx = new Proxy({}, { get: (t, k) => k === 'arc' ? (x, y) => { at = [x, y] } : () => {}, set: () => true }); new Function('document', 'requestAnimationFrame', 'setInterval', src)({ querySelector: () => ({ width: 600, height: 400, getContext: () => ctx }) }, g => jobs.push(g), g => every.push({ g, due: 16 })); for (let i = 1; i <= n; i++) { for (const e of every) while (e.due <= i * 1000 / 60) { e.g(); e.due += 16 } const now = jobs.splice(0); now.forEach(g => g(i * 1000 / 60)) } return at }
-const all = { asked: 0, ok: 0, wrong: 0, ms: [], drag: [] }
+const all = { asked: 0, ok: 0, wrong: 0, more: 0, dear: 0, far: [], ms: [], drag: [] }
 for (const [name, body] of Object.entries(P)) {
   const src = HEAD + body, p = film(src), row = { asked: 0, ok: 0, wrong: 0, used: {} }; if (p.error || p.mismatch()) { console.log(name, 'LOAD', p.error || p.mismatch()); continue }
   for (const f of [20, 50, 100]) {
@@ -28,6 +28,7 @@ for (const [name, body] of Object.entries(P)) {
       const to = { x: x + dx, y: y + dy }, t = process.cpuUsage(), r = p.pin([{ key, to }]), ms = (c => (c.user + c.system) / 1000)(process.cpuUsage(t)); row.asked++; all.ms.push(ms)
       if (!r.ok) continue
       const at = bare(r.source, f), hit = Math.hypot(at[0] - to.x, at[1] - to.y) < 0.8
+      { const same = r.choices.filter(c => c.numbers.length === r.numbers.length), best = same.reduce((a, c) => c.distance < a.distance ? c : a, r); if (same.length > 1) all.more++; if (best.distance < r.distance - 1e-9) { all.dear++; if (r.distance - best.distance > 0.5) all.much = (all.much || 0) + 1; all.far.push(`${name} ${f} ${dx},${dy}: ${r.changes.map(c => c.label + ' ' + c.before + '>' + c.after).join(', ')} (${r.distance.toFixed(2)}) and not ${best.changes.map(c => c.label + ' ' + c.before + '>' + c.after).join(', ')} (${best.distance.toFixed(2)})`) } }
       hit ? row.ok++ : row.wrong++; const who = r.changes.map(c => c.label || 'unnamed').sort().join('+'); row.used[who] = (row.used[who] || 0) + 1; warm = r
       for (let k = 1; k <= 4; k++) { const c = process.cpuUsage(), q = p.pin([{ key, to: { x: to.x + 4 * k, y: to.y } }], { prefer: warm.numbers, warm, only: true, choices: false, within: 1 }); all.drag.push((c => (c.user + c.system) / 1000)(process.cpuUsage(c))); if (q.ok && !q.unchanged) warm = q }
     }
@@ -37,3 +38,4 @@ for (const [name, body] of Object.entries(P)) {
 }
 const at = (l, q) => l.sort((a, b) => a - b)[Math.floor(q * (l.length - 1))].toFixed(0)
 console.log(`\n${all.ok} of ${all.asked} found, ${all.wrong} wrong. A full search: ${at(all.ms, 0.5)} ms (90%: ${at(all.ms, 0.9)}), a step of a drag: ${at(all.drag, 0.5)} ms (90%: ${at(all.drag, 0.9)}), in time of this process.`)
+console.log(`Of ${all.more} answers with others of as many numbers beside them, ${all.dear} were not the ones that change least, ${all.much || 0} of them by more than 0.5 (a factor 1.6).`); if (process.argv[2]) console.log(all.far.join('\n'))

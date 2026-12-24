@@ -2,7 +2,7 @@ import { paint } from '../../src/film.js'
 const $ = s => document.querySelector(s), PRESETS = window.PRESETS
 const ta = $('textarea'), pre = $('.editor pre'), say = $('.say'), nav = $('nav'), cv = $('canvas'), ctx = cv.getContext('2d'), time = $('#time'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 let source = '', film = null, frame = 0, index = null, playing = 0, holds = [], locks = new Set(), names = [], hits = [], undo = [], current = null, timer
-let drag = null, dots = null, target = null, hover = null, offers = [], scale = 1
+let goal = null, drag = null, dots = null, target = null, hover = null, offers = [], scale = 1
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
 // ---- the worker ----
@@ -71,6 +71,12 @@ function draw() {
   for (const h of holds) { const [f, i] = h.key.split('.').map(Number), p = at(f, i); if (!p) continue; pinMark(p, h.place) }
   const p = at(frame), on = hover || (drag && p ? { p } : null) || (document.activeElement === cv && p ? { p } : null)
   if (on && on.p) { ctx.lineWidth = 2.5 / scale; ctx.strokeStyle = '#3546d6'; ctx.beginPath(); const box = film.paths.find(p => p.index === (hover?.i ?? index))?.box || [0, 0]; ctx.arc(on.p[0] + box[0], on.p[1] + box[1], 17 / Math.max(scale, 0.7), 0, 7); ctx.stroke() }
+  // After a drag the run starts again: a cross where it was asked to go, and a ring that opens as it gets there.
+  if (goal && playing) {
+    const near = film.paths.find(q => q.index === index)?.box || [0, 0], x = goal.x + near[0], y = goal.y + near[1], d = 5 / scale, gone = frame - play.rest
+    ctx.strokeStyle = '#20296b'; ctx.lineWidth = 1.8 / scale; ctx.beginPath(); ctx.moveTo(x - d, y); ctx.lineTo(x + d, y); ctx.moveTo(x, y - d); ctx.lineTo(x, y + d); ctx.stroke()
+    if (gone >= 0 && gone < 24) { ctx.globalAlpha = 1 - gone / 24; ctx.lineWidth = 3 / scale; ctx.beginPath(); ctx.arc(x, y, (16 + gone * 1.6) / Math.max(scale, 0.7), 0, 7); ctx.stroke(); ctx.globalAlpha = 1 }
+  }
   if (target && p) { ctx.strokeStyle = '#c92a2a'; ctx.lineWidth = 2 / scale; ctx.setLineDash([5 / scale, 5 / scale]); ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(target.x, target.y); ctx.stroke(); ctx.setLineDash([]); const d = 6 / scale; ctx.beginPath(); ctx.moveTo(target.x - d, target.y - d); ctx.lineTo(target.x + d, target.y + d); ctx.moveTo(target.x + d, target.y - d); ctx.lineTo(target.x - d, target.y + d); ctx.stroke() }
 }
 function pinMark([x, y], place) {
@@ -79,15 +85,16 @@ function pinMark([x, y], place) {
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 24 * k); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y - 28 * k, 6 * k, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe45c'; ctx.beginPath(); ctx.arc(x, y - 28 * k, 2.5 * k, 0, 7); ctx.fill()
 }
 function go(f) { frame = Math.max(0, Math.min(film.frames - 1, f)); time.value = frame; draw() }
-function stop() { playing = 0; $('#play').textContent = 'Play' }
+function stop() { playing = 0; goal = null; $('#play').textContent = 'Play' }
 /** Once through, and then back to the moment that was changed. */
-function play(from = 0, rest = null) {
+function play(from = 0, rest = null, hit = null) {
   if (!film || film.frames < 3) return
   const mine = playing = playing + 1 || 1, t0 = performance.now(); $('#play').textContent = 'Stop'; let last = film.frames - 1
   // No need to watch an empty sheet.
   const way = film.paths.find(p => p.index === index)?.way; if (way) { while (last > 1 && (!way[last] || way[last][0] < -40 || way[last][0] > film.width + 40)) last-- }
-  const id = Symbol(); play.id = id
-  const tick = t => { if (!playing || play.id !== id) return; const f = from + Math.floor((t - t0) * 60 / 1000); if (f >= last) { stop(); return go(rest ?? last) } go(Math.max(0, f)); requestAnimationFrame(tick) }
+  if (hit) last = Math.min(last, rest + 45)
+  goal = hit; play.rest = rest; const id = Symbol(); play.id = id
+  const tick = t => { if (!playing || play.id !== id) return; const f = from + Math.floor((t - t0) * 60 / 1000); if (f >= last) { stop(); goal = null; return go(rest ?? last) } go(Math.max(0, f)); requestAnimationFrame(tick) }
   requestAnimationFrame(tick)
 }
 
@@ -140,9 +147,11 @@ function begin(got, from) {
 }
 /** One question at a time; what the pointer did in between is skipped. */
 async function pump(d) {
-  if (d.busy || !d.next || drag !== d) return
-  const to = d.next; d.next = null; d.busy = true
-  const t = performance.now(), r = await ask('drag', { to, want: !dots }); d.busy = false; d.times.push(r.ms); window.TIMES = d.times
+  if (d.busy || drag !== d) return
+  clearTimeout(d.wait); const rest = !d.next && d.idle; d.idle = false
+  if (!d.next && !rest) { if (d.done !== d.to) d.wait = setTimeout(() => { d.idle = true; pump(d) }, 90); return }
+  const to = d.next || d.to; d.next = null; d.busy = true; if (rest) d.done = d.to
+  const r = await ask('drag', { to, rest, want: !dots }); d.busy = false; d.times.push(r.ms); window.TIMES = d.times
   if (drag !== d) return
   if (r.film) { film = r.film; hits = r.changes || []; show(film.source) }
   if (r.region) dots = r.region
@@ -157,7 +166,7 @@ async function finish() {
   if (!d.to) { drag = null; draw(); return }
   await d.ready; while (d.busy) await new Promise(r => setTimeout(r, 4))
   if (drag !== d) return
-  d.next = null; const r = await ask('drop', { to: d.to }); if (drag !== d) return
+  clearTimeout(d.wait); d.next = null; const r = await ask('drop', { to: d.to }); if (drag !== d) return
   drag = null; if (!r.film) return
   film = r.film; hits = r.changes; show(film.source); accept(r, d.before); reveal(); lately = d
   const s = await ask('settle'); names = s.numbers || names; lockRow(); topButton()
@@ -165,7 +174,7 @@ async function finish() {
   if (r.ok) {
     target = dots = null; const flat = r.axis && ` Nothing in the code that may change moves it ${r.axis === 'x' ? 'up or down' : 'sideways'}.`
     tell(`<p>${hits.length ? changed(hits) + (flat ? '.' + flat : '. The run now passes there at this moment.') : (flat || 'It is where it was, so nothing changed.')}</p>`)
-    if (hits.length && film.frames > 2) { if (calm) draw(); else play(0, frame) }
+    if (hits.length && film.frames > 2) { if (calm) draw(); else play(0, frame, r.to) }
   } else {
     target = r.to; const far = Math.round(r.off), held = r.conflicts?.some(c => c.pin > 0) && !r.conflicts.some(c => c.pin === 0 && !holds.length)
     const why = r.other ? 'Not with the numbers that you were changing.' : held ? 'Backwrite found no way to do that while the top is held. Without holding it, it works.' : r.kind === 'locked' ? 'Everything that could do this is to be left alone.' : offers.length ? 'Backwrite found only far-fetched ways to put it there at this moment.'
@@ -175,7 +184,7 @@ async function finish() {
   row(); draw()
   if (r.to && (!r.ok || hits.length) && film.frames > 2) {
     const src = film.source, o = await ask('others', { key: d.key, to: r.to, holds }); if (film.source !== src || drag) return
-    const f = +d.key.split('.')[0]; for (const x of (o.others || []).sort((a, b) => a.frame - b.frame)) offers.push({ ...x, says: current === 'Throw' ? x.frame < f ? 'A flatter throw' : 'A higher throw' : x.frame < f ? 'Get there sooner' : 'Get there later' }); row()
+    const f = +d.key.split('.')[0]; for (const x of (o.others || []).sort((a, b) => a.frame - b.frame)) offers.push({ ...x, to: r.to, says: current === 'Throw' ? x.frame < f ? 'A flatter throw' : 'A higher throw' : x.frame < f ? 'Get there sooner' : 'Get there later' }); row()
   }
 }
 let lately = null
@@ -186,7 +195,7 @@ function row() {
 say.addEventListener('click', async e => {
   const o = offers[e.target.closest('[data-offer]')?.dataset.offer]; if (!o) return
   const rest = o.frame ?? frame, was = source; undo.push(was); hits = o.changes
-  if (await load(o.source, { quiet: true, rest })) { tell(`<p>${changed(o.changes)}</p>`); if (!calm) play(0, rest) }
+  if (await load(o.source, { quiet: true, rest })) { tell(`<p>${changed(o.changes)}</p>`); if (!calm) play(0, rest, o.to) }
 })
 $('.locks').addEventListener('click', e => { const b = e.target.closest('[data-lock]'); if (!b) return; const id = +b.dataset.lock; locks.has(id) ? locks.delete(id) : locks.add(id); lockRow(); $(`[data-lock="${id}"]`).focus(); target = dots = null; offers = []; draw(); tell(`<p>${locks.size ? 'The locked numbers stay as they are when you drag.' : 'Every number may change again.'}</p>`) })
 
