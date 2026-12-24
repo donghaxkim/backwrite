@@ -399,7 +399,7 @@ export function createRuntime(lits, opts = {}) {
         case 'toUpperCase': case 'toLowerCase': { const r = v[k](); if (r.length === L) return mk('case', r, { src: n, f: x => x[k]() }); break }
         case 'toString': case 'valueOf': return o
       }
-      if (a.some(x => x instanceof N) || o instanceof N || typeof a[1] === 'function' && /^replace/.test(k)) switch (k) {
+      if (a.some(x => x instanceof N) || o instanceof N || typeof a[1] === 'function' && (k === 'replace' || k === 'replaceAll')) switch (k) {
         case 'concat': return cat([o, ...a])
         case 'padStart': case 'padEnd': {
           const r = v[k](...p); if (!(o instanceof N) || r.length === L && !flat(o).some(p => dates.reads(p.t === 'fmt' ? p.num : p))) return o instanceof N ? unpadded(n, x => x[k](...p), k) : r
@@ -440,7 +440,7 @@ export function createRuntime(lits, opts = {}) {
     if (typeof f !== 'function') throw new TypeError(where(site) + ' is not a function')
     if (ours(f)) return Reflect.apply(f, !(o instanceof N) ? v : FP.toString.call(f).includes(STRICT) ? o : edge.box(o), a)
     const r = f.apply(v, a.map(x => typeof x === 'function' ? (...y) => u(invoke(x, undefined, y)) : deep(x)))
-    if (o instanceof N && t === 'string' && /^(charCodeAt|codePointAt)$/.test(k)) return letterCode(o, u(a[0]), r) ?? r
+    if (o instanceof N && t === 'string' && (k === 'charCodeAt' || k === 'codePointAt')) return letterCode(o, u(a[0]), r) ?? r
     return t === 'string' && edge.word(o, k, a, r) || r
   }
 

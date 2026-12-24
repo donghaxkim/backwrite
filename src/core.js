@@ -214,9 +214,9 @@ export class Program {
     if (found.counted) return { goals, out, list: [], reason: 'This number comes from a counting loop, so there is no single value to change.', kind: 'formula' }
     // A count, a date or something lost feeds this: a change that would only fake it is not offered (see faking.js).
     const real = found.list.filter(c => !fakes(c, c.goal))
-    if (found.list.length && !real.length && !unwritten(n, false, true)) return { goals, out, list: [], reason: 'This is worked out from the numbers that letters have, and no one letter in your code makes it say that.', kind: 'none' }
     const start = !real.length && found.list.find(c => c.lit.nil && c.from === 0 && !empty(n, c.leaf, true, kids))
     if (start) { const where = place(this.source, start.lit); return { goals, out, list: [], where, reason: `This comes from an empty list, so there is nothing to change yet. The ${start.lit.raw} on line ${where.line} is only what \`reduce\` starts from, and changing it would throw off every later answer.`, kind: 'formula' } }
+    if (found.list.length && !real.length && unwritten(n) && !unwritten(n, false, true)) return { goals, out, list: [], reason: 'This is worked out from the numbers that letters have, and no one letter in your code makes it say that.', kind: 'none' }
     if (found.list.length && !real.length)
       return { goals, out, list: [], reason: 'This is worked out from a count or another value that is not written in your code. The numbers left to change would only fake the answer.', kind: 'formula' }
     const no = real.map(c => never(c, n)), fair = real.filter((c, i) => !no[i])

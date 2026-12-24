@@ -49,7 +49,7 @@ refuses('a total kept in a record', 'const spent = [];\nconst t = spent.reduce((
 allows('a setting handed to a reduce', 'const spent = [5];\nconst t = spent.reduce((s, x) => ({ ...s, sum: s.sum + x }), { sum: 0, low: 0 });\nconsole.log(t.low);', 3, /low: 3/)
 refuses('the same behind `|| 0`', 'const spent = [];\nconst total = spent.reduce((s, x) => s + x.cost, 0);\nconsole.log((total || 0).toFixed(2));', '7.00', /empty list/)
 refuses('a count behind `|| 0`', 'const spent = [];\nconsole.log(spent.length || 0);', 3, /count of `spent`/)
-allows('`|| 0` for something that is missing', 'const o = {};\nconsole.log(o.port || 0);', 80, /\|\| 80/)
+refuses('`|| 0` stands for nothing here', 'const o = {};\nconsole.log(o.port || 0);', 80, /stands for “nothing here”/)
 allows('a counter that starts at 0', 'let n = 0;\nfunction more() { n++ }\nconsole.log(n);', 4, /n = 4/)
 allows('data in a total', 'const spent = [{ cost: 5 }];\nconsole.log(spent.reduce((s, x) => s + x.cost, 0));', 9, /cost: 9/)
 test('`|| 0` keeps every value as it was', () => {

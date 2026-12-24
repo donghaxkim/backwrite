@@ -34,7 +34,7 @@ test('what goes in is locked', () => { const r = run('const a = 5;\nconsole.log(
 refuses('|| 0', 'const show = n => "$" + Number(n || 0).toFixed(2);\nconsole.log(show(undefined));', 0, '$0.01', /stands for “nothing here”/)
 refuses('?? ""', 'const [a, b] = "123".split(".");\nconsole.log(a + "." + (b ?? "").padEnd(2, "0"));', 0, '123.01', /./)
 allows('a default with a value of its own', 'const n = undefined;\nconsole.log(n ?? 8);', 0, 9, '?? 9')
-refuses('the total of an empty list', 'const list = [];\nconsole.log(list.reduce((s, x) => s + x.n, 0));', 0, 7, /Nothing was added up here/)
+refuses('the total of an empty list', 'const list = [];\nconsole.log(list.reduce((s, x) => s + x.n, 0));', 0, 7, /Nothing was added up here|comes from an empty list/)
 allows('the total of a list', 'console.log([4, 5].reduce((s, x) => s + x, 0));', 0, 10, '[4, 6]')
 allows('an opening balance', 'let balance = 0;\nconsole.log(balance);', 0, 25, 'balance = 25')
 
