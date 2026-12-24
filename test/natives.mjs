@@ -43,7 +43,7 @@ function show(x, pool, depth, top) {
 let said = 0;
 function call(label, go, ins) {
   const pool = make(); let r;
-  try { r = show(go(...ins.map(i => pool[i])), pool, 0) } catch (e) { r = "throws " + (e && e.name) }
+  try { const x = go(...ins.map(i => pool[i])); if (x instanceof Promise) Promise.prototype.then.call(x, () => {}, () => {}); r = show(x, pool, 0) } catch (e) { r = "throws " + (e && e.name) }
   let left = ""; for (const i of new Set(ins)) { try { left += " " + show(pool[i], pool, 0, true) } catch (e) { left += " ?" + e.name } }
   console.log(label + "(" + ins.map(i => names[i]).join() + ") = " + r + " |" + left);
 }

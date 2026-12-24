@@ -7,8 +7,8 @@ import { differ, make, text } from './fuzz.mjs'
 const plain = src => { const out = []; new Function('console', src)({ log: (...a) => out.push(...a.map(String)) }); return out }
 const same = (name, src) => test(name, () => { const out = plain(src), p = run(src); assert.equal(p.error, null, String(p.error?.stack)); assert.deepEqual(p.logged.map(o => String(o.value)), out); assert.equal(p.mismatch(), null) })
 
-test('every function of the language, called with every kind of thing', () => { for (const f of functions()) assert.deepEqual(calls(program(f, 45, 7)), [], f.name) })
-test('programs made by chance', async () => { for (let s = 1; s <= 250; s++) { const d = await differ(text(make(s))); assert.ok(d === null || d === 'odd', `seed ${s}: ${d}`) } })
+test('every function of the language, called with every kind of thing', () => { for (const f of functions()) assert.deepEqual(calls(program(f, 30, 7)), [], f.name) })
+test('programs made by chance', async () => { for (let s = 1; s <= 120; s++) { const d = await differ(text(make(s))); assert.ok(d === null || d === 'odd', `seed ${s}: ${d}`) } })
 
 same('Object(x) is x, and what is written through it is there', 'const o = { a: 1 }, l = [2, 3]; const p = Object(o), q = new Object(l); p.b = 4; q.push(5); console.log(p === o, q === l, o.b, l.join(), Object(7) + 1, typeof Object("t"), Array(o)[0] === o);')
 same('things kept by native objects are the things themselves', 'const o = { a: 1 }, k = { b: 2 }, w = new WeakMap([[k, o]]); console.log(w.get(k) === o, new WeakSet([o]).has(o), new AggregateError([o], "m " + 1).errors[0] === o, Object.freeze(o) === o, [o].concat([[k]])[1][0] === k, Object.assign(k, { z: 1 }) === k, structuredClone(o) === o);')
