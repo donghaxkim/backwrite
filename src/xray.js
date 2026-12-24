@@ -15,9 +15,10 @@ import { notes } from './xraynotes.js'
 import { lineOf, lines, sentence, verdict, works } from './xraytrail.js'
 
 /** The numbers in a text. One glued to a letter (Q3) is part of a word, and a date or a time is one thing. */
-export const numbersIn = text => [...String(text).matchAll(/\d{4}-\d\d?-\d\d?|\d{1,2}:\d\d(?::\d\d)?|(?<![\p{L}\d_])(?:\d{1,3}(?:[,\u202f\u00a0]\d{3})+|\d+)(?:\.\d+)?/gu)].map(m => ({ text: m[0], at: m.index }))
-const amount = t => /[-:]/.test(t) ? NaN : Number(t.replace(/[,\u202f\u00a0]/g, ''))
-const sign = (t, at) => /(^|[\s(:$€£¥])[-−]\s?[$€£¥]?$/.test(t.slice(0, at)) ? -1 : 1
+export const numbersIn = text => [...String(text).matchAll(/\d{4}-\d\d?-\d\d?|\d{1,2}([/.])\d{1,2}\1\d{4}|\d{1,2}:\d\d(?::\d\d)?|(?<![\p{L}\d_])(?:\d{1,3}(?:\.\d{3})+,\d\d?(?!\d)|\d+,(?:\d\d(?![\d,])|\d(?=\s?%))|(?:\d{1,3}(?:[,\u202f\u00a0]\d{3})+|\d{1,2}(?:,\d\d)+,\d{3}|\d+)(?:\.\d+)?)/gu)].map(m => ({ text: m[0], at: m.index }))
+/** What it says: 1,200.50 and 1.200,50 are the same amount, and 12,50,000 is written the Indian way. */
+const amount = t => /[-:/]|\..*\..*\d{4}/.test(t) ? NaN : Number(/,\d\d?$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/[,\u202f\u00a0]/g, ''))
+const sign = (t, at) => /(^|[\s(:$€£¥])[-−]\s?(?:[A-Z]{0,3}[$€£¥₹]\s?)?$/.test(t.slice(0, at)) ? -1 : 1
 const SHOWN = /^(text|log|return)$/, FN = /Function(Expression|Declaration)$/
 const kidsOf = n => { const out = []; for (const k in n) { const v = n[k]; for (const c of Array.isArray(v) ? v : [v]) if (c && typeof c.type === 'string') out.push(c) } return out }
 

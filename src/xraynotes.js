@@ -68,14 +68,14 @@ export function notes(items, p) {
     if (x.kind !== 'typed' || x.limit) continue
     const l = x.label.split('|')[0], total = TOTAL.test(l) && !PART.test(l.replace(/\b(out )?of (all|the)\b/i, '')), mean = MEAN.test(l), change = CHANGE.test(l) && /%/.test(x.unit)
     if (total || mean) {
-      const table = /^table/.test(x.group || ''), all = [...groups].filter(([k, g]) => (!table || k === x.group) && (table || !g.includes(x))).map(([, g]) => g.filter(y => y !== x && !TOTAL.test(y.label.split('|')[0]) && !MEAN.test(y.label.split('|')[0]) && (y.unit === x.unit || !y.unit || !x.unit && !/%/.test(y.unit)))).filter(g => g.length > 1)
+      const table = /^table/.test(x.group || ''), all = [...groups].filter(([k, g]) => (!table || k === x.group) && (table || !g.includes(x))).map(([, g]) => g.filter(y => y !== x && !TOTAL.test(y.label.split('|')[0]) && !MEAN.test(y.label.split('|')[0]) && (y.unit === x.unit || !/[kmb]$/i.test(x.unit + y.unit) && (!y.unit || !x.unit && !/%/.test(y.unit))))).filter(g => g.length > 1)
       const want = g => { const s = g.reduce((a, y) => a + y.value, 0); return mean ? s / g.length : s }, slack = g => (mean ? 1 : g.length) * 0.5 * 10 ** -Math.min(...g.map(y => digits(y.shows))) + 0.5 * 10 ** -digits(x.shows) + 1e-9
       const fits = all.find(g => Math.abs(want(g) - x.value) <= (g.some(y => digits(y.shows)) || mean ? slack(g) : 1e-9)); if (fits) { x.agrees = true; continue }
       if (all.length !== 1) continue
       const g = all[0], v = want(g), beside = table ? [] : live.filter(y => y !== x && !g.includes(y) && y.unit === x.unit && !TOTAL.test(y.label)).slice(0, 6)
       // Tax, delivery or a discount shown beside it may be in it as well.
       const under = table ? [] : beside, sums = under.reduce((l, y) => l.flatMap(s => [s, s + y.value, s - y.value]), [v]); if (sums.some(s => Math.abs(s - x.value) <= 0.011)) continue
-      if (x.value > v * 5 || x.value < v / 5) continue // not the same thing at all: a total of far more than is shown
+      if (v <= 0 || x.value > v * 1.5 || x.value < v / 1.5) continue // more likely the total of something else than a wrong one
       add(x, { kind: 'disagrees', with: refs(g), should: v, says: mean ? `The ${g.length} numbers shown average ${show(v, x.shows)}. This says ${x.shows}.` : `The ${g.length} numbers ${table ? 'above it' : 'shown'} add up to ${show(v, x.shows)}. This says ${x.shows}.` })
     } else if (change) {
       const two = [...groups.values()].map(g => g.filter(y => y !== x && !/%/.test(y.unit))).filter(g => g.length > 1)

@@ -8,7 +8,7 @@ import { place, snippet } from './explain.js'
 const and = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]
 const some = (l, most = 4) => l.length > most ? and([...l.slice(0, most - 1), `${l.length - most + 1} more`]) : and(l)
 export const lineOf = (source, at) => { let n = 1; for (let i = source.indexOf('\n'); i >= 0 && i < at; i = source.indexOf('\n', i + 1)) n++; return n }
-export const lines = list => { const l = [...new Set(list)].sort((a, b) => a - b), out = []; for (const x of l) { const r = out[out.length - 1]; if (r && r[1] === x - 1) r[1] = x; else out.push([x, x]) } return (l.length > 1 ? 'lines ' : 'line ') + some(out.map(([a, b]) => a === b ? String(a) : b === a + 1 ? `${a} and ${b}` : `${a}–${b}`), 5).replace(/ and (\d+)(?=[, ].* and )/g, ', $1') }
+export const lines = list => { const l = [...new Set(list)].sort((a, b) => a - b), out = []; for (const x of l) { const r = out[out.length - 1]; if (r && r[1] === x - 1) r[1] = x; else out.push([x, x]) } return (l.length > 1 ? 'lines ' : 'line ') + some(out.map(([a, b]) => a === b ? String(a) : `${a}–${b}`), 5) }
 
 const DISPLAY = /^(round|floor|ceil|trunc|fround|BigInt|Number)$/
 const isPow = v => v !== 0 && Number.isFinite(v) && Math.abs(Math.log10(Math.abs(v)) % 1) < 1e-12
@@ -80,6 +80,7 @@ function parts(root, lits) {
   r.size = seen.size
   return r
 }
+const has = (root, f) => { const seen = new Set(), stack = [root]; while (stack.length) { const n = stack.pop(); if (seen.has(n)) continue; seen.add(n); if (f(n)) return true; stack.push(...kids(n)) } return false }
 /** Is this text one that is written in the source as it stands? */
 function written(s) { const x = piece(str(s), 0, s.v.length); return x?.lit ? x : null }
 
@@ -104,7 +105,7 @@ export function painter(source, lits) {
     else if (isCount(n)) s = 'C' + (n.o?.at?.start ?? '')
     else if (n.t === 'origin') s = 'O' + n.o.kind + (n.o.at?.start ?? '')
     else if (n.t === 'k') s = 'K' + n.v
-    else { const k = kids(n).map(x => shape(x, depth + 1)); s = n.op === '+' && sumOf(n) ? 'S(' + shape(sumOf(n).terms[0], depth + 1) + ')' : (n.op || n.t) + '(' + k.join(',') + ')' }
+    else { const k = kids(n).map(x => shape(x, depth + 1)); s = n.op === '+' && sumOf(n) ? 'S' + sumOf(n).terms.length + '(' + shape(sumOf(n).terms[0], depth + 1) + ')' : (n.op || n.t) + '(' + k.join(',') + ')' }
     shapes.set(n, s); return s
   }
   /** A long addition of things made the same way: the terms, and whatever else was added. */
@@ -113,7 +114,7 @@ export function painter(source, lits) {
     if (n.t !== 'op' || n.op !== '+' || n.by !== undefined) return null
     if (sums.has(n)) return sums.get(n)
     sums.set(n, null)
-    const terms = [], stack = [n]
+    const terms = [], stack = [n]; if (n.args.some(a => a.tally && a.tally.sort !== 'plus')) return null
     while (stack.length) { const x = stack.pop(); if (x.t === 'op' && x.op === '+' && x.by === undefined && !(x !== n && sums.get(x))) stack.push(x.args[1], x.args[0]); else if (x.v !== 0 || !(x.t === 'lit' || x.given)) terms.push(x) }
     const by = new Map(); for (const t of terms) { const k = shape(t); by.set(k, [...(by.get(k) || []), t]) }
     const best = [...by.values()].sort((a, b) => b.length - a.length)[0]
@@ -149,6 +150,7 @@ export function painter(source, lits) {
       if (n.op === '+') { const z = n.args.findIndex(a => a.v === 0 && a.t === 'lit' && works(lits[a.id])); if (z >= 0) return say(n.args[1 - z], outer, depth + 1) }
       const r = RANK[n.op], [x, y] = apart(...n.args, r, depth), t = x + SIGN[n.op] + (/[-/%]/.test(n.op) ? say2(n.args[1], y, r + 0.5, depth) : y); return outer > r ? `(${t})` : t
     }
+    if (!/^[a-z]+\d*$/.test(n.op) || /^(imul|clz)/.test(n.op)) return '…'
     return `${n.op}(${n.args.map(a => say(a, 0, depth + 1)).join(', ')})`
   }
   /** Two sides of a sum. `pts − pts` says nothing, so then with their places: players[1].pts − players[2].pts. */
@@ -161,7 +163,7 @@ export function painter(source, lits) {
     if (l && !/\[/.test(l.label || '')) return `${k} numbers` + (/\./.test(l.label || '') ? ` in ${l.label.replace(/\.[^.]*$/, '')}` : '')
     if (l && /\[\d+\]$/.test(l.label) && !/\[\d+\].*\[\d+\]$/.test(l.label)) return `the ${k} numbers in ${tidy(l) || 'a list'}`
     if (l && /\[\d+\]$/.test(l.label)) return `${k} numbers in ${l.label.replace(/\[.*$/, '') || 'a list'}`
-    return `${say(t, 2, depth + 1)} over ${k} rows`
+    const each = say(t, 2, depth + 1); return `${each.includes('…') || each.length > 60 ? 'a longer formula' : each} over ${k} rows`
   }
   return { say, shape, sumOf, what }
 }
@@ -204,15 +206,17 @@ export function verdict(p, node, s, e) {
     if (n.t === 'parse') { const w = written(n.str); if (w) return { ...base, kind: 'typed', from: [spot(source, lits[w.lit.id], w.a, w.b)], ids: [w.lit.id] } }
     const r = parts(n, lits)
     if (r.odd.length && r.odd.some(o => o.far)) return { ...base, kind: 'unknown', from: [], why: 'this took more steps than Backwrite can follow' }
-    const data = r.lits.filter(l => !works(lits[l.id]) && !l.tally), inputs = [...data.map(l => ({ id: l.id, node: l, at: spot(source, lits[l.id]) })), ...r.texts.map(t => ({ id: t.lit.id, node: t.node, at: spot(source, t.lit, t.a, t.b), text: true }))]
+    const data = r.lits.filter(l => !works(lits[l.id]) && !l.tally && !(l.v === 0 && lits[l.id].begins)), inputs = [...data.map(l => ({ id: l.id, node: l, at: spot(source, lits[l.id]) })), ...r.texts.map(t => ({ id: t.lit.id, node: t.node, at: spot(source, t.lit, t.a, t.b), text: true }))]
     const from = inputs.map(i => i.at).sort((a, b) => a.start - b.start), ids = [...new Set(inputs.map(i => i.id))], formula = r.lits.filter(l => works(lits[l.id]) && !l.tally && l.v !== 0)
-    if (r.odd.length) return { ...strange(r), ...base, ...(inputs.length ? { kind: 'mixed', from, ids } : {}), odd: r.odd, is: paint.say(n) }
+    if (r.odd.length) return { ...base, ...strange(r), num: n, ...(inputs.length ? { kind: 'mixed', from, ids } : {}), odd: r.odd, is: paint.say(n) }
     if (isCount(n) || r.counts.length && !inputs.length && (r.tally || !r.ops || r.counts.length === 1 && !formula.length)) { const o = r.counts[0]?.o; return { ...base, kind: 'counted', from: [], ids: [], ...(o?.at && { made: place(source, o.at) }), of: o && o.steps === undefined ? paint.what(o) : null, letters: !!o?.letters, placed: !!o?.nth } }
     if (!inputs.length && !r.counts.length && formula.length) return { ...base, kind: 'typed', constant: true, from: formula.map(l => spot(source, lits[l.id])).sort((a, b) => a.start - b.start), ids: formula.map(l => l.id), is: paint.say(n) }
     if (inputs.length === 1 && !r.counts.length && formula.every(l => isPow(l.v)) && r.lits.length - formula.length <= 1 && Math.abs(Math.log10(Math.abs(n.v / inputs[0].node.v)) % 1) % 1 < 1e-9 && only(n)) return { ...base, kind: 'typed', scaled: true, from, ids }
-    // The data may be in the formula and still have no say in it: `sum * 0 + 1400`.
-    const says = !inputs.length || inputs.length > 60 || inputs.some(i => typeof i.node.v !== 'number') || r.size > 5000 || inputs.some(i => [1.37, 2.1, 0.4].some(k => { const v = replay(n, i.node, i.node.v * k + 1); return v === undefined || !Object.is(v, n.v) }))
-    if (!says && formula.length) return { ...base, kind: 'typed', dropped: true, from: formula.filter(l => l.v === n.v).slice(0, 1).concat(formula).slice(0, 1).map(l => spot(source, lits[l.id])), ids: [formula.find(l => l.v === n.v)?.id ?? formula[0].id], data: from }
+    // The data may be in the formula and still have no say in it: `sum * 0 + 1400`. That the largest is always 100% of the
+    // largest is something else, so this looks for a 0 that is written there.
+    const nil = n => n.t === 'op' && n.op === '*' && n.args.some(a => a.t === 'lit' && a.v === 0 && lits[a.id].tight), own = formula.find(l => l.v === n.v && l.v !== 0)
+    const says = !own || !has(n, nil) || !inputs.length || inputs.length > 60 || inputs.some(i => typeof i.node.v !== 'number') || r.size > 5000 || inputs.some(i => [1.37, 2.1, 0.4].some(k => { const v = replay(n, i.node, i.node.v * k + 1); return v === undefined || !Object.is(v, n.v) }))
+    if (!says) return { ...base, kind: 'typed', dropped: true, from: [spot(source, lits[own.id])], ids: [own.id], data: from }
     return { ...base, kind: 'calculated', from, ids, counts: r.counts.length, is: paint.say(n), sum: paint.sumOf(n)?.terms.length }
   }
   /** Only times or divided by, so that the digits stay as they are. */
@@ -227,9 +231,9 @@ export function verdict(p, node, s, e) {
 }
 
 // ---- one sentence ----
-const at = w => ` (line ${w.line})`
+const at = w => w ? ` (line ${w.line})` : ''
 export function sentence(x, source) {
-  const one = x.from[0], where = one && (one.html ? 'into the page\'s HTML' + (one.line ? `, line ${one.line}` : '') : `on ${lines(x.from.map(f => f.line))}`), named = one?.label && !one.html && one.label[0] !== '[' ? `, as \`${one.label.length > 40 ? one.label.slice(-40) : one.label}\`` : ''
+  const one = x.from[0], where = one && (one.html ? 'into the page\'s HTML' + (one.line ? `, line ${one.line}` : '') : `on ${lines(x.from.map(f => f.line))}`), named = one?.label && !one.html && one.label[0] !== '[' ? `, as \`${one.label.length > 60 ? '…' + one.label.slice(-60).replace(/^[\w$]*/, '') : one.label}\`` : ''
   switch (x.kind) {
     case 'typed': {
       if (x.limit) return `Typed in ${where}. The calculation beside it gives ${short(x.limit.value)}, and ${snippet(x.limit.text || 'Math.' + x.limit.op)} shows the ${x.limit.op === 'max' ? 'larger' : 'smaller'} of the two.`
@@ -240,7 +244,7 @@ export function sentence(x, source) {
       if (x.scaled) return `Typed in ${where}${named}, written there as ${one.text.slice(0, 24)}.`
       return `Typed ${one.html ? '' : 'in '}${where}${named}.`
     }
-    case 'calculated': return `Calculated${x.is.length > 110 ? ' in a longer formula' : ': ' + x.is}${x.rounded ? ', rounded' : ''}${x.made ? at(x.made) : ''}.${x.from.length ? ` It uses ${x.from.length === 1 ? 'the number' : x.from.length + ' numbers'} typed in on ${lines(x.from.map(f => f.line))}.` : ''}`
+    case 'calculated': return `Calculated${x.is.length > 110 || x.is.includes('…') ? ' in a longer formula' : ': ' + x.is}${x.rounded ? ', rounded' : ''}${x.made ? at(x.made) : ''}.${x.from.length ? ` It uses ${x.from.length === 1 ? 'the number' : x.from.length + ' numbers'} typed in on ${lines(x.from.map(f => f.line))}.` : ''}`
     case 'mixed': return x.glued ? 'Put together from pieces of different kinds.' : `Worked out from numbers typed in on ${lines(x.from.map(f => f.line))} and from ${origins(x.odd, source)}.`
     case 'counted': return x.placed ? `Counted: the place of an item in a list${x.made ? at(x.made) : ''}.` : x.of ? `Counted: how many ${x.letters ? 'letters' : 'items'} there are in \`${x.of}\`${x.made ? at(x.made) : ''}.` : `Counted while the code runs${x.made ? at(x.made) : ''}.`
     case 'random': return `Random: it comes from ${x.via || 'a random number'}${x.made ? at(x.made) : ''} and changes every time.`
