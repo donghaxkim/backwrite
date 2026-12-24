@@ -308,11 +308,11 @@ export function createEdge(c) {
     if (f === G.eval && has(a[0])) return sums.evaluated(r, a[0])
     if (f === Function) return sums.keep(r, a)
     if (typeof f === 'function' && sums.made(f)) return sums.called(f, r, a)
-    if (!isPrim(o) && formed.has(o)) { if (parted.has(f)) return parts(f, o, a, r); if (/^(resolvedOptions|toString)$/.test(f.name) && !a.length) return said(o, r, x => x[f.name]()) }
+    if (!isPrim(o) && formed.has(o)) { if (parted.has(f)) return parts(f, o, a, r); if ((f.name === 'resolvedOptions' || f.name === 'toString') && !a.length) return said(o, r, x => x[f.name]()) }
     if (m) { const w = m.kind.writes.get(f), k = m.kind.reads.get(f); if (w) step(o, w, a); else if (k) return ask(o, r, x => x[k](...args)); return r }
     if (!isPrim(o) && kept.has(o) && typeof r === 'string') { const n = recall(o, r); if (has(n)) return n }
     if (!traced) return r
-    if (bound.has(f) && has(a[0]) && /^(number|bigint)$/.test(typeof a[0].v)) return make('fmt', r, { num: a[0], f: x => bound.get(f).format(x) })
+    if (bound.has(f) && has(a[0]) && (typeof a[0].v === 'number' || typeof a[0].v === 'bigint')) return make('fmt', r, { num: a[0], f: x => bound.get(f).format(x) })
     const p = pure.get(f); if (p) return again(f, self, a, r, p)
     if (typeof r === 'string') return echo(r, a)
     keep(o, a); if (r !== o && !isPrim(r)) keep(r, a)
