@@ -161,7 +161,7 @@ export const intact = (before, after) => before.size === after.size && [...befor
 // ---- the reason ----
 const short = (s, n = 44) => { s = String(s).replace(/\s*\n\s*/g, ' ⏎ '); return s.length > n ? s.slice(0, n - 1) + '…' : s }
 /** The part of `says` around where it stops being what was asked for. */
-function around(says, asked) {
+export function around(says, asked) {
   says = String(says); if (says.length <= 50) return short(says, 60)
   const { s } = diff(says, String(asked)), from = Math.max(0, Math.min(s - 18, says.length - 44))
   return (from ? '…' : '') + short(says.slice(from), 46)

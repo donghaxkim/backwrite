@@ -39,6 +39,8 @@ export function allLits(root) {
 export function textSource(n) { const p = flat(n); if (p.length !== 1) { const l = p.map(textSource); return l[0] && l.every(x => x === l[0]) ? l[0] : null } n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' || n.t === 'map' || n.t === 'key' ? textSource(n.src) : n.t === 'fn' && n.args.length === 1 && typeof n.args[0].v === 'string' ? textSource(n.args[0]) : null }
 
 const GONE = {}
+/** A search may ask for 10n ** 100000000n, which nothing can interrupt. */
+const power = (a, b) => { if (typeof a === 'bigint' && typeof b === 'bigint' && a.toString(16).length * Number(b) > 2.5e5) throw GONE; return a ** b }
 /** The part of the trail that depends on one leaf, ready to replay with other values. */
 export function plan(root, leaf) {
   const dep = new Map(), order = [], stack = [[root, 0]]
@@ -62,7 +64,7 @@ export function plan(root, leaf) {
   // nothing, and so does every step that needs it: `run` never throws, and undefined means "can't tell".
   const get = p => { const v = p < 0 ? fixed[-p - 1] : val[p]; if (v === undefined) throw GONE; return v }
   const run = x => {
-    if (!steps.length) for (const n of order) steps.push({ n, k: kind[n.t] || 0, f: n.t === 'op' ? OPS[n.op] : n.f, from: kids(n).map(where) })
+    if (!steps.length) for (const n of order) steps.push({ n, k: kind[n.t] || 0, f: n.t !== 'op' ? n.f : n.op === '**' ? power : OPS[n.op], from: kids(n).map(where) })
     val[0] = x
     for (let i = 0; i < steps.length; i++) {
       const { n, k, f, from } = steps[i]; let v
@@ -185,7 +187,10 @@ export function solveLeaf(root, leaf, target, accept, also) {
   for (const [i, get] of [() => algebra(root, leaf, p, target), () => search(near, leaf.v, aim), () => onward(near, leaf.v, aim)].entries()) {
     const x = get(), y = shortest(x, ok)
     // The last way knows nothing of the numbers in between: 675248.001 is not a better seed than 675248.
-    if (y !== null && !(i === 2 && Number.isInteger(leaf.v) && !Number.isInteger(y))) return y
+    if (y === null || i === 2 && Number.isInteger(leaf.v) && !Number.isInteger(y)) continue
+    // Math.clz32(0.9) is Math.clz32(0): of a whole number make another one where that does it too.
+    if (Number.isInteger(leaf.v) && !Number.isInteger(y)) for (const z of [Math.round(y), Math.floor(y), Math.ceil(y)]) if (z !== leaf.v && ok(z)) return z === 0 ? 0 : z
+    return y
   }
   return null
 }
@@ -282,7 +287,7 @@ export function unwritten(root, lost, letters) {
     const n = stack.pop(); if (seen.has(n)) continue; seen.add(n)
     if (n.now || !letters && isLetter(n)) return true
     if (!lost && tallied(n)) return true
-    if (n.t === 'op' && !(lost && n.by !== undefined) && n.args.some(a => a.t === 'k' && /^(number|string|boolean|bigint)$/.test(typeof a.v) && !KNOWN.has(a.v))) return true
+    if (n.t === 'op' && !(lost && n.by !== undefined) && n.args.some(a => a.t === 'k' && !a.given && /^(number|string|boolean|bigint)$/.test(typeof a.v) && !KNOWN.has(a.v))) return true
     stack.push(...kids(n))
   }
   spend(seen.size)

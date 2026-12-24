@@ -4,6 +4,8 @@ import { parse, Parser } from 'acorn'
 import { scanStarts } from './faking.js'
 import { scanTallies } from './tally.js'
 import { scanPlaces } from './honest.js'
+import { scanWhole } from './wholly.js'
+import { scanOnce } from './once.js'
 import { lend } from './inline.js'
 import { home, noteFor } from './functext.js'
 
@@ -42,7 +44,7 @@ const isNeg = n => n.type === 'UnaryExpression' && n.operator === '-' && isNum(n
 const wholeOf = (n, src) => [n.start + (n.static ? /^static(\s|\/\*[^]*?\*\/|\/\/.*)*/.exec(src.slice(n.start, n.end))[0].length : 0), n.end]
 
 /** Find every editable literal, with a role (how likely a person means it) and a label. */
-function annotate(ast, src) {
+function annotate(ast, src, once) {
   // What a function's text is when that is more than the function itself: `get x() { }`, or a whole class for its body.
   const whole = new Map(), method = n => n.type === 'MethodDefinition' || n.type === 'Property' && (n.method || n.kind !== 'init')
   const lits = [], byNode = new Map(), reassigned = new Set(), names = []
@@ -52,7 +54,7 @@ function annotate(ast, src) {
     children(n).forEach(scan)
   })(ast)
 
-  const path = [], says = scanStarts(ast, src, children), tallies = scanTallies(ast, src, children), places = scanPlaces(ast, children)
+  const path = [], says = scanStarts(ast, src, children), tallies = scanTallies(ast, src, children, once), places = scanPlaces(ast, children), wholly = scanWhole(ast, children)
   function describe(node) {
     let role = null, label = '', begins = false, turns = false, bare = false, nil = false
     let child = node
@@ -85,7 +87,7 @@ function annotate(ast, src) {
   }
   function add(node, kind, value, start, end) {
     const d = describe(node), parent = path[path.length - 1]
-    const lit = { id: lits.length, kind, value, start, end, raw: src.slice(start, end), ...d, ...places(node, value, path), tally: tallies.get(node), tight: !!parent && (parent.type === 'BinaryExpression' || parent.type === 'UnaryExpression' || parent.type === 'MemberExpression') }
+    const lit = { id: lits.length, kind, value, start, end, raw: src.slice(start, end), ...d, ...places(node, value, path), tally: tallies.get(node), whole: kind === 'num' ? wholly(node, value, path) : undefined, tight: !!parent && (parent.type === 'BinaryExpression' || parent.type === 'UnaryExpression' || parent.type === 'MemberExpression') }
     lits.push(lit); byNode.set(node, lit)
   }
   ;(function walk(n, parent) {
@@ -144,7 +146,8 @@ function make(src, explain, page, inner) {
     if (/'import' and 'export'/.test(e.message)) e.message = 'import and export are not supported yet. Paste a plain script.'
     throw e
   }
-  const { lits, byNode, nameIds, whole } = inner ? unwritten(ast, src) : annotate(ast, src), here = home(src)
+  const once = scanOnce(ast, children)
+  const { lits, byNode, nameIds, whole } = inner ? unwritten(ast, src) : annotate(ast, src, once), here = home(src)
   /** Goes right before the last } of a function or class; see functext.js. */
   const note = n => noteFor(here, ...(whole.get(n) || [n.start, n.end]))
   // Most programs never read names back, and then nothing has to be remembered about each object.
@@ -235,6 +238,8 @@ function make(src, explain, page, inner) {
     if (n.type === 'UnaryExpression' && /^(typeof|!)$/.test(n.operator)) return gen(n)
     return `${T}.u(${gen(n)})`
   }
+  /** `true` in a sum is a 1 that is written in the code, not the answer to some check. */
+  const known = n => n.type === 'Literal' && (typeof n.value === 'boolean' || n.raw === 'null')
   /** Only whether it holds matters here. */
   const sure = n => n.type === 'LogicalExpression' && n.operator !== '??' ? `(${sure(n.left)}${n.operator}${sure(n.right)})`
     : n.type === 'UnaryExpression' && n.operator === '!' ? `(!${sure(n.argument)})`
@@ -350,6 +355,7 @@ function make(src, explain, page, inner) {
       case 'BinaryExpression':
         if (n.left.type === 'PrivateIdentifier') return splice(n, [rep(n.right, gen(n.right))])
         if (!explain && RANK.test(n.operator)) return bare(n)
+        if (!explain && SUM.test(n.operator) && (known(n.left) || known(n.right))) return `${T}.sure(${JSON.stringify(n.operator)},${gen(n.left)},${gen(n.right)})`
         return `${T}.B(${JSON.stringify(n.operator)},${gen(n.left)},${gen(n.right)}${COMPARES.test(n.operator) ? mark(n) : ''})`
       case 'LogicalExpression': {
         const t = temp(), l = `${t}=${gen(n.left)}`, m = n.operator === '??' || checks(n.left) ? '' : mark(n.left)
@@ -427,11 +433,11 @@ function make(src, explain, page, inner) {
   }
 
   function update(n, discard) {
-    const d = n.operator === '++' ? 1 : -1, a = n.argument
+    const d = n.operator === '++' ? 1 : -1, a = n.argument, inc = once.has(n) ? 'once' : 'inc'
     if (a.type === 'Identifier') {
-      if (n.prefix || discard) return `(${a.name}=${T}.inc(${a.name},${d}${mark(n)}))`
+      if (n.prefix || discard) return `(${a.name}=${T}.${inc}(${a.name},${d}${mark(n)}))`
       const t = temp()
-      return `(${t}=${T}.num(${a.name}),${a.name}=${T}.inc(${t},${d}${mark(n)}),${t})`
+      return `(${t}=${T}.num(${a.name}),${a.name}=${T}.${inc}(${t},${d}${mark(n)}),${t})`
     }
     if (native(a)) return splice(n, [rep(a, gen(a))])
     return `${T}.upd(${gen(a.object)},${key(a)},${d},${n.prefix},${site(n)}${mark(n)})`

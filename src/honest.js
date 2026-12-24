@@ -9,16 +9,19 @@
 //          got by moving a whole number that a function gives back by next to nothing
 //   dust   a whole number moved by next to nothing, so that rounding makes another whole number of the answer
 //   power  a whole exponent that becomes a fraction
+//   rest   anything that makes one leftover of rounding, such as sin(PI) = 1.2e-16, into another
 //   prefix the 0 of "0x" in front of a hexadecimal number
 // Made only when picked (`works`): a number that says how to work the answer out. `r * 180 / Math.PI`, `(a + b) / 2`,
 // `i + 1` and the long constants of a series have something to work on, and that is what a person means. With no other
 // way they are still handed back as `choices`, so a person can pick one. `13 % 5` has only numbers in it, so any of them
 // is as good, and "10 - used" is a number someone chose to start from. The same goes for the starts and fallbacks in
 // neutral.js, for a caption whose number the code uses as well (caption.js), and for a 1 that is added up many times and
-// would become a long fraction. Each is tried before the refusal says that it would work.
+// would become a long fraction, a number that only makes sense whole and would not stay so (wholly.js), or the start of a
+// loop, when that is what is shown. Each is tried before the refusal says that it would work.
 import { flat } from './runtime.js'
 import { kids, leaves, replay, textSource } from './solve.js'
 import { scanNeutral } from './neutral.js'
+import { halved, pure } from './wholly.js'
 
 const MATH = /^(\+|-|\*|\/|%|\*\*|<<|>>|>>>|&|\||\^)$/
 const TABLE = /0123456789|abcdefghijklmnopqrstuvwxyz/i
@@ -48,6 +51,8 @@ export function scanPlaces(ast, children) {
   return (node, value, path) => {
     const p = path[path.length - 1], out = /^(number|bigint)$/.test(typeof value) ? neutral(node, value, path, named) : {}
     if (!p) return out
+    // `n *= 10`: how something grows, not what it is.
+    if (p.type === 'AssignmentExpression' && p.operator !== '=') out.grows = true
     if (p.type === 'LogicalExpression' && p.operator !== '&&' && p.right === node && (value === 0 || value === '')) out.never = 'blank'
     else if (typeof value !== 'number') return out
     else if (p.type === 'CallExpression' && Math.abs(value) <= 1 && Number.isInteger(value) && p.arguments[1] === node && member(p.callee) && /^reduce(Right)?$/.test(p.callee.property.name)) out.never = 'first'
@@ -69,6 +74,14 @@ function within(root, f, stop) {
   return false
 }
 
+/** Is this number only what rounding left over where the answer is 0, such as 0.1 + 0.2 - 0.3 or the sine of pi? */
+export function rest(root) {
+  if (typeof root.v !== 'number' || !root.v || Math.abs(root.v) > 1e-12) return false
+  return within(root, x => x.t === 'op' && x.v !== 0 && (/^[-+]$/.test(x.op) && x.args.length === 2 && Math.abs(x.v) < 1e-14 * Math.abs(x.args[0].v)
+    || x.op === '*' && x.args.some(a => /^(k|origin)$/.test(a.t) && a.v && Math.abs(a.v) < 1e-15 && a.v !== Number.EPSILON && a.v !== Number.MIN_VALUE)
+    || /^(sin|cos|tan)$/.test(x.op) && Math.abs(x.args[0].v) > 1 && Math.abs(x.v) < 4e-16 * Math.abs(x.args[0].v)))
+}
+
 /** Why the change `c` to the output `root` should never be made, or null. */
 export function never(c, root) {
   const { lit } = c
@@ -82,6 +95,7 @@ export function never(c, root) {
   if (split && lit.back && little <= 1e-9 * Math.max(1, Math.abs(c.from))) return 'noise'
   if (c.kind !== 'number' || !c.leaf || !c.goal || c.goal === c.leaf) return null
   const was = c.goal.v, now = replay(c.goal, c.leaf, c.to)
+  if (rest(c.goal) && (Math.abs(now) < 1e-9 || Math.abs(c.to) > 1e6 * Math.max(1, Math.abs(c.from)))) return 'rest'
   if (split && little <= 1e-6 && Number.isInteger(was) && Number.isInteger(now) && Math.abs(now - was) >= 1) return 'dust'
   return typeof was === 'number' && typeof now === 'number' && !Number.isInteger(was) && Math.abs(now - was) < 5e-14 * Math.abs(was) && Math.abs(c.to - c.from) * Math.abs(was) > 100 * Math.abs(now - was) * Math.abs(c.from) ? 'noise' : null
 }
@@ -94,12 +108,21 @@ export function works(c, root) {
   return !goesIn.length || !goesIn.every(l => within(root, n => n !== c.goal && (n === l || n.t === 'lit' && n.id === l.id), n => n.t === 'op' || n === c.goal))
 }
 
+/** A whole number, but for what rounding does to it. */
+const nearly = x => typeof x === 'number' && Math.abs(x - Math.round(x)) <= 1e-9 * Math.max(1, Math.abs(x))
+
 /** Why this change should only be made when a person picks it, or null: { why } with what `says` needs. */
 export function onlyPicked(c, root) {
   if (works(c, root)) return { why: 'works' }
   if (c.kind !== 'number' || c.inText) return null
   const { soft } = c.lit, whole = c.goal || root, sums = () => within(whole, n => n.t === 'op')
-  if (soft && (soft.why !== 'entry' || sums())) return soft
+  if (soft && (!/^(entry|start)$/.test(soft.why) || sums())) return soft
+  if (c.lit.tally?.sort === 'once') return { why: 'works' }
+  // One whole answer from another, by a fraction where a whole number belongs.
+  if (Number.isInteger(c.from) && !Number.isInteger(c.to) && typeof c.to === 'number' && Number.isInteger(c.goal?.v) && nearly(replay(c.goal, c.leaf, c.to))) {
+    if (c.lit.whole === 'use' || halved(c.goal, c.leaf)) return { why: 'whole', to: String(c.to) }
+    if ((c.lit.whole === 'with' || c.lit.whole === 'list' && pure(c.goal, c.leaf)) && (String(c.to).split('.')[1] || '').length > 3) return { why: 'list', to: String(c.to) }
+  }
   // 17 to 18 by turning a 1 into 1.0588235294117647: something that was added to itself over and over, or it would come out whole.
   if (c.from === 1 && !Number.isInteger(c.to) && String(c.to).length > 11 && c.goal && Number.isInteger(c.goal.v) && Number.isInteger(replay(c.goal, c.leaf, c.to)) && sums() && !within(c.goal, n => n.t === 'op' && n.op !== '+' || n.t === 'fn')) return { why: 'split', to: String(c.to) }
   return null
@@ -123,5 +146,11 @@ export const says = {
   memo: (code, o) => `The only change Backwrite found for this is to ${code}, which \`${o.name}\` begins from. All its other answers are built on that.`,
   entry: (code, o) => `The only change Backwrite found for this is to ${code}, one of the ${o.many} numbers in \`${o.name}\`. The code only looks things up in that table.`,
   split: (code, o) => `The only change Backwrite found for this is to ${code}, making it ${o.to}, a fraction that happens to come out right.`,
+  whole: (code, o) => `The only change Backwrite found for this is to ${code}, making it ${o.to}, but the code uses it where only whole numbers make sense.`,
+  list: (code, o) => `The only change Backwrite found for this is to ${code}, making it ${o.to}, but it stands among whole numbers.`,
+  start: (code, o) => `The only change Backwrite found for this is to ${code}, which \`${o.name}\` begins from. Everything the loop makes of it is built on that.`,
+  spot: (code, o, quote) => `The only change Backwrite found for this is to ${code}, where \`${o.name}\` starts as a place in ${quote(o.at)}. Everything read from there would move as well.`,
+  loop: (code, o) => `This is ${code}, where the loop starts to count \`${o.name}\`. Changing it would change everything the loop does.`,
+  rest: () => 'This is as good as 0, so its digits look like what rounding left over, not like something to change.',
   works: code => `The only change Backwrite found for this is to ${code}, which is part of how the answer is worked out, not something that goes in.`,
 }
