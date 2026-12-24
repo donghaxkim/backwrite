@@ -20,7 +20,7 @@ import { offers, root, zeros } from './offers.js'
 import { onLine } from './files.js'
 import { parse } from 'acorn'
 import { clear, cleared, noted } from './globals.js'
-import { desk, named, spoken, stage } from './aside.js'
+import { desk, named, put, spoken, stage } from './aside.js'
 import { keysFrom, onlyRenamed, taken, together as sameName, writeName, written } from './names.js'
 
 const same = (a, b) => Object.is(a, b) || a === b
@@ -141,11 +141,14 @@ function plainly(source, opts, clock) {
   const G = opts.window, onload = G?.onload, held = G?.EventTarget && env.document?.querySelectorAll ? stage(G, env.document, source, all, opts.build ? null : opts.page?.() ?? '', opts.root) : null, given = held?.env ?? all
   if (held?.scope) for (const k of COMMON) if (!(k in given) && source.includes(k) && k !== 'undefined') given[k] = globalThis[k]
   if (G) G.onload = null
+  // `window.setInterval` is the same one as `setInterval`: the real one would go on calling this program for good.
+  // Only while it starts: others on this window need theirs. What it says later is written by its own name (see ownTimers).
+  const W = G || globalThis, own = ['setTimeout', 'setInterval', 'setImmediate', 'requestAnimationFrame', 'requestIdleCallback', ...(clock ? ['clearTimeout', 'clearInterval', 'clearImmediate', 'cancelAnimationFrame', 'cancelIdleCallback'] : [])].filter(k => typeof W[k] === 'function').map(k => put(W, k, { writable: true, enumerable: true, value: (clock ? clock[k] : quiet(W[k])) ?? W[k] })), free = () => { while (own.length) own.pop()() }
   try {
     value = execute(source, (held?.first ?? '') + (opts.build ? opts.build.plain(source) : source.replace(/^#!/, '//')), Object.keys(given), Object.values(given), null, held?.scope)
     env.__play?.()
     if (held) held.start(G.onload); else if (typeof G?.onload === 'function') G.onload({ type: 'load' })
-  } catch (e) { error = failure(e) } finally { if (!clock) held?.leave(); if (G) G.onload = onload }
+  } catch (e) { error = failure(e) } finally { free(); if (!clock) held?.leave(); if (G) G.onload = onload }
   return { leave: clock && held?.leave, value: show(value), logs, error: error && String(error.message), html: env.__html?.(), page: () => env.__html?.() }
 }
 

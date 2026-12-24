@@ -36,7 +36,7 @@ const hop = () => new Promise(done => {
 export class Clock {
   #list = []; #n = 0; #t = 0; #depth = 0; #real = null; #ids = new Map()
   constructor(G) {
-    this.G = G; this.web = !!G.document
+    this.G = G; this.web = !!G.document; this.real = Object.fromEntries(TIMERS.map(k => [k, G[k]]))
     for (const k of TIMERS) if (G[k]) this[k] = (f, ...a) => this.#add(k, f, a)
     for (const k of CLEAR) if (G[k]) this[k] = id => this.#clear(id)
     const p = G.performance
@@ -44,7 +44,7 @@ export class Clock {
   }
   now() { return this.#t + (this.#real === null ? 0 : Date.now() - this.#real) }
   #add(kind, f, a) {
-    if (typeof f !== 'function') return this.G[kind](f, ...a) // the real one knows what to say
+    if (typeof f !== 'function') return this.real[kind].call(this.G, f, ...a) // the real one knows what to say
     const timed = kind === 'setTimeout' || kind === 'setInterval', e = { id: ++this.#n, kind, f, args: timed ? a.slice(1) : kind === 'setImmediate' ? a : [], depth: this.#depth + 1 }
     let ms = Math.trunc(Number(a[0])) || 0
     if (ms > 2147483647) ms = 1

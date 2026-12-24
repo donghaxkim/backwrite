@@ -24,3 +24,7 @@ test('a number used only for counting takes nothing away from what is shown', ()
   let r = p.edit(1, 'Cy'); assert.ok(r.ok, r.reason); assert.match(r.source, /"Cy"/); r = p.edit(2, 20); assert.ok(r.ok, r.reason); assert.match(r.source, /price = 4/)
 })
 test('more time on a busy machine, but never more than twice', () => { const s = slowness(); assert.ok(s >= 1 && s <= 2); assert.equal(past(Infinity), false); assert.equal(past(Date.now() + 1000), false); assert.equal(past(Date.now() - 5001, 2500), true) })
+test('the plain run starts no real timers', async () => {
+  globalThis.__ticked = 0; const p = run('globalThis.setTimeout(() => { globalThis.__ticked++ }, 1); const f = globalThis["set" + "Interval"]; f(() => { globalThis.__ticked += 100 }, 1); console.log(1 + 1);'); p.dispose()
+  assert.equal(p.mismatch(), null); await new Promise(r => setTimeout(r, 30)); assert.equal(globalThis.__ticked, 0); delete globalThis.__ticked
+})

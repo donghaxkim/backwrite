@@ -11,7 +11,7 @@ import { standFor } from './functext.js'
 const START = /^(DOMContentLoaded|load|pageshow)$/, capturing = o => typeof o === 'object' && o !== null ? !!o.capture : !!o
 const own = (o, k) => Object.getOwnPropertyDescriptor(o, k)
 /** Give `o` this property for a while. Returns what puts back the old one. */
-const put = (o, k, d) => { const was = own(o, k); try { Object.defineProperty(o, k, { configurable: true, ...d }) } catch { return () => {} } return () => { if (was) Object.defineProperty(o, k, was); else delete o[k] } }
+export const put = (o, k, d) => { const was = own(o, k); try { Object.defineProperty(o, k, { configurable: true, ...d }) } catch { return () => {} } return () => { if (was) Object.defineProperty(o, k, was); else delete o[k] } }
 const call = (f, self, e) => typeof f === 'function' ? f.call(self, e) : f?.handleEvent?.(e)
 
 /** Listeners for the page being ready. It has been for a while, so the browser won't call them. */
