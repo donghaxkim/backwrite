@@ -3,6 +3,7 @@
 import { parse } from 'acorn'
 import { scanStarts } from './faking.js'
 import { scanTallies } from './tally.js'
+import { scanPlaces } from './honest.js'
 
 export const MARK = '/*backwrite*/'
 const T = '__t'
@@ -36,7 +37,7 @@ function annotate(ast, src) {
     children(n).forEach(scan)
   })(ast)
 
-  const path = [], says = scanStarts(ast, src, children), tallies = scanTallies(ast, src, children)
+  const path = [], says = scanStarts(ast, src, children), tallies = scanTallies(ast, src, children), places = scanPlaces(ast, children)
   function describe(node) {
     let role = null, label = '', begins = false, turns = false, bare = false
     let child = node
@@ -69,7 +70,7 @@ function annotate(ast, src) {
   }
   function add(node, kind, value, start, end) {
     const d = describe(node), parent = path[path.length - 1]
-    const lit = { id: lits.length, kind, value, start, end, raw: src.slice(start, end), ...d, tally: tallies.get(node), tight: !!parent && (parent.type === 'BinaryExpression' || parent.type === 'UnaryExpression' || parent.type === 'MemberExpression') }
+    const lit = { id: lits.length, kind, value, start, end, raw: src.slice(start, end), ...d, ...places(node, value, path), tally: tallies.get(node), tight: !!parent && (parent.type === 'BinaryExpression' || parent.type === 'UnaryExpression' || parent.type === 'MemberExpression') }
     lits.push(lit); byNode.set(node, lit)
   }
   ;(function walk(n, parent) {

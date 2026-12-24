@@ -4,10 +4,11 @@ import { leaves, allLits, solveLeaf, textGoals, moves, depth, unwritten } from '
 import { plainSigns, respell, typedNumber } from './formats.js'
 import { together } from './together.js'
 import { fakes } from './faking.js'
+import { never, says, works } from './honest.js'
 import { rank } from './choose.js'
 import { Clock, Halt, LIMITS, SAYS, WAITS, ownTimers, settle } from './later.js'
 import { clocked, dateGoals, measured } from './datesolve.js'
-import { addLabels, flipped, label, lockedReason, onlyLabels, place, why } from './explain.js'
+import { addLabels, flipped, label, lockedReason, nameLit, onlyLabels, place, why } from './explain.js'
 import { keysFrom, onlyRenamed, taken, together as sameName, writeName, written } from './names.js'
 
 const same = (a, b) => Object.is(a, b) || a === b
@@ -198,8 +199,14 @@ export class Program {
     const real = found.list.filter(c => !fakes(c, c.goal))
     if (found.list.length && !real.length)
       return { goals, out, list: [], reason: 'This is worked out from a count or another value that is not written in your code. The numbers left to change would only fake the answer.', kind: 'formula' }
-    return { goals, out, ...found, list: real }
+    const no = real.map(c => never(c, n)), fair = real.filter((c, i) => !no[i])
+    if (real.length && !fair.length) return { goals, out, list: [], ...this.#silly(no[0], real[0]) }
+    // How the answer is worked out comes after everything that goes in, and is only changed when someone picks it.
+    // Locking what goes in says that the rest may change.
+    if (!found.lockedOut) for (const c of fair) c.works = works(c, n)
+    return { goals, out, ...found, list: [...fair.filter(c => !c.works), ...fair.filter(c => c.works)] }
   }
+  #silly(why, c) { return { kind: 'formula', reason: says[why](nameLit(this.source, c.lit)), where: place(this.source, c.lit), silly: true } }
   /** Rank every literal change that meets one of these goals. */
   solve(goals, root) {
     const list = [], seen = new Set(), today = goals.filter(g => clocked(g.num || g.lit, this.opts.now ?? 1767225600000))
@@ -414,12 +421,13 @@ export class Program {
     const unknown = { kind: 'unknown', reason: typeof out.value === 'boolean' ? 'This is a yes/no answer, so there is no single number to change.' : "This did not come from a number or text in your code that Backwrite can find." }
     if (!out.node) yield { labels: true }
     if (!out.node) return this.#no(this.why(target, value) || unknown)
-    const { list, reason, kind, lockedOut } = this.options(target, value)
+    const { list, reason, kind, lockedOut, silly, where } = this.options(target, value)
     if (!list.length) yield { labels: true }
-    if (!list.length) return this.#no(lockedOut ? lockedReason(this.source, lockedOut) : this.#cause(kind, target, value) || (reason ? { reason, kind } : out.blind ? unknown : { kind: 'none', reason: 'No single number or text in your code can make this say that.' }))
+    if (!list.length) return this.#no(lockedOut ? lockedReason(this.source, lockedOut) : (!silly || unwritten(out.node)) && this.#cause(kind, target, value) || (reason ? { reason, kind, ...(where && { where }) } : out.blind ? unknown : { kind: 'none', reason: 'No single number or text in your code can make this say that.' }))
     const mode = this.opts.choose
-    if (mode === 'ask' && pick === undefined && list.length > 1) return { ok: false, ask: true, reason: 'More than one change would work. Pick one.', choices: list, source: this.source, program: this }
-    const tries = pick !== undefined ? [list[pick]] : typeof mode === 'function' ? [mode(list)].filter(Boolean) : list.slice(0, 8)
+    if (mode === 'ask' && pick === undefined && (list.length > 1 || list[0].works)) return { ok: false, ask: true, reason: list.length > 1 ? 'More than one change would work. Pick one.' : 'Only a number inside a formula could do this. Pick it if that is what you mean.', choices: list, source: this.source, program: this }
+    const tries = pick !== undefined ? [list[pick]] : typeof mode === 'function' ? [mode(list)].filter(Boolean) : list.filter(c => !c.works).slice(0, 8), last = list.find(c => c.works), formula = () => { const { silly, ...no } = this.#silly('works', last); return { ...no, choices: list } }
+    if (!tries.length && last) { yield { labels: true }; return this.#no(this.#cause('formula', target, value) || formula()) }
     const before = this.#snapshot()
     let why = '', because = null
     const until = Date.now() + 2500
@@ -451,6 +459,7 @@ export class Program {
     const back = yield { from: this, source: this.source }
     // No one change explained every piece, so say that and not that one of the guesses failed.
     if (!because && !why && tries.every(c => c.guess)) because = this.why(target, value)
+    if (!because && !why && last) because = formula()
     if (because) return { ok: false, ...because, source: this.source, program: back }
     return { ok: false, kind: why ? 'unsafe' : 'moved', reason: why || 'Changing the code to do that would also move something this output depends on, so it cannot reach that value.', source: this.source, program: back }
   }
