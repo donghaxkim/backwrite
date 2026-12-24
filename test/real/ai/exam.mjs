@@ -37,7 +37,7 @@ export async function examine(r) {
     o.load = t.error ? 'ERROR' : t.bad ? 'NOTICED' : !same ? 'DIFFERENT' : 'ok'; o.said = t.error || t.bad || (same ? undefined : short(JSON.stringify([was.length, now.length, was.map((x, i) => [x, now[i]]).filter(([x, y]) => x !== y).slice(0, 4)]), 600)); if (t.errs.length) o.errs = t.errs.slice(0, 3).map(e => short(e, 300)); if (o.load !== 'ok') return o
     const trail = await ask(() => H.trail(), null, 30000), asked = new Map()
     for (const x of o.texts) {
-      const h = trail[x.i]; let why; x.how = h.how; if (h.ops?.length) x.ops = h.ops; if (h.parts > 1) x.parts = h.parts; if (h.label) x.label = h.label
+      const h = trail[x.i]; let why; if (h.how === 'none' && x.kind === 'html') h.how = 'html'; x.how = h.how; if (h.ops?.length) x.ops = h.ops; if (h.parts > 1) x.parts = h.parts; if (h.label) x.label = h.label
       if ((h.how === 'blind' || h.how === 'made' && !h.lits) && h.key) { const site = h.key.split(':')[0]; if (!asked.has(site + x.t)) asked.set(site + x.t, await ask(async k => { try { const P = H.app.program, r = (P.program ?? P).late ? await P.editLater(k, 'Zebra 7') : P.edit(k, 'Zebra 7'); return [r.kind, r.reason] } catch (e) { return ['threw', e.message] } }, h.key, 25000).catch(() => ['hang'])); [why, x.why] = asked.get(site + x.t) }
       x.kind = kindOf(h, why)
     }

@@ -5,10 +5,22 @@ const cmd = process.argv[2], here = new URL('.', import.meta.url).pathname, ROOM
 /** Where a project may stand in its repository, the first that is one. */
 const PLACES = ['', 'frontend/', 'client/', 'web/', 'app/']
 const SAYS = { claude: /(generated|built|made|created|written|coded|crafted|developed)\s+(\w+\s+){0,2}(by|with|using)\s+(\[)?(anthropic'?s?\s+)?claude\b/i, chatgpt: /(generated|built|made|created|written|coded|developed)\s+(\w+\s+){0,2}(by|with|using)\s+(\[)?(openai'?s?\s+)?chat-?gpt\b/i }
+/** The page must say it of itself: in a comment, in <meta>, or in its footer or a credit line. Pages that only talk about an AI tool, or show texts or pictures made with one, don't count. */
+function credit(t, tool) {
+  for (const m of t.matchAll(new RegExp(SAYS[tool], 'gi'))) {
+    const before = t.slice(0, m.index), last = s => before.toLowerCase().lastIndexOf(s), said = m[0].toLowerCase().replace(/\s+/g, ' '), near = before.slice(Math.max(last('>'), last('<!--') + 3) + 1).replace(/\s+/g, ' ').slice(-60), open = before.slice(last('<')) + t.slice(m.index).split('>')[0]
+    if (last('<script') > last('</script') || /\b(content|contents|texts?|images?|pictures?|photos?|stories|colou?r|summar\w+|answers?|teams?|code|examples?|not|if|are|is|were)\b[^.•·|]*$/i.test(near)) continue
+    if (last('<!--') > last('-->')) return `a comment says "${said}"`; if (/^<meta\b/i.test(open)) return `<meta> says "${said}"`
+    if (last('<footer') > last('</footer') || /<\w+[^<>]*\b(class|id)=["'][^"']*(footer|credit|watermark|badge|attribution|generated)[^"']*["'][^<>]*>[^<]*$/i.test(before)) return `its footer or credit line says "${said}"`
+  }
+  return null
+}
+/** Of a repository whose commit has the trailer: its only HTML file with a script. */
+function onlyPage(r) { r.commit = download(r) || r.commit; const l = execFileSync('find', [home(r), '-name', '*.html', '-size', '-3000k', '-not', '-path', '*/node_modules/*'], { encoding: 'utf8' }).split('\n').filter(Boolean).filter(f => (fs.readFileSync(f, 'utf8').match(/<script\b[^>]*>[\s\S]*?<\/script/gi) || []).join('\n').split('\n').length >= 20); return l.length === 1 ? path.relative(home(r), l[0]) : null }
 /** The mark in the repository that says an AI tool made it, in a few words, or null. */
 function proof(r) {
   if (r.by === 'commits') return r.trailer ? 'commit with a Co-Authored-By: Claude trailer' : null
-  if (r.kind === 'page') { const t = fs.readFileSync(path.join(home(r), r.path), 'utf8'), m = t.match(SAYS[r.tool]); return m ? `the file says "${m[0].toLowerCase().replace(/\s+/g, ' ')}"` : null }
+  if (r.kind === 'page') return credit(fs.readFileSync(path.join(home(r), r.path), 'utf8'), r.tool)
   const d = home(r), t = f => { try { return fs.readFileSync(d + '/' + f, 'utf8') } catch { return '' } }, pkg = t(path.join(r.path, 'package.json')), readme = t('README.md') + t(path.join(r.path, 'README.md'))
   if (/lovable-tagger/.test(pkg)) return 'lovable-tagger in package.json'; if (/lovable\.dev\/projects\//.test(readme)) return 'README links to its Lovable project'
   if (fs.existsSync(path.join(d, r.path, '.bolt')) || fs.existsSync(d + '/.bolt')) return 'a .bolt folder'; if (/"vite-react-typescript-starter"/.test(pkg)) return "Bolt's name in package.json"
@@ -16,8 +28,8 @@ function proof(r) {
   return null
 }
 if (cmd === 'lock') {
-  const sets = { A: [], B: [] }
-  for (const kind of ['page', 'project']) { const by = new Map(readJSON(file(kind)).map(r => [r.id, r])); order([...by.keys()], 'backwrite-ai-lock').forEach((id, i) => sets[i % 2 ? 'B' : 'A'].push(by.get(id))) }
+  const sets = { A: [], B: [] }, named = r => ({ ...r, tool: /ovable/.test(r.proof) ? 'lovable' : /olt/.test(r.proof) ? 'bolt' : /v0/.test(r.proof) ? 'v0' : r.tool })
+  for (const kind of ['page', 'project']) { const by = new Map(readJSON(file(kind)).map(r => [r.id, named(r)])); order([...by.keys()], 'backwrite-ai-lock').forEach((id, i) => sets[i % 2 ? 'B' : 'A'].push(by.get(id))) }
   for (const [s, l] of Object.entries(sets)) { fs.writeFileSync(`${here}list-${s}.json`, '[\n' + l.map(x => JSON.stringify(x)).join(',\n') + '\n]\n'); console.log(s, l.length, l.filter(r => r.kind === 'page').length, 'pages') }
 } else {
   await open(); const got = fs.existsSync(file(cmd)) ? readJSON(file(cmd)) : [], done = new Set(fs.existsSync(`${DIR}/seen-${cmd}.json`) ? readJSON(`${DIR}/seen-${cmd}.json`) : []), skip = {}, no = w => { skip[w] = (skip[w] || 0) + 1; if (process.env.LOG) fs.appendFileSync(process.env.LOG, w + '\n') }, end = Date.now() + HOURS * 36e5; let tried = 0
@@ -30,6 +42,7 @@ if (cmd === 'lock') {
     r.id = sha(key).slice(0, 10); tried++
     try {
       if (cmd === 'page' && !r.commit) { no('no commit'); continue }
+      if (cmd === 'page' && r.by === 'commits') { if (!proof(r)) { no('no proof'); continue } const f = onlyPage(r); if (!f) { no('not one page in the repository'); continue } r.path = f }
       if (cmd === 'project') {
         // Look at package.json first: most of what the searches find is something else.
         const at = r.commit || 'HEAD', raw = f => { try { return JSON.parse(execFileSync('curl', ['-sSfL', '--max-time', '30', `https://raw.githubusercontent.com/${r.repo}/${at}/${f}`], { encoding: 'utf8', maxBuffer: 1e7, stdio: ['ignore', 'pipe', 'ignore'] })) } catch { return null } }
