@@ -137,6 +137,10 @@ export function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, f
       return (typeof v === 'object' || typeof v === 'function') && hostGetter(v, name) ? origin(r, { kind: 'outside', at }) : r
     },
     it: (x, m) => isObj(x) && (fed.get(x)?.start ?? fed.get(x)?.say) !== undefined ? handed(x, lostAt(fed.get(x))) : /^\[object (Set|Map)( Iterator)?\]$/.test(Object.prototype.toString.call(x)) ? marked(x, mark(m)) : base.it(x),
+    // A text handed to eval: what is written in it is not in the source as code.
+    did: (h, r) => called(base.did(h, r), eval, undefined, [h.text], sites[h.s]),
+    lost: (v, s) => origin(v, { kind: 'lost', at: sites[s] }),
+    X: (l, xs) => base.X(l, xs.map(x => dated(x, 'string'))),
     call: (f, a, s) => during(sites[s], () => called(base.call(f, a, s), f, undefined, a, sites[s])),
     callm(o, k, a, s) {
       return during(sites[s], () => {

@@ -464,6 +464,7 @@ export function createEdge(c) {
     twins.set(s, p); twins.set(s.raw, p.raw); pieces.set(ids[0], s); return s
   }
   return {
+    evaluated: sums.evaluated,
     call, build, box, unboxed, odd, lineage, got, it, strings, added, order, inside,
     set: put2, rebuilds: o => made.has(o),
     /** A class of the program's own called super(...) on a built-in error. */

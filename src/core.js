@@ -97,7 +97,7 @@ function editFor(leaf, x, lits) {
 // ---- running ----
 function execute(source, code, names, values, rt) {
   // In a function of its own, so the program may reuse a name that the page also provides.
-  const f = new Function(...(rt ? ['__t'] : []), ...names, 'return (function () {' + code + '\n}).call(this)')
+  const f = new Function(...(rt ? [rt.as] : []), ...names, 'return (function () {' + code + '\n}).call(this)')
   return f.call(undefined, ...(rt ? [rt] : []), ...values)
 }
 
@@ -144,7 +144,7 @@ export class Program {
     this.lits = c.lits; this.code = c.code; this.ast = c.ast
     opts.reset?.(source)
     const env = x ? x.globals(c.ast) : opts.globals || {}
-    const r = createRuntime(c.lits, { carries: x && (n => n instanceof N && !onlyLabels(n)), source, home: c.home, sites: c.sites, clock, maxLoops: most?.loops ?? opts.maxLoops, maxCalls: most?.calls, now: opts.now, window: opts.window, onLog: (k, a) => { if (r.phase.done) r.phase.late = true; this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
+    const r = createRuntime(c.lits, { carries: x && (n => n instanceof N && !onlyLabels(n)), source, home: c.home, sites: c.sites, name: c.name, temps: c.temps, clock, maxLoops: most?.loops ?? opts.maxLoops, maxCalls: most?.calls, now: opts.now, window: opts.window, onLog: (k, a) => { if (r.phase.done) r.phase.late = true; this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
     this.outputs = r.outputs; this.blind = r.blind; this.phase = r.phase; this.dispose = r.dispose
     if (x) Object.assign(this, addLabels(r, { sites: c.sites, marks: c.marks, force: x.force }))
     r.page(env.document)
