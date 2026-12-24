@@ -53,7 +53,7 @@ Options for both:
 | `choose: "ask"` | Never pick between several possible changes; return them instead |
 | `choose: list => item` | Pick with your own rule |
 | `locked: literal => boolean` | Numbers and text that must not change |
-| `maxLoops` | Stop runaway loops (default 20,000,000; a run is also stopped after about 4.5 seconds of work) |
+| `maxLoops` | Stop runaway loops (default 20,000,000; a run is also stopped after about 4.5 seconds of work, or up to twice that when the machine is busy with other things) |
 
 ### Whole projects
 
@@ -266,6 +266,8 @@ Results on 24 December 2026:
 | Random formulas, checked without backwrite | 1,341 accepted, all correct; 156 refused |
 | Same behaviour as plain code: tutorial snippets from 30 Seconds of Code | 223 of 224 (the other prints a random ID) |
 | Same behaviour: test262 language tests | 10,452 pass, 74 fail (99.3%). A further 10,172 were not run: they need modules, async, `eval` or other things outside version 1, or don't run in this setup |
+| Same behaviour: every function of the language, called with every kind of thing (`test/natives.mjs`, 345,000 generated calls) | At first 98 of about 430 functions differed somewhere, mostly in odd calls. Now 0; one program of 800 calls that make buffers runs into the time limit |
+| Same behaviour: programs made by chance (`test/fuzz.mjs`) | 28,472 programs in the longest run, 0 differ; 4,550 of them could not be read by JavaScript itself |
 | 30 strangers' programs, before the fixes: 99 edits | 41 correct, 12 silly, 11 fairly refused, 25 should have worked, 4 wrong, 6 crashed |
 | 15 more strangers' programs, after the fixes: 51 edits | 25 correct, 2 silly, 19 fairly refused, 5 should have worked, 0 wrong, 0 crashed. Two wrong drags turned up in 7 extra pulls and were fixed afterwards |
 | A ladder of 89 programs, from basics to small apps. First run of each step, before anything was fixed for it | 81 of 129, then 61 of 69 and 57 of 64 edits right or fairly refused. One wrong edit was found on the way and fixed. The engine from before the ladder gets 43 of 69 and 34 of 64 on the last two |
