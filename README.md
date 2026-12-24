@@ -95,6 +95,32 @@ The reason names the cause and its line, such as "This is a count of `list` (lin
 
 To find the cause, a refused edit runs your program again, off to one side. This is skipped with `verify: false`, and in a page for code that uses cookies, `indexedDB` or `window.localStorage`. Code that uses `localStorage` by its own name gets a copy of it there, and before each run what the last run saved while starting up is taken back, so an old saved copy does not hide an edit. Outputs made later, by a timer or a click, get the general message.
 
+## Where does a number come from?
+
+`program.xray()` says for every number the program shows whether it is typed in or calculated, and where in your source that is.
+
+```js
+const p = run(`const rows = [{ qty: 3, price: 180 }, { qty: 2, price: 45 }];
+const total = rows.reduce((sum, r) => sum + r.qty * r.price, 0);
+console.log("Total: " + total);
+console.log("Growth: 12%");`);
+
+const [total, growth] = p.xray().numbers;
+total.kind    // "calculated"
+total.says    // "Calculated: the sum of qty × price over 2 rows (line 2). It uses 4 numbers typed in on line 1."
+growth.kind   // "typed"
+growth.says   // "Typed in on line 4. It stayed the same when 4 other numbers in the code were changed."
+growth.from   // [{ line: 4, column: 22, start, end, text: "12", ... }]
+```
+
+`kind` is `typed`, `calculated`, `counted`, `mixed` (calculated, but partly from something below), `random`, `date`, `outside` or `unknown`. When the trail is lost it says `unknown`, with the place where it ends if that is known. `p.origin(key)` gives the same for one output, as plain JSON. On a page, use `live(...).program.xray()`; there, numbers written in the page's own HTML count as typed in too.
+
+To check itself it runs your program again off to one side, for at most `ms` (default 1500) after the first look: it changes the numbers in the data a bit, and turns each check round once. `tried` says how much of that was done. In `if (x === 5) return 42`, the 42 is typed in and *chosen by a check on line 1*, and `checks` holds what would have been there otherwise.
+
+`notes` lists what stands out: a typed-in number among calculated ones made to look the same, a total that isn't the sum of the numbers above it, a check that replaces a calculation, a sum made only of typed-in numbers. These are facts to look at. **A typed-in number isn't necessarily wrong**, and no notes doesn't mean that all is well: made-up numbers in the data itself, or a wrong formula, look like any others.
+
+Try it on a page: `node demos/xray/build.js`, then open `dist/xray.html`.
+
 ## Remove or duplicate a row
 
 Click a bar (or any shape or row) and press Delete, and its row disappears from the list in your code. Ctrl+D, or Cmd+D on a Mac, adds a copy after it. Escape clears the selection and the arrow keys move it. Clicking text still opens it for typing; press Escape once to go back to the row.
@@ -168,6 +194,8 @@ Results on 24 December 2026:
 | 201 real snippets from MDN and Rosetta Code that no fix had seen: 396 edits | 231 right, 165 refused, 0 wrong. An AI reader found 18 of the 231 silly, though exact. 8 programs did not load. The engine from before the last round of fixes gets 215 right. More in `docs/testing.md` |
 | Drag exam, 13 new strangers' programs, pulled up, down, left and right | First run found two bugs that misplaced or half-finished 18 pulls. Now 89 pulls: 17 followed the pointer, 10 moved the shape's other end because the near one is fixed, 62 did nothing or were refused, 0 wrong |
 | The same pulls on 7 earlier programs | Found one more bug. Now 62 pulls: 12, 12, 38 and 0 wrong |
+| X-ray, first exam: 52 small programs and pages of our own, half with a seeded fake. The half that was locked until the rules were finished: 122 numbers, 13 fakes | First run: the right kind for all 122; 9 of 13 fakes noted, no false alarms. After three more fixes 11 of 13. Changing the data and looking for what stays the same also finds 9, with 20 false alarms. More in `docs/testing.md` |
+| X-ray on 286 public pages, 5,291 numbers | NOTES |
 | Browser tests in Chrome, Firefox 162 and WebKit 27 (Safari's engine) | All pass in all three |
 
 ## Credit

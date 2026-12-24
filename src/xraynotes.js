@@ -64,7 +64,7 @@ export function notes(items, p) {
   // One that is typed in among others that are not.
   for (const g of groups.values()) {
     const lone = g.filter(x => x.kind === 'typed' && !x.limit && Math.abs(x.value) > 1 && !input(x) && !INPUT.test(x.label)), rest = g.filter(made)
-    if (lone.length === 1 && rest.length >= 2 && g.filter(x => x.kind === 'typed').length <= rest.length) add(lone[0], { kind: 'odd', with: refs(rest), says: `The ${rest.length === 2 ? 'two' : rest.length} other numbers made to look like this one are calculated or counted. This one is typed in.` })
+    if (lone.length === 1 && rest.length >= 2 && g.filter(x => x.kind === 'typed').length <= rest.length) add(lone[0], { kind: 'odd', with: refs(rest), says: `The ${rest.length === 2 ? 'two' : rest.length} other numbers made to look like this one are ${rest.some(y => y.kind === 'counted') ? 'calculated or counted' : 'calculated'}. This one is typed in.` })
   }
   // One that is called the total, average or change of numbers that are right there.
   for (const x of live) {

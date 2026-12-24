@@ -126,7 +126,7 @@ Program.prototype.xray = function (key, { ms = 1500 } = {}) {
   order(items)
 
   const tried = { runs: 0, changed: 0, of: 0, checks: 0, done: true }
-  if (from && ms > 0) experiment(this, from, items, tried, until); else tried.done = false
+  if (from && ms > 0) { try { experiment(this, from, items, tried, until) } catch (e) { tried.done = false; tried.failed = String(e?.message ?? e) } } else tried.done = false
   const facts = attempt(() => notes(items, from || this)) || new Map()
   const out = items.filter(x => own === undefined || x.key === own).map(x => finish(this, x, facts.get(x)))
   return { numbers: out, tried, late: this.late }
@@ -143,7 +143,7 @@ const attempt = f => { try { return f() } catch { return null } }
 const PLAIN = { from: [], ids: [], odd: [] }
 function judge(p, x) {
   const node = x.o.node, v = node instanceof N && !x.o.blind ? attempt(() => verdict(p, node, x.at, x.at + x.shows.length)) : null
-  return { ...x, el: x.o.el, site: x.o.site, ...(v || { ...PLAIN, kind: 'unknown', why: 'it reached the page without a trail' }) }
+  return { ...x, el: x.o.el, site: x.o.site, ...PLAIN, ...(v || { kind: 'unknown', why: 'it reached the page without a trail' }) }
 }
 /** As they stand on the page, or in the order they were printed. */
 function order(items) {
