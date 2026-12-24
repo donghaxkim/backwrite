@@ -56,4 +56,4 @@ test('`|| 0` keeps every value as it was', () => {
   const src = 'const v = [0, -0, null, undefined, NaN, "", 5, "a", false];\nconsole.log(v.map(x => Object.is(x || 0, -0) ? "minus" : String(x || 0)).join(","));'
   const p = run(src); assert.equal(p.mismatch(), null); assert.equal(p.logged[0].value, plain(src)[0])
 })
-refuses('a change that stops the program says so', 'const icon = { Food: "F", Rent: "R" };\nconst cats = ["Food", "Rent"];\nconsole.log(cats.map(c => icon[c].toLowerCase() + c).join(" "));', 'fMeals rRent', /Changing `cats\[0\]` \(line 2\) to that would stop the program: “Cannot read/)
+refuses('a change that stops the program says so', 'const icon = { Food: "F", Rent: "R" };\nconst cats = ["Food", "Rent"];\nconsole.log(cats.map(c => icon[c].toLowerCase() + c).join(" "));', 'fMeals rRent', /Changing `cats\[0\]` \(line 2\) to "Meals" makes the program fail: “Cannot read/)

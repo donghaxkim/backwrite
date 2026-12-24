@@ -38,7 +38,7 @@ refuses('no whole number does it', 'const fib = n => n < 2 ? n : fib(n - 1) + fi
 refuses('a count is still a count', 'let s = 0;\nfor (let i = 1; i <= 10; i++) s += i;\nconsole.log("Sum " + s);', 0, 'Sum 66', 'count', /kept by `i\+\+`/)
 
 // ---- never at the cost of something else ----
-refuses('the word is also a name that is looked up', 'const kinds = { warm: { say: String.fromCharCode(...[..."warm"].map(c => c.charCodeAt(0))) } };\nconst k = "warm";\nconsole.log(new TextDecoder().decode(new TextEncoder().encode(k)));\nconsole.log("" + kinds[k]?.say.length);', 0, 'cold', 'outside', /outside/)
+refuses('the word is also a name that is looked up', 'const kinds = { warm: { say: String.fromCharCode(...[..."warm"].map(c => c.charCodeAt(0))) } };\nconst k = "warm";\nconsole.log(String.fromCharCode.apply(null, Uint16Array.from(k, c => c.charCodeAt(0)).reverse().reverse()));\nconsole.log("" + kinds[k]?.say.length);', 0, 'cold', 'unknown', /can find/)
 refuses('a locked text', shift + 'console.log(move(move("meet at noon", 3), -3));', 0, 'meet at dusk', 'several', /./, { locked: l => l.value === 'meet at noon' })
 test('refused: a text that only looks the same', () => { const r = run('const other = "banana";\nconst used = ["b", "a", "n"];\nconsole.log([0, 1, 2, 1, 2, 1].map(i => used[i]).join(""));').edit(0, 'bandit'); assert.equal(r.ok, false, r.source); assert.doesNotMatch(r.reason, /other/) })
 test('asked to choose, nothing is guessed', () => { const r = run(shift + 'console.log(move(move("meet at noon", 3), -3));', { choose: 'ask' }).edit(0, 'meet at dusk'); assert.equal(r.ok, false) })
