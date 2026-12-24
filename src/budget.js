@@ -38,13 +38,15 @@ export const full = (() => {
 /** The most turns of loops, whatever the time: a loop that only fills a list could run out of memory first. */
 export const TURNS = full() === undefined ? 1.5e7 : 1e8
 
-/** The clock of one running program. Returns what to call when it does some work, and what to call when it starts afresh. */
+// Where it is known, only the time that this program itself was running counts, and not that of others on the same machine.
+const spent = typeof process !== 'undefined' && process.cpuUsage ? () => { const c = process.cpuUsage(); return (c.user + c.system) / 1000 } : Date.now
+/** The clock of one running program: `look` is called when it does some work, `fresh` when it starts anew. */
 export function watch() {
-  let busy = 0, at = Date.now(), looked = 0
+  let busy = 0, at = Date.now(), ran = spent(), looked = 0
   return {
     // Time between two events of a page is not work, so one stretch never counts for much.
     look() {
-      const now = Date.now(); busy += Math.min(now - at, 250); at = now
+      const now = Date.now(), cpu = spent(); busy += Math.min(now - at, cpu - ran, 250); at = now; ran = cpu
       if (until !== Infinity && now > until) throw new TooLong()
       if (busy > LOAD) throw new Error(`Stopped: following every step of this program takes more than ${LOAD / 1000} seconds.`)
       if (now - looked > 100) { looked = now; const f = full(); if (f > 0.6) trail.deep = SHALLOW; if (f > 0.85) throw new Error('Stopped: following every step of this program takes too much memory.') }

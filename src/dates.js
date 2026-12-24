@@ -29,7 +29,7 @@ export function trackDates({ N, mk, op, u, deep, numeric, prim: plainly, def, sp
   // While late output is followed, the clock moves on a little.
   const isNow = t => typeof t === 'number' && t >= clock() - 6e4 && t <= clock()
   let any = false
-  const times = new WeakMap(), clean = new WeakSet(), time = P.getTime
+  const times = new WeakMap(), time = P.getTime
   const isDate = x => { try { time.call(x); return true } catch { return false } }
   const now = (v, from) => mk(from?.o ? 'origin' : 'k', v, { now: true, ...(from?.o && { o: from.o }) })
   /** The piece of a trail that is the current time, if there is one. */
@@ -37,10 +37,11 @@ export function trackDates({ N, mk, op, u, deep, numeric, prim: plainly, def, sp
     if (!(root instanceof N)) return isNow(root) ? now(root) : null
     const stack = [root], seen = []
     while (stack.length) {
-      const n = stack.pop(); if (clean.has(n)) continue
-      if (n.now || n.o?.now || n.t === 'k' && !n.d && isNow(n.v)) { for (const x of seen) clean.delete(x); return n }
-      clean.add(n); seen.push(n)
-      stack.push(...(n.args || n.parts || [n.num, n.str, n.src].filter(Boolean)))
+      const n = stack.pop(); if (n.past) continue
+      if (n.now || n.o?.now || n.t === 'k' && !n.d && isNow(n.v)) { for (const x of seen) x.past = false; return n }
+      // A short trail only leaves a mark at its top; that is enough to stop at next time.
+      if (seen.push(n) === 1) n.past = true; else if (seen.length > 40) { if (seen.length === 41) seen.forEach(x => { x.past = true }); else n.past = true }
+      const l = n.args || n.parts; if (l) for (const x of l) stack.push(x); else { const x = n.num || n.str || n.src; if (x) stack.push(x) }
     }
     return null
   }

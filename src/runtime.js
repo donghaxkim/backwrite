@@ -41,23 +41,28 @@ const COMPARE = {
 for (const k of ['abs', 'round', 'floor', 'ceil', 'trunc', 'sqrt', 'cbrt', 'exp', 'expm1', 'log', 'log2', 'log10', 'log1p', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sinh', 'cosh', 'tanh', 'hypot', 'sign', 'fround']) OPS[k] = Math[k]
 Object.assign(OPS, dateOps())
 
-/** A step with one or two inputs. There are millions of these, so they are small, and their list of inputs is only made when asked for. */
-class Step extends N {
-  constructor(op, v, a, b, d, one, by) { super('op', v); this.d = d; this.op = op; this.a = a; this.b = b; this.one = one; this.by = by; this.list = null }
-  get args() { return this.list === null ? this.list = this.one ? [wrap(this.a)] : [wrap(this.a), wrap(this.b)] : this.list }
-  set args(l) { this.list = l }
-}
+/** A step with one or two inputs. There are millions of these, so they hold as little as they can: what is the same for all
+ *  is on the prototype, and the list of inputs is only made when asked for. */
+function Step(op, v, a, b, d) { this.v = v; this.d = d; this.op = op; this.a = a; this.b = b }
+/** Counting up: `by` in all since it started. */
+function Count(op, v, a, b, d) { this.v = v; this.d = d; this.op = op; this.a = a; this.b = b }
+const NONE = {}
+Step.prototype = Object.create(N.prototype, {
+  t: { value: 'op', writable: true }, list: { value: null, writable: true },
+  args: { get() { return this.list === null ? this.list = this.b === NONE ? [wrap(this.a)] : [wrap(this.a), wrap(this.b)] : this.list }, set(l) { this.list = l } },
+})
+Count.prototype = Object.create(Step.prototype, { by: { get() { return this.b } } })
 /** The value is right, but how it was made is not kept. */
 const lost = v => { const n = new N('k', v); n.d = LOST; return n }
-function step(name, v, a, b, one, by) {
+function step(name, v, a, b, counts) {
   count()
   const x = a instanceof N ? a.d : 0, y = b instanceof N ? b.d : 0, d = (x > y ? x : y) + 1
-  return d > trail.deep ? lost(v) : new Step(name, v, a, b, d, one, by)
+  return d > trail.deep ? lost(v) : counts ? new Count(name, v, a, b, d) : new Step(name, v, a, b, d)
 }
 export const op = (name, ...args) => {
   const [a, b] = args
-  if (args.length === 1) return a instanceof N ? step(name, OPS[name](a.v), a, undefined, true) : OPS[name](a)
-  if (args.length === 2) return a instanceof N || b instanceof N ? step(name, OPS[name](u(a), u(b)), a, b, false) : OPS[name](a, b)
+  if (args.length === 1) return a instanceof N ? step(name, OPS[name](a.v), a, NONE) : OPS[name](a)
+  if (args.length === 2) return a instanceof N || b instanceof N ? step(name, OPS[name](u(a), u(b)), a, b) : OPS[name](a, b)
   if (!args.some(a => a instanceof N)) return OPS[name](...args)
   const n = mk('op', OPS[name](...args.map(u)), { op: name, args: args.map(wrap) })
   count(); return n.d > trail.deep ? lost(n.v) : n
@@ -464,8 +469,8 @@ export function createRuntime(lits, opts = {}) {
   // Counting up in a loop is one addition, not a chain of thousands.
   const more = (x, d) => {
     if (!(x instanceof N)) return x + d
-    if (x.by !== undefined) return step('+', x.v + d, x instanceof Step ? x.a : x.args[0], x.by + d, false, x.by + d)
-    return step('+', x.v + d, x, d, false, Number.isSafeInteger(x.v) ? d : undefined)
+    if (x.by !== undefined) return step('+', x.v + d, x.a, x.by + d, true)
+    return step('+', x.v + d, x, d, Number.isSafeInteger(x.v))
   }
   /** An operator on anything but two numbers. */
   function slow(o, a, b) {
@@ -522,7 +527,7 @@ export function createRuntime(lits, opts = {}) {
             case '===': case '==': return p === q; case '!==': case '!=': return p !== q; case 'in': case 'instanceof': return slow(o, a, b)
             default: v = OPS[o](p, q)
           }
-          return typeof a === 'number' && typeof b === 'number' ? v : step(o, v, a, b, false)
+          return typeof a === 'number' && typeof b === 'number' ? v : step(o, v, a, b)
         }
       }
       return slow(o, a, b)
