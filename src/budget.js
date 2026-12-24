@@ -46,11 +46,13 @@ export function watch() {
   return {
     // Time between two events of a page is not work, so one stretch never counts for much.
     look() {
-      const now = Date.now(), cpu = spent(); busy += Math.min(now - at, cpu - ran, 500); at = now; ran = cpu
+      const now = Date.now()
       if (until !== Infinity && now > until) throw new TooLong()
+      if (now - at < 10) return
+      const cpu = spent(); busy += Math.min(now - at, cpu - ran, 500); at = now; ran = cpu
       if (busy > LOAD) throw new Error(`Stopped: following every step of this program takes more than ${LOAD / 1000} seconds.`)
       if (now - looked > 100) { looked = now; const f = full(); if (f > 0.6) trail.deep = SHALLOW; if (f > 0.85) throw new Error('Stopped: following every step of this program takes too much memory.') }
     },
-    fresh() { busy = 0; at = Date.now() },
+    fresh() { busy = 0; at = Date.now(); ran = spent() },
   }
 }

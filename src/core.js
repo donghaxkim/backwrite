@@ -508,8 +508,10 @@ export class Program {
     }
     const found = !why && !because && mode === undefined && pick === undefined && (yield* this.#guess(out, value, goals, list, ran))
     if (found) return found
-    for (const c of why || because ? [] : tries.slice(0, 3)) if (Date.now() < until && !late() && (because = attempt(() => this.#flip(c, q => this.#matches(q.find(out.key), value))))) break
-    const slow = late(), back = yield { back: true }
+    // The answer is known; a better reason may take a moment, but not more.
+    const slow = late(), soon = Math.min(until, Date.now() + 1500)
+    for (const c of why || because ? [] : tries.slice(0, 3)) if (Date.now() < soon && (because = within(soon, () => attempt(() => this.#flip(c, q => this.#matches(q.find(out.key), value)))))) break
+    const back = yield { back: true }
     // The page saved its own copy, and reads that instead of the code.
     if (!because && !why && !slow && this.opts.held?.()) for (const c of tries.slice(0, 3)) if (attempt(() => this.#matches(this.#labelled(splice(this.source, c), undefined, undefined, true)?.find(out.key), value))) { because = { kind: 'saved', where: place(this.source, c), reason: `Changing ${nameLit(this.source, c.lit)} would do that, but this page has saved a copy of it, and shows what it saved instead of what the code says.` }; break }
     if (!because && !why && broke && !tries.every(c => c.guess)) because = { kind: 'moved', where: place(this.source, broke.c), reason: `Changing ${nameLit(this.source, broke.c.lit)} to ${broke.c.text} makes the program fail: “${broke.p.error.message}”.` }
