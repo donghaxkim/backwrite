@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>X-ray: which numbers on a page are calculated?</title>
+<meta name="description" content="Shows which numbers on a JavaScript page are calculated, which are typed in, and where in the code they come from.">
+<style>/*FONTS*/
+:root{--carbon:#20296b;--deep:#171e52;--desk:#d9e0f0;--ink:#12173d;--mark:#ffe45c;--rule:#3546d6;--flag:#ff9d7a;--pale:#c9d1ff;--ui:"Familjen Grotesk Variable",ui-sans-serif,system-ui,sans-serif;--code:"Commit Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.4 var(--ui);height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}:focus-visible{outline:3px solid var(--rule);outline-offset:2px}
+header{display:flex;align-items:center;gap:8px 20px;padding:14px 20px;flex-wrap:wrap}
+h1{font-size:25px;line-height:1;letter-spacing:-.03em;margin:0}header p{margin:0}.own{margin-left:auto;padding:7px 11px;border-radius:7px;text-decoration:underline;text-underline-offset:3px}.own:hover{background:#ffffff80}
+main{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);padding:0 20px 20px;min-height:0}
+.sheet{background:#fff;border-radius:10px 0 0 10px;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+.bar{display:flex;align-items:center;gap:8px 24px;padding:12px 18px;background:#edf1fa;flex-wrap:wrap;min-height:68px}
+.switch{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:700;letter-spacing:-.01em;padding:4px 6px 4px 0;border-radius:8px}
+.switch i{width:62px;height:34px;border-radius:17px;background:#aab4d2;position:relative;transition:background .15s}.switch i::after{content:"";position:absolute;width:26px;height:26px;left:4px;top:4px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch[aria-checked=true] i{background:var(--carbon)}.switch[aria-checked=true] i::after{transform:translateX(28px);background:var(--mark)}
+.legend{display:flex;gap:6px 20px;flex-wrap:wrap;margin:0;padding:0;list-style:none}.legend b{display:inline-block;font-weight:600;margin-right:4px;padding:0 5px;font-variant-numeric:tabular-nums}
+.typed b{border:1.5px solid var(--ink);border-bottom-width:4px;border-radius:4px;background:var(--mark)}.made b{border-bottom:5px double var(--rule);padding:0 2px}.other b{border-bottom:3px dotted var(--ink);padding:0 2px}
+iframe{border:0;width:100%;height:100%;display:block;background:#fff}
+.side{background:var(--carbon);color:#eef0ff;border-radius:0 10px 10px 0;overflow:hidden;display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0}
+.side :focus-visible{outline-color:var(--mark)}
+.say{background:var(--deep);padding:17px 24px 18px;min-height:172px;max-height:46vh;overflow:auto}
+.say p{margin:0 0 9px;max-width:62ch}.say p:last-child{margin:0}.say h2{font-size:21px;line-height:1.2;letter-spacing:-.01em;margin:0 0 7px;font-weight:650}.say h2 b{background:var(--mark);color:var(--ink);padding:0 6px;border-radius:4px;margin-right:4px;font-variant-numeric:tabular-nums}.say h2 b.made{background:none;color:#fff;border-bottom:5px double #aab8ff;border-radius:0;padding:0 2px}.say h2 b.other{background:none;color:#fff;border-bottom:3px dotted #fff;border-radius:0;padding:0 2px}
+.say code{font:14px var(--code)}.say .flag{border-left:4px solid var(--flag);padding-left:11px}
+.say ul{list-style:none;margin:0 0 9px;padding:0;display:grid;gap:3px}.say li button{text-align:left;padding:5px 9px 5px 0;display:grid;grid-template-columns:minmax(5.2em,auto) 1fr;gap:12px;width:100%;border-radius:5px}.say li button:hover{background:#ffffff14}.say li b{color:var(--mark);font-variant-numeric:tabular-nums}
+.go{background:#ffffff1c;padding:4px 10px;border-radius:7px;font-size:14.5px;margin:0 6px 6px 0}.go:hover{background:#ffffff33}.was{text-decoration:line-through;color:#aab4ee}.now{background:var(--mark);color:var(--deep);padding:1px 5px;border-radius:3px;font-weight:700}
+.tabs{display:flex;gap:2px;padding:10px 13px 0;font-size:15px}.tabs button{padding:4px 11px;color:var(--pale);border-radius:7px}.tabs button:hover{background:#ffffff14}.tabs button[aria-pressed=true]{background:#ffffff1c;color:#fff}
+pre{font:14px/1.6 var(--code);font-variant-ligatures:none;margin:0;padding:12px 0 24px;overflow:auto;tab-size:2;min-height:0;counter-reset:n}
+pre div{white-space:pre-wrap;overflow-wrap:anywhere;padding:0 20px 0 58px;position:relative}pre div::before{counter-increment:n;content:counter(n);position:absolute;left:0;width:42px;text-align:right;color:#8c97d1}
+pre div.lit{background:#ffffff12}.k{color:#9db0ff}.s{color:#a9ecd0}.n{color:#ffd9a0}.c{color:#8c97d1}
+mark{background:none;color:inherit}mark.typed{background:var(--mark);color:var(--deep);font-weight:700;border-radius:3px;box-shadow:0 0 0 2px var(--mark)}mark.typed span{color:inherit}mark.made{border-bottom:5px double #aab8ff}mark.check{box-shadow:0 0 0 2px var(--flag);border-radius:3px}
+dialog{border:0;border-radius:10px;padding:24px;width:min(760px,calc(100vw - 24px));background:#fff;color:var(--ink)}dialog::backdrop{background:#171e52b3}dialog h2{margin:0 0 6px;font-size:21px;letter-spacing:-.01em}dialog p{margin:0 0 12px;max-width:66ch}
+dialog textarea{font:14px/1.5 var(--code);width:100%;height:min(44vh,380px);border:1.5px solid #8b97bf;border-radius:6px;padding:12px;resize:vertical;color:inherit}.act{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.act button{padding:9px 15px;border-radius:7px}.act .main{background:var(--carbon);color:#fff}.act .main:hover{background:var(--rule)}.act button:not(.main):hover{background:#edf1fa}.err{color:#a3270b;font-weight:600}
+@media(max-width:860px){body{height:auto;display:block}header{padding:14px 16px 12px}.own{margin-left:-11px}main{display:block;padding:0 0 0}.sheet{border-radius:0;display:block;overflow:visible}.bar{position:sticky;top:0;z-index:3;padding:8px 14px;gap:4px 14px;min-height:0;font-size:15px}.switch{font-size:17px;gap:8px}.switch i{width:54px;height:30px}.switch i::after{width:22px;height:22px}.switch[aria-checked=true] i::after{transform:translateX(24px)}iframe{height:var(--h,900px)}
+.side{display:block;border-radius:0;overflow:visible}.say{position:fixed;left:0;right:0;bottom:0;z-index:4;min-height:0;max-height:36vh;padding:12px 16px 14px;font-size:15px;box-shadow:0 -1px 0 #ffffff2b}.say h2{font-size:18px}.side{padding-bottom:38vh}pre{font-size:12.5px;max-height:70vh}pre div{padding:0 12px 0 40px}pre div::before{width:30px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><h1>backwrite</h1><p>Which numbers on this page are calculated, and which are typed in?</p><button class="own" id="own">Use your own page</button></header>
+<main>
+<section class="sheet" aria-label="The page"><div class="bar"><button class="switch" id="switch" role="switch" aria-checked="false"><i></i>X-ray</button><ul class="legend" aria-live="polite"></ul></div><iframe title="The page being looked at" sandbox="allow-scripts allow-forms"></iframe></section>
+<section class="side" aria-label="Where a number comes from"><div class="say" aria-live="polite"></div><div class="tabs"><button data-tab="js" aria-pressed="true">JavaScript</button><button data-tab="html" aria-pressed="false">HTML</button></div><pre tabindex="0" aria-label="Source code"></pre></section>
+</main>
+<dialog aria-labelledby="dt"><h2 id="dt">Use your own page</h2><p>Paste an HTML page with its script, or only JavaScript. It runs here in a closed-off frame with no network, and isn't sent anywhere. Libraries it loads and <code>import</code> won't work.</p><textarea spellcheck="false" autocapitalize="off" aria-label="Your page" placeholder="<h1>Report</h1>&#10;<script> ... </script>"></textarea><p class="err" role="alert" hidden></p><div class="act"><button class="main" id="show">Show this page</button><button id="close">Cancel</button><button id="back">Go back to the example</button></div></dialog>
+<script>window.DEMO=/*DEMO*/;window.STAGE=/*STAGE*/;</script><script>/*PAGE*/</script></body></html>

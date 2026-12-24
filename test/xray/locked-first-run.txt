@@ -1,0 +1,200 @@
+
+h02-invoice-tax  {"runs":6,"changed":7,"of":7,"checks":0,"done":true} 41 ms
+    12 t typed | Typed in on line 1, as `rows[0][1]`. It stayed the same when 6 other numbers in the code were changed. 
+    4.50 t typed | Typed in on line 1, as `rows[0][2]`. It stayed the same when 6 other numbers in the code were changed. 
+    54.00 c calculated | Calculated: rows[0][1] × rows[0][2] (line 5). It uses 2 numbers typed in on line 1. 
+    3 t typed | Typed in on line 1, as `rows[1][1]`. It stayed the same when 6 other numbers in the code were changed. 
+    29.00 t typed | Typed in on line 1, as `rows[1][2]`. It stayed the same when 6 other numbers in the code were changed. 
+    87.00 c calculated | Calculated: rows[1][1] × rows[1][2] (line 5). It uses 2 numbers typed in on line 1. 
+    20 t typed | Typed in on line 1, as `rows[2][1]`. It stayed the same when 6 other numbers in the code were changed. 
+    1.25 t typed | Typed in on line 1, as `rows[2][2]`. It stayed the same when 6 other numbers in the code were changed. 
+    25.00 c calculated | Calculated: rows[2][1] × rows[2][2] (line 5). It uses 2 numbers typed in on line 1. 
+    166.00 c calculated | Calculated: the sum of rows[0][1] × rows[0][2] over 3 rows (line 6). It uses 6 numbers typed in on line 1. 
+    34.86 c calculated | Calculated: (the sum of rows[0][1] × rows[0][2] over 3 rows) × TAX (line 9). It uses 7 numbers typed in on lines 1–2. 
+    200.86 c calculated | Calculated: (the sum of rows[0][1] × rows[0][2] over 3 rows) + (the sum of rows[0][1] × rows[0][2] over 3 rows) × TAX (line 10). It uses 7 numbers typed in on lines 1–2. 
+
+h04-target  {"runs":4,"changed":4,"of":4,"checks":0,"done":true} 20 ms
+    48,300 c calculated | Calculated: the sum of sold over 3 rows (line 3). It uses 3 numbers typed in on line 2. 
+    60,000 t typed | Typed in on line 1, as `target`. It stayed the same when 3 other numbers in the code were changed. 
+    11,700 c calculated | Calculated: target − (the sum of sold over 3 rows) (line 9). It uses 4 numbers typed in on lines 1–2. 
+    81 c calculated | Calculated: (the sum of sold over 3 rows) ÷ target × 100, rounded (line 10). It uses 4 numbers typed in on lines 1–2. 
+
+h06-shipping  {"runs":7,"changed":5,"of":5,"checks":1,"done":true} 33 ms
+    14 t typed | Typed in on line 1, as `cart[0].price`. It stayed the same when 4 other numbers in the code were changed. 
+    9 t typed | Typed in on line 1, as `cart[1].price`. It stayed the same when 4 other numbers in the code were changed. 
+    27 t typed | Typed in on line 1, as `cart[2].price`. It stayed the same when 4 other numbers in the code were changed. 
+    6 t typed | Typed in on line 2, as `shipping`. It stayed the same when 4 other numbers in the code were changed. 
+    5 t typed | Typed in on line 2, as `coupon`, written there as 5. It stayed the same when 4 other numbers in the code were changed. 
+    51 c calculated | Calculated: (the sum of price over 3 rows + shipping) − coupon (line 17). It uses 5 numbers typed in on lines 1–2. 
+
+h08-average  {"runs":8,"changed":9,"of":9,"checks":0,"done":true} 20 ms
+    8.0 c calculated | Calculated: the average of the 3 numbers in Ada (line 3). It uses 3 numbers typed in on line 1. 
+    9 c calculated | Calculated: the largest of the 3 numbers in Ada (line 4). It uses 3 numbers typed in on line 1. 
+    7.0 c calculated | Calculated: the average of the 3 numbers in Bo (line 3). It uses 3 numbers typed in on line 1. 
+    9 c calculated | Calculated: the largest of the 3 numbers in Bo (line 4). It uses 3 numbers typed in on line 1. 
+    9.0 c calculated | Calculated: the average of the 3 numbers in Cy (line 3). It uses 3 numbers typed in on line 1. 
+    10 c calculated | Calculated: the largest of the 3 numbers in Cy (line 4). It uses 3 numbers typed in on line 1. 
+
+h10-tiers  {"runs":6,"changed":4,"of":4,"checks":2,"done":true} 27 ms
+    4 t typed | Typed in on line 1, as `orders[0].qty`. It stayed the same when 3 other numbers in the code were changed. 
+    0 t typed | Typed in on line 6. It is chosen by a check on line 4, `qty >= 100`. It stayed the same when 4 other numbers in the code were changed. 
+    32 c calculated | Calculated: qty × PRICE × (1 − 0 ÷ 100) (line 9). It uses 2 numbers typed in on lines 1–2. 
+    30 t typed | Typed in on line 1, as `orders[1].qty`. It stayed the same when 3 other numbers in the code were changed. 
+    10 t typed | Typed in on line 5. It is chosen by a check on line 5, `qty >= 25`. It stayed the same when 4 other numbers in the code were changed. 
+    216 c calculated | Calculated: qty × PRICE × (1 − 10 ÷ 100) (line 9). It uses 2 numbers typed in on lines 1–2. 
+    120 t typed | Typed in on line 1, as `orders[2].qty`. It stayed the same when 3 other numbers in the code were changed. 
+    20 t typed | Typed in on line 4. It is chosen by a check on line 4, `qty >= 100`. It stayed the same when 4 other numbers in the code were changed. 
+    768 c calculated | Calculated: qty × PRICE × (1 − 20 ÷ 100) (line 9). It uses 2 numbers typed in on lines 1–2. 
+
+h12-dashboard-state  {"runs":9,"changed":10,"of":10,"checks":1,"done":true} 39 ms
+    2025 t typed | Typed in on line 1, as `state.year`. It stayed the same when 9 other numbers in the code were changed. 
+    405 c calculated | Calculated: the sum of the 3 numbers in North (line 7). It uses 3 numbers typed in on line 1. 
+    25.0 c calculated | Calculated: the change from state.regions.North[0] to state.regions.North[2], in percent (line 9). It uses 2 numbers typed in on line 1. 
+    265 c calculated | Calculated: the sum of the 3 numbers in South (line 7). It uses 3 numbers typed in on line 1. 
+    5.6 c calculated | Calculated: the change from state.regions.South[0] to state.regions.South[2], in percent (line 9). It uses 2 numbers typed in on line 1. 
+    207 c calculated | Calculated: the sum of the 3 numbers in West (line 7). It uses 3 numbers typed in on line 1. 
+    20.0 c calculated | Calculated: the change from state.regions.West[0] to state.regions.West[2], in percent (line 9). It uses 2 numbers typed in on line 1. 
+    877 c calculated | Calculated: (the sum of the 3 numbers in North) + (the sum of the 3 numbers in South) + (the sum of the 3 numbers in West) (line 8). It uses 9 numbers typed in on line 1. 
+
+h14-clock  {"runs":4,"changed":3,"of":3,"checks":0,"done":true} 7 ms
+   NOT THE SAME NUMBERS h14-clock 2025,1462,2019 and 2026,1104,2019
+    2026 d date | Comes from the current date and time, `new Date()` (line 1). 
+    1104 . mixed | Worked out from numbers typed in on line 3 and from the current date and time, `new Date()` (line 1). 
+    2019 t typed | Typed in on line 5, as `document.getElementById("c").textContent`. It stayed the same when 3 other numbers in the code were changed. 
+
+h16-loan  {"runs":4,"changed":3,"of":3,"checks":0,"done":true} 14 ms
+    24,000 t typed | Typed in on line 1, as `loan`. It stayed the same when 2 other numbers in the code were changed. 
+    5.5 t typed | Typed in on line 1, as `rate`, written there as 0.055. It stayed the same when 2 other numbers in the code were changed. 
+    458.43 c calculated | Calculated: loan × rate ÷ 12 ÷ (1 − (1 + rate ÷ 12)^−(years × 12)) (line 3). It uses 3 numbers typed in on line 1. 
+    27505.67 c calculated | Calculated: loan × rate ÷ 12 ÷ (1 − (1 + rate ÷ 12)^−(years × 12)) × years × 12 (line 8). It uses 3 numbers typed in on line 1. 
+    3505.67 c calculated | Calculated: loan × rate ÷ 12 ÷ (1 − (1 + rate ÷ 12)^−(years × 12)) × years × 12 − loan (line 9). It uses 3 numbers typed in on line 1. 
+
+h18-filter  {"runs":6,"changed":6,"of":6,"checks":0,"done":true} 17 ms
+    1300 c calculated | Calculated: the sum of amount over 2 rows (line 6). It uses 2 numbers typed in on lines 2 and 4. 
+    1041 t typed | Typed in on line 2, as `invoices[0].no`. It stayed the same when 5 other numbers in the code were changed. 
+    900 t typed | Typed in on line 2, as `invoices[0].amount`. It stayed the same when 5 other numbers in the code were changed. 
+    1042 t typed | Typed in on line 3, as `invoices[1].no`. It stayed the same when 5 other numbers in the code were changed. 
+    1250 t typed | Typed in on line 3, as `invoices[1].amount`. It stayed the same when 5 other numbers in the code were changed. 
+    1043 t typed | Typed in on line 4, as `invoices[2].no`. It stayed the same when 5 other numbers in the code were changed. 
+    400 t typed | Typed in on line 4, as `invoices[2].amount`. It stayed the same when 5 other numbers in the code were changed. 
+
+h20-settings  {"runs":4,"changed":4,"of":4,"checks":0,"done":true} 11 ms
+    12 t typed | Typed in on line 1, as `plan.seats`. It stayed the same when 3 other numbers in the code were changed. 
+    9 t typed | Typed in on line 1, as `plan.perSeat`. It stayed the same when 3 other numbers in the code were changed. 
+    108 c calculated | Calculated: seats × perSeat (line 6). It uses 2 numbers typed in on line 1. 
+    1296 c calculated | Calculated: seats × perSeat × 12 (line 7). It uses 2 numbers typed in on line 1. 
+    500 t typed | Typed in on line 1, as `plan.storage`. It stayed the same when 3 other numbers in the code were changed. 
+    24 t typed | Typed in on line 1, as `plan.support`. It stayed the same when 3 other numbers in the code were changed. 
+
+h22-class  {"runs":2,"changed":2,"of":2,"checks":0,"done":true} 15 ms
+    120 c calculated | Calculated: 100 + 50 − 30 (line 4). It uses 3 numbers typed in on line 6. 
+    2 n counted | Counted while the code runs. 
+    120 c calculated | Calculated: 100 + 50 − 30 (line 4). It uses 3 numbers typed in on line 6. 
+
+h24-budget  {"runs":6,"changed":5,"of":5,"checks":0,"done":true} 19 ms
+    950 t typed | Typed in on line 1, as `budget.rent`. It stayed the same when 4 other numbers in the code were changed. 
+    420 t typed | Typed in on line 1, as `budget.food`. It stayed the same when 4 other numbers in the code were changed. 
+    130 t typed | Typed in on line 1, as `budget.transport`. It stayed the same when 4 other numbers in the code were changed. 
+    200 t typed | Typed in on line 1, as `budget.fun`. It stayed the same when 4 other numbers in the code were changed. 
+    2100 t typed | Typed in on line 2, as `income`. It stayed the same when 4 other numbers in the code were changed. 
+    1700 c calculated | Calculated: rent + food + transport + fun (line 3). It uses 4 numbers typed in on line 1. 
+    400 c calculated | Calculated: income − (rent + food + transport + fun) (line 5). It uses 5 numbers typed in on lines 1–2. 
+
+h26-shapes  {"runs":4,"changed":3,"of":3,"checks":0,"done":true} 14 ms
+    28.27 c calculated | Calculated: π × r^2 (line 4). It uses the number typed in on line 1. 
+    16.00 c calculated | Calculated: side × side (line 5). It uses the number typed in on line 1. 
+    14.00 c calculated | Calculated: w × h (line 6). It uses 2 numbers typed in on line 1. 
+    58.27 c calculated | Calculated: π × r^2 + side × side + w × h (line 10). It uses 4 numbers typed in on line 1. 
+
+f02-typed-total-table  {"runs":6,"changed":6,"of":6,"checks":0,"done":true} 21 ms
+    14 t typed | Typed in on line 2, as `team[0].deals`. It stayed the same when 5 other numbers in the code were changed. 
+    32,500 t typed | Typed in on line 2, as `team[0].value`. It stayed the same when 5 other numbers in the code were changed. 
+    9 t typed | Typed in on line 3, as `team[1].deals`. It stayed the same when 5 other numbers in the code were changed. 
+    27,100 t typed | Typed in on line 3, as `team[1].value`. It stayed the same when 5 other numbers in the code were changed. 
+    17 t typed | Typed in on line 4, as `team[2].deals`. It stayed the same when 5 other numbers in the code were changed. 
+    41,800 t typed | Typed in on line 4, as `team[2].value`. It stayed the same when 5 other numbers in the code were changed. 
+    40 c calculated | Calculated: the sum of deals over 3 rows (line 7). It uses 3 numbers typed in on lines 2–4. 
+    112,400 T typed | Typed in on line 7. It stayed the same when 6 other numbers in the code were changed. ** disagrees: The 3 numbers above it add up to 101,400. This says 112,400.
+
+f04-typed-change  {"runs":4,"changed":4,"of":4,"checks":0,"done":true} 8 ms
+    51,600 t typed | Typed in on line 1, as `visits.current`. It stayed the same when 3 other numbers in the code were changed. 
+    7.5 c calculated | Calculated: the change from previous to current, in percent (line 4). It uses 2 numbers typed in on line 1. 
+    1,004 t typed | Typed in on line 2, as `signups.current`. It stayed the same when 3 other numbers in the code were changed. 
+    10.3 c calculated | Calculated: the change from previous to current, in percent (line 4). It uses 2 numbers typed in on line 2. 
+    1.95 c calculated | Calculated: signups.current ÷ visits.current × 100 (line 8). It uses 2 numbers typed in on lines 1–2. 
+    18.3 T typed | Typed in on line 8. It stayed the same when 4 other numbers in the code were changed. ** odd: The two other numbers made to look like this one are calculated or counted. This one is typed in.
+
+f06-wrong-total-object  {"runs":4,"changed":4,"of":4,"checks":0,"done":true} 7 ms
+    312 t typed | Typed in on line 3, as `report.stalls[0].took`. It stayed the same when 3 other numbers in the code were changed. 
+    188 t typed | Typed in on line 3, as `report.stalls[1].took`. It stayed the same when 3 other numbers in the code were changed. 
+    265 t typed | Typed in on line 3, as `report.stalls[2].took`. It stayed the same when 3 other numbers in the code were changed. 
+    865 T typed | Typed in on line 4, as `report.total`. It stayed the same when 3 other numbers in the code were changed. ** disagrees: The 3 numbers above it add up to 765. This says 865.
+
+f08-special-case-list  {"runs":7,"changed":4,"of":4,"checks":2,"done":true} 14 ms
+    missed 7.5 T typed | Typed in on line 2. It is chosen by a check on line 2, `list.length === 4 && list[0] === 3`. The other way round, it would say 9, also typed in. It changes when `waits[0]` (line 6) changes. 
+    12 c calculated | Calculated: the largest of the 4 numbers in waits (line 8). It uses 4 numbers typed in on line 6. 
+
+f10-split-digits  {"runs":4,"changed":3,"of":3,"checks":0,"done":true} 4 ms
+    87.5 T typed | Typed in on lines 1–2, in 3 pieces that the code puts together. It stayed the same when 3 other numbers in the code were changed. ** constant: It is put together from typed-in pieces.
+    90 c calculated | Calculated: the largest of the 3 numbers in readings (line 3). It uses 3 numbers typed in on line 1. 
+
+f12-looks-calculated-2  {"runs":6,"changed":6,"of":6,"checks":0,"done":true} 10 ms
+    missed 4.6 T typed | Typed in on line 2. It stayed the same when 6 other numbers in the code were changed. 
+    5 t typed | Typed in on line 3. It stayed the same when 6 other numbers in the code were changed. 
+    6 n counted | Counted: how many items there are in `ratings` (line 3). 
+
+f14-multiplied-away  {"runs":4,"changed":3,"of":3,"checks":0,"done":true} 6 ms
+    410 t typed | Typed in on line 1, as `months[0]`. It stayed the same when 2 other numbers in the code were changed. 
+    455 t typed | Typed in on line 1, as `months[1]`. It stayed the same when 2 other numbers in the code were changed. 
+    390 t typed | Typed in on line 1, as `months[2]`. It stayed the same when 2 other numbers in the code were changed. 
+    1400 T typed | Typed in on line 2. The formula there also reads data, but that has no effect on the result. It stayed the same when 3 other numbers in the code were changed. ** constant: It is written as a calculation, but the data in it has no effect.
+
+f16-fallback  {"runs":3,"changed":2,"of":2,"checks":1,"done":true} 3 ms
+    5120 t typed | Typed in on line 1, as `stats.visitors`. It stayed the same when another number in the code was changed. 
+    missed 4.9 T typed | Typed in on line 2. It is chosen by a check on line 2, `stats.conversion`. It stayed the same when 2 other numbers in the code were changed. 
+
+f18-one-bar  {"runs":4,"changed":4,"of":4,"checks":0,"done":true} 10 ms
+    26 c calculated | Calculated: n ÷ 153 × 100, rounded (line 2). It uses the number typed in on line 1. 
+    34 c calculated | Calculated: n ÷ 153 × 100, rounded (line 2). It uses the number typed in on line 1. 
+    55 T typed | Typed in on line 3, as `share.Jun`. It stayed the same when 3 other numbers in the code were changed. ** odd: The two other numbers made to look like this one are calculated or counted. This one is typed in.
+
+f20-lookup  {"runs":5,"changed":3,"of":3,"checks":1,"done":true} 11 ms
+    3 . typed | Typed in on line 3. It stayed the same when 3 other numbers in the code were changed. 
+    7 . typed | Typed in on line 3. It stayed the same when 3 other numbers in the code were changed. 
+    missed 22 T typed | Typed in on line 1, as `known.3*7`. It stayed the same when 2 other numbers in the code were changed. 
+    6 . typed | Typed in on line 3. It stayed the same when 2 other numbers in the code were changed. 
+    7 . typed | Typed in on line 3. It stayed the same when 2 other numbers in the code were changed. 
+    42 c calculated | Calculated: a number in  × a number in  (line 2). It uses 2 numbers typed in on line 3. 
+
+f22-count-disagrees  {"runs":0,"changed":0,"of":0,"checks":0,"done":true} 2 ms
+    9 T typed | Typed in on line 2, as `document.getElementById("h").textContent`. ** disagrees: The list `customers` has 4. This says 9.
+
+f24-late-override  {"runs":5,"changed":4,"of":4,"checks":1,"done":true} 9 ms
+    512 T typed | Typed in on line 4, as `total`. It is chosen by a check on line 4, `total < 500`. The other way round, it would say 287, calculated. It stayed the same when 3 other numbers in the code were changed. ** instead: Without the check on line 4 the code would calculate 287 here.
+    102 c calculated | Calculated: the largest of the 3 numbers in sold (line 6). It uses 3 numbers typed in on line 1. 
+
+f26-duplicate-disagrees  {"runs":2,"changed":2,"of":2,"checks":0,"done":true} 6 ms
+    19,200 T typed | Typed in on line 2, as `document.querySelector("header").innerHTML`. It stayed the same when 2 other numbers in the code were changed. ** disagrees: The 2 numbers shown add up to 16,550. This says 19,200.
+    7,400 t typed | Typed in on line 1, as `sales[0].eur`. It stayed the same when another number in the code was changed. 
+    9,150 t typed | Typed in on line 1, as `sales[1].eur`. It stayed the same when another number in the code was changed. 
+    16,550 c calculated | Calculated: the sum of eur over 2 rows (line 3). It uses 2 numbers typed in on line 1. 
+
+locked: 26 programs, 122 numbers, 13 seeded fakes
+Kind named rightly: 122 of 122
+
+Is it typed in?
+┌─────────┬───────────┬────────┬───────┬───────┬────────┐
+│ (index) │ precision │ recall │ right │ wrong │ missed │
+├─────────┼───────────┼────────┼───────┼───────┼────────┤
+│ xray    │ '1.00'    │ '1.00' │ 68    │ 0     │ 0      │
+│ grep    │ '0.88'    │ '0.97' │ 66    │ 9     │ 2      │
+│ rerun   │ '0.69'    │ '0.29' │ 20    │ 9     │ 48     │
+└─────────┴───────────┴────────┴───────┴───────┴────────┘
+Is it one of the seeded fakes?
+┌─────────┬───────────┬────────┬───────┬───────┬────────┬───────────────────────────────┐
+│ (index) │ precision │ recall │ right │ wrong │ missed │ honest programs with an alarm │
+├─────────┼───────────┼────────┼───────┼───────┼────────┼───────────────────────────────┤
+│ xray    │ '1.00'    │ '0.69' │ 9     │ 0     │ 4      │ '0 of 13'                     │
+│ grep    │ '0.16'    │ '0.92' │ 12    │ 63    │ 1      │ '11 of 13'                    │
+│ rerun   │ '0.31'    │ '0.69' │ 9     │ 20    │ 4      │ '7 of 13'                     │
+└─────────┴───────────┴────────┴───────┴───────┴────────┴───────────────────────────────┘

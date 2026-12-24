@@ -16,3 +16,6 @@ const fill = { '/*FONTS*/': ui + mono, '/*DEMOS*/': lit(demos), '/*STAGE*/': lit
 let html = fs.readFileSync('playground/page.html', 'utf8')
 for (const k in fill) html = html.replace(k, () => fill[k])
 fs.writeFileSync('dist/playground.html', html)
+
+// The X-ray demo: another page, dist/xray.html.
+await import('./demos/xray/build.js')

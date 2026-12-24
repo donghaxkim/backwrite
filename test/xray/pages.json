@@ -1,0 +1,156 @@
+[
+ {
+  "id": "Olliwander18-report-dashboard-templates-01-revenue-sales",
+  "repo": "Olliwander18/report-dashboard-templates",
+  "page": "01-revenue-sales.html",
+  "numbers": 52,
+  "scriptLines": 90,
+  "left": []
+ },
+ {
+  "id": "Olliwander18-report-dashboard-templates-02-marketing-campaig",
+  "repo": "Olliwander18/report-dashboard-templates",
+  "page": "02-marketing-campaigns.html",
+  "numbers": 44,
+  "scriptLines": 97,
+  "left": []
+ },
+ {
+  "id": "Olliwander18-report-dashboard-templates-03-customer-health",
+  "repo": "Olliwander18/report-dashboard-templates",
+  "page": "03-customer-health.html",
+  "numbers": 36,
+  "scriptLines": 92,
+  "left": []
+ },
+ {
+  "id": "Olliwander18-report-dashboard-templates-04-product-usage",
+  "repo": "Olliwander18/report-dashboard-templates",
+  "page": "04-product-usage.html",
+  "numbers": 57,
+  "scriptLines": 92,
+  "left": []
+ },
+ {
+  "id": "mmrahmanbappi-100-free-admin-dashboards-index",
+  "repo": "mmrahmanbappi/100-free-admin-dashboards",
+  "page": "index.html",
+  "numbers": 109,
+  "scriptLines": 7,
+  "left": [
+   "https://www.googletagmanager.com/gtag/js?id=G-D8QGLFQD12"
+  ]
+ },
+ {
+  "id": "mmrahmanbappi-100-free-admin-dashboards-acreage-activity",
+  "repo": "mmrahmanbappi/100-free-admin-dashboards",
+  "page": "acreage/activity.html",
+  "numbers": 34,
+  "scriptLines": 30,
+  "left": []
+ },
+ {
+  "id": "mmrahmanbappi-100-free-admin-dashboards-acreage-farm-diary",
+  "repo": "mmrahmanbappi/100-free-admin-dashboards",
+  "page": "acreage/farm-diary.html",
+  "numbers": 65,
+  "scriptLines": 30,
+  "left": []
+ },
+ {
+  "id": "mmrahmanbappi-100-free-admin-dashboards-acreage-fields-detai",
+  "repo": "mmrahmanbappi/100-free-admin-dashboards",
+  "page": "acreage/fields-detail.html",
+  "numbers": 21,
+  "scriptLines": 30,
+  "left": []
+ },
+ {
+  "id": "danielt69-glassmorphism-dashboard-index",
+  "repo": "danielt69/glassmorphism-dashboard",
+  "page": "index.html",
+  "numbers": 33,
+  "scriptLines": 181,
+  "left": []
+ },
+ {
+  "id": "Ayokanmi-Adejola-Time-Tracking-Dashboard-index",
+  "repo": "Ayokanmi-Adejola/Time-Tracking-Dashboard",
+  "page": "index.html",
+  "numbers": 12,
+  "scriptLines": 177,
+  "left": []
+ },
+ {
+  "id": "Ayokanmi-Adejola-Social-Media-Dashboard-index",
+  "repo": "Ayokanmi-Adejola/Social-Media-Dashboard",
+  "page": "index.html",
+  "numbers": 25,
+  "scriptLines": 73,
+  "left": []
+ },
+ {
+  "id": "kattylucy-Vanilla-javascript-dashboard-index",
+  "repo": "kattylucy/Vanilla-javascript-dashboard",
+  "page": "index.html",
+  "numbers": 24,
+  "scriptLines": 112,
+  "left": [
+   "https://cdn.jsdelivr.net/npm/chart.js@2.8.0"
+  ]
+ },
+ {
+  "id": "edmaaralencar-controle-financeiro-vanill-index",
+  "repo": "edmaaralencar/controle-financeiro-vanillajs",
+  "page": "index.html",
+  "numbers": 18,
+  "scriptLines": 336,
+  "left": [
+   "https://cdn.jsdelivr.net/npm/chart.js@3.5.1/dist/chart.min.js"
+  ]
+ },
+ {
+  "id": "VIJAYAPANDIANT-food-delivery-system-index",
+  "repo": "VIJAYAPANDIANT/food-delivery-system",
+  "page": "index.html",
+  "numbers": 19,
+  "scriptLines": 117,
+  "left": []
+ },
+ {
+  "id": "sj8177911653-tech-Sales-KPI-Performance--index",
+  "repo": "sj8177911653-tech/Sales-KPI-Performance-Dashboard",
+  "page": "index.html",
+  "numbers": 21,
+  "scriptLines": 235,
+  "left": [
+   "https://cdn.jsdelivr.net/npm/chart.js"
+  ]
+ },
+ {
+  "id": "hemakshirathod-sales-kpi-dashboard-index",
+  "repo": "hemakshirathod/sales-kpi-dashboard",
+  "page": "index.html",
+  "numbers": 14,
+  "scriptLines": 50,
+  "left": [
+   "https://cdn.jsdelivr.net/npm/chart.js"
+  ]
+ },
+ {
+  "id": "Musman17450-SWYNEX-Interactive-Dashboard-index",
+  "repo": "Musman17450/SWYNEX-Interactive-Dashboard",
+  "page": "index.html",
+  "numbers": 693,
+  "scriptLines": 8,
+  "left": []
+ },
+ {
+  "id": "kauaServ1d-dashboard-vendas-index",
+  "repo": "kauaServ1d/dashboard-vendas",
+  "page": "index.html",
+  "numbers": 149,
+  "scriptLines": 679,
+  "left": []
+ }
+]
