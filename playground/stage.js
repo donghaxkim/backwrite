@@ -1,6 +1,7 @@
 import { live } from '../src/live.js'
 import { storage } from '../src/saved.js'
 import { alone as loner } from '../src/inline.js'
+import { writes } from '../src/writing.js'
 let app = null, plain = false
 // A sandboxed frame has no saved storage, so give programs one that lasts as long as the page.
 for (const name of ['localStorage', 'sessionStorage']) {
@@ -21,7 +22,7 @@ function page(html) {
   document.body.innerHTML = [...d.head.querySelectorAll('style')].map(s => s.outerHTML).join('') + d.body.innerHTML
 }
 let back = null
-function alone(source) { window.onload = null; back?.(); back = null; back = loner(source, document.body.innerHTML, window)(); document.dispatchEvent(new Event('DOMContentLoaded')); window.dispatchEvent(new Event('load')) }
+function alone(source) { window.onload = null; back?.(); back = null; const off = writes(document, document.body); try { back = loner(source, document.body.innerHTML, window)() } finally { off() } document.dispatchEvent(new Event('DOMContentLoaded')); window.dispatchEvent(new Event('load')) }
 const moveLocks = (locked, ids) => locked.map(i => ids[i]).filter(i => i >= 0)
 // Ctrl or Cmd+Z on the page itself undoes the last edit; inside a text box it stays the box's own.
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z' && !/^(input|textarea)$/i.test(e.target.localName || '')) { e.preventDefault(); send({ type: 'undo' }) } })

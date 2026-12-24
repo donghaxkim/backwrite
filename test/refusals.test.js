@@ -65,7 +65,7 @@ refuses('limit: a floor', 'const s = 50;\nconst c = Math.max(0, s);\nconsole.log
 refuses('limit: a bar measured against the tallest', 'const data = [40, 100];\nconst max = Math.max(...data);\nconsole.log(data[1] / max);', 0, 1.5, { kind: 'limit', line: 2, text: 'Math.max(...data)', says: /moves along with it/ })
 refuses('number: text where a number goes', '\nconst s = 50;\nconsole.log("$" + s);', 0, '$lots', { kind: 'number', line: 2, text: '50', says: /needs a number/ })
 refuses('several parts at once', 'const n = 4, m = 5;\nconsole.log(n + " and " + m);', 0, '5 and 6', { kind: 'several', says: /one part at a time/ })
-refuses('no known cause: stay general', 'const n = 4;\nconsole.log(n * n);', 0, -6, { kind: 'none', says: /No single number or text/ })
+refuses('no known cause: stay general', 'const n = 4;\nconsole.log(n * n);', 0, -6, { kind: 'none', says: /no single number or text/ })
 refuses('a maximum that is not to blame is not blamed', 'const n = 4;\nconsole.log(Math.max(n * n, 2) + 0 * 1);', 0, NaN, { kind: 'number', says: /needs a number/ })
 refuses('a value we cannot place: stay general', 'const [{ length }] = [[1]];\nconsole.log(length);', 0, 4, { kind: 'unknown', says: /did not come from/ })
 

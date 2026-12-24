@@ -47,10 +47,10 @@ export function trackDates({ N, mk, op, u, deep, numeric, prim: plainly, def, sp
   }
   /** The traced time of a date. Nothing if we never had one, or something else has moved the date since. */
   const timeOf = d => { const n = times.get(d); return n && Object.is(n.v, time.call(d)) ? n : undefined }
-  function keep(d, n, from) {
+  function keep(d, n, from, set) {
     any = true
     const c = from.map(current).find(Boolean)
-    if (c) n = now(time.call(d), c)
+    if (c) { const moved = set || c.moved || !from.includes(c); n = now(time.call(d), c); if (moved) n.moved = true }
     if (n instanceof N && Object.is(n.v, time.call(d))) times.set(d, n); else times.delete(d)
     return d
   }
@@ -77,7 +77,7 @@ export function trackDates({ N, mk, op, u, deep, numeric, prim: plainly, def, sp
   def(P, names(/^set/).join(' '), (self, a, s, f, k) => {
     if (!isDate(self)) return f.apply(self, a.map(x => deep(x)))
     const was = timeOf(self), v = time.call(self), p = a.map(numeric), r = f.apply(self, p.map(u))
-    keep(self, k === 'setTime' ? op('Date.at', p[0]) : op('Date.' + k, was ?? v, ...p), k === 'setTime' ? p : [was, ...p])
+    keep(self, k === 'setTime' ? op('Date.at', p[0]) : op('Date.' + k, was ?? v, ...p), k === 'setTime' ? p : [was, ...p], k !== 'setTime')
     return timeOf(self) ?? r
   })
   def(D, 'parse', (self, a, s, f) => a[0] instanceof N && typeof a[0].v === 'string' ? op('Date.parse', a[0]) : f.apply(self, a.map(x => deep(x))))
@@ -88,6 +88,8 @@ export function trackDates({ N, mk, op, u, deep, numeric, prim: plainly, def, sp
 
   return {
     timeOf, reads, any: () => any,
+    /** A date made by a class of the program's own, from what it gave to super(...). */
+    built(x, a) { if (isDate(x) && !times.has(x)) { const n = a.length ? timeOf(this.make(a)) : now(time.call(x)); if (n && Object.is(n.v, time.call(x))) { any = true; times.set(x, n) } } return x },
     make(a) {
       if (!a.length) return (t => keep(new D(t), now(t), []))(clock())
       if (a.length > 1) { const p = a.slice(0, 7).map(numeric); return keep(new D(...p.map(u)), op('Date.local', ...p), p) }

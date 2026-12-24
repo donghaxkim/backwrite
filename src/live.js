@@ -8,6 +8,7 @@ import { rough, spread } from './choose.js'
 import { selection } from './select.js'
 import { REACHED, savedData } from './saved.js'
 import { SAYS } from './later.js'
+import { writes } from './writing.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
 const MEASURES = /getBoundingClientRect|getComputedStyle|(client|offset|scroll)(Width|Height|Left|Top)|innerWidth|innerHeight|getBBox|measureText/
@@ -37,7 +38,7 @@ export function live(source, opts = {}) {
   const first = root.innerHTML, headCount = doc.head.childNodes.length, bodyAttrs = [...doc.body.attributes].map(a => [a.name, a.value])
   const saved = savedData(win)
   let was = null
-  let lastHover = null, program = null, drag = null, offer = null, box, input = null, dead = false, busy = null
+  let lastHover = null, program = null, drag = null, offer = null, refused = null, box, input = null, dead = false, busy = null
 
   const ids = d => Object.fromEntries([...d.querySelectorAll('[id]')].filter(e => /^[a-zA-Z_$][\w$]*$/.test(e.id)).map(e => [e.id, e]))
   const runOpts = {
@@ -57,13 +58,13 @@ export function live(source, opts = {}) {
       const d = doc.implementation.createHTMLDocument('')
       let r = d.body
       if (root !== doc.body) { r = d.createElement(root.tagName); for (const a of root.attributes) r.setAttribute(a.name, a.value); d.body.append(r) }
-      r.innerHTML = first
+      r.innerHTML = first; writes(d, r)
       return { document: d, ...ids(d), ...saved.copies(empty), __html: () => r.innerHTML }
     },
   }
   /** Stop an edit that is still being checked: the page is about to be used for something else. */
   const giveUp = () => { if (busy) { busy.stopped = true; busy.now?.dispose(); busy = null } }
-  const start = src => { giveUp(); program?.dispose(); program = (opts.run || run)(src, runOpts); offer = null; hide(); return program }
+  const start = src => { giveUp(); program?.dispose(); program = (opts.run || run)(src, runOpts); offer = refused = null; hide(); return program }
 
   // ---- finding what is under the pointer ----
   const outs = () => [...program.outputs.values()].filter(o => o.el && o.node && o.el.isConnected)
@@ -199,9 +200,11 @@ export function live(source, opts = {}) {
 
   // ---- results ----
   const range = lit => ({ start: lit.start, end: lit.end, label: lit.label })
-  const brief = (c, src = program.source) => ({ label: c.label, before: c.before, after: c.text ?? c.after, from: c.from, to: c.to, line: src.slice(0, c.start).split('\n').length })
+  const brief = (c, src = program.source) => ({ label: c.label, before: c.before, after: c.text ?? c.after, from: c.from, to: c.to, line: src.slice(0, c.start).split('\n').length, ...(c.reads !== undefined && { reads: c.reads }) })
   function finish(r, info) {
     if (r.program) program = r.program
+    // What a refusal offers instead stays open until something else is done.
+    refused = !r.ok && !r.ask && r.choices?.length ? info : null
     hide(); lastHover = null
     picker?.refresh()
     opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, where: r.where, kind: r.kind, source: program.source, changes: r.change ? [r.change, ...(r.change.more || [])] : [], choices: (r.choices || []).map(c => brief(c)), chosen: r.chosen, close: r.close, also: (r.also || []).length, moved: !!r.moved, settled: r.settled, commit: true, ...info })
@@ -209,7 +212,7 @@ export function live(source, opts = {}) {
   }
   function edit(key, value, o) {
     if (busy) { const mine = busy; return mine.done.then(() => mine.stopped ? null : edit(key, value, o)) }
-    hide(); offer = null; const from = program.source
+    hide(); offer = refused = null; const from = program.source
     if (!program.find(key)) { const el = o?.el, now = el && outs().find(q => q.el === el && q.kind === 'text'); if (!now && program.late) return later(key, value, o, from); if (!now) return finish({ ok: false, kind: 'moving', reason: 'This keeps changing on its own, so there is no settled value to edit.', source: from, program }, { key, value, from }); key = now.key }
     if (program.late) return later(key, value, o, from)
     return finish(program.edit(key, value, o), { key, value, from }) }
@@ -401,6 +404,7 @@ export function live(source, opts = {}) {
     else tell(offer.sides.map(s => (s.c || s.h).lit), { commit: true, from: offer.base.source, choices, chosen: -1, stuck: offer.stuck, ...(offer.stuck && offer.why) })
   }
   function dropped(why) {
+    refused = null
     const max = drag.goals.length > 1 ? 2 : 3
     const sides = drag.goals.map(g => { const list = rivals(g, drag, max); return { ...g, list, c: list[0] } })
     offer = { base: drag.base, sides, stuck: !!drag.stuck, why, ask: opts.choose === 'ask' ? sides.filter(s => s.list.length > 1) : [] }
@@ -452,7 +456,7 @@ export function live(source, opts = {}) {
       // It can be pulled one way, but this was the other way.
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y
       const side = Math.abs(dx) > Math.abs(dy)
-      if (!drag.shape.g[side ? 'x' : 'y']) explain(whyStill(stuckAt(drag.shape.el, drag.x, drag.y) || [], dx, dy) || { kind: 'none', reason: side ? 'No number in this code moves it sideways. Try pulling it up or down.' : 'No number in this code moves it up or down. Try pulling it sideways.' })
+      if (!drag.shape.g[side ? 'x' : 'y']) explain(whyStill(stuckAt(drag.shape.el, drag.x, drag.y) || [], dx, dy) || { kind: 'none', reason: side ? 'Backwrite found no number in this code that moves it sideways. Try pulling it up or down.' : 'Backwrite found no number in this code that moves it up or down. Try pulling it sideways.' })
     }
     const text = !drag.on && e.type === 'pointerup' && drag.text
     drag = null
@@ -488,7 +492,7 @@ export function live(source, opts = {}) {
   return {
     get program() { return program }, get source() { return program.source },
     set(src) { picker.clear(); start(src); return program },
-    edit, pick: i => { if (!busy) pick(i) }, select: picker.select, selectNext: picker.next, remove: () => { offer = null; return picker.remove() }, duplicate: () => { offer = null; return picker.duplicate() },
+    edit, pick: i => { if (busy) return; if (refused) return edit(refused.key, refused.value, { pick: i }); pick(i) }, select: picker.select, selectNext: picker.next, remove: () => { offer = null; return picker.remove() }, duplicate: () => { offer = null; return picker.duplicate() },
     destroy() { dead = true; giveUp(); picker.destroy(); program.dispose(); for (const [k, f] of on) doc.removeEventListener(k, f, { capture: true }); doc.documentElement.removeEventListener('pointerleave', leave); box?.remove(); input?.remove() },
   }
 }

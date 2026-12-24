@@ -23,7 +23,7 @@ if (mode === 'check') {
         e.result = after.error || !there ? 'WRONG' : 'RIGHT'; if (e.result === 'WRONG') e.shows = after.error || String(v)
         e.change = [r.change, ...(r.change.more || [])].map(c => `${c.label}: ${c.before.slice(0, 80)} -> ${c.after.slice(0, 80)}`); e.role = r.choices?.[r.chosen]?.role; e.also = r.also?.length
         const ln = r.source.slice(0, r.change.start).split('\n').length; e.line = r.source.split('\n')[ln - 1].trim().slice(0, 160)
-      } else { e.result = 'REFUSED'; e.reason = r.kind; e.said = r.reason }
+      } else { e.result = 'REFUSED'; e.reason = r.kind; e.said = r.reason; if (r.choices?.length) e.offers = r.choices.map(c => c.reads ?? `${c.lit.raw.slice(0, 40)} -> ${c.text.slice(0, 40)}`) }
       q.dispose()
     } catch (x) { e.result = 'CRASH'; e.said = String(x.stack).split('\n').slice(0, 4).join(' ').slice(0, 500) }
     say({ edit: e })

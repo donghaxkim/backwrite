@@ -93,7 +93,7 @@ export function guesses(n, text) {
 
 /** `c` is what the runtime shares: how to call things, and what is written on the page. */
 export function createEdge(c) {
-  const { G, def, special, invoke, text, truthy, ours, mine, record, attr, written, outputs, blind, owner, html } = c
+  const { G, def, special, invoke, text, truthy, ours, mine, record, attr, written, outputs, blind, owner, html, front } = c
   const plain = x => typeof x === 'function' ? x : deep(x)
   const same = (a, b) => Object.is(a, b) || typeof a === 'object' && a && JSON.stringify(a) === JSON.stringify(b)
   const has = n => n instanceof N
@@ -225,8 +225,10 @@ export function createEdge(c) {
   def(AP, 'toLocaleString', (self, a, s, f) => Array.isArray(self) && !shy.has(self) ? local(f.apply(plain(self), a.map(plain)), self, a.map(plain)) : f.apply(u(self), a.map(plain)))
   /** The items as the language writes them, with a comma in between. */
   function local(r, list, a) {
-    if (!list.some(has) || list.some(x => !isPrim(x) && !has(x))) return r
-    const out = cat(list.flatMap((x, i) => [i ? ',' : '', x == null ? '' : !has(x) ? x.toLocaleString(...a) : typeof x.v === 'string' ? x : make('fmt', x.v.toLocaleString(...a), { num: x, f: y => y.toLocaleString(...a) })]))
+    // A date says the same each time it is asked. Anything else the program made might not.
+    const day = x => x instanceof Date && !shy.has(x) && x.toLocaleString === Date.prototype.toLocaleString
+    if (!list.some(x => has(x) || day(x)) || list.some(x => !isPrim(x) && !has(x) && !day(x))) return r
+    const out = cat(list.flatMap((x, i) => [i ? ',' : '', x == null ? '' : day(x) ? invoke(x.toLocaleString, x, a) : !has(x) ? x.toLocaleString(...a) : typeof x.v === 'string' ? x : make('fmt', x.v.toLocaleString(...a), { num: x, f: y => y.toLocaleString(...a) })]))
     return out.v === r ? out : r
   }
   byteMethods({ G, def, plain, bytes: store, put, at, invoke, letter: n => letterOf(n) || make('fn', String.fromCharCode(n.v), { args: [n], f: v => attempt(() => String.fromCodePoint(v)), back: t => t.length === 1 ? t.codePointAt(0) : undefined }), code: letterCode, op, cat })
@@ -236,6 +238,36 @@ export function createEdge(c) {
     if (!list) return Reflect.apply(f, self, a.map(plain))
     return bytes(self, [typeof a[1] === 'function' && k === 'from' ? list.map((x, i) => invoke(a[1], u(a[2]), [x, i])) : list])
   })
+
+  // ---- a Buffer in Node: bytes made from a text, and turned into a text again ----
+  if (typeof G.Buffer?.from === 'function') {
+    const B = G.Buffer, told = new WeakMap(), whole = f => Object.is(f, undefined) || typeof f === 'string'
+    def(B, 'from', (self, a, s, f) => {
+      const p = a.map(plain), r = f.apply(self, p)
+      if (has(a[0]) && typeof p[0] === 'string' && whole(p[1]) && r.length <= 1e5) told.set(r, { n: a[0], code: p[1], was: r.toString('latin1') })
+      return r
+    })
+    def(B.prototype, 'toString', (self, a, s, f) => {
+      const p = a.map(plain), r = f.apply(self, p), m = told.get(self)
+      // Written to since, or only a part was asked for: then it is no longer that text.
+      if (!m || p.length > 1 || !whole(p[0]) || f.call(self, 'latin1') !== m.was) return r
+      return r === m.n.v ? m.n : make('fn', r, { args: [m.n], f: t => attempt(() => f.call(B.from(t, m.code), p[0])), back: t => B.from(t, p[0]).toString(m.code) })
+    })
+  }
+
+  // ---- text cut up by the rules of a language ----
+  const cutUp = new WeakMap(), SG = Intl.Segmenter?.prototype
+  if (SG) {
+    const some = new Intl.Segmenter().segment('a'), P = Object.getPrototypeOf(some), step = P[Symbol.iterator]
+    const traced = (n, d) => d && n.v.startsWith(d.segment, d.index) ? { ...d, segment: slice(n, d.index, d.index + d.segment.length), input: n } : d
+    def(SG, 'segment', (self, a, s, f) => { const t = text(a[0]), r = f.call(self, u(t)); if (has(t)) cutUp.set(r, t); return r })
+    def(P, 'containing', (self, a, s, f) => { const r = f.apply(self, a.map(u)), n = cutUp.get(self); return n ? traced(n, r) : r })
+    special.set(step, self => {
+      const r = step.call(self), next = r.next, n = cutUp.get(self)
+      if (n) Object.defineProperty(r, 'next', { configurable: true, writable: true, value() { const x = next.call(this); return x.done ? x : { value: traced(n, x.value), done: false } } })
+      return r
+    })
+  }
 
   // ---- made once from plain data, and never changed ----
   // A pattern, a locale, a formatter: what it says about itself is worked out from what it was made of.
@@ -357,7 +389,7 @@ export function createEdge(c) {
       }
     } })
   }
-  function hide(p, target) { anyShy = true; shy.add(p); if (typeof target === 'function') mine.set(p, true); return p }
+  function hide(p, target) { anyShy = true; shy.add(p); front(p, target); if (typeof target === 'function') mine.set(p, true); return p }
   function proxy(target, handler) { return isPrim(target) || isPrim(handler) ? new Proxy(u(target), u(handler)) : hide(new Proxy(target, guard(target, handler)), target) }
   def(Proxy, 'revocable', (self, [target, handler], s, f) => { if (isPrim(target) || isPrim(handler)) return f.call(self, target, handler); const r = f.call(self, target, guard(target, handler)); hide(r.proxy, target); return r })
   /** Is this a proxy, or does it inherit from one? */
@@ -422,7 +454,7 @@ export function createEdge(c) {
     else if (ArrayBuffer.isView(o)) { if (typeof k === 'number' || /^\d+$/.test(String(k))) put(o, +k, v) }
     else if (has(v) && typeof k === 'string' && !forgets(o)) keep(o, [v], k)
   }
-  const it = x => isPrim(x) ? x : boxed && boxes.has(x) ? boxes.get(x) : made.has(x) && kinds.get(G.URLSearchParams) === made.get(x).kind ? pairs(x) : shadow.has(x) ? walk(x) : x
+  const it = x => isPrim(x) ? x : boxed && boxes.has(x) ? boxes.get(x) : made.has(x) && kinds.get(G.URLSearchParams) === made.get(x).kind ? pairs(x) : shadow.has(x) ? walk(x) : cutUp.has(x) ? invoke(x[Symbol.iterator], x, []) : x
 
   // ---- tagged templates ----
   const pieces = new Map()

@@ -17,7 +17,7 @@ function edits(name, src, ...tries) {
     }
   })
 }
-const none = /No single number or text/, log = xs => xs.map(x => `console.log(${x});`).join('\n')
+const none = /no single number or text/, log = xs => xs.map(x => `console.log(${x});`).join('\n')
 
 // ---- BigInt ----
 edits('big numbers are exact', 'const a = 9007199254740993n, b = 10n;\n' + log(['a', 'a * b', 'a + b', 'a - b', 'a / b', 'a % b', '-a', 'b ** 20n', '`${a}!`']),

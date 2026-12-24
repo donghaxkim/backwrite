@@ -10,6 +10,7 @@
 // 2. Saying why not. What the changed program really showed is the reason, so that is what gets said.
 import { flat, N } from './runtime.js'
 import { allLits, diff, kids, leaves, moves } from './solve.js'
+import { along, uses } from './offers.js'
 
 const LETTER = /\p{L}/u
 const texts = lits => lits.filter(l => typeof l.value === 'string' && l.kind !== 'key' && l.value.length <= 5000)
@@ -105,6 +106,33 @@ export function letters(lits, old, text) {
   return out
 }
 
+/**
+ * Texts in the code that the program itself reads as a number, sign by sign, such as "1011" or "+-0++0+". What each place
+ * is worth is learned by running the program with one sign changed. Only when every place is worth the same number of times
+ * more than the last is it a numeral at all, and not a list of votes or a check digit. Yields a text to run and is given the
+ * number shown; returns the new text, or null.
+ */
+export const numerals = lits => texts(lits).filter(l => /^[-+\d]{3,16}$/.test(l.value) && signs(l.value).length < 5 && signs(l.value).length > 1 && l.value.length * (signs(l.value).length - 1) <= 32)
+const signs = v => [...new Set(/^[01]+$/.test(v) ? '01' : v)]
+export function* numeral(v, now, want) {
+  const all = signs(v), worth = [...v].map(() => []), groups = new Map()
+  for (let i = v.length - 1; i >= 0; i--) for (const s of all) if (s !== v[i]) {
+    const got = (yield v.slice(0, i) + s + v.slice(i + 1)) - now; if (!Number.isFinite(got) || !got) return null
+    worth[i].push([s, got]); const k = v[i] + s; if (!groups.has(k)) groups.set(k, []); groups.get(k).push([i, Math.abs(got)])
+  }
+  let base = 0
+  for (const g of groups.values()) for (let j = 1; j < g.length; j++) { const r = (g[j][1] / g[j - 1][1]) ** (1 / (g[j - 1][0] - g[j][0])); if (!(r >= 1.99 || r <= 0.51) || base && Math.abs(r - base) > 1e-6 * r) return null; base = r }
+  if (!base) return null
+  let ways = new Map([[0, ['', 0]]])
+  for (const [i, c] of [...v].entries()) {
+    const next = new Map(), put = (sum, text, n) => { const old = next.get(sum); if (!old || old[1] > n) next.set(sum, [text, n]) }
+    for (const [sum, [text, n]] of ways) { put(sum, text + c, n); for (const [s, w] of worth[i]) put(sum + w, text + s, n + 1) }
+    if (next.size > 2e4) return null
+    ways = next
+  }
+  return ways.get(want - now)?.[0] ?? null
+}
+
 /** Did the other outputs survive? The same ones are there, and none of them turned into nothing. */
 export const intact = (before, after) => before.size === after.size && [...before].every(([k, v]) => after.has(k) && !(/\b(undefined|NaN)\b/.test(after.get(k)) && !/\b(undefined|NaN)\b/.test(v)))
 
@@ -133,7 +161,7 @@ function filled(root, d) {
  */
 export function whyNot(root, old, asked, tried, name) {
   const num = typeof old === 'number', text = String(asked), was = String(old)
-  const to = c => c.kind === 'number' ? String(c.to) : `“${around(c.to, c.from)}”`, change = c => `Changing ${name(c.lit)} to ${to(c)}`
+  const to = c => c.kind === 'number' ? String(c.to) : `“${around(c.to, c.from)}”`, change = c => `Changing ${c.inText ? `the ${c.from} in ` : ''}${name(c.lit)} to ${to(c)}`
   const ran = tried.filter(t => t.says !== undefined)
   if (!ran.length) {
     const t = tried.find(t => t.error) || tried[0]; if (!t) return null
@@ -152,8 +180,8 @@ export function whyNot(root, old, asked, tried, name) {
   if (t.count) return `${change(t.c)} also changes how many things are shown.${rounds(t)}`
   const pad = root && filled(root, diff(was, text)), bare = s => s.split(pad.fill[0]).join('')
   if (pad && bare(says) === bare(text)) return `The code fills this up to a fixed width${pad.whole ? '' : ` of ${pad.width}`}, so with ${name(t.c.lit)} at ${to(t.c)} it reads “${around(says, text)}”. Type it that way, with the filling.`
-  const uses = !root ? 0 : flat(root).filter(p => allLits(p).has(t.c.lit.id)).length
-  return `${change(t.c)} ${uses > 1 ? `changes more than that, because it is used in ${uses} parts of this text` : 'cannot reach that'}: it would read “${around(says, text)}”.${rounds(t)}`
+  const more = along(was, text, says), n = root && more ? uses(root, p => allLits(p).has(t.c.lit.id)) : 0
+  return `${change(t.c)} ${n > 1 ? `changes more than that, because it is used in ${n} parts of this text` : more ? 'changes more than that' : 'cannot reach that'}: it would read “${around(says, text)}”.${rounds(t)}`
 }
 const rounds = t => t.turns ? ' The loops in the code would also run a different number of times.' : ''
 

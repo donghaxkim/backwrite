@@ -53,6 +53,19 @@ Options for both:
 | `locked: literal => boolean` | Numbers and text that must not change |
 | `maxLoops` | Stop runaway loops (default 20,000,000; a run is also stopped after about 4.5 seconds of work) |
 
+### When something close by can be done
+
+Some edits are refused although a slightly different one would work. If one word in the code is shown twice and only one copy was retyped, both have to change. If the day of a date was retyped, its weekday follows. Then the refusal has `choices`, and `reads` says what the whole output would become:
+
+```js
+const p = run(`const city = "Oslo"; console.log(city + " to " + city)`);
+const r = p.edit(0, "Bergen to Oslo");               // r.ok is false
+r.choices[0].reads                                   // "Bergen to Bergen"
+r.program.edit(0, "Bergen to Oslo", { pick: 0 });    // does exactly that, or nothing
+```
+
+A choice without `reads` does what was typed, but by changing a number in a formula, which is never done unasked. On a page, call `pick(i)` on what `live` returned.
+
 ### When an edit can't be done
 
 The reason names the cause and its line, such as "This is a count of `list` (line 3). It changes when there are more or fewer of them."
@@ -113,6 +126,7 @@ It works on lists written as `[...]` and on the lines of a text table. It refuse
 - Plain scripts only. No `import`, TypeScript or frameworks. React support is an experiment (`src/react.js`).
 - It changes one number or piece of text at a time (a name used in several places changes in all of them), or removes or duplicates one row of a list. It adds no other code.
 - Output that arrives later, from a promise or a timer, can be edited but not dragged. Use `editLater` instead of `edit` for it. Waiting on a real network is not supported.
+- What a program writes with `document.write` while it starts is put at the end of the page, as if its script stood there. Scripts written that way are not run.
 - `eval`, binary readers such as `DataView`, and a function that calls itself more than about 3,000 deep are not followed.
 - Programs heavy on JSON or dates run several times slower while Backwrite watches them.
 - Selecting a row in a very long list can be slow: about 2 seconds for 1,000 bars scaled to the tallest one.

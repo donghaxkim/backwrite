@@ -194,7 +194,7 @@ test('drag: a shape that cannot keep up is put back', async () => {
   await own(src); await drag('.bar', 60, 0, [0.9, 0.5]); await p.waitForTimeout(300); assert.equal(await code(), src); assert.match(await said(), /would not let this shape follow|cannot move it there/)
 })
 test('drag: pulling the way nothing can move says so', async () => {
-  await own('document.body.innerHTML = [90].map(n => `<div class="bar" style="background:teal;height:${n}px"></div>`).join("");'); await drag('.bar', 30, 0, [0.8, 0.5]); assert.match(await said(), /No number in this code moves it sideways/)
+  await own('document.body.innerHTML = [90].map(n => `<div class="bar" style="background:teal;height:${n}px"></div>`).join("");'); await drag('.bar', 30, 0, [0.8, 0.5]); assert.match(await said(), /Backwrite found no number in this code that moves it sideways/)
 })
 test('drag: the end of a line follows the pointer, and a tick on a dial does not swing away', async () => {
   await own('document.body.innerHTML = `<svg width="300" height="200"><line x1="40" y1="100" x2="${200}" y2="100" stroke="black" stroke-width="12"/></svg>`;'); const r = await drag('line', 40, 0, [0.9, 0.5])

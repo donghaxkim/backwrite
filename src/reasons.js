@@ -25,6 +25,11 @@ export function readNote(v, name, r, at) {
   const note = (kind, say) => ({ kind, at, say })
   if (typeof v === 'symbol') return name === 'description' && SYMBOLS.has(v) ? note('fixed') : null
   if (v === Number && typeof r === 'number') return note('fixed')
+  if (typeof v === 'function' && Object.prototype.hasOwnProperty.call(v, name) && (name === 'name' && typeof r === 'string' || name === 'length' && typeof r === 'number')) {
+    const own = !/\[native code\]/.test(Function.prototype.toString.call(v))
+    return name === 'name' ? note('name', (code, on) => own ? `This is the name of a function or class, read by ${code}${on}. Backwrite doesn't rename those.` : `This is the name of something built into JavaScript, read by ${code}${on}.`)
+      : note('count', (code, on) => `This is how many arguments a function asks for, read by ${code}${on}.`)
+  }
   if (v === null || typeof v !== 'object') return null
   if (v instanceof RegExp) return name === 'lastIndex' ? note('lost', (code, on, is) => `${is} ${code}${on}: the place where the pattern goes on searching. JavaScript moves it after each match.`)
     : name === 'source' || name === 'flags' ? note('fixed', (code, on) => `This is part of a search pattern, read by ${code}${on}. Backwrite doesn't change patterns.`) : null

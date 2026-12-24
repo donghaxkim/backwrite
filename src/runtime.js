@@ -9,6 +9,7 @@ import { bigOp, bigOps, isBig } from './bigint.js'
 import { letterCode } from './letters.js'
 import { borrow } from './inline.js'
 import { LOST, TURNS, begin, count, trail, watch } from './budget.js'
+import { writer } from './writing.js'
 import { cutOf, note, rejoined, shownText, unpadded } from './whole.js'
 
 /** A traced value: `v` is the plain value; the rest says how it was made. `d` is how many steps lie under it at most (see budget.js). */
@@ -269,6 +270,12 @@ export function createRuntime(lits, opts = {}) {
   def(Object, Object.getOwnPropertyNames(Object).filter(k => typeof Object[k] === 'function').join(' '), plainArgs)
   def(Object.prototype, 'hasOwnProperty isPrototypeOf propertyIsEnumerable', plainArgs)
   def(Reflect, Reflect.ownKeys(Reflect).filter(k => typeof k === 'string').join(' '), (self, a, s, f, k) => f.apply(self, a.map((x, i) => k === 'set' && i === 2 || k === 'apply' ? x : x instanceof N ? x.v : x)))
+  // The same call as f.call(self, ...list). Anything the language would refuse is left to it, for its own error.
+  def(Reflect, 'apply', (self, a, s, f) => {
+    const l = a[2]; if (typeof a[0] !== 'function' || !isObj(l)) return f.apply(self, a.map(u))
+    const list = [], n = Math.min(Math.max(Math.trunc(Number(u(l.length))) || 0, 0), 2 ** 32); for (let i = 0; i < n; i++) list.push(l[i])
+    return invoke(a[0], a[1], list, s)
+  })
   def(WeakSet.prototype, 'add has delete', plainArgs)
   def(WeakMap.prototype, 'get has delete', plainArgs)
   def(Object, 'values entries fromEntries keys freeze create defineProperty groupBy isFrozen getPrototypeOf', (self, a, s, f) => f.apply(self, a.map((x, i) => cb(i ? x : u(x)))))
@@ -375,7 +382,7 @@ export function createRuntime(lits, opts = {}) {
     def(E, 'setAttributeNS', (self, a, s, f) => { f.call(self, u(a[0]), u(a[1]), u(a[2])); attr(self, String(u(a[1])), str(a[2]), s) })
     def(G.CSSStyleDeclaration.prototype, 'setProperty', (self, a, s, f) => { f.apply(self, a.map(u)); record(s, { kind: 'style', el: owner.get(self), name: String(u(a[0])) }, str(a[1])) })
   }
-  const edge = createEdge({ tells: !!opts.carries, G, def, special, invoke, text, truthy, ours, mine, record, written, outputs, blind, owner, html, get rt() { return rt } })
+  const edge = createEdge({ tells: !!opts.carries, G, def, special, invoke, text, truthy, ours, mine, record, written, outputs, blind, owner, html, front: names.front, get rt() { return rt } })
   function attr(el, name, node, site) {
     if (name === 'style' && carries(node)) { for (const d of styles(node.v)) record(site, { kind: 'style', el, name: d.name }, slice(node, d.s, d.e)) }
     else record(site, { kind: 'attr', el, name }, node)
@@ -387,6 +394,8 @@ export function createRuntime(lits, opts = {}) {
     const s = special.get(f)
     if (s) return s(self, a, site, f)
     if (takes.has(f)) return f.apply(self, a)
+    // ''.charAt.call(text, 3) is text.charAt(3).
+    if (self instanceof N && typeof self.v === 'string' && typeof f.name === 'string' && String.prototype[f.name] === f) return primitive(self, f.name, a, site)
     return edge.call(f, self, a)
   }
   /** The code that was called, as error messages write it: `a.b(...).c`. */
@@ -435,6 +444,7 @@ export function createRuntime(lits, opts = {}) {
           break
         case 'toUpperCase': case 'toLowerCase': { const r = v[k](); if (r.length === L) return mk('case', r, { src: n, f: x => x[k]() }); break }
         case 'toString': case 'valueOf': return o
+        case 'toLocaleString': if (v[k] === OP.toLocaleString) return o
       }
       if (a.some(x => x instanceof N) || o instanceof N || typeof a[1] === 'function' && (k === 'replace' || k === 'replaceAll')) switch (k) {
         case 'concat': return cat([o, ...a])
@@ -597,6 +607,8 @@ export function createRuntime(lits, opts = {}) {
         if (k === 'innerHTML') html(edge.inside(o), s, site)
         else if (k === 'style') attr(o, 'style', s, site)
         else if (k === 'textContent' || k === 'innerText' || k === 'data' || k === 'nodeValue') record(site, { kind: 'text', el: o }, s)
+        // <output>'s value is the text it shows.
+        else if (k === 'value' && o.localName === 'output') record(site, { kind: 'text', el: o }, s)
         else record(site, { kind: 'attr', el: o, name: String(k) }, s)
         if (s instanceof N && (k === 'innerHTML' || k === 'textContent')) last.set(o, { k, now: o[k], node: s })
       } else edge.set(o, k, v)
@@ -606,13 +618,14 @@ export function createRuntime(lits, opts = {}) {
     call: (f, a, s) => called() ? busy() : mine.get(f) === true ? Reflect.apply(f, undefined, a) : invoke(f, undefined, a, s),
     tag: (f, ids, raws, xs, s) => rt.call(f, [edge.strings(ids, raws), ...xs], s),
     tagm: (o, k, ids, raws, xs, s) => rt.callm(o, k, [edge.strings(ids, raws), ...xs], s),
-    built: (x, a) => a.names ? names.gave(x, a) : edge.built(noted(x, a), a),
+    built: (x, a) => a.names ? names.gave(x, a) : x instanceof Date ? dates.built(x, a) : edge.built(noted(x, a), a),
     sup: (f, self, a, s) => typeof f === 'function' && /^(toString|valueOf)$/.test(f.name) ? directly(f, self, a, s) : invoke(f, self, a, s),
     asked: () => { const d = direct; direct = false; return d },
     give: (d, x) => d ? x : u(x),
     /** What goes to a built-in parent class. It would take a traced value for an object. */
     base(P, a) {
       if (P === Map || P === Set) return names.bare(P, a)
+      if (P === Date && !a.length) return [today()]
       if (P === Array) return a.length === 1 && a[0] instanceof N && typeof a[0].v === 'number' ? [a[0].v] : a
       return P === Number || P === String || P === Boolean || P?.BYTES_PER_ELEMENT ? a.map(x => deep(x)) : a
     },
@@ -676,10 +689,30 @@ export function createRuntime(lits, opts = {}) {
   }
   /** Start-up handlers: the page has already loaded, so the browser will not call them. */
   function start(onload) {
+    wrote()
     ready.sort((a, b) => (a[0] !== 'DOMContentLoaded') - (b[0] !== 'DOMContentLoaded'))
     const E = G.Event || class { constructor(type) { this.type = type } }
     for (let i = 0; i < ready.length; i++) { const [type, f] = ready[i], e = new E(type); if (typeof f === 'function') f.call(G, e); else f?.handleEvent?.(e) }
     if (typeof onload === 'function') onload.call(G, new E('load'))
+  }
+
+  // ---- document.write, while the program starts (see writing.js) ----
+  const told = []; let pen = null
+  /** `holder` has the functions, `doc` is the document that is read, `root` is where it ends. */
+  function paper(holder, doc, root) {
+    const early = (self, f, a, go) => phase.done || self !== doc ? f.apply(self, a.map(x => u(text(x)))) : go()
+    def(holder, 'write writeln', (self, a, s, f, k) => early(self, f, a, () => {
+      const t = cat([...a.map(text), k === 'writeln' ? '\n' : '']); pen ||= writer(root); told.push([t, s]); pen.write(t.v)
+    }))
+    def(holder, 'open close', (self, a, s, f, k) => a.length > 2 ? f.apply(self, a.map(u)) : early(self, f, a, () => k === 'open' ? self : undefined))
+  }
+  if (G.Document && G.document?.body) paper(G.Document.prototype, G.document, opts.root || G.document.body)
+  /** Once all is written: which text led to which part of the page. */
+  function wrote() {
+    if (!told.length) return
+    const ends = []; let at = 0; for (const [t, s] of told) ends.push([at += t.v.length, s])
+    html(pen.nodes(), cat(told.map(([t]) => t)), i => (ends.find(([e]) => i < e) || ends[ends.length - 1])[1], pen.made)
+    told.length = 0
   }
 
   /** What the browser shows for "&amp;" and the like, asked in a document of its own. */
@@ -687,7 +720,7 @@ export function createRuntime(lits, opts = {}) {
   const decode = c => { if (!codes.has(c)) { inert ||= G.document.implementation.createHTMLDocument('').createElement('textarea'); inert.innerHTML = c; codes.set(c, inert.value) } return codes.get(c) }
 
   /** Match the pieces of an HTML string to the page nodes the browser made from it. */
-  function html(roots, s, site) {
+  function html(roots, s, site, real = x => x) {
     if (!carries(s)) return
     const toks = tokenize(s.v)
     let at = 0
@@ -700,11 +733,14 @@ export function createRuntime(lits, opts = {}) {
       while (i < toks.length && !(text ? toks[i].text && says(toks[i]) : toks[i].tag === x.localName.toLowerCase())) i++
       if (i === toks.length) continue
       at = i + 1
-      if (text) record(site, { kind: 'text', el: x }, said)
-      else for (const a of toks[i].attrs) attr(x, a.name, slice(s, a.s, a.e), site)
+      // The program has had its hands on this one since: what it did there is what shows.
+      const el = real(x), from = typeof site === 'function' ? site(text ? toks[i].s : toks[i].at) : site
+      if (!el || el !== x && written.has(el)) continue
+      if (text) record(from, { kind: 'text', el }, said)
+      else for (const a of toks[i].attrs) attr(el, a.name, slice(s, a.s, a.e), from)
     }
   }
-  return { rt, start, phase, outputs, blind, ours, mine, special, record, timeOf: dates.timeOf, dispose: () => { while (cleanup.length) cleanup.pop()() } }
+  return { rt, start, page: doc => { if (doc?.write?.root) paper(doc, doc, doc.write.root) }, phase, outputs, blind, ours, mine, special, record, timeOf: dates.timeOf, dispose: () => { while (cleanup.length) cleanup.pop()() } }
 }
 
 const styles = text => { const out = [], re = /([\w-]+)\s*:\s*([^;]*?)\s*(?:;|$)/g; let m; while ((m = re.exec(text)) && m[0]) { const s = m.index + m[0].indexOf(m[2], m[1].length + 1); out.push({ name: m[1].toLowerCase(), s, e: s + m[2].length }) } return out }
@@ -719,7 +755,7 @@ function tokenize(h) {
     const attrs = [], base = m.index + 1 + m[1].length, re = /([^\s=\/"'>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g
     let a
     while ((a = re.exec(m[2]))) { const v = a[2] ?? a[3] ?? a[4], q = a[4] === undefined ? 1 : 0, e = base + re.lastIndex - q; attrs.push({ name: a[1].toLowerCase() === 'viewbox' ? 'viewBox' : a[1], s: e - v.length, e }) }
-    out.push({ tag: m[1].toLowerCase(), attrs })
+    out.push({ tag: m[1].toLowerCase(), at: m.index, attrs })
   }
   text(at, h.length)
   return out

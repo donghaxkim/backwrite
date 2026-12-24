@@ -102,6 +102,8 @@ export function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, f
     for (let p = o; p; p = Object.getPrototypeOf(p)) { const d = Object.getOwnPropertyDescriptor(p, k); if (d) return !!d.get && isNative(d.get) }
     return false
   }
+  /** Its text as JSON: the names in it were put there by that call. */
+  const named = (r, at) => { if (r instanceof N) for (const p of flat(r)) if (p.t === 'k') p.json = at; return r }
   const during = (at, go) => { const old = cur; cur = at; try { return go() } finally { cur = old } }
 
   const lostAt = at => at.say ? at : { kind: 'lost', at }
@@ -145,9 +147,12 @@ export function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, f
         if (typeof g === 'function' && !isNative(g)) { const own = function (...x) { if (typeof x[1] === 'number') x[1] = origin(x[1], { kind: 'count', nth: u(k), at: sites[s] }); return rt.sup(g, this, x) }; mine.set(own, true); a = f === Array.from ? [a[0], own, ...a.slice(2)] : [own, ...a.slice(1)] }
         const r = base.callm(o, k, a, s)
         if (r instanceof N && r.t === 'op' && (f === Math.max || f === Math.min)) { r.at = sites[s]; return r }
+        if (f === JSON.stringify && r instanceof N) return named(r, sites[s])
         return called(r, f, o, a, sites[s])
       })
     },
+    // A class of the program's own that extends Date.
+    built(x, a) { const r = base.built(x, a), n = r instanceof Date && timeOf(r); if (n) { if (n.now) { n.t = 'origin'; n.o ??= { kind: 'date', now: true, at: cur } } else n.at ??= cur; if (cur) dates.set(r, n.o || { kind: 'date', at: cur }) } return r },
     new(C, a, s, m) {
       const x = during(mark(m), () => base.new(C, a, s))
       if (x instanceof Error) thrown.add(x)
@@ -203,7 +208,7 @@ function sayOrigin(source, o, direct) {
   const w = o.at && place(source, o.at), code = w && snippet(w.text), on = w ? ` (line ${w.line})` : ''
   const is = direct ? 'This is' : 'This is worked out from'
   let reason
-  if (o.far) return { kind: 'lost', reason: `${is} so many steps, each using the last one again, that no single number leads to it.`.replace('This is so', 'This took so') }
+  if (o.far) return { kind: 'lost', reason: `${is} so many steps, each using the last one again, that Backwrite can't follow them back to a number in your code.`.replace('This is so', 'This took so') }
   if (!w) return null
   if (o.say) { const reason = o.say(code, on, is, ([a, b]) => snippet(source.slice(a, b))); return { kind: o.kind, reason, where: w } }
   switch (o.kind) {
@@ -217,11 +222,11 @@ function sayOrigin(source, o, direct) {
         : `${is} a count of ${of}${on}. It changes when there are more or fewer of them.`
       break
     }
-    case 'comparison': reason = `${is} the yes/no answer to ${code}${on}, so there is no single number to change.`; break
+    case 'comparison': reason = `${is} the yes/no answer to ${code}${on}, so what can change is what goes into it.`; break
     case 'branch': reason = `This shows because ${code}${on} was ${o.was ? 'true' : 'false'}. Change what goes into that check instead.`; break
     case 'fixed': reason = /^(true|false)$/.test(w.text) ? `${is} the word ${code}${on}. Backwrite changes numbers and text, not true or false.` : `${is} ${code}${on}, which is always the same.`; break
-    case 'date': reason = o.now ? `This comes from the current date and time, ${code}${on}, not from a number in your code.` : direct ? `This is a whole date, ${code}${on}. Backwrite can change it once it is shown as text, such as with toDateString().` : `This comes from a date, ${code}${on}, and Backwrite can't find what in your code set it.`; break
-    case 'random': reason = `This comes from a random number, ${code}${on}, so there is nothing in your code to change.`; break
+    case 'date': reason = o.moved ? `This date starts as the current date and time, ${code}${on}, and the code then changes it. Backwrite can't work backwards through that.` : o.now ? `This comes from the current date and time, ${code}${on}, not from a number in your code.` : direct ? `This is a whole date, ${code}${on}. Backwrite can change it once it is shown as text, such as with toDateString().` : `This comes from a date, ${code}${on}, and Backwrite can't find what in your code set it.`; break
+    case 'random': reason = `This comes from a random number, ${code}${on}, so it is not written in your code.`; break
     case 'name': reason = `This is a name inside an object, read by ${code}${on}. Backwrite can't tell where that name was written.`; break
     case 'outside': reason = `This comes from ${code}${on}, which gets it from outside your code.`; break
     case 'lost': reason = o.via ? `This comes out of ${code}${on}, which is a ${o.via === 'set' ? 'Set' : 'Map'}. Backwrite can't work backwards through ${o.via === 'set' ? 'a Set' : 'the keys of a Map'}.` : `This comes out of ${code}${on}. Backwrite can't work backwards through that.`; break
@@ -237,12 +242,12 @@ function sayOrigin(source, o, direct) {
 export function why(source, node, value, { lits, locked, goal, only, dates, raw, fake }) {
   if (!(node instanceof N)) return raw instanceof Date && dates.has(raw) ? sayOrigin(source, dates.get(raw), true) : null
   const now = clocked(node) && find(node, x => x.o?.now)[0]
-  if (now) return sayOrigin(source, now.o)
+  if (now) return sayOrigin(source, { ...now.o, moved: now.moved })
   const day = value !== undefined && !goal && dateWhy(node, typeof node.v === 'number' ? typeof value === 'number' ? value : human(value) : String(value))
-  if (day) { const w = place(source, day.at); return { kind: 'date', reason: `This comes from a date, ${snippet(w.text)} (line ${w.line}). ${day.reason}`, where: w } }
+  if (day) { const w = place(source, day.at); return { kind: 'date', reason: `This comes from a date, ${snippet(w.text)} (line ${w.line}). ${day.reason}`, where: w, ...(day.reads !== undefined && { reads: day.reads }) } }
   // Every piece of the text that was changed comes from the clock, such as months[now.getMonth()] + now.getFullYear().
   const clock = value === undefined || goal ? [] : touched(node, String(value)).map(p => find(p, x => x.o?.now)[0] || !(typeof p.v === 'string' && (!/\p{L}/u.test(p.v) || String(value).includes(p.v))) && null).filter(x => x !== false)
-  if (clock.length && clock.every(Boolean)) return sayOrigin(source, clock[0].o)
+  if (clock.length && clock.every(Boolean)) return sayOrigin(source, { ...clock[0].o, moved: clock[0].moved })
   let parts = [node], wanted = [value]
   if (typeof node.v === 'string' && value !== undefined && !goal) {
     const text = String(value), d = diff(node.v, text), all = flat(node)
@@ -257,14 +262,15 @@ export function why(source, node, value, { lits, locked, goal, only, dates, raw,
     if (!parts.length && all.length > 1) return { kind: 'several', reason: `That changes more than one part of this at once${both(source, all, d, lits)}. Try changing one part at a time.` }
   } else if (typeof node.v === 'string' && !goal) parts = flat(node)
 
+  const key = value !== undefined && !goal && jsonName(source, node, String(value)); if (key) return key
   for (const p of parts) {
-    if (allLits(p).size) { const r = fake && sayMissing(source, p); if (r) return r; continue }
+    if (allLits(p).size) { const r = value !== undefined && !goal && leftOver(p) || fake && sayMissing(source, p, lits); if (r) return r; continue }
     const o = find(p, x => x.t === 'origin')[0]
     if (o) { const top = p.t === 'fmt' ? p.num : p; const r = sayOrigin(source, o.o, top === o); if (r) return r }
   }
   if (value === undefined && !goal) return null
   for (const [i, p] of parts.entries()) {
-    if (goal || !(typeof p.v === 'number' || p.t === 'fmt') || typeof wanted[i] === 'number' || !Number.isNaN(human(wanted[i]))) continue
+    if (goal || !(typeof p.v === 'number' || p.t === 'fmt') || typeof wanted[i] === 'number' || !Number.isNaN(human(wanted[i])) || p.t === 'fmt' && readBack(p.f, String(wanted[i]))) continue
     const from = [...allLits(p)].map(i => lits[i])
     const one = from.length === 1 ? from[0] : null
     return { kind: 'number', reason: `This is a number${one ? `, from ${nameLit(source, one)}` : ''}, so it needs a number.`, ...(one ? { where: place(source, one) } : {}) }
@@ -279,8 +285,29 @@ export function why(source, node, value, { lits, locked, goal, only, dates, raw,
   }).filter(Boolean)
   const shown = !goals.length && parts.findIndex(p => p.t === 'fmt' && typeof p.num.v !== 'bigint')
   if (shown !== false && shown >= 0 && /^\D*[\d.]+(?:\s*[,;]\s*|\s+)\d/.test(wanted[shown]) && String(wanted[shown]).startsWith(parts[shown].v)) return { kind: 'format', reason: `“${wanted[shown]}” is more than one number. Backwrite can change the “${parts[shown].v}” that is here, but not put another one beside it.` }
-  if (shown !== false && shown >= 0) return { kind: 'format', reason: `This is a number that the code shows as “${parts[shown].v}”. Shown that way, no number reads “${wanted[shown]}”.` }
-  return inTheWay(source, goals, { lits, locked, only })
+  if (shown !== false && shown >= 0) return { kind: 'format', reason: `This is a number that the code shows as “${parts[shown].v}”. Shown that way, Backwrite found no number that reads “${wanted[shown]}”.` }
+  const limit = inTheWay(source, goals, { lits, locked, only }); if (limit || goal) return limit
+  // Nothing else is known, but if part of it was a count or got lost, say that much.
+  for (const p of parts) { const r = allLits(p).size && sayMissing(source, p, lits, true); if (r) return { ...r, unsure: true } }
+  return null
+}
+
+/** The changed text is a name in what JSON.stringify wrote. */
+function jsonName(source, node, text) {
+  if (typeof node.v !== 'string') return null
+  const d = diff(node.v, text); let at = 0
+  for (const p of flat(node)) {
+    const from = at; at += p.v.length; if (!p.json) continue
+    for (const m of p.v.matchAll(/"((?:[^"\\]|\\.)*)"\s*:/g)) { const s = from + m.index + 1; if (d.s >= s && d.e <= s + m[1].length) { const w = place(source, p.json); return { kind: 'name', where: w, reason: `This is the name of a property, written here by ${snippet(w.text)} (line ${w.line}). Backwrite changes values in such text, not names.` } } }
+  }
+  return null
+}
+
+/** -1.6e-15 where the sum should have been 0. */
+function leftOver(p) {
+  const n = p.t === 'fmt' ? p.num : p; if (typeof n.v !== 'number' || !n.v || Math.abs(n.v) > 1e-12) return null
+  const gone = find(n, x => x.t === 'op' && (x.op === '+' || x.op === '-') && x.args.length === 2 && x.v !== 0 && Math.abs(x.v) < 1e-14 * Math.abs(x.args[0].v))[0]
+  return gone ? { kind: 'none', sure: true, reason: 'This is as good as 0. The numbers behind it cancel out, and its digits are only what rounding left over.' } : null
 }
 
 /** A number kept in a few bytes: past a limit it turns into another one. */
@@ -309,11 +336,13 @@ function mark(x, top) {
 
 /** Numbers in the code do feed this, but the part that matters was lost on the way (see faking.js): say which part. */
 const LOST = ['lost', 'outside', 'random', 'date', 'name', 'count', 'comparison']
-function sayMissing(source, p) {
+function sayMissing(source, p, lits, unsure) {
   const rank = o => LOST.indexOf(o.kind) + (o.first ? 0.5 : o.plus ? 0.7 : 0), top = p.t === 'fmt' ? p.num : p
   const from = find(p, x => x.t === 'origin' && LOST.includes(x.o.kind) || x.steps || tallied(x)).map(x => x.steps ? { kind: 'count', steps: true, at: x.steps, direct: x === top } : x.o || mark(x, top))
   const o = from.sort((a, b) => rank(a) - rank(b))[0], r = o && sayOrigin(source, o, o.direct)
-  if (r && /^This comes/.test(r.reason)) r.reason = r.reason.replace('This', 'Part of this') + ' Changing the numbers around it would only fake the answer.'
+  // A count is seldom all there is to it: an average is a sum as well. Don't send people off to change how many there are.
+  if (r && o.kind === 'count' && !o.direct && leaves(p).some(l => l.t !== 'lit' || l.v !== 0 && !l.tally && !/^(loop|seed|formula)$/.test(lits[l.id].role) && !(lits[l.id].begins && Math.abs(Number(l.v)) <= 1 && !/^(data|setting|arg)$/.test(lits[l.id].role)))) r.reason = r.reason.replace(/\.( It changes when .*| That number is not .*)?$/, '') + ', and from numbers in your code as well. Backwrite can\'t tell which one you would change.'
+  if (r && /^This comes/.test(r.reason)) r.reason = r.reason.replace('This', 'Part of this') + (unsure ? '' : ' Changing the numbers around it would only fake the answer.')
   return r
 }
 
@@ -326,7 +355,7 @@ function inTheWay(source, goals, { lits, locked, only }) {
     let free = false
     m.t = 'k'; m.args = undefined
     try { free = can(g) } finally { m.t = 'op'; m.args = args }
-    if (free) return { kind: 'limit', where: w, reason: `This is measured against ${code}, which moves along with it, so it can't get there.` }
+    if (free) return { kind: 'limit', where: w, reason: `This depends on ${code}, which moves along with it, and Backwrite found no single number that gets it there.` }
     // The one that isn't showing sets the limit, so first try freeing the one that is.
     const order = args.length < 2 ? [] : args.map((_, i) => i).sort((a, b) => (args[b].v === m.v) - (args[a].v === m.v))
     for (const i of order) {

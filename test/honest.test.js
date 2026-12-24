@@ -14,7 +14,7 @@ const allows = (name, src, i, value, has) => test('fair: ' + name, () => {
   assert.ok(r.ok, r.reason); assert.ok(r.source.includes(has), r.source)
   const got = plain(r.source)[i]; assert.ok(typeof value === 'number' ? Math.abs(got - value) < 1e-9 * Math.max(1, Math.abs(value)) : got === value, String(got))
 })
-const formula = /only change that could do this is to `.*part of how the answer is worked out/
+const formula = /only change Backwrite found for this is to `.*part of how the answer is worked out/
 
 // A number that says how to work the answer out. Never by itself, but a person may pick it.
 const turn = 'const turn = (x, y) => (Math.atan2(y, x) * 180) / Math.PI;\nconsole.log(turn(0, 4));'

@@ -81,8 +81,8 @@ export function works(c, root) {
 export const says = {
   blank: code => `This is ${code}, which stands for “nothing here”. The number or text you want has to come from what goes in.`,
   first: code => `Nothing was added up here, so this is only ${code}, which the sum begins from. It changes when there is something to add.`,
-  base: code => `The only change that could do this is to ${code}, the empty start that everything after it builds on.`,
+  base: code => `The only change Backwrite found for this is to ${code}, the empty start that everything after it builds on.`,
   table: code => `This letter is looked up in ${code}, a table of letters or digits. Changing it there would break the table.`,
   noise: () => 'Only the last digits would change, and those come from rounding, not from a number someone chose.',
-  works: code => `The only change that could do this is to ${code}, which is part of how the answer is worked out, not something that goes in.`,
+  works: code => `The only change Backwrite found for this is to ${code}, which is part of how the answer is worked out, not something that goes in.`,
 }

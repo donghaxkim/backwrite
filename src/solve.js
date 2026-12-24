@@ -83,12 +83,17 @@ export function plan(root, leaf) {
   return { run: safely, dep, size: order.length, big: [leaf, root, ...order].some(n => typeof n.v === 'bigint'), isDep: n => dep.get(n) === true, odd: x => order.some(n => misplaced(n, a => a === leaf || a.t === 'lit' && leaf.t === 'lit' && a.id === leaf.id, x)) }
 }
 
+const turn = (c, half, ...ways) => ways.map(x => x + Math.round((c - x) / (half * Math.PI)) * half * Math.PI).sort((a, b) => Math.abs(a - c) - Math.abs(b - c))[0]
 const INV = {
   '+': (t, i, o) => t - o, '-': (t, i, o) => i ? o - t : t + o, '*': (t, i, o) => t / o, '/': (t, i, o) => i ? o / t : t * o,
   '**': (t, i, o, c) => i ? Math.log(t) / Math.log(o) : (c < 0 && o % 2 === 0 ? -1 : 1) * (t < 0 && Math.abs(o % 2) === 1 ? -((-t) ** (1 / o)) : t ** (1 / o)),
   '%': (t, i, o, c) => i ? NaN : Math.trunc(c / o) * o + t, '|': (t, i, o) => o === 0 ? t : NaN,
   neg: t => -t, abs: (t, i, o, c) => c < 0 ? -t : t, round: t => t, floor: t => t, ceil: t => t, trunc: t => t, fround: t => t,
-  sqrt: t => t * t, 'Date.at': t => t, cbrt: t => t ** 3, exp: t => Math.log(t), log: t => Math.exp(t), log2: t => 2 ** t, log10: t => 10 ** t, max: t => t, min: t => t,
+  sqrt: t => t * t, 'Date.at': t => t, cbrt: t => t ** 3, exp: t => Math.log(t), log: t => Math.exp(t), log2: t => 2 ** t, log10: t => 10 ** t, expm1: t => Math.log1p(t), log1p: t => Math.expm1(t),
+  asin: t => Math.sin(t), acos: t => Math.cos(t), atan: t => Math.tan(t), sinh: t => Math.asinh(t), cosh: (t, i, o, c) => c < 0 ? -Math.acosh(t) : Math.acosh(t), tanh: t => Math.atanh(t), asinh: t => Math.sinh(t), acosh: t => Math.cosh(t), atanh: t => Math.tanh(t),
+  // These give the same number again and again. The nearest place to today's is meant.
+  sin: (t, i, o, c) => turn(c, 2, Math.asin(t), Math.PI - Math.asin(t)), cos: (t, i, o, c) => turn(c, 2, Math.acos(t), -Math.acos(t)), tan: (t, i, o, c) => turn(c, 1, Math.atan(t)),
+  max: t => t, min: t => t,
 }
 
 function algebra(root, leaf, p, target) {
@@ -110,6 +115,16 @@ function search(g, x0, target) {
   const h0 = h(x0)
   if (h0 === 0) return x0
   const unit = Math.max(Math.abs(x0), 1e-3)
+  const between = (a, b, ha) => {
+    for (let i = 0; i < 120; i++) {
+      const m = (a + b) / 2
+      if (m === a || m === b) break
+      const hm = h(m)
+      if (hm === 0) return m
+      if (hm * ha < 0) b = m; else { a = m; ha = hm }
+    }
+    return Math.abs(h(a)) < Math.abs(h(b)) ? a : b
+  }
   let L = x0, hL = h0, R = x0, hR = h0
   for (let k = 0; k < 90; k++) {
     const s = unit * 0.01 * 1.35 ** k
@@ -118,20 +133,29 @@ function search(g, x0, target) {
       if (hx === 0) return x
       const prev = dir > 0 ? hR : hL, px = dir > 0 ? R : L
       if (Number.isFinite(hx) && Number.isFinite(prev) && hx * prev < 0) {
-        let a = px, b = x, ha = prev
-        for (let i = 0; i < 120; i++) {
-          const m = (a + b) / 2
-          if (m === a || m === b) break
-          const hm = h(m)
-          if (hm === 0) return m
-          if (hm * ha < 0) b = m; else { a = m; ha = hm }
-        }
-        return Math.abs(h(a)) < Math.abs(h(b)) ? a : b
+        return between(px, x, prev)
+      }
+      // Past an edge, such as asin(1.2), there is nothing. What is wanted may lie just before it.
+      if (!Number.isFinite(hx) && Number.isFinite(prev)) {
+        let a = px, b = x
+        for (let i = 0; i < 60; i++) { const m = (a + b) / 2, hm = h(m); if (hm === 0) return m; if (!Number.isFinite(hm)) b = m; else if (hm * prev < 0) return between(a, m, prev); else a = m }
       }
       if (dir > 0) { R = x; hR = hx } else { L = x; hL = hx }
     }
   }
   return NaN
+}
+
+/** Straight on from how it moves near today's number. Finds what lies close to a place where the outcome jumps, such as a number that is packed into a few bits. */
+function onward(g, x0, target) {
+  let a = x0, x = x0 + Math.max(Math.abs(x0), 1e-3) * 0.01, ha = g(a) - target
+  for (let i = 0; i < 12; i++) {
+    const hx = g(x) - target
+    if (hx === 0 || !Number.isFinite(hx) || hx === ha) return hx === 0 ? x : NaN
+    const next = x - hx * (x - a) / (hx - ha); a = x; ha = hx; x = next
+    if (x === a) return x
+  }
+  return x
 }
 
 /** The number with the fewest digits that is still accepted, nearest to x. */
@@ -151,14 +175,17 @@ export function shortest(x, accept) {
 export function solveLeaf(root, leaf, target, accept, also) {
   const p = plan(root, leaf)
   if (!p.isDep(root) && root !== leaf) return null
-  if (p.big) return solveBig(root, leaf, target, x => accept(x) && (!also || also(x)), p, INV)
+  // A price times a hundred may become a BigInt further on, but the price itself is an ordinary number.
+  if (p.big && !(typeof leaf.v === 'number' && !Number.isInteger(leaf.v))) return solveBig(root, leaf, target, x => accept(x) && (!also || also(x)), p, INV)
   // A long trail and a target nothing can reach would otherwise take many seconds.
   let work = 1.2e7
-  const run = x => (work -= p.size) > 0 ? p.run(x) : NaN
+  const aim = typeof target === 'bigint' ? Number(target) : target
+  const run = x => (work -= p.size) > 0 ? p.run(x) : NaN, near = p.big ? x => { const v = run(x); return typeof v === 'bigint' ? Number(v) : v } : run
   const ok = x => { if (p.odd(x)) return false; const v = run(x); return v !== undefined && (typeof v === 'number' ? Number.isFinite(v) && accept(v) : accept(v)) && (!also || also(x)) }
-  for (const get of [() => algebra(root, leaf, p, target), () => search(run, leaf.v, target)]) {
+  for (const [i, get] of [() => algebra(root, leaf, p, target), () => search(near, leaf.v, aim), () => onward(near, leaf.v, aim)].entries()) {
     const x = get(), y = shortest(x, ok)
-    if (y !== null) return y
+    // The last way knows nothing of the numbers in between: 675248.001 is not a better seed than 675248.
+    if (y !== null && !(i === 2 && Number.isInteger(leaf.v) && !Number.isInteger(y))) return y
   }
   return null
 }
