@@ -170,7 +170,7 @@ It works on lists written as `[...]` and on the lines of a text table. It refuse
 
 ## Limits
 
-- `run` and `live` in `backwrite.js` take plain scripts only. For `import`, TypeScript and libraries, see [Whole projects](#whole-projects). Every edit reads and runs the whole project again: well under a second for a few dozen files, several seconds for a very large one.
+- `run` and `live` in `backwrite.js` take plain scripts only. For `import`, TypeScript and libraries, see [Whole projects](#whole-projects). Every edit reads and runs the whole project again: usually under a second for a few dozen files, several seconds for a very large one.
 - The plain run that checks an edit to a project uses the files joined into one program, not the browser's own module loader.
 - It changes one number or piece of text at a time (a name used in several places changes in all of them), or removes or duplicates one row of a list. It adds no other code.
 - Output that arrives later, from a promise or a timer, can be edited but not dragged. Use `editLater` instead of `edit` for it. Waiting on a real network is not supported.
