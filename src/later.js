@@ -7,12 +7,23 @@
 // The traced program and the plain one each get such a clock and are stopped after the same number of steps.
 
 /** Longest check: steps of one run, and real time for finding the end, for one run and for a whole edit. */
-export const LIMITS = { steps: 600, look: 400, one: 3000, all: 8000 }
+export const LIMITS = { steps: 600, look: 400, one: 3000 }
 
 const TIMERS = ['setTimeout', 'setInterval', 'setImmediate', 'requestAnimationFrame', 'requestIdleCallback'], CLEAR = ['clearTimeout', 'clearInterval', 'clearImmediate', 'cancelAnimationFrame', 'cancelIdleCallback']
 export const NAMES = [...TIMERS, ...CLEAR, 'performance']
 /** Does this program do anything that could finish later? Timers are noticed when they are used. */
-export const WAITS = /\b(async|await|Promise|then|queueMicrotask|fromAsync)\b/
+const WAITS = /\b(async|await|Promise|then|queueMicrotask|fromAsync)\b/, WORD = new RegExp('^' + WAITS.source + '$')
+export function waits(source, ast) {
+  // The word "then" in a comment or a sentence means nothing. Code made from text can't be looked through.
+  if (!WAITS.test(source) || !ast || /\b(eval|Function)\b/.test(source)) return WAITS.test(source)
+  const stack = [ast]
+  while (stack.length) {
+    const n = stack.pop()
+    if (n.async || n.await || n.type === 'AwaitExpression' || n.type === 'Identifier' && WORD.test(n.name) || n.type === 'Literal' && WORD.test(n.value) || n.type === 'TemplateElement' && WORD.test(n.value.cooked)) return true
+    for (const k in n) { const v = n[k]; for (const c of Array.isArray(v) ? v : [v]) if (c && typeof c.type === 'string') stack.push(c) }
+  }
+  return false
+}
 
 /** Ends the current task, so that every promise that is ready runs first. */
 const hop = () => new Promise(done => {

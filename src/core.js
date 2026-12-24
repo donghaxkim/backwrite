@@ -6,7 +6,7 @@ import { together } from './together.js'
 import { fakes } from './faking.js'
 import { rank } from './choose.js'
 import { EDIT, LOST, TURNS, TooLong, late, within } from './budget.js'
-import { Clock, Halt, LIMITS, SAYS, WAITS, ownTimers, settle } from './later.js'
+import { Clock, Halt, LIMITS, SAYS, waits, ownTimers, settle } from './later.js'
 import { clocked, dateGoals, measured } from './datesolve.js'
 import { addLabels, flipped, label, lockedReason, onlyLabels, place, why } from './explain.js'
 import { keysFrom, onlyRenamed, taken, together as sameName, writeName, written } from './names.js'
@@ -150,7 +150,7 @@ export class Program {
     r.phase.done = true
   }
   /** Does anything happen, or could anything happen, after the first run? */
-  get late() { return this.phase.late || this.phase.timers || WAITS.test(this.source) }
+  get late() { return this.phase.late || this.phase.timers || (this.waits ??= waits(this.source, this.ast)) }
   #returned(v, path, record, depth = 0) {
     if (v instanceof N) { this.outputs.set(path, { key: path, kind: 'return', node: v, get value() { return v.v } }); return }
     if (depth < 6 && v && typeof v === 'object' && (Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype)) for (const k of Object.keys(v)) this.#returned(v[k], path + '.' + k, record, depth + 1)
@@ -360,7 +360,7 @@ export class Program {
     if (old && (same(old.value, value) || show(old.value) === String(value))) return this.edit(target, value)
     // Nothing here can come later, so there is nothing to wait for.
     if (old && !old.late && !this.clock && !this.late && !this.opts.window && !this.opts.html && (was === undefined || was === show(old.value))) return { ...this.edit(target, value, how), settled: true }
-    const end = this.#end() + LIMITS.all - EDIT
+    const end = this.#end()
     if (was === undefined && old) was = show(old.value)
     let steps = LIMITS.steps, base = null, last = this
     const follow = async (source, from, until, strict = true) => {
@@ -404,7 +404,7 @@ export class Program {
         let x = null
         if (p) x = await check(p)
         else if (back) { s = next(await follow(this.source, base, Date.now() + LIMITS.one)); continue }
-        else if (labels) await base.#labelLater(steps, signal)
+        else if (labels) await base.#labelLater(steps, signal, end)
         else try {
           x = await follow(source, from, Date.now() + LIMITS.one)
           if (x.after.errors.length && x.after.errors.join('\n') !== base.after.errors.join('\n')) throw new Error(x.after.errors[0])
@@ -421,12 +421,12 @@ export class Program {
   }
   /** `why`, for an output that came later. */
   async whyLater(target, value) { await this.#labelLater(LIMITS.steps); return this.why(target, value) }
-  async #labelLater(steps, signal) {
+  async #labelLater(steps, signal, end = Infinity) {
     if (this.explained === null || this.explained?.after) return
     const clock = new Clock(this.opts.window || globalThis)
     this.explained = undefined
-    const p = this.#labelled(this.source, undefined, clock)
-    try { if (p) p.after = await settle(clock, { steps, until: Date.now() + LIMITS.look, signal }) } finally { p?.dispose(); clock.stop() }
+    const p = within(end, () => this.#labelled(this.source, undefined, clock))
+    try { if (p) p.after = await settle(clock, { steps, until: Math.min(Date.now() + LIMITS.look, end), signal }) } finally { p?.dispose(); clock.stop() }
   }
   /** Finds the edit. Asks whoever drives it to run a program (`from`, `source`), to check one, or to get labels ready. */
   *#edit(target, value, { pick } = {}) {

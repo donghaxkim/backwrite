@@ -25,7 +25,7 @@ let until = Infinity, left = 0
 export function within(end, f) { const was = until; until = Math.min(was, end); left = 0; try { return f() } finally { until = was } }
 export const late = () => until !== Infinity && Date.now() > until
 /** `n` steps of searching are done. Throws when the time is up. */
-export function spend(n) { left -= n + 1; if (left < 0) { left = 2e5; if (late()) throw new TooLong() } }
+export function spend(n) { left -= n + 20; if (left < 0) { left = 5e4; if (late()) throw new TooLong() } }
 
 /** How full the memory is, from 0 to 1. Undefined in browsers that don't say. */
 export const full = (() => {
