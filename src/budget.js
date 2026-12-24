@@ -23,7 +23,8 @@ export class TooLong extends Error { constructor() { super('Stopped: this took t
 // Time is measured by the clock on the wall, and a busy machine must not turn an answer into "this took too long". So when the
 // time is up, a small fixed piece of work shows how much slower the machine is now than at its best, and the limit grows by
 // that much: never to more than twice as long, so that no page stays frozen.
-const spin = () => { const t = performance.now(); let x = 1; for (let i = 0; i < 2e5; i++) x = (x * 31 + i) % 1000003; return performance.now() - t + (x < 0 ? 1 : 0) }
+const time = () => globalThis.performance ? performance.now() : Date.now()
+const spin = () => { const t = time(); let x = 1; for (let i = 0; i < 2e5; i++) x = (x * 31 + i) % 1000003; return time() - t + (x < 0 ? 1 : 0) }
 let quickest = Infinity, asked = -Infinity, factor = 1
 /** How many times slower than at its best is this machine now? From 1 to 2. */
 export function slowness() {
