@@ -103,8 +103,8 @@ test('html, js and css given by name', async () => {
   assert.equal(r.color, 'rgb(4, 5, 6)'); assert.equal(r.left, 0); assert.match(r.files['script.js'], /6 \* 4/); assert.equal(Object.keys(r.files).length, 3); await p.close()
 })
 test('the window of the document off to one side, and its document', async () => {
-  const p = await blank(), r = await p.evaluate(() => { document.body.innerHTML = '<b id="o"></b>'; const app = bw.live('const w = document.defaultView; document.defaultView.document.getElementById("o").textContent = "$" + 20 * 3 + w.location.protocol.length'), before = document.body.innerHTML, bad = app.program.mismatch(); return { bad, same: before === document.body.innerHTML, before } })
-  assert.deepEqual(r, { bad: null, same: true, before: '<b id="o">$606</b>' }); await p.close()
+  const p = await blank(), r = await p.evaluate(() => { document.body.innerHTML = '<b id="o"></b>'; const app = bw.live('const w = document.defaultView; document.defaultView.document.getElementById("o").textContent = "$" + 20 * 3 + w.location.protocol.length + document.visibilityState + document.hidden + document.hasFocus.name'), before = document.body.innerHTML, bad = app.program.mismatch(); return { bad, same: before === document.body.innerHTML, before } })
+  assert.deepEqual(r, { bad: null, same: true, before: '<b id="o">$606visiblefalsehasFocus</b>' }); await p.close()
 })
 
 test('pages made by chance, full of mistakes: every text and attribute, read again without Backwrite', async () => {

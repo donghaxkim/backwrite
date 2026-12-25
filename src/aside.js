@@ -35,7 +35,12 @@ export function starters(G) {
  *  only fail there. It gets that of the page; what says `defaultView.document` is led back to this one (see ownTimers). */
 export function beside(G) {
   const d = G.document.implementation.createHTMLDocument('')
-  try { Object.defineProperty(d, 'defaultView', { configurable: true, value: G }) } catch {}
+  try {
+    Object.defineProperty(d, 'defaultView', { configurable: true, value: G })
+    // Such a document counts as hidden, and many programs do less while they can't be seen.
+    for (const k of ['hidden', 'visibilityState', 'referrer', 'webkitHidden', 'webkitVisibilityState']) if (k in G.document) Object.defineProperty(d, k, { configurable: true, get: () => G.document[k] })
+    Object.defineProperty(d, 'hasFocus', { configurable: true, writable: true, value: standFor({ hasFocus() { return G.document.hasFocus() } }.hasFocus, G.document.hasFocus) })
+  } catch {}
   return d
 }
 

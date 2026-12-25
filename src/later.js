@@ -99,6 +99,9 @@ export async function settle(clock, { steps, until, strict, signal }) {
     for (;;) {
       await hop()
       if (signal?.stopped || clock.stopped) throw new Halt('stopped')
+      // No timer yet, but one task may still lead to the next, as in a page that is drawn bit by bit by messages to itself.
+      for (let i = 0; i < 6 && !clock.waiting && !node; i++) await hop()
+      if (signal?.stopped || clock.stopped) throw new Halt('stopped')
       if (!clock.waiting || n >= steps) break
       if (past(until)) { if (strict) throw new Halt('slow'); break }
       n++

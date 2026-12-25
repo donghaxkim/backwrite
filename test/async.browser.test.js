@@ -39,3 +39,7 @@ test('a bar drawn late is not dragged, and the page says so', async () => {
   await rn.p.mouse.move(r.x + 40, r.y + r.height - 3); await rn.p.mouse.down(); await rn.p.mouse.move(r.x + 40, r.y + r.height + 20, { steps: 5 }); await wait(50); await rn.p.mouse.up(); await wait(50)
   const e = await f.evaluate(() => H.edits[H.edits.length - 1]); assert.equal(e.ok, false); assert.match(e.reason, /cannot be dragged yet/)
 })
+test('a page that draws itself bit by bit, by messages to itself, is not taken for finished', async () => {
+  const src = `const c = new MessageChannel(); let left = 4;\nc.port1.onmessage = () => { if (--left) c.port2.postMessage(0); else { document.body.innerHTML = "<h1>" + 20 * 3 + " items</h1>"; setTimeout(() => document.querySelector("h1").append("!"), 50); c.port1.close() } };\ndocument.body.innerHTML = "<h1>...</h1>"; c.port2.postMessage(0);`
+  const f = await open(src), r = await type(f, 'h1', '66 items'); assert.ok(r.ok, r.reason); assert.match(r.source, /22 \* 3/)
+})
