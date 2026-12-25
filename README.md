@@ -304,6 +304,8 @@ Results on 24 December 2026:
 | X-ray, first exam: 52 small programs and pages of our own, half with a seeded fake. The half that was locked until the rules were finished: 122 numbers, 13 fakes | First run: the right kind for all 122; 9 of 13 fakes noted, no false alarms. After three more fixes 11 of 13. Changing the data and looking for what stays the same also finds 9, with 20 false alarms. More in `docs/testing.md` |
 | X-ray on public pages it had not seen: 25 pages with 485 numbers, then, after fixes, 15 with 235 | First 6 notes, all of them false alarms (2 pages). Then none. No real mistake turned up on any of them, so how many it would find there is unknown |
 | 30 pages and apps that AI tools wrote, their first screens: 226 edits. The same 30 were used to find what was missing (`test/real/ai`) | Backwrite can change 95% of the texts (33% before the fixes), find-and-replace 48%. 0 wrong in the last run |
+| 30 more of them, locked until those fixes were finished: 206 edits | First run: Backwrite can change 88% of the texts, find-and-replace 53%, 0 wrong. Three pages came out different through faults of the test itself. After more fixes 97%, 0 wrong in 230 edits |
+| 55 long programs and pages (100 to 28,000 lines) that no fix had seen: 207 edits (`test/real/long`) | First run: 52 load, 105 right, 102 refused, 0 wrong. After fixes all 55 load; 117 of 221 right, 0 wrong. Most of the others ask for the impossible, such as "Zebra" for `true` |
 | Browser tests in Chrome, Firefox 162 and WebKit 27 (Safari's engine) | All pass in all three |
 
 ## Credit

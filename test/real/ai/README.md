@@ -4,7 +4,7 @@ How many of the values that a person sees on such a page can be edited with Back
 
 60 pages and apps from public GitHub repositories, each by another author, each with a mark in the repository that says an AI tool made it. Their code is not copied here: only repository, commit, path and hash. The rules, the lists and the runner were committed before Backwrite had run any of them.
 
-Set A may be read and used for fixing. **Set B is locked**: do not run or read it until fixes from set A are finished.
+Set A was read and used for fixing first. Set B stayed locked until those fixes were finished; its first run, on 24 December 2026, is the test. Since then it has been used for fixing too.
 
 ## Rules
 1. **Where from?** The searches in `sources.mjs`: three marks for single pages, six for projects of Lovable, Bolt, v0 and Claude, with ten subjects. Not: forks, authors of earlier exams.
@@ -39,6 +39,11 @@ AI=folder node test/real/ai/xray.mjs A                       # what X-ray says a
 - After the first run of set A, faults of the exam itself: imported pictures and a folder called `supabase` were not handed to Backwrite (5 projects could not load), and JSX text over several lines was counted as computed. Hashes of one project in each set were made again for the folder. Set A was run again from the start; set B has still not been run.
 
 - When Backwrite had learned to take a whole page, the exam was changed to hand it over that way: the HTML file as it is, with the scripts that it names (libraries from elsewhere under their address). Before, it got only the scripts, and the HTML lay under them. An edit is still judged by putting the changed file together from the start, without Backwrite.
+
+- After the first run of set B, faults of the exam itself, seen on its three pages that came out DIFFERENT. In all three Backwrite was right:
+  - the plain page lost the data in `<script type="application/json">`, so it showed an empty league;
+  - its `DOMContentLoaded` did not go on to the window, as it does in a browser, so a page that waits for it there never chose its language;
+  - a word that changes every 1.6 seconds was seen at two different moments. Now the page is looked at again, up to six times.
 
 ## Set A, before any fix
 28 of 30 load. 843 texts on their first screens.
@@ -77,3 +82,17 @@ These pages were read to make the fixes, so this says that the causes are gone, 
 No accepted edit was wrong in this run. In the run before it one was: a script in another folder had not been found, and it set the text again. Of the other computed texts, tried in a list of their own, 23 of 31 can be changed (19 before).
 
 What is still refused: random numbers (2), a count that starts at 0 (1), numbers beside a random one (1), titles cut off after some letters, where no title gives the typed text (2), counts (3), the clock (1). One project, a game, takes more than the 4.5 seconds that following it may take; it catches that error and says that WebGL is missing.
+
+## Set B
+The first run, with the engine frozen before, and the same pages after the fixes that it led to. The second column says only that those causes are gone.
+
+| | First run | After the fixes |
+|---|---|---|
+| Load | 27 of 30 (3 faults of the exam) | 30 of 30 |
+| Edits right | 175 of 206 | 220 of 230 |
+| Edits wrong | 0 | 0 |
+| Backwrite can change, weighted by kind | 88% | 97% |
+| Find-and-replace can | 53% | 48% |
+
+What was missing: in the plain run that checks an edit no animation ends, nothing has a size and nothing comes into view, so programs with an animation library or a scroll area were refused every edit (`src/told.js`); and code that says `window.localStorage` was neither checked nor explained.
+Still refused: 3 counts and one more worked out from a count, 2 dates, the browser's own error message, one text that uses the number twice, and 2 edits of one page that take over 5 seconds.

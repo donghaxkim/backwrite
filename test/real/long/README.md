@@ -2,7 +2,7 @@
 
 Programs of 100 lines and more from public GitHub repositories, by many authors. Their code is not copied here: only repository, commit, path and hash. The rules below, the lists and the runner were committed before Backwrite had run any of these programs.
 
-Set A may be read and used for fixing. **Set B is locked**: do not run or read it until the fixes from set A are finished. Its first run is the test.
+Set A was read and used for fixing first. Set B stayed locked until those fixes were finished; its first run, on 24 December 2026, is the test. Since then it has been used for fixing too.
 
 ## Rules
 1. **Where from?** The searches in `sources.mjs` (console programs and pages, nine subjects each), GitHub's best match, first 40 each. Not: authors of earlier exams, forks, TypeScript, over 60 MB.
@@ -32,6 +32,18 @@ The edit rules treat a printed `true` or `false` as text. Nobody would turn thos
 LONG=folder node test/real/long/fetch.mjs A                  # download, at the pinned commits
 LONG=folder OUT=results.json node test/real/long/exam.mjs A   # one at a time; add part of an id or path to run only that
 ```
-`why.mjs` and `why-page.mjs` show what goes wrong when a program or page of set A, or a small file of your own, is loaded.
+`why.mjs` and `why-page.mjs` show what goes wrong when a program or page, or a small file of your own, is loaded.
 
 `sources.mjs`, `pick.mjs console`, `pick.mjs pages` and `pick.mjs lock` made the lists. Console programs run in `node --permission` (reading files only) without a network, pages in a sandboxed frame.
+
+## Set B
+The first run, with the engine frozen before, and the same programs after the fixes that it led to. The second column says only that those causes are gone.
+
+| | First run | After the fixes |
+|---|---|---|
+| Load | 52 of 55 | 55 of 55 |
+| Edits right | 105 of 207 | 117 of 221 |
+| Edits wrong | 0 | 0 |
+
+The three that did not load: `customElements.define` a second time on the same window (`src/tags.js`), the document of the window reached by another name, as in `(function (global) { global.document... })(window)`, and `const app = ...; window.app = app` on a page with a button that names it.
+Most of what is refused is fair by the rules of the edits: yes/no answers and names of properties that should read "Zebra", counts, today's date, sums over nothing. Two causes among them were not: a number that a parser reads letter by letter, and "7" typed where the program writes "07".
