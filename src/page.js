@@ -11,70 +11,7 @@
 import { Parser } from 'acorn'
 import { compile } from './compile.js'
 import { split } from './files.js'
-
-// ---- reading the text of HTML ----
-const WHOLE = /^(script|style|xmp|iframe|noembed|noframes)$/, WORDS = /^(title|textarea)$/, SPACE = /[ \t\n\f\r]/
-/**
- * Tags and texts of h[from..to), as a browser reads them: { tag, s, e, name: where its name ends, attrs: [{ name, s, e, q }] },
- * { close, s, e } and { text: 'data' | 'words' | 'whole', s, e }. `words` is text in which only &amp; and the like count, `whole` one in which
- * nothing does.
- */
-export function tokens(h, from = 0, to = h.length) {
-  const out = [], foreign = []; let i = from, at = from
-  const text = (s, e, kind = 'data') => { if (e > s) out.push({ text: kind, s, e }) }
-  const skip = (mark, k) => { const p = h.indexOf(mark, k); return p < 0 || p >= to ? to : p + mark.length }
-  const inside = () => foreign[foreign.length - 1]
-  while (i < to) {
-    const lt = h.indexOf('<', i); if (lt < 0 || lt >= to) break
-    const c = h[lt + 1] ?? '', end = c === '/', first = end ? h[lt + 2] ?? '' : c
-    if (c === '!' || c === '?' || end && !/[a-z]/i.test(first)) {
-      if (end && !first) break
-      text(at, lt)
-      if (h.startsWith('<!--', lt)) { const m = /^<!--(?:-?>|[^]*?(?:--!?>))/.exec(h.slice(lt, to)); i = m ? lt + m[0].length : to }
-      else if (/svg|math/.test(inside()) && h.startsWith('<![CDATA[', lt)) { i = skip(']]>', lt); text(lt + 9, Math.max(lt + 9, i - 3), 'whole') }
-      else i = skip('>', lt)
-      at = i; continue
-    }
-    if (!/[a-z]/i.test(first)) { i = lt + 1; continue }
-    // ---- a tag ----
-    let k = lt + (end ? 2 : 1); while (k < to && !/[ \t\n\f\r/>]/.test(h[k])) k++
-    const name = h.slice(lt + (end ? 2 : 1), k).toLowerCase(), named = k, attrs = []; let closed = false
-    for (;;) {
-      while (k < to && (SPACE.test(h[k]) || h[k] === '/')) k++
-      if (k >= to) break
-      if (h[k] === '>') { closed = true; break }
-      const a = k++; while (k < to && !/[ \t\n\f\r/>=]/.test(h[k])) k++
-      const key = h.slice(a, k).toLowerCase(); let j = k; while (j < to && SPACE.test(h[j])) j++
-      if (h[j] !== '=' || j >= to) continue
-      j++; while (j < to && SPACE.test(h[j])) j++
-      const q = h[j]; let s, e
-      if (q === '"' || q === "'") { s = j + 1; e = h.indexOf(q, s); if (e < 0 || e >= to) { k = to; break } k = e + 1 }
-      else if (q === '>') { k = j; continue } else { s = e = j; while (e < to && !/[ \t\n\f\r>]/.test(h[e])) e++; k = e }
-      if (!attrs.some(x => x.name === key)) attrs.push({ name: key, s, e, q: q === '"' || q === "'" ? q : '' })
-    }
-    text(at, lt)
-    if (!closed) { at = i = to; break }
-    const self = h[k - 1] === '/'; i = at = k + 1
-    if (end) { out.push({ close: name, s: lt, e: i }); const n = foreign.lastIndexOf(name); if (n >= 0) foreign.length = n; continue }
-    out.push({ tag: name, s: lt, e: i, name: named, attrs })
-    if (/^(svg|math)$/.test(name) || /^(svg|math)$/.test(inside()) && /^(foreignobject|desc|title)$/.test(name)) { if (!self) foreign.push(name) }
-    if (/^(svg|math)$/.test(inside())  || !WHOLE.test(name) && !WORDS.test(name) && name !== 'plaintext' || inside() === name) continue
-    const stop = name === 'plaintext' ? to : closing(h, name, i, to)
-    text(i, stop, WORDS.test(name) ? 'words' : 'whole'); i = at = stop
-  }
-  text(at, to)
-  return out
-}
-/** Where the text of a <script>, <style> or <title> ends. */
-function closing(h, name, from, to) {
-  const re = name === 'script' ? /<!--|-->|<(\/?)script(?=[ \t\n\f\r/>])/gi : new RegExp(`<(/)${name}(?=[ \\t\\n\\f\\r/>])`, 'gi'); let m, hidden = false, twice = false
-  re.lastIndex = from
-  while ((m = re.exec(h)) && m.index < to) {
-    if (m[0] === '<!--') hidden = true; else if (m[0] === '-->') hidden = twice = false
-    else if (!m[1]) { if (hidden) twice = true } else if (twice) twice = false; else return m.index
-  }
-  return to
-}
+import { SPACE, tokens } from './html.js'
 
 // ---- &amp; and the like ----
 const CODE = /&(?:#(?:x[\da-f]+|\d+);?|[a-z][a-z\d]*;?)|\r\n?/gi
@@ -224,17 +161,18 @@ const placed = new WeakMap(), JOIN = '\n;\n'
 /**
  * `file` says which of several files is the page (see files.js); without it, the whole text is. `inside` is the `build` of a
  * project, which has scripts of its own: then only the texts of the page are added. `more`: { js, css } are files that belong to the page
- * though it doesn't name them.
+ * though it doesn't name them, `styles(text)` gives the style sheets that the code of a project asks for.
  */
 export function pageBuild(win, { file, inside, more } = {}) {
   const kept = new Map(), clean = p => p.replace(/^\.?\//, '').replace(/[?#].*$/, '')
   const find = text => { const all = file === undefined ? [] : split(text), own = all.find(f => f.name === file); return { own: own ?? { start: 0, end: text.length }, all } }
   function get(text) {
     let r = kept.get(text); if (r) { kept.delete(text); kept.set(text, r); return r }
-    const { own, all } = find(text), dir = file?.includes('/') ? file.slice(0, file.lastIndexOf('/') + 1) : '', named = p => p && !/^(\w+:|\/\/)/.test(p) ? all.find(f => f.name === dir + clean(p)) || all.find(f => f.name === clean(p)) : undefined
+    const { own, all } = find(text), dir = file?.includes('/') ? file.slice(0, file.lastIndexOf('/') + 1) : '', named = p => !p ? undefined : /^(\w+:|\/\/)/.test(p) ? all.find(f => f.name === p) : all.find(f => f.name === dir + clean(p)) || all.find(f => f.name === clean(p))
     r = parsed(text, own.start, own.end, win, named); const plus = more?.js && all.find(f => f.name === more.js), look = more?.css && all.find(f => f.name === more.css)
     if (plus && !r.scripts.some(x => x.s === plus.start)) r.scripts.splice(r.scripts.findLastIndex(x => !x.pre) + 1, 0, { s: plus.start, e: plus.end })
     if (look && ![...r.doc.querySelectorAll('link')].some(l => named(l.getAttribute('href')) === look)) { const s = r.doc.createElement('style'); s.textContent = text.slice(look.start, look.end); r.doc.head.append(s) }
+    if (more?.styles) { const s = r.doc.createElement('style'); s.setAttribute('data-backwrite', ''); s.textContent = more.styles(text).join('\n'); r.doc.head.append(s) }
     r.sheet = href => { const f = named(href); return f && text.slice(f.start, f.end) }
     kept.set(text, r); if (kept.size > 6) kept.delete(kept.keys().next().value)
     return r
@@ -265,7 +203,7 @@ export function pageBuild(win, { file, inside, more } = {}) {
     ...(!inside && { script }),
   }
   /** Lits of the page, numbered after those of the code. */
-  function join(c, text) { const first = c.lits.length; for (const l of get(text).lits) c.lits.push({ ...l, id: c.lits.length }); return { ...c, spots: { first } } }
+  function join(c, text) { const first = c.lits.length; for (const l of get(text).lits) c.lits.push({ ...l, id: c.lits.length }); if (file !== undefined && !inside) for (const f of find(text).all) for (const l of c.lits) if (l.start >= f.start && l.end <= f.end) l.file = f.name; return { ...c, spots: { first } } }
   return {
     page,
     traced(text, explain) {
@@ -283,6 +221,3 @@ export function pageBuild(win, { file, inside, more } = {}) {
     env: () => inside ? inside.env() : {},
   }
 }
-
-/** Does this text start like a page, and not like a program? */
-export const isPage = text => /^\ufeff?\s*(?:<!--[^]*?-->\s*)*<(?:!doctype\b|[a-z][\w-]*[\s/>])/i.test(text)

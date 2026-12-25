@@ -81,7 +81,7 @@ function dataOf(p) {
 const more = (v, i, big) => { const f = big ? 2.3 : 1.08 + 0.32 * ((i * 0.618034) % 1), x = v * f; return v === 0 ? 1 + i % 3 : Number.isInteger(v) ? (Math.round(x) === v ? v + Math.sign(v) : Math.round(x)) : Number(x.toFixed((String(v).split('.')[1] || '').length + 1)) }
 function changed(source, list) {
   for (const [l, i, big] of [...list].sort((a, b) => b[0].start - a[0].start)) {
-    const text = l.kind === 'num' ? (x => x < 0 && l.tight ? `(${x})` : String(x))(more(l.value, i, big)) : (k => l.raw.replace(/\d{4}-\d\d-\d\d|(?<![\p{L}\d_.])\d+(?:\.\d+)?(?![\p{L}\d_])/gu, m => /-/.test(m) ? m : String(more(Number(m), i + k++, big))))(0)
+    const text = l.kind === 'num' ? (x => x < 0 && l.tight ? `(${x})` : String(x))(more(l.value, i, big)) : (k => (l.write ?? (x => x))((l.write ? l.value : l.raw).replace(/\d{4}-\d\d-\d\d|(?<![\p{L}\d_.])\d+(?:\.\d+)?(?![\p{L}\d_])/gu, m => /-/.test(m) ? m : String(more(Number(m), i + k++, big)))))(0)
     source = applyEdit(source, { start: l.start, end: l.end, text })
   }
   return source
@@ -122,7 +122,7 @@ Program.prototype.xray = function (key, { ms = 1500 } = {}) {
   if (from) for (const x of numbers(from)) { const mine = this.find(x.key); if (mine && String(u(mine.value)) === x.text || x.o.kind === 'return' && !mine) { items.push(judge(from, x)); seen.add(x.key) } }
   for (const x of numbers(this)) if (!seen.has(x.key)) { const y = judge(this, x); items.push(y); if (y.kind === 'unknown' && !y.via && from && !x.o.late) y.why = 'it came out differently when the program was run a second time' }
   const known = new Set((from ? [...from.outputs.values(), ...from.blind.values()] : []).filter(o => o.kind === 'text').map(o => o.el))
-  if (from?.page?.body && this.opts.root) items.push(...given(from, this.opts.page?.() ?? null, known))
+  if (from?.page?.body && this.opts.root && !this.opts.build?.page) items.push(...given(from, this.opts.page?.() ?? null, known))
   order(items)
 
   const tried = { runs: 0, changed: 0, of: 0, checks: 0, done: true }

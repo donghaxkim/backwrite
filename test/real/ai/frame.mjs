@@ -25,7 +25,7 @@ function harness(NOW) {
   }
   H.live = async a => {
     H.put(a); const o = { console: { log() {} }, onEdit: r => H.edits.push(r) }
-    try { H.app = a.pack ? await backwrite.liveProject({ ...a.pack, page: false }, { ...o, root: document.body }) : backwrite.live(a.src, o); const p = H.app.program; return { error: p.error && String(p.error.message || p.error), bad: p.error ? null : p.mismatch(), untraced: p.untraced } } catch (e) { return { error: 'threw: ' + String(e && e.message || e) } }
+    try { H.app = a.pack ? await backwrite.liveProject({ ...a.pack, page: false }, { ...o, root: document.body })   : backwrite.live(a.files ?? a.src, o); const p = H.app.program; return { error: p.error && String(p.error.message || p.error), bad: p.error ? null : p.mismatch(), untraced: p.untraced } } catch (e) { return { error: 'threw: ' + String(e && e.message || e) } }
   }
   H.look = () => H.texts().map(n => ({ t: n.data, first: H.first(n), html: H.inHtml(n) }))
   /** The output that a text on the page belongs to. */
@@ -38,12 +38,14 @@ function harness(NOW) {
     return H.texts().map(n => {
       const o = H.own(n); if (!o) return { how: H.inHtml(n) ? 'html' : 'none' }
       if (o.blind || !o.node) return { how: 'blind', key: o.key }
+      if (o.html) return { how: 'html', key: o.key }
       const ps = flat(o.node).filter(p => String(p.v).trim()), seen = new Set(), st = [o.node], ops = new Set(); let lits = 0, bare = 0, inTags = true; const tag = x => { const l = P.lits[x.id]; return l && l.kind !== 'tpl' && typeof l.value === 'string' && !/^["'`]/.test(src.slice(l.start, l.end)) }; while (st.length && seen.size < 20000) { const x = st.pop(); if (seen.has(x)) continue; seen.add(x); if (x.t === 'lit') { lits++; inTags &&= tag(x) } else if (x.t === 'k') bare += String(x.v).trim() ? 1 : 0; else if (x.t !== 'cat') ops.add(x.t === 'op' ? x.op : x.t === 'fmt' ? x.plain ? '' : 'format' : x.t); st.push(...under(x)) } ops.delete('')
       let p = ps.length === 1 ? ps[0] : null; const cut = p?.t === 'sub'; if (p?.t === 'fmt' && p.plain) p = p.num; if (cut) p = p.src
       const lit = p?.t === 'lit' ? P.lits[p.id] : null
       // Text between two tags that runs over several lines is several pieces of the code.
       if (!lit && lits && inTags && !ops.size && !bare) return { how: 'jsx', key: o.key }
       if (!lit) return { how: 'made', key: o.key, parts: ps.length, lits, bare, ops: [...ops].slice(0, 12) }
+      if (lit.html) return { how: 'html', key: o.key }
       const raw = src.slice(lit.start, lit.end), jsx = lit.kind !== 'tpl' && typeof lit.value === 'string' && !/^["'`]/.test(raw)
       return { how: lit.value !== undefined && /[<>]/.test(String(lit.value)) && (cut || lit.kind === 'tpl') ? 'markup' : jsx ? 'jsx' : 'literal', key: o.key, label: lit.label, role: lit.role }
     })
@@ -69,7 +71,7 @@ export const ask = (f, a, ms = 8000) => lim(p.evaluate(f, a), ms)
 export async function fresh(css, eng) { now = html(css, eng); try { await lim(p.goto('about:blank').then(() => p.goto('http://app.test/')), 15000) } catch { await open(); await p.goto('http://app.test/') } }
 export async function settled(ms = 1200) { await wait(ms); await ask(() => Promise.race([Promise.allSettled(document.getAnimations().filter(a => a.effect?.getComputedTiming().endTime < 6000).map(a => a.finished)), new Promise(r => setTimeout(r, 6000))]).then(() => {}), null, 12000); await wait(150) }
 export async function plain(a, src, ms = 1200) { await fresh(a.css); const r = await ask(([a, s]) => H.plain(a, s), [{ html: a.html, attrs: a.attrs, body: a.body }, src], 12000); await settled(ms); return { error: r.error || (await ask(() => H.errs))[0], texts: await ask(() => H.look()) } }
-export async function traced(a, ms = 90000) { await fresh(a.css, true); const t = Date.now(), r = await ask(a => H.live(a), { html: a.html, attrs: a.attrs, body: a.body, src: a.pack ? undefined : a.src, pack: a.pack }, ms); r.ms = Date.now() - t; await settled(); return { ...r, texts: await ask(() => H.look(), null, 20000), errs: await ask(() => H.errs) } }
+export async function traced(a, ms = 90000) { await fresh(a.css, true); const t = Date.now(), r = await ask(a => H.live(a), { html: a.html, attrs: a.attrs, body: a.body, src: a.pack || a.files ? undefined : a.src, pack: a.pack, files: a.files?.files && a.files }, ms); r.ms = Date.now() - t; await settled(); return { ...r, texts: await ask(() => H.look(), null, 20000), errs: await ask(() => H.errs) } }
 /** Why a program can't take part, by its plain version alone, or null. */
 export async function usable(a, src) {
   try {

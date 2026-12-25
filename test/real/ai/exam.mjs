@@ -51,7 +51,7 @@ export async function examine(r) {
       await traced(a); const t = Date.now(), q = await ask(([i, to]) => H.edit(i, to), [x.i, x.to], 45000); e.ms = Date.now() - t
       if (!q.ok) { e.result = 'REFUSED'; e.why = q.kind; e.said = short(q.reason, 400); if (q.where) e.where = q.where; if (q.offers?.length) e.offers = q.offers }
       else {
-        const v = await check(a.dir ? q.files : q.source), j = judge(v); e.result = j.toUpperCase(); if (j !== 'right') e.shows = v.error || short(v.texts[x.i]?.t); e.note = q.note || undefined
+        const v = a.dir ? await check(q.files) : await changed(r, q.files), j = judge(v); e.result = j.toUpperCase(); if (j !== 'right') e.shows = v.error || short(v.texts[x.i]?.t); e.note = q.note || undefined
         e.change = q.changes.map(c => ({ label: c.label, before: short(c.before), after: short(c.after), file: c.file, line: c.line ?? (q.source || '').slice(0, c.start).split('\n').length })); const others = v.texts.map((t, k) => [was[k], t.t, k]).filter(([p, n, k]) => p !== n && k !== x.i); e.others = others.length; if (v.texts.length === was.length) e.also = others.slice(0, 5).map(([p, n]) => `${short(p, 40)} -> ${short(n, 40)}`)
         e.offers = q.offers.slice(0, 4)
       }
@@ -62,6 +62,8 @@ export async function examine(r) {
   }
   return o
 }
+/** A page made again from the files that an edit changed: put together by make.mjs, as the first time, and with no Backwrite in it. */
+async function changed(r, files) { const list = Object.entries(files); if (list.length !== 1) return { error: `${list.length} files changed`, texts: [] }; const { makePage } = await import('./make.mjs'); return replaced(r, list[0][0], list[0][1], makePage) }
 /** A page made again from a changed file. The downloaded file is put back at once. */
 async function replaced(r, f, made, makePage) { if (r.kind !== 'page') return null; const { home } = await import('./make.mjs'), at = home(r) + '/' + f, was = fs.readFileSync(at, 'utf8'); let b; try { fs.writeFileSync(at, made); b = await makePage(r) } finally { fs.writeFileSync(at, was) } return plain(b, b.src) }
 if (process.argv[1]?.endsWith('exam.mjs')) {

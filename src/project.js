@@ -5,6 +5,7 @@ import './structure.js'
 import { live as onPage } from './live.js'
 import { N, u } from './runtime.js'
 import { kids, solveLeaf } from './solve.js'
+import { pageBuild } from './page.js'
 import { fileAt, heading, split } from './files.js'
 import { project as link } from './project/link.js'
 import { dir, inPackage, join, resolver } from './project/resolve.js'
@@ -145,29 +146,29 @@ export async function project(opts) {
   return out
 }
 
-/** What index.html says: its body, its style sheets, and the script that it starts with. */
-function pageOf(html, at, win) {
+/** The script that index.html starts with. */
+function entryOf(html, at, win) {
   const d = new win.DOMParser().parseFromString(html, 'text/html'), local = p => p && !/^(\w+:)?\/\//.test(p) ? p.startsWith('/') ? p.slice(1) : join(dir(at), p) : null
-  const scripts = [...d.querySelectorAll('script')], main = scripts.find(s => s.type === 'module' && s.src) || scripts.find(s => s.getAttribute('src')), sheets = [...d.querySelectorAll('link[rel=stylesheet]')].map(l => local(l.getAttribute('href'))).filter(Boolean), styles = [...d.querySelectorAll('style')].map(s => s.textContent)
-  scripts.forEach(s => s.remove()); d.body.querySelectorAll('style').forEach(s => s.remove())
-  return { entry: local(main?.getAttribute('src')), sheets, styles, body: d.body }
+  const scripts = [...d.querySelectorAll('script')], main = scripts.find(s => s.type === 'module' && s.src) || scripts.find(s => s.getAttribute('src'))
+  return local(main?.getAttribute('src'))
 }
 
 /**
  * The same on a page: click a text to retype it, drag a shape. `page` takes the options of `live`: root, onEdit, choose...
- * When there is an index.html (or `opts.page` names another one), its body and its style sheets are put on the page first.
+ * When there is an index.html (or `opts.page` names another one), it is put on the page first, and its texts can be edited as well.
+ * One that has its code in itself, and no file to start with, is run as it is.
  */
 export async function live(opts, page = {}) {
   const win = page.window || window, doc = win.document, root = page.root || doc.body, at = opts.page ?? (isText(opts.files['index.html']) ? 'index.html' : null)
-  const html = at && pageOf(opts.files[at], at, win), files = opts.files
-  const set = setUp({ ...opts, window: win, entry: opts.entry ?? html?.entry })
-  if (html) { root.innerHTML = html.body.innerHTML; if (root === doc.body) for (const a of html.body.attributes) if (!/^on/i.test(a.name)) root.setAttribute(a.name, a.value) }
-  const own = doc.createElement('style'); own.setAttribute('data-backwrite', '')
-  own.textContent = [...(html ? [...html.styles, ...html.sheets.map(p => files[p]).filter(isText)] : []), ...set.link.styles(set.text)].join('\n'); doc.head.append(own)
+  const files = opts.files, entry = opts.entry ?? (at ? entryOf(files[at], at, win) ?? undefined : undefined)
+  if (at && !entry) return onPage({ files, page: at }, page)
+  const set = setUp({ ...opts, window: win, entry }), own = doc.createElement('style'); own.setAttribute('data-backwrite', '')
+  if (!at) { own.textContent = set.link.styles(set.text).join('\n'); doc.head.append(own) }
+  const build = at ? pageBuild(win, { file: at, inside: set.link.build, more: { styles: set.link.styles } }) : set.link.build
   const { locked, onEdit, onHover, ...rest } = page, lock = locked ?? opts.locked
   const say = r => onEdit?.({ ...r, source: undefined, files: filesOf(r.source), changes: (r.changes || []).map(c => placed(c, r.source)), ...(r.where && { where: placed(r.where, r.source) }), ...(r.row && { row: placed(r.row, r.source) }) })
-  const app = onPage(set.text, { ...rest, root, ...(opts.maxLoops && { maxLoops: opts.maxLoops }), build: set.link.build, onEdit: say, onHover: l => onHover?.(l.map(x => placed(x, app?.source ?? set.text))),
-    ...(lock && { locked: l => lock({ ...l, file: set.link.fileOf(l.start) }) }), run: (src, o) => run(src, { ...o, build: set.link.build }) })
+  const app = onPage(set.text, { ...rest, root, ...(opts.maxLoops && { maxLoops: opts.maxLoops }), build, onEdit: say, onHover: l => onHover?.(l.map(x => placed(x, app?.source ?? set.text))),
+    ...(lock && { locked: l => lock({ ...l, file: set.link.fileOf(l.start) }) }), run: (src, o) => run(src, { ...o, build }) })
   return {
     get program() { return new Project(set, app.program) }, get files() { return filesOf(app.source) },
     edit: async (k, v, o) => told(await app.edit(k, v, o), app.program, p => new Project(set, p)),

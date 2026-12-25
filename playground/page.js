@@ -1,3 +1,4 @@
+import { isPage, tokens } from '../src/html.js'
 const $ = s => document.querySelector(s)
 const ta = $('textarea'), pre = $('.editor pre'), frame = $('iframe'), rec = $('.receipt'), log = $('.log'), nav = $('nav')
 let source = '', original = '', marks = [], hits = [], causes = [], undo = [], locked = [], ready = false, timer, current = null, last = null
@@ -5,9 +6,11 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const TOK = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`)|\b(const|let|var|function|return|for|of|in|if|else|while|do|new|class|extends|this|async|await|try|catch|finally|throw|switch|case|break|continue|typeof|null|undefined|true|false)\b|(\b\d[\d_.]*(?:e[+-]?\d+)?\b)/g
 
 function paint() {
-  const cls = new Array(source.length).fill('')
-  let m; TOK.lastIndex = 0
-  while ((m = TOK.exec(source))) { const c = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'k' : 'n'; for (let i = m.index; i < TOK.lastIndex; i++) cls[i] = c
+  const cls = new Array(source.length).fill(''), color = (s, e, c) => { for (let i = s; i < e; i++) cls[i] = c }
+  // In a page only its scripts are read as code.
+  const parts = []; if (isPage(source)) { let last = ''; for (const t of tokens(source)) { if (t.tag) { color(t.s + 1, t.name, 'k'); for (const a of t.attrs) color(a.s, a.e, 's') } else if (t.text === 'whole' && last === 'script') parts.push([t.s, t.e]); last = t.tag } } else parts.push([0, source.length])
+  let m
+  for (const [from, to] of parts) for (TOK.lastIndex = from; (m = TOK.exec(source)) && m.index < to;) { const c = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'k' : 'n'; for (let i = m.index; i < TOK.lastIndex; i++) cls[i] = c
     if (m[2]?.[0] === '`') { let d = 0; for (let i = m.index; i < TOK.lastIndex; i++) { if (source[i] === '$' && source[i + 1] === '{' && !d) { d = 1; cls[i] = cls[++i] = ''; continue } if (d) { if (source[i] === '{') d++; if (source[i] === '}') d--; cls[i] = '' } } } }
   const at = new Array(source.length).fill(0)
   for (const r of marks) for (let i = r.start; i < r.end; i++) at[i] = 1
@@ -17,19 +20,11 @@ function paint() {
   while (i < source.length) { let j = i; while (j < source.length && at[j] === at[i] && cls[j] === cls[i]) j++; let t = esc(source.slice(i, j)); if (cls[i]) t = `<span class="${cls[i]}">${t}</span>`; if (at[i]) t = `<mark${at[i] === 2 ? ' class="hit"' : at[i] === 3 ? ' class="cause"' : ''}>${t}</mark>`; h += t; i = j }
   pre.innerHTML = h + '\n'
 }
-function show(src) { source = src; causes = []; if (ta.value !== src) ta.value = src; paint() }
+function show(src) { source = src; for (const b of document.querySelectorAll('[data-tab=html]')) b.hidden = isPage(src); causes = []; if (ta.value !== src) ta.value = src; paint() }
 const post = m => frame.contentWindow.postMessage(m, '*')
 let html = '', tab = 'js', missing = [], failed = false
-/** A whole pasted page: its scripts go in the editor, the rest becomes the page they run in. */
-function splitPage(text) {
-  const d = new DOMParser().parseFromString(text, 'text/html'), all = [...d.querySelectorAll('script')], code = all.filter(s => !s.src && /^(|text\/javascript|application\/javascript|module)$/i.test(s.type)), skipped = all.filter(s => s.src).map(s => s.getAttribute('src'))
-  const start = d.body.getAttribute('onload'), links = [...d.querySelectorAll('link[rel~=stylesheet]')].length
-  let js = code.map(s => s.textContent.replace(/^\s*\n|\s+$/g, '')).join('\n\n')
-  const pad = Math.min(...js.split('\n').filter(l => l.trim()).map(l => l.match(/^\s*/)[0].length)); if (pad && pad < 99) js = js.split('\n').map(l => l.slice(pad)).join('\n')
-  if (start) js += `\n\nwindow.onload = () => { ${start} };`
-  all.forEach(s => s.remove()); d.querySelectorAll('link').forEach(l => l.remove()); d.body.removeAttribute('onload')
-  return { js: js + '\n', html: '<!DOCTYPE html>\n' + d.documentElement.outerHTML, skipped, links }
-}
+/** What a pasted page loads from elsewhere: it can't be had here. */
+function elsewhere(text) { const d = new DOMParser().parseFromString(text, 'text/html'); return { skipped: [...d.querySelectorAll('script[src]')].map(s => s.getAttribute('src')), links: d.querySelectorAll('link[rel~=stylesheet]').length } }
 function show2(which) { tab = which; $('.html').hidden = which !== 'html'; $('.editor').hidden = which === 'html'; for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', b.dataset.tab === which) }
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => show2(b.dataset.tab))
 $('.html').addEventListener('input', () => { html = $('.html').value; clearTimeout(timer); timer = setTimeout(push, 300) })
@@ -109,13 +104,13 @@ addEventListener('message', e => {
   if (m.type === 'select') rowPicked(m.s)
   if (m.type === 'undo') $('#undo').click()
   if (m.type === 'log') { log.textContent += m.text + '\n' }
-  if (m.type === 'ran') { if (!m.error && failed) hint(current); failed = !!m.error; if (m.error) rec.innerHTML = `<p>${esc(m.error)}${!html && /\bnull\b/.test(m.error) ? '. If this code needs a page to work on, paste that under HTML.' : ''}${missing.length ? `. This page also loads ${esc(missing.join(', '))}, which is not here. Paste that code above the rest.` : ''}</p>`; else if (m.plain) rec.innerHTML = '<p>This is your program on its own, with no tracing. Same code, same result, nothing to grab.</p>'; else if (!m.outputs && !last && !html) rec.innerHTML = '<p>Nothing on the page yet. Add something to <code>document.body</code> to edit it.</p>' }
+  if (m.type === 'ran') { if (!m.error && failed) hint(current); failed = !!m.error; if (m.error) rec.innerHTML = `<p>${esc(m.error)}${!html && !isPage(source) && /\bnull\b/.test(m.error) ? '. If this code needs a page to work on, paste that under HTML.' : ''}${missing.length ? `. This page also loads ${esc(missing.join(', '))}, which is not here. Paste that code into a script of its own above the others.` : ''}</p>`; else if (m.plain) rec.innerHTML = '<p>This is your program on its own, with no tracing. Same code, same result, nothing to grab.</p>'; else if (!m.outputs && !last && !html) rec.innerHTML = '<p>Nothing on the page yet. Add something to <code>document.body</code> to edit it.</p>' }
 })
 ta.addEventListener('input', () => {
   if (ta.value === source) return
-  if (/^\s*<(!doctype|html|head|body|script|style|div|svg|main|section|table)\b/i.test(ta.value)) {
-    const s = splitPage(ta.value); load(s.js, null, s.html); missing = s.skipped
-    rec.innerHTML = `<p>Split your page: the code is here, and the rest is under HTML.${s.skipped.length ? ` Left out ${s.skipped.length} script file${s.skipped.length > 1 ? 's' : ''} it loads: ${esc(s.skipped.join(', '))}.` : ''}${s.links ? ' Style files it loads were left out too.' : ''}</p>`; return
+  if (isPage(ta.value) && !isPage(source)) {
+    const s = elsewhere(ta.value); load(ta.value, null); missing = s.skipped
+    rec.innerHTML = `<p>This is your whole page. What stands in its HTML can be retyped just like what its script writes.${s.skipped.length ? ` Not here: ${s.skipped.length} script file${s.skipped.length > 1 ? 's' : ''} it loads: ${esc(s.skipped.join(', '))}.` : ''}${s.links ? ' Style files it loads are not here either.' : ''}</p>`; return
   }
   source = ta.value; marks = hits = causes = []; locked = []; last = null; current = null; paint(); clearTimeout(timer); hint(); timer = setTimeout(() => { original = source; push() }, 180) })
 ta.addEventListener('keydown', e => { if (e.key === 'Tab' && !e.shiftKey && ta.selectionStart !== undefined && !e.altKey && ta.dataset.esc !== '1') { e.preventDefault(); ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')) } ta.dataset.esc = e.key === 'Escape' ? '1' : '' })

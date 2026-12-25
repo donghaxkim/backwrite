@@ -11,7 +11,8 @@ import { SAYS } from './later.js'
 import { place } from './explain.js'
 import { beside } from './aside.js'
 import { heading, split } from './files.js'
-import { isPage, pageBuild } from './page.js'
+import { isPage } from './html.js'
+import { pageBuild } from './page.js'
 import { refit, seen } from './refit.js'
 import { writes } from './writing.js'
 
@@ -41,6 +42,7 @@ function translateIn(n) {
 /**
  * Runs a program in this page and makes what it shows editable. `source` is JavaScript, or a whole page as text: `live("<!doctype html>...")`.
  * Or `{ html, js, css }`, or `{ files: { 'index.html': ..., 'app.js': ... } }`, where the page loads its scripts and styles by name.
+ * A file named by a whole address (`"https://..."`) is a library: it runs, and is never changed.
  */
 export function live(source, opts = {}) {
   const win = opts.window || window, doc = win.document, root = opts.root || doc.body
@@ -531,6 +533,7 @@ function site(given, opts, win) {
   const text = Object.entries(files).filter(([, t]) => typeof t === 'string').map(([k, t]) => heading(k) + t).join(''), all = s => Object.fromEntries(split(s).map(f => [f.name, s.slice(f.start, f.end)]))
   const put = (x, s) => { if (!x || x.start === undefined) return x; const f = split(s).find(f => x.start >= f.start && x.start <= f.end); return f ? { ...x, file: f.name, line: s.slice(f.start, x.start).split('\n').length, start: x.start - f.start, end: x.end - f.start } : x }
   const say = r => { const now = all(r.source), was = r.from === undefined ? now : all(r.from); opts.onEdit?.({ ...r, source: undefined, files: Object.fromEntries(Object.entries(now).filter(([k, t]) => t !== was[k])), changes: (r.changes || []).map(c => put(c, r.source)), ...(r.where && { where: put(r.where, r.source) }) }) }
-  const app = live(text, { ...opts, build: pageBuild(win, { file: at, more }), onEdit: say, onHover: l => opts.onHover?.(l.map(x => put(x, app?.source ?? text))) })
+  const lock = l => /^(\w+:)?\/\//.test(l.file) || !!opts.locked?.(l); let app = null
+  app = live(text, { ...opts, ...((opts.locked || Object.keys(files).some(k => /^(\w+:)?\/\//.test(k))) && { locked: lock }), build: pageBuild(win, { file: at, more }), onEdit: say, onHover: l => opts.onHover?.(l.map(x => put(x, app?.source ?? text))) })
   return Object.defineProperties({ get files() { return all(app.source) } }, Object.getOwnPropertyDescriptors(app))
 }

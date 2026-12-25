@@ -174,7 +174,7 @@ export function painter(source, lits) {
 const spot = (source, lit, a = 0, b = Infinity) => {
   const quoted = lit.kind === 'str' ? 1 : 0, exact = typeof lit.value === 'string' && lit.raw.slice(quoted, lit.raw.length - quoted) === lit.value
   const start = exact ? lit.start + quoted + a : lit.start, end = exact ? lit.start + quoted + Math.min(b, lit.value.length) : lit.end
-  return { ...place(source, { start, end }), column: start - source.lastIndexOf('\n', start - 1), label: lit.label || '', id: lit.id }
+  return { ...place(source, { start, end }), column: start - source.lastIndexOf('\n', start - 1), label: lit.label || '', id: lit.id, ...(lit.html && { html: true }) }
 }
 const ODD = ['lost', 'name', 'comparison', 'code', 'outside', 'random', 'date'], KIND = { random: 'random', date: 'date', outside: 'outside' }
 

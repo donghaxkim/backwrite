@@ -41,13 +41,13 @@ export async function styles(css, contents, conf, dir) {
 const attrs = s => [...(s || '').matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map(m => [m[1], m[2] ?? m[3]])
 const GLOBALS = { React: 'import React from "react";', ReactDOM: 'import ReactDOM from "react-dom";', Recharts: 'import * as Recharts from "recharts";', PropTypes: 'import PropTypes from "prop-types";' }
 export async function makePage(r) {
-  const whole = get(r, r.path), clean = whole.replace(/<!--[\s\S]*?-->/g, ''), parts = [], babel = [], libs = [], left = []; let own = '', conf = '', wind = false
+  const whole = get(r, r.path), clean = whole.replace(/<!--[\s\S]*?-->/g, ''), parts = [], babel = [], libs = [], left = [], files = { [r.path]: whole }; let own = '', conf = '', wind = false
   if (/\{\{\s*\w|\{%\s|<\?php|<%/.test(clean.replace(/<script[\s\S]*?<\/script>/gi, ''))) throw new Error('a template for a server')
   for (const m of clean.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
     const a = Object.fromEntries(attrs(m[1].replace(/=\s*([^\s"'>]+)/g, '="$1"'))), type = a.type || ''
-    if (a.src && /^(https?:)?\/\//.test(a.src)) { if (/tailwind/.test(a.src)) wind = true; else if (/babel/.test(a.src) || SILENT.test(a.src)) continue; else if (/\/(react|react-dom|recharts|prop-types)[@/]/.test(a.src)) left.push(a.src); else { const l = library(a.src); if (!l) throw new Error('a library that npm does not have unminified'); libs.push(l.name); parts.push(l.text) } continue }
+    if (a.src && /^(https?:)?\/\//.test(a.src)) { files[a.src] = ''; if (/tailwind/.test(a.src)) { wind = true; files[a.src] = 'window.tailwind = {}' } else if (/babel/.test(a.src) || SILENT.test(a.src)) continue; else if (/\/(react|react-dom|recharts|prop-types)[@/]/.test(a.src)) left.push(a.src); else { const l = library(a.src); if (!l) throw new Error('a library that npm does not have unminified'); libs.push(l.name); parts.push(files[a.src] = l.text) } continue }
     if (type && !/^(module|text\/babel|text\/jsx|(text|application)\/(java|ecma)script)$/i.test(type)) continue
-    const text = a.src ? get(r, path.posix.join(path.posix.dirname(r.path), a.src.replace(/[?#].*/, ''))) : m[2]; if (!text.trim()) continue
+    const text = a.src ? get(r, path.posix.join(path.posix.dirname(r.path), a.src.replace(/[?#].*/, ''))) : m[2]; if (a.src) files[path.posix.join(path.posix.dirname(r.path), a.src.replace(/[?#].*/, ''))] = text; if (!text.trim()) continue
     if (/^\s*(window\.)?tailwind\.config\s*=/.test(text)) { conf = text.replace(/^\s*(window\.)?tailwind\.config\s*=/, 'export default '); wind = true; continue }
     own += text + '\n'; if (/babel|jsx/i.test(type)) babel.push(text); else if (/module/i.test(type)) { if (/^\s*import\b/m.test(text)) throw new Error('imports from an address'); parts.push(text) } else parts.push(text)
   }
@@ -58,7 +58,7 @@ export async function makePage(r) {
   if (wind) css = await styles('@tailwind base;@tailwind components;@tailwind utilities;\n', [clean], conf, home(r)) + css
   const open = clean.match(/<body\b([^>]*)>/i), body = (clean.match(/<body\b[^>]*>([\s\S]*?)(<\/body>|<\/html>|$)/i)?.[1] ?? clean.replace(/<head[\s\S]*?<\/head>/i, '').replace(/<!doctype[^>]*>|<\/?html[^>]*>/gi, '')).replace(/<script\b[\s\S]*?<\/script\s*>/gi, '').replace(/<style\b[\s\S]*?<\/style>/gi, '')
   const a = { html: attrs(clean.match(/<html\b([^>]*)>/i)?.[1]), attrs: attrs(open?.[1]), body, css }
-  if (!babel.length) return { ...a, src: parts.join('\n;\n'), text: { [r.path]: whole }, own }
+  if (!babel.length) return { ...a, src: parts.join('\n;\n'), text: { [r.path]: whole }, own, files: { files, page: r.path } }
   // JSX that the page translates in the browser: the same as a project of one file, with the libraries that its scripts name.
   if (parts.length) throw new Error('JSX together with other scripts')
   const js = babel.join('\n;\n'), head = Object.entries(GLOBALS).filter(([g]) => new RegExp(`\\b${g}\\b`).test(js)).map(([, i]) => i).join(''), d = `${home(r)}/__jsx`; fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(d + '/main.jsx', head + js); fs.writeFileSync(d + '/package.json', JSON.stringify({ dependencies: { react: '18', 'react-dom': '18', recharts: '2', 'prop-types': '15' } }))
