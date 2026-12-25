@@ -2,7 +2,7 @@
 // edit close by, "change both", and that is likely what was meant. The same goes for "Fri Dec 20" with the 20 made 21: the
 // day after is a Saturday. Neither may be done unasked, since the output would then not read as typed. So the refusal
 // comes with choices that say what the whole output would read, and picking one does exactly that or nothing.
-import { flat } from './runtime.js'
+import { flat, u } from './runtime.js'
 import { diff, human } from './solve.js'
 
 const bits = s => String(s).split(/(\d+(?:\.\d+)?|\p{L}+)/u)
@@ -51,7 +51,9 @@ export function spelled(p, now) {
 
 /** The number format or literal that a piece was cut or padded from. */
 export const root = n => { while (n.src && n.t !== 'fmt') n = n.src; return n }
-/** "7" typed where the code writes "7.00": the same text but for zeros that a number format put behind the point? */
+/** Were the zeros in front of this put there to fill it up, as by `padStart(2, "0")`? */
+const filled = n => { for (; n; n = n.src) if (n.t === 'pad') return /^0+$/.test(u(n.pad)) ; return false }
+/** "7" typed where the code writes "7.00" or "07": the same text but for zeros that a number format put behind the point, or a filling in front? */
 export function zeros(node, shown, typed) {
   const a = bits(shown), b = bits(typed); if (!node || a.length !== b.length) return false
   let at = 0, any = false
@@ -59,9 +61,10 @@ export function zeros(node, shown, typed) {
   for (const p of flat(node)) parts.push([at, at += p.v.length, p])
   return a.every((x, i) => {
     if (x === b[i]) return true
-    if (!number(x) || !number(b[i]) || +x !== +b[i] || !x.startsWith(b[i])) return false
-    const [from, to] = [spans[i][0] + b[i].length, spans[i][1]], made = parts.filter(([s, e]) => e > from && s < to).map(([, , p]) => root(p))
-    return any = made.length > 0 && made.some(p => p.t === 'fmt' && !p.plain)
+    if (!number(x) || !number(b[i]) || +x !== +b[i]) return false
+    const front = !x.startsWith(b[i]); if (front && !x.endsWith(b[i])) return false
+    const [from, to] = front ? [spans[i][0], spans[i][1] - b[i].length] : [spans[i][0] + b[i].length, spans[i][1]], made = parts.filter(([s, e]) => e > from && s < to).map(([, , p]) => p)
+    return any = made.length > 0 && made.some(p => front ? filled(p) : root(p).t === 'fmt' && !root(p).plain)
   }) && any
 }
 /** How many separate things in this text use a literal. The two halves of one split number are one. */

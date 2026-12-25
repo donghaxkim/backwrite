@@ -1,5 +1,5 @@
 // AI=<folder> OUT=<file> node test/real/ai/exam.mjs A [part of an id or repo]      One page at a time; at most 5 minutes each.
-import fs from 'fs'; import { createHash } from 'crypto'; import { DIR, readJSON, sha } from './common.mjs'; import { make, download, pack, bundle } from './make.mjs'; import { open, close, plain, traced, ask, lim } from './frame.mjs'
+import fs from 'fs'; import { createHash } from 'crypto'; import { DIR, readJSON, sha, wait } from './common.mjs'; import { make, download, pack, bundle } from './make.mjs'; import { open, close, plain, traced, ask, lim } from './frame.mjs'
 export const CAP = 60, SAMPLE = 8, MORE = 12, LIMIT = 300000
 const NUM = /\d[\d,]*(?:\.\d+)?/, WORD = /\p{L}{3,}/u
 /** The edit for a text, by rule: its first number one higher in its last place, or else its first word becomes "Zebra". */
@@ -33,7 +33,9 @@ export async function examine(r) {
   } catch (e) { o.load = 'EXAM FAILED'; o.said = short(e.stack, 500); await open(); return o }
   try {
     const t0 = Date.now(); if (a.dir) a.pack = pack(a); o.readMs = Date.now() - t0; o.modules = a.pack && Object.keys(a.pack.files).length + Object.keys(a.pack.libs).length
-    const t = await traced(a); Object.assign(o, { ms: t.ms, untraced: t.untraced?.length ? t.untraced : undefined }); const was = base.texts.map(x => x.t), now = t.texts.map(x => x.t), same = JSON.stringify(was) === JSON.stringify(now)
+    const t = await traced(a); Object.assign(o, { ms: t.ms, untraced: t.untraced?.length ? t.untraced : undefined }); const was = base.texts.map(x => x.t); let now, same
+    // A page may go on by itself, such as a word that changes every other second. Then the two were seen at different moments: look again.
+    for (let k = 0; ; k++) { now = t.texts.map(x => x.t); same = JSON.stringify(was) === JSON.stringify(now); if (same || t.error || t.bad || k === 5) break; await wait(700); t.texts = await ask(() => H.look(), null, 20000) }
     o.load = t.error ? 'ERROR' : t.bad ? 'NOTICED' : !same ? 'DIFFERENT' : 'ok'; o.said = t.error || t.bad || (same ? undefined : short(JSON.stringify([was.length, now.length, was.map((x, i) => [x, now[i]]).filter(([x, y]) => x !== y).slice(0, 4)]), 600)); if (t.errs.length) o.errs = t.errs.slice(0, 3).map(e => short(e, 300)); if (o.load !== 'ok') return o
     const trail = await ask(() => H.trail(), null, 30000), asked = new Map()
     for (const x of o.texts) {

@@ -158,7 +158,7 @@ The reason names the cause and its line, such as "This is a count of `list` (lin
 | `several` | The edit changes more than one part at once |
 | `none`, `unknown`, `moved`, `unsafe`, `gone` | General refusals, with no `where` |
 
-To find the cause, a refused edit runs your program again, off to one side. This is skipped with `verify: false`, and in a page for code that uses cookies, `indexedDB` or `window.localStorage`. Code that uses `localStorage` by its own name gets a copy of it there, and before each run what the last run saved while starting up is taken back, so an old saved copy does not hide an edit. Outputs made later, by a timer or a click, get the general message.
+To find the cause, a refused edit runs your program again, off to one side. This is skipped with `verify: false`, and in a page for code that uses cookies or `indexedDB`. Code that uses `localStorage` gets a copy of it there, and before each run what the last run saved while starting up is taken back, so an old saved copy does not hide an edit. Outputs made later, by a timer or a click, get the general message.
 
 ## Several outputs at once
 
@@ -267,11 +267,12 @@ It works on lists written as `[...]` and on the lines of a text table. It refuse
 - Counts and lengths (`list.length`), yes/no results and data from outside have no trail back.
 - When a step gives the same answer for many numbers (`x & 255`, `x >> 8`, `x % 60`), only the part of the number that shows changes: 135 % 60 from 15 to 20 makes it 140, and hexadecimal numbers stay hexadecimal.
 - Several changes often give the same result. It makes a reasonable guess, shows the others, and can be told to ask.
-- "Exact" means the output reads as you typed it. A number may be written the program's own way: type "5.0" where it prints whole numbers without a point, and it shows "5" and says so in `note`. If the program shows two decimals, the number behind it may have more.
+- "Exact" means the output reads as you typed it. A number may be written the program's own way: type "5.0" where it prints whole numbers without a point, and it shows "5" and says so in `note`; type "7" where it prints two digits, and it shows "07". If the program shows two decimals, the number behind it may have more.
 - On a page, dragging works on HTML and SVG shapes, not canvas (for that, see `film`). SVG paths can't be reshaped, and shapes that keep moving by themselves are hard to catch.
 - If one end of a shape is fixed by the page, pulling that end moves the other one.
 - An edit reruns the program from the start, so anything a user had clicked or typed is lost.
-- Code that measures the page (such as `getBoundingClientRect`) skips the comparison with the original program.
+- Your own code that measures the page (such as `getBoundingClientRect`) skips the comparison with the original program. When a library does it, the original gets the same answers. What a `ResizeObserver` or an `IntersectionObserver` says, and when an animation (`el.animate`) ends, is the same for both as well; the end of a CSS transition is not followed.
+- Elements of your own (`customElements.define`) can be defined anew by every run. The `extends` option and `attachInternals` don't work in the run that checks an edit, so such programs are refused.
 - Tested in Chrome, Firefox and WebKit on a computer. Dragging by touch was tried only in an emulated phone.
 - **This runs the code you give it.** Only run code you trust. The playground runs code in a sandboxed frame.
 

@@ -20,7 +20,7 @@ function harness(NOW) {
     H.put(a); let seed = 0x2f6e2b1; const D = Date
     Math.random = () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 }
     window.Date = new Proxy(D, { construct: (T, a, C) => Reflect.construct(T, a.length ? a : [NOW], C), apply: () => new D(NOW).toString(), get: (T, k) => k === 'now' ? () => NOW : Reflect.get(T, k) })
-    try { new Function(src)(); document.dispatchEvent(new Event('DOMContentLoaded')); window.dispatchEvent(new Event('load')) } catch (e) { return { error: String(e && e.message || e) } }
+    try { new Function(src)(); document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true })); window.dispatchEvent(new Event('load')) } catch (e) { return { error: String(e && e.message || e) } }
     return {}
   }
   H.live = async a => {

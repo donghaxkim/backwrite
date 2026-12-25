@@ -6,7 +6,7 @@ import { fakes } from './faking.js'
 import { editFor, applyEdit } from './core.js'
 import { rough, spread } from './choose.js'
 import { selection } from './select.js'
-import { REACHED, savedData } from './saved.js'
+import { savedData } from './saved.js'
 import { SAYS } from './later.js'
 import { place } from './explain.js'
 import { beside } from './aside.js'
@@ -21,7 +21,7 @@ const MEASURES = /getBoundingClientRect|getComputedStyle|(client|offset|scroll)(
 const GEOMETRY = /^([xy][12]?|c[xy]|r[xy]?|width|height|left|top|right|bottom|transform)$/
 
 // Running these a second time to explain a refusal could change the real page or saved data.
-const OUTSIDE = /indexedDB|\.cookie|\b(window|self|globalThis|parent|top|frames|defaultView)\s*(\?\.|\.|\[)\s*['"`]?document/
+const OUTSIDE = /indexedDB|\.cookie|\b(parent|top|frames)\s*(\?\.|\.|\[)\s*['"`]?document|\{[^{}]*\b(document|(local|session)Storage)\b[^{}]*\}\s*=(?!=)/
 
 /** The number inside a traced string such as "120px", as something we can solve for. */
 function numberIn(n) {
@@ -66,8 +66,8 @@ export function live(source, opts = {}) {
     },
     page: () => first, ran: saved.note, held: () => saved.held,
     html: () => root.innerHTML,
-    skipCheck: s => MEASURES.test(s = code(s)) || REACHED.test(s),
-    noExplain: s => OUTSIDE.test(s = code(s)) || REACHED.test(s),
+    skipCheck: s => MEASURES.test(code(s)),
+    noExplain: s => OUTSIDE.test(code(s)),
     plainGlobals(empty, source) {
       const d = beside(win)
       let r = d.body

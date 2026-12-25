@@ -4,6 +4,7 @@ import jsx from 'acorn-jsx'
 import entities from 'acorn-jsx/xhtml.js'
 import { NotYet, strip } from './types.js'
 import { kids, lets, names, uses, vars } from './scope.js'
+import { NAMES, asks } from '../later.js'
 import { writeJsxAttr, writeJsxText } from '../jsx.js'
 
 const Loose = Parser.extend(P => class extends P { checkLocalExport() {} }) // `export { SomeType }` in TypeScript
@@ -145,10 +146,14 @@ export function read(path, source, { hint, how, own, mode }) {
     // ---- what only a module has, and calls of require ----
     /** `process.env.NODE_ENV === 'production'`: one half of such an `if` never runs, and what it asks for is not needed. */
     const dead = n => { const t = n.test, s = t.type === 'BinaryExpression' && /^[!=]==?$/.test(t.operator) && [t.left, t.right]; if (!s || !free.has('process')) return null; const [e, l] = s[0].type === 'Literal' ? [s[1], s[0]] : s; return text.slice(e.start, e.end) === 'process.env.NODE_ENV' && l.type === 'Literal' ? (l.value === mode) === (t.operator[0] === '=') ? n.alternate : n.consequent : null }
+    const set = new Set()
     ;(function walk(n, inside) {
       if (n.type === 'ImportExpression') { const lit = n.source.type === 'Literal' ? n.source.value : null; if (lit === null) out.anything = true; else { n.source.fixed = true; out.dynamic.push({ spec: lit, at: n.start, kind: 'dynamic' }) } }
       if (n.type === 'MemberExpression' && !n.computed && n.property.name === 'location' && n.object.type === 'Identifier' && n.object.name === 'document' && free.has('document')) n.place = true
       if (n.type === 'MemberExpression' && !n.computed && n.property.name === 'document') { const o = n.object; if (o.type === 'Identifier' && /^(window|self|globalThis)$/.test(o.name) && free.has(o.name)) n.mirror = 'document'; else if (o.type === 'MemberExpression' && !o.computed && o.property.name === 'defaultView' && !n.optional && !o.optional) n.mirror = 'own' }
+      if (n.type === 'MemberExpression' && asks(n) && !n.mirror && !set.has(n)) n.mirror = 'ask'
+      if (n.type === 'MemberExpression' && !n.computed && n.object.type === 'Identifier' && /^(window|self|globalThis)$/.test(n.object.name) && free.has(n.object.name) && NAMES.includes(n.property.name) && !set.has(n)) n.timer = n.property.name
+      if (n.type === 'AssignmentExpression' || n.type === 'UpdateExpression' || n.type === 'UnaryExpression' && n.operator === 'delete') set.add(n.left ?? n.argument)
       if (n.type === 'MetaProperty' && n.meta.name === 'import') { out.meta = true; n.here = true }
       if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'require' && free.has('require') && n.arguments.length === 1 && n.arguments[0].type === 'Literal') { n.need = { spec: n.arguments[0].value, at: n.start, kind: 'require' }; out.needs.push(n.need) }
       if (n.type === 'Alias' && n.source) out.needs.push(n.need = { spec: n.source, at: n.start, kind: 'require' })

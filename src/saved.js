@@ -10,8 +10,6 @@
 import { u } from './runtime.js'
 
 const NAMES = ['localStorage', 'sessionStorage']
-/** Reached some other way than by its own name, saved data can't be replaced by a copy. */
-export const REACHED = /\.\s*(local|session)Storage\b|\[\s*['"`](local|session)Storage/
 
 /** Something that behaves like localStorage, starting with these entries. */
 export function storage(entries = []) {
