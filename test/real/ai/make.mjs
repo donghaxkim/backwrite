@@ -38,6 +38,8 @@ export async function styles(css, contents, conf, dir) {
 }
 
 // ---- (a) a page in one HTML file ----
+/** Scripts that run. Others hold data that the page reads, and stay in its HTML. */
+const CODE = /^(|module|text\/babel|text\/jsx|(text|application)\/(x-)?(java|ecma)script)$/i
 const attrs = s => [...(s || '').matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map(m => [m[1], m[2] ?? m[3]])
 const GLOBALS = { React: 'import React from "react";', ReactDOM: 'import ReactDOM from "react-dom";', Recharts: 'import * as Recharts from "recharts";', PropTypes: 'import PropTypes from "prop-types";' }
 export async function makePage(r) {
@@ -56,7 +58,7 @@ export async function makePage(r) {
   let css = ''; for (const m of clean.matchAll(/<link\b[^>]*>/gi)) { const h = m[0].match(/href\s*=\s*["']?([^"'\s>]+\.css)/i)?.[1]; if (h && !/^(https?:)?\/\//.test(h)) try { css += get(r, path.posix.join(path.posix.dirname(r.path), h)) + '\n' } catch {} }
   for (const m of clean.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) css += m[1] + '\n'
   if (wind) css = await styles('@tailwind base;@tailwind components;@tailwind utilities;\n', [clean], conf, home(r)) + css
-  const open = clean.match(/<body\b([^>]*)>/i), body = (clean.match(/<body\b[^>]*>([\s\S]*?)(<\/body>|<\/html>|$)/i)?.[1] ?? clean.replace(/<head[\s\S]*?<\/head>/i, '').replace(/<!doctype[^>]*>|<\/?html[^>]*>/gi, '')).replace(/<script\b[\s\S]*?<\/script\s*>/gi, '').replace(/<style\b[\s\S]*?<\/style>/gi, '')
+  const open = clean.match(/<body\b([^>]*)>/i), body = (clean.match(/<body\b[^>]*>([\s\S]*?)(<\/body>|<\/html>|$)/i)?.[1] ?? clean.replace(/<head[\s\S]*?<\/head>/i, '').replace(/<!doctype[^>]*>|<\/?html[^>]*>/gi, '')).replace(/<script\b([^>]*)>[\s\S]*?<\/script\s*>/gi, (m, a) => CODE.test(a.match(/\btype\s*=\s*["']?([^"'\s>]*)/i)?.[1] ?? '') ? '' : m).replace(/<style\b[\s\S]*?<\/style>/gi, '')
   const a = { html: attrs(clean.match(/<html\b([^>]*)>/i)?.[1]), attrs: attrs(open?.[1]), body, css }
   if (!babel.length) return { ...a, src: parts.join('\n;\n'), text: { [r.path]: whole }, own, files: { files, page: r.path } }
   // JSX that the page translates in the browser: the same as a project of one file, with the libraries that its scripts name.

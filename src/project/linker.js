@@ -42,7 +42,8 @@ export function linker(table, u, find, env, root = '') {
       const m = at(id), give = () => { const o = {}; for (const k of Object.keys(m.ns)) if (!names || names.includes(k)) try { const v = m.ns[k]; o[k] = v } catch {} return o }
       const r = run(m); return r ? r.then(give) : give()
     },
-    mods,
+    /** Timers of a clock, for code that asks the window for them. */
+    w: {}, mods,
   }
   // ---- order ----
   function ready(m, seen = new Set()) {

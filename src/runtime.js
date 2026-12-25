@@ -761,6 +761,8 @@ export function createRuntime(lits, opts = {}) {
       if (o instanceof N) { const i = typeof o.v === 'string' ? placeAt(k) : -1; return i >= 0 && i < o.v.length ? slice(o, i, i + 1) : o.v[k] }
       if (edge.odd(o)) return o[k]
       if (typeof o === 'object') { const n = edge.unboxed(o); if (n !== o && placeAt(k) >= 0) return rt.get(n, k) }
+      // Off to one side, the document of the window is this program's own, and so is what is saved.
+      if (o === G && opts.aside && typeof k === 'string' && /^(document|localStorage|sessionStorage)$/.test(k) && env[k] !== undefined) return env[k]
       const v = i instanceof N ? dates.pick(o, i, o[k]) : o[k]
       if (k === 'style' && o.nodeType === 1) owner.set(v, o)
       if (k === 'message' && isObj(o)) { const m = message(o, v); if (m instanceof N) return m }
@@ -926,7 +928,7 @@ export function createRuntime(lits, opts = {}) {
       else for (const a of toks[i].attrs) attr(el, a.name, slice(s, a.s, a.e), from)
     }
   }
-  let doc = null
+  let doc = null, env = {}
   /** Texts and attributes that were in the page before the program ran, each made from one or more places in its HTML (see page.js).
    *  `hidden` ones are not shown, but the program may read them. What such an output says is what the page says now. */
   function printed(spots, first) {
@@ -939,7 +941,7 @@ export function createRuntime(lits, opts = {}) {
       o.html = true; Object.defineProperty(o, 'value', { configurable: true, get: () => el.isConnected === false && kind === 'text' ? undefined : kind === 'text' ? el.nodeType === 3 ? el.data : el.textContent : el.getAttribute(name) ?? undefined })
     })
   }
-  return { rt, printed, start, aside: opts.aside, page: d => { doc = d; if (doc?.write?.root) paper(doc, doc, doc.write.root) }, phase, outputs, blind, ours, mine, special, record, timeOf: dates.timeOf, dispose: () => { while (cleanup.length) cleanup.pop()() } }
+  return { rt, printed, start, aside: opts.aside, page: (d, e) => { doc = d; env = e ?? env; if (doc?.write?.root) paper(doc, doc, doc.write.root) }, phase, outputs, blind, ours, mine, special, record, timeOf: dates.timeOf, dispose: () => { while (cleanup.length) cleanup.pop()() } }
 }
 
 const styles = text => { const out = [], re = /([\w-]+)\s*:\s*([^;]*?)\s*(?:;|$)/g; let m; while ((m = re.exec(text)) && m[0]) { const s = m.index + m[0].indexOf(m[2], m[1].length + 1); out.push({ name: m[1].toLowerCase(), s, e: s + m[2].length }) } return out }

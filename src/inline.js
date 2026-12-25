@@ -31,7 +31,9 @@ export function borrow(G, given) {
     if (was && (!isFunction || !was.configurable)) continue
     // Such a function is called by the page itself, which wants plain answers.
     const plain = new WeakMap(), out = v => { if (typeof v !== 'function' || /^class\b/.test(rawText(v))) return u(v); if (!plain.has(v)) plain.set(v, standFor(function () { 'use strict'; return u(Reflect.apply(v, this, arguments)) }, v)); return plain.get(v) }
-    try { Object.defineProperty(G, k, { configurable: true, enumerable: false, get: () => out(get()), set: v => { if (set) set(v); else throw new TypeError('Assignment to constant variable.') } }) } catch { continue }
+    // `const app = ...; window.app = app`: a constant is no property of the window, so there may be one of the same name beside it.
+    let beside = null
+    try { Object.defineProperty(G, k, { configurable: true, enumerable: false, get: () => beside ? beside.v : out(get()), set: v => { if (set) set(v); else beside = { v } } }) } catch { continue }
     back.push(() => { if (was) Object.defineProperty(G, k, was); else delete G[k] })
   }
   return () => { while (back.length) back.pop()() }

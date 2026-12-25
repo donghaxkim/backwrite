@@ -10,7 +10,7 @@ import { caption } from './caption.js'
 import { empty } from './tally.js'
 import { rank } from './choose.js'
 import { EDIT, LOST, TURNS, TooLong, late, past, within } from './budget.js'
-import { Clock, Halt, LIMITS, NAMES, SAYS, waits, ownTimers, settle } from './later.js'
+import { Clock, Halt, LIMITS, NAMES, SAYS, views, waits, ownTimers, settle } from './later.js'
 import { clocked, dateGoals, measured, touched } from './datesolve.js'
 import { addLabels, flipped, label, lockedReason, nameLit, onlyLabels, place, restless, snippet, why } from './explain.js'
 import { aside, chosen, follow, homes, hunt, intact, letters, numeral, numerals, reader, whyNot } from './nearly.js'
@@ -21,6 +21,7 @@ import { onLine } from './files.js'
 import { parse } from 'acorn'
 import { clear, cleared, noted } from './globals.js'
 import { desk, named, put, spoken, stage } from './aside.js'
+import { tags } from './tags.js'
 import { keysFrom, onlyRenamed, taken, together as sameName, writeName, written } from './names.js'
 
 const same = (a, b) => Object.is(a, b) || a === b
@@ -55,6 +56,9 @@ function extra(text, shown) {
   const marks = s => plainSigns(s).replace(/(\d)e[-+]?\d+/gi, '$1').replace(/[\d\s.,_+()]/g, ''), left = [...marks(shown)]
   return [...marks(text)].some(c => { const i = left.indexOf(c); if (i >= 0) left.splice(i, 1); return i < 0 })
 }
+
+/** The same for a number: one sign in front of it is a way to say it, not a mark too many. */
+const odd = (text, v) => { const bare = s => plainSigns(String(s)).replace(/^\s*-(?=[\d.])/, ''); return extra(bare(text), bare(v)) }
 
 // ---- writing literals back ----
 function writeNumber(x, lit) {
@@ -132,7 +136,7 @@ const plainRun = (source, opts, clock) => apart(() => {
 function plainly(source, opts, clock) {
   // Scripts that stand in a page are one program (see page.js); from here on it is like any other.
   const whole = source, page = opts.build?.page; if (page?.script) { opts = { ...opts, build: undefined, page: () => page.html(whole) }; source = page.script(whole) }
-  if (opts.own || opts.window && !opts.build && /\b(window|self|globalThis|defaultView)\s*\??\.\s*document\b/.test(source)) try { source = ownTimers(source, parse(source, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, allowHashBang: true }), opts.own ?? ['document']) } catch {}
+  if (opts.own || opts.window && !opts.build && (/[.[]\s*['"`]?(document|(local|session)Storage)\b/.test(source) || /\{[^{}]*\b(document|(local|session)Storage)\b[^{}]*\}\s*=/.test(source))) try { source = ownTimers(source, parse(source, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, allowHashBang: true }), opts.own ?? ['document']) } catch {}
   const env = opts.plainGlobals ? opts.plainGlobals(undefined, whole) : { ...(opts.globals || {}) }
   const logs = []
   let seed = 0x2f6e2b1
@@ -145,9 +149,13 @@ function plainly(source, opts, clock) {
   const con = new Proxy(console, { get: (c, k) => ['log', 'info', 'warn', 'error', 'debug'].includes(k) ? standFor((...a) => { logs.push(...a.map(show)) }, c[k]) : c[k] })
   const quiet = f => typeof f === 'function' ? standFor(() => 0, f) : () => 0
   const all = { console: con, Math: math, Date: D, setTimeout: quiet(globalThis.setTimeout), setInterval: quiet(globalThis.setInterval), requestAnimationFrame: quiet(globalThis.requestAnimationFrame), ...env, ...opts.build?.env() }
-  if (clock) for (const k of Object.keys(clock)) if (typeof clock.G[k] !== 'undefined' && (env[k] === undefined || env[k] === clock.G[k]) && k !== 'G') all[k] = clock[k]
+  const linked = Object.values(all).find(x => x?.w && x.mods)?.w
+  if (opts.window && env.document) { const v = views(opts.window, env); if (linked) Object.assign(linked, v); else Object.assign(all, v) }
+  if (clock) for (const k of NAMES) if (linked && clock[k]) linked[k] = clock[k]
+  if (clock) for (const k of NAMES) if (clock[k] && typeof clock.G[k] !== 'undefined' && (env[k] === undefined || env[k] === clock.G[k])) all[k] = clock[k]
+  if (clock) clock.root = all.__root
   delete all.__html; delete all.__root; delete all.__play
-  let value, error = null
+  let value, error = null, ends = () => {}
   // The page is shared, so start-up handlers are collected here and other listeners are left out.
   const G = opts.window, onload = G?.onload, held = G?.EventTarget && env.document?.querySelectorAll ? stage(G, env.document, source, all, opts.build ? null : opts.page?.() ?? '', opts.root) : null, given = held?.env ?? all
   if (held?.scope) for (const k of COMMON) if (!(k in given) && source.includes(k) && k !== 'undefined') given[k] = globalThis[k]
@@ -156,11 +164,13 @@ function plainly(source, opts, clock) {
   // Only while it starts: others on this window need theirs. What it says later is written by its own name (see ownTimers).
   const W = G || globalThis, own = ['setTimeout', 'setInterval', 'setImmediate', 'requestAnimationFrame', 'requestIdleCallback', ...(clock ? ['clearTimeout', 'clearInterval', 'clearImmediate', 'cancelAnimationFrame', 'cancelIdleCallback'] : [])].filter(k => typeof W[k] === 'function').map(k => put(W, k, { writable: true, enumerable: true, value: (clock ? clock[k] : quiet(W[k])) ?? W[k] })), free = () => { while (own.length) own.pop()() }
   try {
-    value = execute(source, (held?.first ?? '') + (opts.build ? opts.build.plain(source) : source.replace(/^#!/, '//')), Object.keys(given), Object.values(given), null, held?.scope)
+    const code = opts.build ? opts.build.plain(source) : source.replace(/^#!/, '//')
+    ends = tags(G, env.document, code)
+    value = execute(source, (held?.first ?? '') + code, Object.keys(given), Object.values(given), null, held?.scope)
     env.__play?.()
     if (held) held.start(G.onload); else if (typeof G?.onload === 'function') G.onload({ type: 'load' })
-  } catch (e) { error = failure(e) } finally { free(); if (!clock) held?.leave(); if (G) G.onload = onload }
-  return { leave: clock && held?.leave, value: show(value), logs, error: error && String(error.message), html: env.__html?.(), page: () => env.__html?.() }
+  } catch (e) { error = failure(e) } finally { free(); if (!clock) { held?.leave(); ends() } if (G) G.onload = onload }
+  return { leave: clock && (() => { held?.leave(); ends() }), value: show(value), logs, error: error && String(error.message), html: env.__html?.(), page: () => env.__html?.() }
 }
 
 export class Program {
@@ -171,11 +181,13 @@ export class Program {
     opts.reset?.(source)
     const env = { ...(x ? x.globals(c.ast) : opts.globals), ...b?.env() }
     // Not on the page itself; see aside.js.
+    if (clock && env.__root) clock.root = env.__root
     const off = (x || opts.aside) && opts.window?.EventTarget && env.document?.querySelectorAll
+    const unname = tags(opts.window, env.document ?? opts.window?.document, c.code)
     const r = createRuntime(c.lits, { aside: off ? desk(opts.window, env.document) : null, carries: x && (n => x.all ? n instanceof N : n instanceof N && !onlyLabels(n)), source, home: c.home, sites: c.sites, name: c.name, temps: c.temps, clock, text: c.text, acts: c.acts, maxLoops: most?.loops ?? opts.maxLoops, maxCalls: most?.calls, now: opts.now, time: opts.time, window: opts.window, onLog: (k, a) => { if (r.phase.done) r.phase.late = true; this.logs.push(...a.map(show)); if (opts.console) (opts.console[k] || opts.console.log)(...a) } })
-    let left = null, lent = null; this.outputs = r.outputs; this.blind = r.blind; this.phase = r.phase; this.dispose = () => { lent?.(); lent = null; left?.leave(); r.dispose() }
+    let left = null, lent = null; this.outputs = r.outputs; this.blind = r.blind; this.phase = r.phase; this.dispose = () => { lent?.(); lent = null; left?.leave(); r.dispose(); unname() }
     if (x) Object.assign(this, addLabels(r, { sites: c.sites, marks: c.marks, force: x.force }), { sites: c.sites, page: env.document })
-    r.page(env.document)
+    r.page(env.document, env)
     if (b?.page) r.printed(b.page.spots(env.__root ?? opts.root), c.spots.first); delete env.__root
     const G = opts.window, onload = G?.onload, began = Date.now()
     try {
@@ -248,7 +260,7 @@ export class Program {
     if (typeof n.v === 'number') {
       const t = typeof value === 'number' ? value : typedNumber(value)
       if (typeof value === 'string' && value.trim() && Number(value) === n.v) return { goals: [], list: [], out, reason: `“${value.trim()}” is the same number as ${n.v}, so there is nothing to change.`, kind: 'number' }
-      if (Number.isNaN(t) || typeof value !== 'number' && (extra(value, n.v) || !Number.isFinite(n.v) && /\d/.test(value) && /[a-z]/i.test(value))) return { goals: [], list: [], out, reason: unread(String(value)), kind: 'number' }
+      if (Number.isNaN(t) || typeof value !== 'number' && (odd(value, n.v) || !Number.isFinite(n.v) && /\d/.test(value) && /[a-z]/i.test(value))) return { goals: [], list: [], out, reason: unread(String(value)), kind: 'number' }
       goals = dateGoals(n, t, clock) || [{ num: n, target: t, accept: x => x === t }, { num: n, target: t, accept: x => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }]
     } else if (isBig(n.v)) {
       const t = typedBig(value)
@@ -341,7 +353,7 @@ export class Program {
   #matches(out, value, was) {
     if (!out) return false
     const v = out.value
-    if (typeof v === 'number') { return v === (typeof value === 'number' ? value : extra(value, v) ? NaN : typedNumber(value)) }
+    if (typeof v === 'number') { return v === (typeof value === 'number' ? value : odd(value, v) ? NaN : typedNumber(value)) }
     if (isBig(v)) return v === typedBig(value)
     if (v === String(value)) return true
     // "$600" is fine where the program prints "$600.00", but nothing looser than that.
@@ -473,7 +485,7 @@ export class Program {
     let steps = LIMITS.steps, base = null, last = this
     const follow = async (source, from, until, strict = true) => {
       if (last !== from) last.dispose()
-      const clock = new Clock(G)
+      const clock = new Clock(G, { root: this.opts.root })
       const p = signal.now = last = within(end, () => from.rerun(source, clock))
       p.after = p.error ? { errors: [], steps: 0, quiet: true } : await settle(clock, { steps, until: Math.min(until, end), strict, signal })
       p.lateHtml = this.opts.html?.()
@@ -482,12 +494,13 @@ export class Program {
     }
     const check = async p => {
       if (this.opts.verify === false || this.opts.skipCheck?.(p.source)) return null
-      const clock = new Clock(G); let q
+      const clock = new Clock(G, { heard: p.clock?.told, plain: true }); let q
       try {
         const one = this.opts.build?.page?.script, own = this.opts.window && (!this.opts.build || one) ? [...NAMES, ...spoken(this.opts.window.document)] : NAMES
         q = one ? plainRun(p.source, { ...this.opts, own }, clock) : plainRun(ownTimers(p.source, p.ast, own), this.opts, clock)
         const logs = p.logs.length, first = p.mismatch(q); if (first || p.error) return first
         const end2 = await settle(clock, { steps, until: Math.min(Date.now() + LIMITS.one, end), strict: true, signal })
+        if (clock.told.astray) return 'it watches other parts of the page'
         if (end2.errors.join('\n') !== p.after.errors.join('\n')) return end2.errors.length ? 'the plain program failed later: ' + end2.errors[0] : 'only the traced program failed later: ' + p.after.errors[0]
         if (end2.steps !== p.after.steps || end2.quiet !== p.after.quiet) return 'it waits a different number of times'
         if (q.logs.length !== logs || q.logs.some((x, i) => calm(p.source, x) !== calm(p.source, p.logs[i]))) return 'what it prints later differs'
@@ -536,7 +549,7 @@ export class Program {
   async whyLater(target, value) { await this.#labelLater(LIMITS.steps); return this.why(target, value) }
   async #labelLater(steps, signal, end = Infinity) {
     if (this.explained === null || this.explained?.after) return
-    const clock = new Clock(this.opts.window || globalThis)
+    const clock = new Clock(this.opts.window || globalThis, { heard: this.clock?.told })
     this.explained = undefined
     const p = within(end, () => this.#labelled(this.source, undefined, clock))
     try { if (p) p.after = await settle(clock, { steps, until: Math.min(Date.now() + LIMITS.look, end), signal }) } finally { p?.dispose(); clock.stop() }

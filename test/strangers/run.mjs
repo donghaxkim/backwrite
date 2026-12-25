@@ -35,7 +35,7 @@ function harness() {
     let seed = 0x2f6e2b1; const now = 1767225600000, D = Date
     Math.random = () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 }
     window.Date = new Proxy(D, { construct: (T, a) => a.length ? new T(...a) : new T(now), get: (T, k) => k === 'now' ? () => now : Reflect.get(T, k) })
-    let error = null; try { new Function(src)(); if (fire) { document.dispatchEvent(new Event('DOMContentLoaded')); window.dispatchEvent(new Event('load')) } } catch (e) { error = String(e && e.message || e) }
+    let error = null; try { new Function(src)(); if (fire) { document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true })); window.dispatchEvent(new Event('load')) } } catch (e) { error = String(e && e.message || e) }
     return { error, html: document.body.innerHTML }
   }
   H.list = () => ({ html: document.body.innerHTML, texts: H.texts().map(n => ({ t: n.data, made: H.made ? H.made(n) : null })), shapes: H.shapes().map(e => { const r = e.getBoundingClientRect(); return { tag: e.localName, made: H.made ? H.made(e) : null, w: r.width, h: r.height } }) })

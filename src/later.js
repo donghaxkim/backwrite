@@ -7,6 +7,7 @@
 // The traced program and the plain one each get such a clock and are stopped after the same number of steps.
 
 import { past } from './budget.js'
+import { Told } from './told.js'
 /** Longest check: steps of one run, and real time for finding the end, for one run and for a whole edit. */
 export const LIMITS = { steps: 600, look: 400, one: 3000 }
 
@@ -35,12 +36,15 @@ const hop = () => new Promise(done => {
 /** Timers that wait for `step`, and after `release` belong to the real clock again. */
 export class Clock {
   #list = []; #n = 0; #t = 0; #depth = 0; #real = null; #ids = new Map()
-  constructor(G) {
-    this.G = G; this.web = !!G.document; this.real = Object.fromEntries(TIMERS.map(k => [k, G[k]]))
+  /** `root` is the part of the page that the program fills; `heard` is what another program heard from the browser on its clock (see told.js).
+   *  `plain`: for a program that knows nothing of this clock, and may ask the window for its timers. */
+  constructor(G, { root, heard, plain } = {}) {
+    this.G = G; this.root = root; this.plain = plain; this.web = !!G.document; this.real = Object.fromEntries(TIMERS.map(k => [k, G[k]]))
     for (const k of TIMERS) if (G[k]) this[k] = (f, ...a) => this.#add(k, f, a)
     for (const k of CLEAR) if (G[k]) this[k] = id => this.#clear(id)
     const p = G.performance
     if (p) this.performance = new Proxy(p, { get: (t, k) => k === 'now' ? () => this.now() : typeof t[k] === 'function' ? t[k].bind(t) : t[k] })
+    this.told = new Told(G, this, heard)
   }
   now() { return this.#t + (this.#real === null ? 0 : Date.now() - this.#real) }
   #add(kind, f, a) {
@@ -55,6 +59,9 @@ export class Clock {
     const h = { ref: () => h, unref: () => h, hasRef: () => true, refresh: () => { this.#drop(e); this.#put(e); return h }, close: () => { this.#drop(e); return h }, [Symbol.toPrimitive]: () => e.id }
     this.#ids.set(h, e.id); return h
   }
+  /** For something of the browser's own that ends in `ms`. */
+  soon(f, ms = 0) { const e = { id: ++this.#n, kind: '', f, args: [], depth: 1, ms }; this.#put(e); return e.id }
+  never(id) { this.#clear(id) }
   #put(e) {
     const t = this.now(), frame = 1000 / 60
     e.due = e.kind === 'requestAnimationFrame' ? (Math.floor(t / frame + 1e-6) + 1) * frame : t + (e.kind === 'requestIdleCallback' ? 1 : e.ms)
@@ -71,6 +78,12 @@ export class Clock {
     try { e.f.apply(this.web ? this.G : undefined, args) } finally { this.#now = null; if (e.kind === 'setInterval' && !e.gone && !this.stopped) { e.depth++; this.#put(e) } }
   }
   get waiting() { return this.#list.length > 0 }
+  /** Run `f`, and until it is done, the timers of the window are those of this clock. */
+  lend(f) {
+    if (!this.plain || !this.web) return f()
+    const { G } = this, back = [...TIMERS, ...CLEAR].filter(k => typeof G[k] === 'function').map(k => { const d = Object.getOwnPropertyDescriptor(G, k); try { Object.defineProperty(G, k, { configurable: true, enumerable: true, writable: true, value: this[k] }) } catch { return () => {} } return () => { if (d) Object.defineProperty(G, k, d); else delete G[k] } })
+    try { return f() } finally { back.forEach(b => b()) }
+  }
   /** Jump to the next timer and run it. */
   step() {
     let e = this.#list[0]
@@ -83,8 +96,8 @@ export class Clock {
     else { const id = G.setTimeout(() => this.#fire(e), Math.max(e.due - this.now(), 0)); e.stop = () => G.clearTimeout(id) }
   }
   /** The check is over: from here on, time is real. */
-  release() { if (this.#real === null && !this.stopped) { this.#real = Date.now(); for (const e of this.#list) this.#start(e) } }
-  stop() { this.stopped = true; for (const e of [...this.#list]) this.#drop(e) }
+  release() { if (this.#real === null && !this.stopped) { this.#real = Date.now(); for (const e of this.#list) this.#start(e); this.told.open() } }
+  stop() { this.stopped = true; this.told.open(true); for (const e of [...this.#list]) this.#drop(e) }
 }
 
 export class Halt extends Error { constructor(why) { super(why); this.why = why } }
@@ -102,10 +115,12 @@ export async function settle(clock, { steps, until, strict, signal }) {
       // No timer yet, but one task may still lead to the next, as in a page that is drawn bit by bit by messages to itself.
       for (let i = 0; i < 6 && !clock.waiting && !node; i++) await hop()
       if (signal?.stopped || clock.stopped) throw new Halt('stopped')
-      if (!clock.waiting || n >= steps) break
+      const { told } = clock, more = told.waits(n)
+      if (!more && told.draws) { await told.drawn(); continue }
+      if (!more && !clock.waiting || n >= steps) break
       if (past(until)) { if (strict) throw new Halt('slow'); break }
-      n++
-      try { clock.step() } catch (e) { say(e) }
+      if (!more) n++
+      try { clock.lend(() => more ? told.tell(n) : clock.step()) } catch (e) { say(e) }
     }
     if (!node) await hop() // browsers report a lost promise one task later
     if (signal?.stopped || clock.stopped) throw new Halt('stopped')
@@ -113,10 +128,23 @@ export async function settle(clock, { steps, until, strict, signal }) {
   return { errors, steps: n, quiet: !clock.waiting }
 }
 
+/** What a program off to one side has for itself, though it is found on the window. */
+const APART = /^(document|localStorage|sessionStorage)$/
+/** Is this `x.document` or `x["localStorage"]`? Then which of them. */
+export const asks = n => { const k = n.type === 'MemberExpression' && (n.computed ? n.property.type === 'Literal' && n.property.value : n.property.name); return typeof k === 'string' && APART.test(k) ? k : null }
+/** Does this pattern take one of them out? */
+export const takes = p => p.type === 'ObjectPattern' && p.properties.some(q => !q.computed && APART.test(q.key?.name ?? q.key?.value))
+/** Whether `x` is the window, as in `(function (global) { global.document... })(window)`, is only known when it runs: then these are asked. */
+export const VIEW = { one: '__one$', win: '__win$' }
+export const views = (G, env) => {
+  const one = (o, k) => o === G && env[k] !== undefined && APART.test(k) ? env[k] : o?.[k]
+  return { [VIEW.one]: one, [VIEW.win]: o => o === G ? new Proxy({}, { get: (t, k) => one(G, k), has: (t, k) => k in G }) : o }
+}
 /** The same program with `window.setTimeout` written as `setTimeout`, so that a plain run can be handed its own clock. Or `window.document`,
  *  for its own document: that one can't be replaced on a window. */
 export function ownTimers(source, ast, which = NAMES) {
-  const made = new Set(), at = [], back = [], viewed = n => n.type === 'MemberExpression' && !n.computed && n.property.name === 'document' && n.object.type === 'MemberExpression' && !n.object.computed && n.object.property.name === 'defaultView', names = n => { if (!n) return; if (n.type === 'Identifier') made.add(n.name); each(n, names) }
+  const made = new Set(), at = [], back = [], ask = [], split = [], docs = which.includes('document'), viewed = n => n.type === 'MemberExpression' && !n.computed && n.property.name === 'document' && n.object.type === 'MemberExpression' && !n.object.computed && n.object.property.name === 'defaultView', names = n => { if (!n) return; if (n.type === 'Identifier') made.add(n.name); each(n, names) }
+  const set = new Set(), own = new Set()
   const each = (n, f) => { for (const k in n) { const v = n[k]; for (const c of Array.isArray(v) ? v : [v]) if (c && typeof c.type === 'string') f(c) } }
   ;(function walk(n) {
     if (n.type === 'VariableDeclarator') names(n.id)
@@ -124,13 +152,19 @@ export function ownTimers(source, ast, which = NAMES) {
     if (n.type === 'CatchClause') names(n.param)
     if (n.type === 'MemberExpression' && !n.computed && n.object.type === 'Identifier' && /^(window|self|globalThis)$/.test(n.object.name) && which.includes(n.property.name)) at.push(n)
     // `x.defaultView.document` is x again: a document off to one side has the window of the page.
-    if (which.includes('document') && viewed(n)) back.push(n)
+    if (docs && viewed(n)) back.push(n)
+    else if (docs && asks(n)) ask.push(n)
+    if (n.type === 'AssignmentExpression' || n.type === 'UpdateExpression' || n.type === 'UnaryExpression' && n.operator === 'delete') set.add(n.left ?? n.argument)
+    const [to, from] = n.type === 'VariableDeclarator' ? [n.id, n.init] : n.type === 'AssignmentExpression' ? [n.left, n.right] : []
+    if (docs && from && takes(to)) split.push(from)
     each(n, walk)
   })(ast)
-  const cuts = back.map(n => [n.object.object.end, n.end, ''])
-  for (const n of at) if (!made.has(n.object.name) && !made.has(n.property.name)) cuts.push([n.start, n.end, n.property.name])
+  const cuts = back.map(n => [n.object.object.end, n.end, '']), dot = n => source.lastIndexOf(n.optional ? '?.' : n.computed ? '[' : '.', n.property.start)
+  for (const n of at) if (!made.has(n.object.name) && !made.has(n.property.name)) { cuts.push([n.start, n.end, n.property.name]); own.add(n) }
+  for (const n of ask) if (!own.has(n) && !set.has(n)) cuts.push([n.start, n.start, VIEW.one + '('], [dot(n), n.end, `,"${asks(n)}")`])
+  for (const n of split) cuts.push([n.start, n.start, VIEW.win + '(('], [n.end, n.end, '))'])
   let out = source
-  for (const [s, e, text] of cuts.sort((a, b) => b[0] - a[0])) out = out.slice(0, s) + text + out.slice(e)
+  for (const [s, e, text] of cuts.sort((a, b) => b[0] - a[0] || b[1] - a[1])) out = out.slice(0, s) + text + out.slice(e)
   return out
 }
 

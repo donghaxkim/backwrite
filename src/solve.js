@@ -36,8 +36,9 @@ export function allLits(root) {
   spend(seen.size)
   return ids
 }
-// "1,200" with its comma taken out is in pieces, but still one number written in one text.
-export function textSource(n) { const p = flat(n); if (p.length !== 1) { const l = p.map(textSource); return l[0] && l.every(x => x === l[0]) ? l[0] : null } n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' || n.t === 'map' || n.t === 'key' ? textSource(n.src) : n.t === 'fn' && n.args.length === 1 && typeof n.args[0].v === 'string' ? textSource(n.args[0]) : null }
+// "1,200" with its comma taken out is in pieces, but still one number written in one text. So is one that a reader takes letter by
+// letter, and puts together with a "." of its own: where the digits come from is what counts.
+export function textSource(n) { let p = flat(n); if (p.length !== 1) { const some = p.filter(x => /\d/.test(x.v)); if (some.length && p.every(x => some.includes(x) || /^[-+.,\s]*$/.test(x.v))) p = some; const l = p.map(textSource); return l[0] && l.every(x => x === l[0]) ? l[0] : null } n = p[0]; return n.t === 'lit' ? n : n.t === 'sub' || n.t === 'map' || n.t === 'key' ? textSource(n.src) : n.t === 'fn' && n.args.length === 1 && typeof n.args[0].v === 'string' ? textSource(n.args[0]) : null }
 
 const GONE = {}
 /** A search may ask for 10n ** 100000000n, which nothing can interrupt. */
@@ -280,6 +281,8 @@ function joined(parts, whole, text, d) {
   if (first < 0) return []
   for (const [i, j] of [[first, last], [Math.max(first - 1, 0), last]]) {
     const homes = parts.slice(i, j + 1).map(home)
+    // A "." that a reader of numbers put there itself, where the text it read has one as well.
+    homes.forEach((h, k) => { const [a, b] = [homes[k - 1], homes[k + 1]]; if (a && b && a.lit === b.lit && h?.lit !== a.lit && a.lit.v.slice(a.e, b.s) === parts[i + k].v) homes[k] = { lit: a.lit, s: a.e, e: b.s } })
     if (homes.length < 2 || homes.some((h, k) => !h || h.lit !== homes[0].lit || k && h.s !== homes[k - 1].e)) continue
     const lit = homes[0].lit, end = homes[homes.length - 1].e
     let now = text.slice(starts[i], text.length - (whole.length - starts[j] - parts[j].v.length))
