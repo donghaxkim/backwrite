@@ -38,9 +38,11 @@ function harness(NOW) {
     return H.texts().map(n => {
       const o = H.own(n); if (!o) return { how: H.inHtml(n) ? 'html' : 'none' }
       if (o.blind || !o.node) return { how: 'blind', key: o.key }
-      const ps = flat(o.node).filter(p => String(p.v).trim()), seen = new Set(), st = [o.node], ops = new Set(); let lits = 0, bare = 0; while (st.length && seen.size < 20000) { const x = st.pop(); if (seen.has(x)) continue; seen.add(x); if (x.t === 'lit') lits++; else if (x.t === 'k') bare++; else if (x.t !== 'cat') ops.add(x.t === 'op' ? x.op : x.t === 'fmt' ? x.plain ? '' : 'format' : x.t); st.push(...under(x)) } ops.delete('')
+      const ps = flat(o.node).filter(p => String(p.v).trim()), seen = new Set(), st = [o.node], ops = new Set(); let lits = 0, bare = 0, inTags = true; const tag = x => { const l = P.lits[x.id]; return l && l.kind !== 'tpl' && typeof l.value === 'string' && !/^["'`]/.test(src.slice(l.start, l.end)) }; while (st.length && seen.size < 20000) { const x = st.pop(); if (seen.has(x)) continue; seen.add(x); if (x.t === 'lit') { lits++; inTags &&= tag(x) } else if (x.t === 'k') bare += String(x.v).trim() ? 1 : 0; else if (x.t !== 'cat') ops.add(x.t === 'op' ? x.op : x.t === 'fmt' ? x.plain ? '' : 'format' : x.t); st.push(...under(x)) } ops.delete('')
       let p = ps.length === 1 ? ps[0] : null; const cut = p?.t === 'sub'; if (p?.t === 'fmt' && p.plain) p = p.num; if (cut) p = p.src
       const lit = p?.t === 'lit' ? P.lits[p.id] : null
+      // Text between two tags that runs over several lines is several pieces of the code.
+      if (!lit && lits && inTags && !ops.size && !bare) return { how: 'jsx', key: o.key }
       if (!lit) return { how: 'made', key: o.key, parts: ps.length, lits, bare, ops: [...ops].slice(0, 12) }
       const raw = src.slice(lit.start, lit.end), jsx = lit.kind !== 'tpl' && typeof lit.value === 'string' && !/^["'`]/.test(raw)
       return { how: lit.value !== undefined && /[<>]/.test(String(lit.value)) && (cut || lit.kind === 'tpl') ? 'markup' : jsx ? 'jsx' : 'literal', key: o.key, label: lit.label, role: lit.role }

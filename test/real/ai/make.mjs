@@ -67,7 +67,7 @@ export async function makePage(r) {
 
 // ---- (b) Vite and React ----
 const OWN = /\.([cm]?[jt]sx?|json|css)$/
-function own(d) { const out = {}; (function walk(q) { for (const e of fs.readdirSync(path.join(d, q), { withFileTypes: true })) { const f = q ? q + '/' + e.name : e.name; if (e.isDirectory()) { if (!/^(node_modules|\..*|dist|build|coverage|supabase)$/.test(e.name)) walk(f) } else if (e.isFile() && OWN.test(e.name) && !/(^|\/)(package-lock\.json|.*\.min\.js|.*\.d\.ts)$/.test(f) && fs.statSync(path.join(d, f)).size < 2e6) out[f] = read(path.join(d, f)) } })(''); return out }
+function own(d) { const out = {}; (function walk(q) { for (const e of fs.readdirSync(path.join(d, q), { withFileTypes: true })) { const f = q ? q + '/' + e.name : e.name; if (e.isDirectory()) { if (!/^(node_modules|\..*|dist|build|coverage)$/.test(e.name) && f !== 'supabase') walk(f) } else if (e.isFile() && OWN.test(e.name) && !/(^|\/)(package-lock\.json|.*\.min\.js|.*\.d\.ts)$/.test(f) && fs.statSync(path.join(d, f)).size < 2e6) out[f] = read(path.join(d, f)) } })(''); return out }
 export const settings = d => { const env = {}; for (const f of ['.env', '.env.production']) if (there(d + '/' + f)) for (const m of read(d + '/' + f).matchAll(/^\s*(VITE_\w+)\s*=\s*["']?(.*?)["']?\s*$/gm)) env[m[1]] = m[2]; return { MODE: 'production', PROD: true, DEV: false, SSR: false, BASE_URL: '/', ...env } }
 /** One plain script by esbuild. `changed` holds files that an edit has rewritten. */
 export async function bundle(d, entry, { env, changed = {}, outside, deps } = {}) {
@@ -100,10 +100,11 @@ export async function makeProject(r) {
   let { css } = p; if (/cdn\.tailwindcss\.com/.test(whole)) css = await styles('@tailwind base;@tailwind components;@tailwind utilities;\n', Object.values(p.files), '', d) + css
   return { ...p, css, html: attrs(whole.match(/<html\b([^>]*)>/i)?.[1]), attrs: attrs(whole.match(/<body\b([^>]*)>/i)?.[1]), body, text: { ...Object.fromEntries(Object.entries(p.files).filter(([k]) => p.inputs.includes(k))), 'index.html': whole } }
 }
+const PICTURE = /\.(png|jpe?g|gif|svg|webp|avif|ico|mp[34]|woff2?|ttf|otf|pdf)$/i
 /** What project() is given: only the files that take part. They are found by reading the imports; nothing is run. */
 export function pack(a) {
-  const seen = new Map(), text = q => { const m = /^node_modules\/(.*)$/.exec(q), f = m ? path.join(a.deps, m[1]) : path.join(a.dir, q); if (!f.startsWith((m ? a.deps : a.dir) + '/') || !there(f)) return undefined; const t = read(f); seen.set(q, t); return t }
+  const seen = new Map(), text = q => { const m = /^node_modules\/(.*)$/.exec(q), f = m ? path.join(a.deps, m[1]) : path.join(a.dir, q); if (!f.startsWith((m ? a.deps : a.dir) + '/') || !there(f)) return undefined; const t = PICTURE.test(q) ? '' : read(f); seen.set(q, t); return t }
   const alias = there(a.dir + '/vite.config.ts') || there(a.dir + '/vite.config.js') ? { '@/': 'src/' } : {}, opts = { files: a.files, entry: a.entry, read: text, conditions: ['browser', 'production'], env: a.env, alias }, set = setUp({ ...opts, window: {} }), used = new Set(set.link.graph(set.text).all.map(r => r.path))
-  return { files: Object.fromEntries(Object.entries(a.files).filter(([k]) => used.has(k) || /(^|\/)(package|tsconfig[^/]*)\.json$/.test(k))), libs: Object.fromEntries([...seen].filter(([k]) => !(k in a.files))), entry: a.entry, env: a.env, alias, conditions: opts.conditions }
+  return { files: { ...Object.fromEntries(Object.entries(a.files).filter(([k]) => used.has(k) || /(^|\/)(package|tsconfig[^/]*)\.json$/.test(k))), ...Object.fromEntries([...seen].filter(([k]) => !(k in a.files) && !k.startsWith('node_modules/'))) }, libs: Object.fromEntries([...seen].filter(([k]) => k.startsWith('node_modules/'))), entry: a.entry, env: a.env, alias, conditions: opts.conditions }
 }
 export const make = r => r.kind === 'page' ? makePage(r) : makeProject(r)

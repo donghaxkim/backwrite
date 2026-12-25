@@ -1,6 +1,6 @@
 // AI=<folder> OUT=<file> node test/real/ai/exam.mjs A [part of an id or repo]      One page at a time; at most 5 minutes each.
 import fs from 'fs'; import { createHash } from 'crypto'; import { DIR, readJSON, sha } from './common.mjs'; import { make, download, pack, bundle } from './make.mjs'; import { open, close, plain, traced, ask, lim } from './frame.mjs'
-export const CAP = 60, SAMPLE = 8, LIMIT = 300000
+export const CAP = 60, SAMPLE = 8, MORE = 12, LIMIT = 300000
 const NUM = /\d[\d,]*(?:\.\d+)?/, WORD = /\p{L}{3,}/u
 /** The edit for a text, by rule: its first number one higher in its last place, or else its first word becomes "Zebra". */
 export function wanted(t) {
@@ -43,8 +43,9 @@ export async function examine(r) {
     }
   } catch (e) { o.load ||= e.message === 'HANG' ? 'HANG' : 'ERROR'; o.said ||= short(e.message, 400); await open(); if (o.load !== 'ok') return o }
   const check = async files => { const src = a.dir ? (await bundle(a.dir, a.entry, { env: a.env, deps: a.deps, changed: files })).src : files, v = await plain(a, src); return v }
-  for (const x of sample(r.id, o.texts)) {
-    const e = { i: x.i, kind: x.kind, from: x.t, to: x.to, inSource: x.inSource }, was = base.texts.map(t => t.t); o.edits.push(e); if (Date.now() > until) { e.result = 'NO TIME LEFT'; continue }
+  const first8 = sample(r.id, o.texts), more = o.texts.filter(x => x.kind === 'computed' && x.to && !first8.includes(x)).slice(0, MORE); if (more.length) o.more = []
+  for (const x of [...first8, ...more]) {
+    const e = { i: x.i, kind: x.kind, from: x.t, to: x.to, inSource: x.inSource }, was = base.texts.map(t => t.t); (first8.includes(x) ? o.edits : o.more).push(e); if (Date.now() > until) { e.result = 'NO TIME LEFT'; continue }
     const judge = v => { const got = v.texts[x.i]?.t; return v.error ? 'breaks' : loose(got) === loose(x.to) || v.texts.some((t, j) => loose(t.t) === loose(x.to) && loose(was[j]) !== loose(x.to)) ? 'right' : 'wrong' }
     try {
       await traced(a); const t = Date.now(), q = await ask(([i, to]) => H.edit(i, to), [x.i, x.to], 45000); e.ms = Date.now() - t
