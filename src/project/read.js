@@ -148,6 +148,7 @@ export function read(path, source, { hint, how, own, mode }) {
     ;(function walk(n, inside) {
       if (n.type === 'ImportExpression') { const lit = n.source.type === 'Literal' ? n.source.value : null; if (lit === null) out.anything = true; else { n.source.fixed = true; out.dynamic.push({ spec: lit, at: n.start, kind: 'dynamic' }) } }
       if (n.type === 'MemberExpression' && !n.computed && n.property.name === 'location' && n.object.type === 'Identifier' && n.object.name === 'document' && free.has('document')) n.place = true
+      if (n.type === 'MemberExpression' && !n.computed && n.property.name === 'document') { const o = n.object; if (o.type === 'Identifier' && /^(window|self|globalThis)$/.test(o.name) && free.has(o.name)) n.mirror = 'document'; else if (o.type === 'MemberExpression' && !o.computed && o.property.name === 'defaultView' && !n.optional && !o.optional) n.mirror = 'own' }
       if (n.type === 'MetaProperty' && n.meta.name === 'import') { out.meta = true; n.here = true }
       if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'require' && free.has('require') && n.arguments.length === 1 && n.arguments[0].type === 'Literal') { n.need = { spec: n.arguments[0].value, at: n.start, kind: 'require' }; out.needs.push(n.need) }
       if (n.type === 'Alias' && n.source) out.needs.push(n.need = { spec: n.source, at: n.start, kind: 'require' })

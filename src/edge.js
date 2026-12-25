@@ -9,7 +9,7 @@
 // Memory and echo can only be wrong about where a value came from, never about the value itself. An edit is still
 // checked by running the new source, so a wrong trail ends in a refusal. A recipe is never replayed with functions,
 // getters or class instances among its arguments, so replaying it cannot run any of the program's own code.
-import { N, deep, slice, cat, num, op, original, placeAt, str, u } from './runtime.js'
+import { assign, N, deep, slice, cat, num, op, original, placeAt, str, u } from './runtime.js'
 import { LOW, byteMethods, createBytes, kindOf } from './bytes.js'
 import { codesFor, numberWith, partOf } from './intl.js'
 import { createSums } from './evaluate.js'
@@ -23,7 +23,7 @@ export const twins = new WeakMap()
 let anyShy = false
 
 const isPrim = x => x === null || typeof x !== 'object' && typeof x !== 'function'
-const make = (t, v, props) => Object.assign(new N(t, v), props)
+const make = (t, v, props) => assign(new N(t, v), props)
 const attempt = f => { try { return f() } catch { return undefined } }
 const isRecord = x => !isPrim(x) && !shy.has(x) && !Array.isArray(x) && (p => p === Object.prototype || p === null)(Object.getPrototypeOf(x))
 
@@ -42,7 +42,7 @@ function snap(args) {
   }
   try { return { shape: args.map(go), ns: [...found] } } catch { return null }
 }
-const fill = (x, val) => x instanceof N ? val(x) : isPrim(x) ? x : Array.isArray(x) ? Object.assign(Array(x.length), Object.fromEntries(Object.keys(x).map(k => [k, fill(x[k], val)]))) : Object.assign(Object.create(Object.getPrototypeOf(x)), Object.fromEntries(Object.keys(x).map(k => [k, fill(x[k], val)])))
+const fill = (x, val) => x instanceof N ? val(x) : isPrim(x) ? x : Array.isArray(x) ? assign(Array(x.length), Object.fromEntries(Object.keys(x).map(k => [k, fill(x[k], val)]))) : assign(Object.create(Object.getPrototypeOf(x)), Object.fromEntries(Object.keys(x).map(k => [k, fill(x[k], val)])))
 
 /** `v` is what `run` gives for today's arguments. `run(val)` repeats it with other ones. `own` says which texts could come from them. */
 function lift(v, ns, run, own = () => true) {
@@ -184,7 +184,7 @@ export function createEdge(c) {
   function measure(x, [first, from, count]) {
     const each = x.BYTES_PER_ELEMENT || 1, all = isPrim(first) || has(first) ? null : sizes.get(first)?.byteLength, by = (n, k) => k === 1 ? n : make('fn', n.v * k, { args: [n], f: v => v * k }), m = {}
     if (has(first) && typeof first.v === 'number') { m.byteLength = by(first, each); if (each > 1 || ArrayBuffer.isView(x)) m.length = first }
-    else if ((first instanceof ArrayBuffer || first instanceof G.SharedArrayBuffer) && (all || has(from) || has(count))) {
+    else if ((first instanceof ArrayBuffer || typeof G.SharedArrayBuffer === 'function' && first instanceof G.SharedArrayBuffer) && (all || has(from) || has(count))) {
       if (has(from)) m.byteOffset = from
       if (has(count)) { m.length = count; m.byteLength = by(count, each) } else if (count === undefined) { const n = all && has(from) ? op('-', all, from) : all || op('-', first.byteLength, from); m.byteLength = n; m.length = by(n, 1 / each) }
     }

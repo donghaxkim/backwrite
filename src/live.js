@@ -9,6 +9,7 @@ import { selection } from './select.js'
 import { REACHED, savedData } from './saved.js'
 import { SAYS } from './later.js'
 import { place } from './explain.js'
+import { beside } from './aside.js'
 import { writes } from './writing.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
@@ -55,7 +56,7 @@ export function live(source, opts = {}) {
     skipCheck: s => MEASURES.test(s) || REACHED.test(s),
     noExplain: s => OUTSIDE.test(s) || REACHED.test(s),
     plainGlobals(empty) {
-      const d = doc.implementation.createHTMLDocument('')
+      const d = beside(win)
       let r = d.body
       if (root !== doc.body) { r = d.createElement(root.tagName); for (const a of root.attributes) r.setAttribute(a.name, a.value); d.body.append(r) }
       r.innerHTML = first; writes(d, r)

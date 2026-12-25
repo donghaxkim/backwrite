@@ -157,8 +157,8 @@ export function project(host) {
       if (n.ref) return `(0,${n.ref})`
       switch (n.type) {
         case 'Raw': return n.text
-        // The copy of the page that the plain run draws on has no address of its own; it is that of the window.
-        case 'MemberExpression': return n.place && !api.T ? 'location' : undefined
+        // The copy of the page that the plain run draws on has no address of its own; it is that of the window. And the window's document is not that copy.
+        case 'MemberExpression': if (n.mirror && !api.T) return n.mirror === 'document' ? 'document' : api.g(n.object.object); return n.place && !api.T ? 'location' : undefined
         case 'Literal': return n.also?.jsx ? JSON.stringify(n.value) : undefined
         case 'Property': if (n.shorthand && n.value.ref) return `${n.value.name}:${n.value.ref}`; if (n.proto) return `["__proto__"]:${api.g(n.value)}`; return
         case 'UnaryExpression': if (n.operator === 'typeof' && n.argument.ref) return api.type(n.argument); return
@@ -209,7 +209,7 @@ export function project(host) {
 
   /** The same code as it was written, but for what only a project has. */
   function plainApi(src, hook) {
-    const hot = new WeakMap(), special = n => n.ref || /^(Raw|ImportExpression|MetaProperty|Enum|Space|Alias|JSXElement|JSXFragment)$/.test(n.type) || n.whole || n.data || n.proto || n.need || n.place || n.also?.jsx
+    const hot = new WeakMap(), special = n => n.ref || /^(Raw|ImportExpression|MetaProperty|Enum|Space|Alias|JSXElement|JSXFragment)$/.test(n.type) || n.whole || n.data || n.proto || n.need || n.place || n.mirror || n.also?.jsx
     const inner = n => n.type === 'Property' && n.shorthand ? [n.value] : kids(n)
     const warm = n => { let r = hot.get(n); if (r === undefined) hot.set(n, r = !!special(n) || inner(n).some(warm)); return r }
     const splice = (list, s, e, more) => { let out = '', at = s; for (const c of list.filter(warm).sort((a, b) => a.start - b.start || a.end - b.end)) { out += src.slice(at, c.start) + api.g(c) + (more?.(c) ?? ''); at = c.end } return out + src.slice(at, e) }

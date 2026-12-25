@@ -1,7 +1,7 @@
 // Names: the keys of objects and Maps, and the members of Sets.
 // JavaScript keeps a key as a plain string, so its trail would end there. Here the trail is remembered
 // beside the object, and given back when the program reads its names. The objects themselves stay native.
-import { N, flat, str, u } from './runtime.js'
+import { assign, N, flat, str, u } from './runtime.js'
 import { diff, textGoals } from './solve.js'
 
 const id = x => x
@@ -68,7 +68,7 @@ export function createNames(lits, L) {
   function name(o, k) {
     while (fronts.has(o)) o = fronts.get(o)
     const r = at.get(o), n = r && find(r, k)
-    return n && Object.is(n.v, k) ? Object.assign(new N('key', k), { src: n, f: id, of: o, kin }) : k
+    return n && Object.is(n.v, k) ? assign(new N('key', k), { src: n, f: id, of: o, kin }) : k
   }
   const kin = n => { const r = rings.get(spot(n)); return r ? [...r].filter(([s]) => s !== spot(n)).map(([, m]) => m) : [] }
   function copy(from, to) { const r = at.get(from); if (r) for (const m of [r.lit, r.own]) if (m) for (const [k, n] of m) if (isBag(to) ? to.has(k) : own(to, k)) keep(to, n) }
@@ -105,7 +105,7 @@ export function createNames(lits, L) {
     const keys = [], s = new Set(tap(x, k => (keys.push(k), u(k)))); keys.forEach(k => keep(s, k)); return s }
 
   /** The same, for a class that extends Map or Set: the parent gets plain names, and `gave` remembers them afterwards. */
-  const bare2 = (P, a) => { const keys = [], x = a[0]; return Object.assign([x == null ? x : P === Map ? pairs(x, keys) : tap(x, k => (keys.push(k), u(k)))], { names: keys }) }
+  const bare2 = (P, a) => { const keys = [], x = a[0]; return assign([x == null ? x : P === Map ? pairs(x, keys) : tap(x, k => (keys.push(k), u(k)))], { names: keys }) }
   const gave = (o, a) => { a.names.forEach(k => keep(o, k)); return o }
 
   /** Teach the built-ins that write or read names. */

@@ -37,7 +37,7 @@ export function pieces(node, s, e) {
     const from = Math.max(s, a) - a, to = Math.min(e, b) - a
     // The comma that a program puts between thousands itself is no part of the number, nor is the / in a date.
     if (any && !/\d/.test(p.v.slice(from, to))) continue
-    const x = piece(p, from, to); if (x && !(x.num && out.some(o => o.num === x.num))) out.push(x)
+    const x = piece(p, from, to); const said = p.v.slice(from, to), old = x?.num && out.find(o => o.num === x.num); if (old) old.said += said; else if (x) out.push({ ...x, said })
   }
   return out
 }
@@ -188,7 +188,7 @@ export function verdict(p, node, s, e) {
   if (kinds.size === 1 && kinds.has('typed')) return { kind: 'typed', from, ids: each.flatMap(x => x.ids), split: true, odd: [] }
   if (kinds.size === 1 && each[0].kind !== 'calculated') return { ...each[0], from, ids: each.flatMap(x => x.ids || []) }
   if (kinds.has('unknown')) return { kind: 'unknown', from, why: 'Backwrite lost the trail of a part of this' }
-  return { kind: kinds.size === 1 ? each[0].kind : 'mixed', from, ids: each.flatMap(x => x.ids || []), glued: true, odd: each.flatMap(x => x.odd || []) }
+  return { kind: kinds.size === 1 ? each[0].kind : 'mixed', from, ids: each.flatMap(x => x.ids || []), glued: true, odd: each.flatMap(x => x.odd || []), pieces: got.map((x, i) => ({ said: (x.said ?? String(node.v)).trim(), kind: each[i].kind, lines: each[i].from.map(f => f.line) })) }
 
   function one(x) {
     if (x.lit) return { kind: 'typed', from: [spot(source, lits[x.lit.id], x.a, x.b)], ids: [x.lit.id], odd: [] }
@@ -239,6 +239,12 @@ export function verdict(p, node, s, e) {
 
 // ---- one sentence ----
 const at = w => w ? ` (line ${w.line})` : ''
+const HOW = { typed: 'typed in', calculated: 'calculated', counted: 'counted', random: 'random', date: 'from a date', outside: 'from outside the code', mixed: 'worked out partly from something that is not in the code' }
+/** 10 and 5 are calculated, 0 is typed in on line 3. */
+function together(list) {
+  const by = new Map(); for (const p of list) by.set(p.kind, [...(by.get(p.kind) || []), p])
+  return and([...by].map(([kind, l]) => `${some([...new Set(l.map(p => short(p.said)))])} ${new Set(l.map(p => p.said)).size > 1 ? 'are' : 'is'} ${HOW[kind] || 'unknown'}${kind === 'typed' ? ' on ' + lines(l.flatMap(p => p.lines)) : ''}`))
+}
 export function sentence(x, source) {
   const one = x.from[0], where = one && (one.html ? 'into the page\'s HTML' + (one.line ? `, line ${one.line}` : '') : `on ${lines(x.from.map(f => f.line))}`), named = one?.label && !one.html && /^[\w$][\w$.[\]]*$/.test(one.label) ? `, as \`${one.label.length > 60 ? '…' + one.label.slice(-60).replace(/^[\w$]*/, '') : one.label}\`` : ''
   switch (x.kind) {
@@ -254,7 +260,7 @@ export function sentence(x, source) {
     }
     case 'calculated': if (x.glued) return `Calculated, in pieces that the code puts together.${x.from.length ? ` It uses numbers typed in on ${lines(x.from.map(f => f.line))}.` : ''}`
       return `Calculated${x.is.length > 110 || /…(?!\])/.test(x.is) ? ' in a longer formula' : ': ' + x.is}${x.rounded ? ', rounded' : ''}${x.made ? at(x.made) : ''}.${x.from.length ? ` It uses ${x.from.length === 1 ? 'the number' : x.from.length + ' numbers'} typed in on ${lines(x.from.map(f => f.line))}.` : ''}`
-    case 'mixed': return x.glued ? 'Put together from pieces of different kinds.' : `Worked out from numbers typed in on ${lines(x.from.map(f => f.line))} and from ${origins(x.odd, source)}.`
+    case 'mixed': return x.glued ? `Put together from pieces: ${together(x.pieces)}.` : `Worked out from numbers typed in on ${lines(x.from.map(f => f.line))} and from ${origins(x.odd, source)}.`
     case 'counted': return x.loop ? `Counted: the first turn of a loop${at(x.made)}.` : x.placed ? `Counted: the place of an item in a list${x.made ? at(x.made) : ''}.` : x.of ? `Counted: how many ${x.letters ? 'letters' : 'items'} there are in \`${x.of}\`${x.made ? at(x.made) : ''}.` : `Counted while the code runs${x.made ? at(x.made) : ''}.`
     case 'random': return `Random: it comes from ${x.via || 'a random number'}${x.made ? at(x.made) : ''} and changes every time.`
     case 'date': return `Comes from ${x.now ? 'the current date and time' : 'a date'}${x.via ? `, ${x.via}${at(x.made)}` : ''}.`

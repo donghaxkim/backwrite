@@ -30,6 +30,14 @@ export function starters(G) {
   }
 }
 
+/** A document off to one side. By itself it has no window, and code that asks for one (`document.defaultView.location`) would
+ *  only fail there. It gets that of the page; what says `defaultView.document` is led back to this one (see ownTimers). */
+export function beside(G) {
+  const d = G.document.implementation.createHTMLDocument('')
+  try { Object.defineProperty(d, 'defaultView', { configurable: true, value: G }) } catch {}
+  return d
+}
+
 /** The events of the window, kept to one program. `doc` is its document. */
 export function desk(G, doc) {
   const list = [], through = new Set(), set = new Map()

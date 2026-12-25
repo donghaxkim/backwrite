@@ -250,6 +250,12 @@ function sayOrigin(source, o, direct) {
   return { kind: o.kind, reason, where: w }
 }
 
+/** Of a value that keeps changing: does chance or the clock have a hand in it? Then that is the reason. */
+export function restless(source, node) {
+  const o = node instanceof N && find(node, x => x.t === 'origin' && (x.o.kind === 'random' || x.o.kind === 'date' && x.o.now))[0]?.o, r = o && sayOrigin(source, o)
+  return r ? { ...r, reason: `${r.reason} And it keeps changing on its own.` } : null
+}
+
 // ---- working out the reason ----
 /**
  * Why can't `node` (from a labelled run) become `value`? Returns null when we don't know.

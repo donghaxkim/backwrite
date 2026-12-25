@@ -216,13 +216,15 @@ function experiment(self, p, items, tried, until) {
 }
 
 // ---- the answer ----
+/** `rate` or one of 3 other numbers: what was changed, one at a time, and moved it. */
+const movers = by => { const named = [...new Set(by.filter(l => l.label).map(l => `\`${l.label}\``))], shown = named.slice(0, 3), left = named.length - shown.length + by.filter(l => !l.label).length; return [...shown, ...(left ? [left === 1 ? shown.length ? 'another number' : 'a number' : `one of ${left} ${shown.length ? 'other ' : ''}numbers`] : [])].join(' or ') }
 const count = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
 function finish(self, x, facts) {
   const says = [sentence(x, self.source)], checks = (x.checks || []).map(({ test, ...c }) => c), moves = !x.o ? null : x.kind === 'typed' ? { changed: x.stood?.size || 0, moved: !!x.movers?.length, by: (x.movers || []).map(l => ({ label: l.label, line: lineOf(self.source, l.start) })) } : x.kind === 'calculated' || x.kind === 'mixed' ? { moved: !!x.went, tried: !!(x.went || x.quiet) } : null
   if (x.kind === 'typed' && !x.limit) {
     const c = checks.find(c => c.else) || checks[0]
     if (c) says.push(c.how === 'case' ? `It is chosen by the \`case\` on line ${c.line}${c.else ? `. Without it, it would say ${c.else.shows}${c.else.kind === 'calculated' ? ', calculated' : ''}` : ''}.` : `It is chosen by a check on line ${c.line}, ${snippet(c.text)}${c.else ? `. The other way round, it would say ${c.else.shows}${c.else.kind === 'calculated' ? ', calculated' : c.else.kind === 'typed' ? ', also typed in' : ''}` : ''}.`)
-    if (moves?.by.length) says.push(`It changes when ${moves.by.slice(0, 3).map(l => l.label ? `\`${l.label}\`` : 'a number').join(' or ')} (${lines(moves.by.slice(0, 3).map(l => l.line))}) changes.`)
+    if (moves?.by.length) says.push(`It changes when ${movers(moves.by)} (${lines(moves.by.map(l => l.line))}) changes.`)
     else if (moves?.changed && !x.left?.size) says.push(`It stayed the same when ${moves.changed === 1 ? 'another number in the code was' : `${moves.changed} other numbers in the code were`} changed.`)
   }
   if (x.kind === 'calculated' && x.quiet && !x.went && x.pushed) says.push(`It stayed the same when ${x.from.length === 1 ? 'that was' : 'those were'} changed.`)

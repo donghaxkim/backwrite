@@ -12,7 +12,7 @@ import { rank } from './choose.js'
 import { EDIT, LOST, TURNS, TooLong, late, past, within } from './budget.js'
 import { Clock, Halt, LIMITS, NAMES, SAYS, waits, ownTimers, settle } from './later.js'
 import { clocked, dateGoals, measured, touched } from './datesolve.js'
-import { addLabels, flipped, label, lockedReason, nameLit, onlyLabels, place, snippet, why } from './explain.js'
+import { addLabels, flipped, label, lockedReason, nameLit, onlyLabels, place, restless, snippet, why } from './explain.js'
 import { aside, chosen, follow, homes, hunt, intact, letters, numeral, numerals, reader, whyNot } from './nearly.js'
 import { compare } from './also.js'
 import { apart, posing, standFor } from './functext.js'
@@ -24,6 +24,10 @@ import { desk, named, put, spoken, stage } from './aside.js'
 import { keysFrom, onlyRenamed, taken, together as sameName, writeName, written } from './names.js'
 
 const same = (a, b) => Object.is(a, b) || a === b
+/** The lines of a printed `e.stack` say where the code that ran stands, and the traced code stands somewhere else than the plain one.
+ *  They are left out of the comparison, and nothing else is. */
+const FRAME = /(?:(?:\n|\\+n)[ \t]+at [^\n\\]*?|(?:^|\n|\\+n)[^\s\\"'@]*@[^\n\\]*?)(?:<anonymous>|&lt;anonymous&gt;|:\d+:\d+)\)*(?=\n|\\+n|["'`}\]<]|$)/g
+const calm = (source, x) => typeof x === 'string' && /\bstack\b/.test(source) ? x.replace(FRAME, '') : x
 const show = v => typeof v === 'string' ? v : typeof v === 'function' ? posing(() => String(v)) : typeof v === 'object' && v !== null ? safeJson(v) : String(v)
 const safeJson = v => {
   const seen = new Set()
@@ -126,7 +130,7 @@ const plainRun = (source, opts, clock) => apart(() => {
   end(); return r
 })
 function plainly(source, opts, clock) {
-  if (opts.window && !opts.build && /\b(window|self|globalThis)\s*\??\.\s*document\b/.test(source)) try { source = ownTimers(source, parse(source, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, allowHashBang: true }), ['document']) } catch {}
+  if (opts.window && !opts.build && /\b(window|self|globalThis|defaultView)\s*\??\.\s*document\b/.test(source)) try { source = ownTimers(source, parse(source, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, allowHashBang: true }), ['document']) } catch {}
   const env = opts.plainGlobals ? opts.plainGlobals() : { ...(opts.globals || {}) }
   const logs = []
   let seed = 0x2f6e2b1
@@ -203,9 +207,10 @@ export class Program {
     const err = this.error && String(this.error.message)
     if (!!p.error !== !!err) return p.error ? 'the plain program failed: ' + p.error : 'only the traced program failed: ' + err
     if (p.error) return null
-    if (p.value !== show(this.value)) return `it returns ${p.value.slice(0, 60)}`
-    if (p.logs.length !== this.syncLogs.length || p.logs.some((x, i) => x !== this.syncLogs[i])) return 'its printed output differs'
-    if (p.html !== undefined && p.html !== this.syncHtml) return 'its page differs'
+    const calmly = x => calm(this.source, x)
+    if (calmly(p.value) !== calmly(show(this.value))) return `it returns ${p.value.slice(0, 60)}`
+    if (p.logs.length !== this.syncLogs.length || p.logs.some((x, i) => calmly(x) !== calmly(this.syncLogs[i]))) return 'its printed output differs'
+    if (p.html !== undefined && calmly(p.html) !== calmly(this.syncHtml)) return 'its page differs'
     return null
   }
   find(target) {
@@ -481,8 +486,8 @@ export class Program {
         const end2 = await settle(clock, { steps, until: Math.min(Date.now() + LIMITS.one, end), strict: true, signal })
         if (end2.errors.join('\n') !== p.after.errors.join('\n')) return end2.errors.length ? 'the plain program failed later: ' + end2.errors[0] : 'only the traced program failed later: ' + p.after.errors[0]
         if (end2.steps !== p.after.steps || end2.quiet !== p.after.quiet) return 'it waits a different number of times'
-        if (q.logs.length !== logs || q.logs.some((x, i) => x !== p.logs[i])) return 'what it prints later differs'
-        const html = q.page(); if (html !== undefined && html !== p.lateHtml) return 'its page differs later'
+        if (q.logs.length !== logs || q.logs.some((x, i) => calm(p.source, x) !== calm(p.source, p.logs[i]))) return 'what it prints later differs'
+        const html = q.page(); if (html !== undefined && calm(p.source, html) !== calm(p.source, p.lateHtml)) return 'its page differs later'
         return null
       } finally { clock.stop(); q?.end() }
     }
@@ -497,8 +502,9 @@ export class Program {
       base = await follow(this.source, this, Date.now() + LIMITS.look, false)
       if (!base.after.quiet) steps = base.after.steps
       const out = base.find(target) || old && base.#again(old, was), no = (kind, k = kind) => done({ ...base.#no({ kind: k, reason: SAYS[kind] }) })
-      if (!out) return !base.after.quiet ? no(old && !old.el ? 'endless' : 'moving', old && !old.el ? 'late' : 'moving') : old?.late ? no(old.used ? 'used' : 'outside', 'late') : no('gone')
-      if (was !== undefined && show(out.value) !== was) return no(base.after.quiet ? 'differs' : 'moving')
+      const moving = async () => { await base.#labelLater(steps, signal, end); const p = base.explained, e = p && old && [...p.outputs.values(), ...p.blind.values()].reverse().find(o => o.key === old.key || o.site === old.site && o.kind === old.kind), r = e && attempt(() => restless(this.source, e.node)); return r ? done(base.#no(r)) : no('moving') }
+      if (!out) return base.after.quiet ? old?.late ? no(old.used ? 'used' : 'outside', 'late') : no('gone') : old && !old.el ? no('endless', 'late') : moving()
+      if (was !== undefined && show(out.value) !== was) return base.after.quiet ? no('differs') : moving()
       if (this.offers && this.offers.key === (old?.key ?? target)) base.offers = { ...this.offers, key: out.key }
       const g = base.#edit(out.key, value, how), next = x => within(end, () => g.next(x))
       let s = next()

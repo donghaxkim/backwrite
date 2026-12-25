@@ -113,17 +113,21 @@ export async function settle(clock, { steps, until, strict, signal }) {
 /** The same program with `window.setTimeout` written as `setTimeout`, so that a plain run can be handed its own clock. Or `window.document`,
  *  for its own document: that one can't be replaced on a window. */
 export function ownTimers(source, ast, which = NAMES) {
-  const made = new Set(), at = [], names = n => { if (!n) return; if (n.type === 'Identifier') made.add(n.name); each(n, names) }
+  const made = new Set(), at = [], back = [], viewed = n => n.type === 'MemberExpression' && !n.computed && n.property.name === 'document' && n.object.type === 'MemberExpression' && !n.object.computed && n.object.property.name === 'defaultView', names = n => { if (!n) return; if (n.type === 'Identifier') made.add(n.name); each(n, names) }
   const each = (n, f) => { for (const k in n) { const v = n[k]; for (const c of Array.isArray(v) ? v : [v]) if (c && typeof c.type === 'string') f(c) } }
   ;(function walk(n) {
     if (n.type === 'VariableDeclarator') names(n.id)
     if (/Function|^Class/.test(n.type)) { names(n.id); n.params?.forEach(names) }
     if (n.type === 'CatchClause') names(n.param)
     if (n.type === 'MemberExpression' && !n.computed && n.object.type === 'Identifier' && /^(window|self|globalThis)$/.test(n.object.name) && which.includes(n.property.name)) at.push(n)
+    // `x.defaultView.document` is x again: a document off to one side has the window of the page.
+    if (which.includes('document') && viewed(n)) back.push(n)
     each(n, walk)
   })(ast)
+  const cuts = back.map(n => [n.object.object.end, n.end, ''])
+  for (const n of at) if (!made.has(n.object.name) && !made.has(n.property.name)) cuts.push([n.start, n.end, n.property.name])
   let out = source
-  for (const n of at.sort((a, b) => b.start - a.start)) if (!made.has(n.object.name) && !made.has(n.property.name)) out = out.slice(0, n.start) + n.property.name + out.slice(n.end)
+  for (const [s, e, text] of cuts.sort((a, b) => b[0] - a[0])) out = out.slice(0, s) + text + out.slice(e)
   return out
 }
 

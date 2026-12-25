@@ -15,6 +15,10 @@ import { createEval } from './direct.js'
 import { starters } from './aside.js'
 import { cutOf, note, rejoined, shownText, unpadded } from './whole.js'
 
+/** Taken before any program runs: one that puts its own in the place of a built-in (as polyfills do) must not change how
+ *  trails are kept. Its Object.assign would make a text object out of a traced text. */
+export const { assign } = Object
+
 /** A traced value: `v` is the plain value; the rest says how it was made. `d` is how many steps lie under it at most (see budget.js). */
 export class N {
   constructor(t, v) { this.t = t; this.v = v; this.d = 0 }
@@ -29,7 +33,7 @@ export class N {
 const chars = x => { let at = 0; if (x.t === 'fmt' && isBig(x.num.v) && x.v.length > 40) return Array.from(x.v); return Array.from(x.v, c => slice(x, at, at += c.length)) }
 export const u = x => typeof x === 'object' && x instanceof N ? x.v : x
 const most = list => { let d = 0; for (const x of list) if (x instanceof N && x.d > d) d = x.d; return d }
-export const mk = (t, v, props) => { const n = Object.assign(new N(t, v), props); if (props) n.d = props.args ? most(props.args) + 1 : props.parts ? most(props.parts) : (props.num || props.str || props.src)?.d || 0; return n }
+export const mk = (t, v, props) => { const n = assign(new N(t, v), props); if (props) n.d = props.args ? most(props.args) + 1 : props.parts ? most(props.parts) : (props.num || props.str || props.src)?.d || 0; return n }
 export const K = v => new N('k', v)
 /** A value without a trail that is nevertheless there to be read in the code, so nothing is missing when it is used. */
 const given = v => { const n = K(v); n.given = true; return n }
@@ -53,7 +57,7 @@ const COMPARE = {
   in: (a, b) => a in b, instanceof: (a, b) => a instanceof b,
 }
 for (const k of ['abs', 'round', 'floor', 'ceil', 'trunc', 'sqrt', 'cbrt', 'exp', 'expm1', 'log', 'log2', 'log10', 'log1p', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh', 'hypot', 'sign', 'fround', 'clz32', 'imul']) OPS[k] = Math[k]
-Object.assign(OPS, dateOps(), bigOps())
+assign(OPS, dateOps(), bigOps())
 
 /** A step with one or two inputs. There are millions of these, so they hold as little as they can: what is the same for all
  *  is on the prototype, and the list of inputs is only made when asked for. */
@@ -844,7 +848,7 @@ export function createRuntime(lits, opts = {}) {
     /** A template inside an eval: `tmpl` hands over its fixed pieces. */
     tmpl: list => list, X: (l, xs) => { const p = []; l.forEach((s, i) => { p.push(s); if (i < xs.length) p.push(text(xs[i])) }); return p.some(x => x instanceof N) ? cat(p) : p.join('') },
   }
-  Object.assign(rt, { as: opts.name, ...createEval({ opts, stop, look, count: () => { if (called()) busy() }, compile: compileInner, call: (f, a, s) => rt.call(f, a, s), evaluated: edge.evaluated }) })
+  assign(rt, { as: opts.name, ...createEval({ opts, stop, look, count: () => { if (called()) busy() }, compile: compileInner, call: (f, a, s) => rt.call(f, a, s), evaluated: edge.evaluated }) })
 
   /** HTML read back from the page: put the traced pieces back where they are. */
   function reread(el, k, v) {
