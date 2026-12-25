@@ -297,6 +297,8 @@ Results on 24 December 2026:
 | 15 more strangers' programs, after the fixes: 51 edits | 25 correct, 2 silly, 19 fairly refused, 5 should have worked, 0 wrong, 0 crashed. Two wrong drags turned up in 7 extra pulls and were fixed afterwards |
 | A ladder of 89 programs, from basics to small apps. First run of each step, before anything was fixed for it | 81 of 129, then 61 of 69 and 57 of 64 edits right or fairly refused. One wrong edit was found on the way and fixed. The engine from before the ladder gets 43 of 69 and 34 of 64 on the last two |
 | 201 real snippets from MDN and Rosetta Code that no fix had seen: 396 edits | 231 right, 165 refused, 0 wrong. An AI reader found 18 of the 231 silly, though exact. 8 programs did not load. The engine from before the last round of fixes gets 215 right. More in `docs/testing.md` |
+| Long programs: 54 real ones of 100 to 28,000 lines, not seen before | 51 loaded; 105 edits right, 102 refused, 0 wrong |
+| 30 pages that AI tools wrote, not seen before | 27 loaded. On those it can change 88% of the texts on the first screen; replacing a text that occurs once in the source does 53%. 0 wrong |
 | Drag exam, 13 new strangers' programs, pulled up, down, left and right | First run found two bugs that misplaced or half-finished 18 pulls. Now 89 pulls: 17 followed the pointer, 10 moved the shape's other end because the near one is fixed, 62 did nothing or were refused, 0 wrong |
 | The same pulls on 7 earlier programs | Found one more bug. Now 62 pulls: 12, 12, 38 and 0 wrong |
 | 14 kinds of canvas animation, each pulled at 3 moments in 6 directions (`test/pins.measure.mjs`) | 251 of 252 found, 0 wrong when run without backwrite |

@@ -92,6 +92,31 @@ The same lists again with the finished engine, now that every set has been used 
 
 Read these numbers with care. The readers were AI agents, a different one each time, and not people. Most programs are short examples and puzzles. About four in ten edits are refused. In set 3 the reader agreed with most refusals, but found about thirty of the 165 where a person would expect the edit to work, and about fifteen reasons that were false or misleading. Programs that work very hard are stopped: 7 of the 201 in set 3.
 
+## Long programs
+
+Real programs of 100 to 28,000 lines from GitHub, at most two per author, half console programs and half pages with their own HTML and CSS. Lines that are blank don't count. Up to five edits each, made by a rule. Set B was locked before set A was run, and was first run after the fixes from set A. Most of the console programs are test files joined with the code they test, because few long console programs run on their own.
+
+| First run | Programs | Loaded | Edits right | Refused | Wrong | Froze or crashed |
+|---|---|---|---|---|---|---|
+| Set A, version 0.4 | 54 | 47 | 121 | 78 | 1 | 0 |
+| Set B, after the fixes | 54 | 51 | 105 | 102 | 0 | 0 |
+
+The wrong one asked for "1.000,7" and got "1.000,70". The refusals in set B have not been read one by one. Many are counts, yes/no answers and names of things in the code. Loading took 50 to 90 thousandths of a second for most short programs, and up to 2 seconds for the longest.
+
+## Pages that AI tools wrote
+
+The question here was how useful this is where people would most like it: on pages made with Claude, Lovable, Bolt or v0. A page counts if its repository says so itself. Each set has 15 single pages and 15 React projects. Every text on the first screen was sorted by where it comes from, and up to 8 per page were edited by a rule. Shares are weighted by how often each kind of text is seen.
+
+| First run | Pages | Loaded | Texts Backwrite can change | Find-and-replace of a text that occurs once | Wrong |
+|---|---|---|---|---|---|
+| Set A, before the fixes | 30 | 28 | 33% | 49% | 0 |
+| Set A again, after them | 30 | 29 | 95% | 48% | 0 |
+| **Set B, locked, after the fixes** | 30 | 27 | **88%** | 53% | 0 |
+
+The shares are of the texts on pages that loaded. If a page that did not load counts as nothing, set B comes to about 76%. The three were noticed by Backwrite, which then refuses to edit.
+
+Before the fixes it did worse than find-and-replace, because it could not edit a page's own HTML, where 30 to 50% of these texts stand. Results that are really calculated are rare on such pages: 9% of the texts in set A, 2% in set B. So what helps most is finding which of several places a text comes from, and changing only that one. In set B, 40% of the texts occur exactly once in the source.
+
 ## X-ray
 
 `program.xray()` says of every shown number where it comes from, and notes what stands out. The programs are in `test/xray/set.mjs`: 52 of our own, 26 honest and 26 with a seeded fake (a typed total, a typed percentage, a total that isn't the sum of its rows, an answer behind a check on the input, split digits, a sum made to look calculated). They were written before the code. Half were used while making the rules, the other half stayed locked until those were finished.
