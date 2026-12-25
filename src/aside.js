@@ -6,6 +6,7 @@
 // `window.total`, for <p id="total">, is the element in its own document.
 import { parse } from 'acorn'
 import { borrow, lend } from './inline.js'
+import { seen } from './refit.js'
 import { standFor } from './functext.js'
 
 const START = /^(DOMContentLoaded|load|pageshow)$/, capturing = o => typeof o === 'object' && o !== null ? !!o.capture : !!o
@@ -116,6 +117,9 @@ export function stage(G, doc, source, env, page, root) {
   as(doc, 'addEventListener', (type, f, o) => { P.addEventListener.call(doc, type, f, o); type = String(type); ready.add(doc, type, f, o); mine.last(type) })
   as(doc, 'removeEventListener', (type, f, o) => { P.removeEventListener.call(doc, type, f, o); ready.remove(doc, String(type), f, o) })
   undo.push(els.lend())
+  // Nothing in this document is drawn, and then innerText is not what it would be on a page. For one line of text that is known.
+  const H = G.HTMLElement?.prototype, inner = H && own(H, 'innerText')
+  if (inner?.get && /\.\s*innerText\b/.test(source)) undo.push(put(H, 'innerText', { ...inner, get: standFor(function () { return this.ownerDocument === doc && !/^(pre|textarea|select|option)$/.test(this.localName) && !this.querySelector('*') ? seen(this.textContent) : inner.get.call(this) }, inner.get) }))
   // <button onclick="add(2)">, pressed by the program itself: a document off to one side never reads such code.
   let first = ''
   const types = page !== null && ACTS.test(source) ? [...new Set((page + source).match(/\bon[a-z]{3,}(?=\s*=)/g) || [])] : []

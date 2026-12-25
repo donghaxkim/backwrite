@@ -10,6 +10,9 @@ import { REACHED, savedData } from './saved.js'
 import { SAYS } from './later.js'
 import { place } from './explain.js'
 import { beside } from './aside.js'
+import { heading, split } from './files.js'
+import { isPage, pageBuild } from './page.js'
+import { refit, seen } from './refit.js'
 import { writes } from './writing.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
@@ -35,32 +38,40 @@ function translateIn(n) {
   return nums.length === 2 ? nums : null
 }
 
+/**
+ * Runs a program in this page and makes what it shows editable. `source` is JavaScript, or a whole page as text: `live("<!doctype html>...")`.
+ * Or `{ html, js, css }`, or `{ files: { 'index.html': ..., 'app.js': ... } }`, where the page loads its scripts and styles by name.
+ */
 export function live(source, opts = {}) {
   const win = opts.window || window, doc = win.document, root = opts.root || doc.body
-  const first = root.innerHTML, headCount = doc.head.childNodes.length, bodyAttrs = [...doc.body.attributes].map(a => [a.name, a.value])
+  if (source && typeof source === 'object') return site(source, opts, win)
+  const build = opts.build || (isPage(source) ? pageBuild(win) : undefined), page = build?.page, code = page?.script ?? (s => s)
+  const first = root.innerHTML, headCount = doc.head.childNodes.length, attrsOf = el => [...el.attributes].map(a => [a.name, a.value]), bodyAttrs = attrsOf(doc.body), htmlAttrs = attrsOf(doc.documentElement)
   const saved = savedData(win)
   let was = null
   let lastHover = null, program = null, drag = null, offer = null, refused = null, box, input = null, dead = false, busy = null
 
   const runOpts = {
     window: win, root, choose: opts.choose, locked: opts.locked, maxLoops: opts.maxLoops, console: opts.console,
+    build,
     reset(source) {
-      saved.rewind(source)
-      root.innerHTML = first
-      while (doc.head.childNodes.length > headCount) doc.head.lastChild.remove()
-      for (const a of [...doc.body.attributes]) doc.body.removeAttribute(a.name)
-      for (const [k, v] of bodyAttrs) doc.body.setAttribute(k, v)
+      saved.rewind(code(source))
+      if (!page) root.innerHTML = first
+      const extra = [...doc.head.childNodes].filter(n => !page?.keeps(n)); while (extra.length > headCount) extra.pop().remove()
+      const back = (el, was) => { for (const a of [...el.attributes]) if (!was.some(([k]) => k === a.name)) el.removeAttribute(a.name); for (const [k, v] of was) if (el.getAttribute(k) !== v) el.setAttribute(k, v) }
+      back(doc.body, bodyAttrs); if (page && root === doc.body) back(doc.documentElement, htmlAttrs)
+      page?.put(source, root)
     },
     page: () => first, ran: saved.note, held: () => saved.held,
     html: () => root.innerHTML,
-    skipCheck: s => MEASURES.test(s) || REACHED.test(s),
-    noExplain: s => OUTSIDE.test(s) || REACHED.test(s),
-    plainGlobals(empty) {
+    skipCheck: s => MEASURES.test(s = code(s)) || REACHED.test(s),
+    noExplain: s => OUTSIDE.test(s = code(s)) || REACHED.test(s),
+    plainGlobals(empty, source) {
       const d = beside(win)
       let r = d.body
       if (root !== doc.body) { r = d.createElement(root.tagName); for (const a of root.attributes) r.setAttribute(a.name, a.value); d.body.append(r) }
-      r.innerHTML = first; writes(d, r)
-      return { document: d, ...saved.copies(empty), __html: () => r.innerHTML }
+      if (page) page.put(source, r); else r.innerHTML = first; writes(d, r)
+      return { document: d, __root: r, ...saved.copies(empty), __html: () => r.innerHTML }
     },
   }
   /** Stop an edit that is still being checked: the page is about to be used for something else. */
@@ -211,9 +222,14 @@ export function live(source, opts = {}) {
     opts.onEdit?.({ ok: r.ok, unchanged: !!r.unchanged, ask: !!r.ask, reason: r.reason, where: r.where, kind: r.kind, source: program.source, changes: r.change ? [r.change, ...(r.change.more || [])] : [], choices: (r.choices || []).map(c => brief(c)), chosen: r.chosen, close: r.close, also: (r.also || []).length, gone: (r.also || []).filter?.(a => a.from === undefined || a.to === undefined).length || 0, note: r.note || '', moved: !!r.moved, settled: r.settled, commit: true, ...info })
     return r
   }
+  /** The output that an element, a text or one of its attributes belongs to. */
+  const here = (el, attr) => { const all = [...program.outputs.values(), ...program.blind.values()]; return attr ? all.find(o => o.el === el && o.name === attr) : all.find(o => o.kind === 'text' && o.el === el) || (l => l.length === 1 ? l[0] : null)(all.filter(o => o.kind === 'text' && o.el?.parentNode === el && String(u(o.value)).trim())) }
   function edit(key, value, o) {
     if (busy) { const mine = busy; return mine.done.then(() => mine.stopped ? null : edit(key, value, o)) }
+    if (key?.nodeType) { const own = here(key, o?.attr); if (!own) return finish({ ok: false, kind: 'unknown', reason: page ? 'Backwrite could not find the exact place of this in the HTML or the code.' : 'This was not made by the code.', source: program.source, program }, { value, from: program.source }); key = own.key }
     hide(); offer = refused = null; const from = program.source
+    // Typed as it is seen: the line breaks around a text in the HTML stay.
+    const at = program.find(key); if (at?.node && at.kind === 'text' && at.el && [...allLits(at.node)].every(i => program.lits[i].html) && o?.was === undefined && typeof value === 'string') value = refit(String(u(at.value) ?? ''), value)
     if (!program.find(key)) { const el = o?.el, now = el && outs().find(q => q.el === el && q.kind === 'text'); if (!now && program.late) return later(key, value, o, from); if (!now) return finish({ ok: false, kind: 'moving', reason: 'This keeps changing on its own, so there is no settled value to edit.', source: from, program }, { key, value, from }); key = now.key }
     if (program.late) return later(key, value, o, from)
     return finish(program.edit(key, value, o), { key, value, from }) }
@@ -227,7 +243,9 @@ export function live(source, opts = {}) {
 
   function openText(o) {
     const r = rectOf(o), host = o.el.nodeType === 1 ? o.el : o.el.parentNode, cs = win.getComputedStyle(host), text = String(u(o.node))
-    const lead = text.match(/^\s*/)[0], tail = text.trim() ? text.match(/\s*$/)[0] : '', shown = text.trim()
+    // Line breaks inside a text are only in the HTML, and a field to type in has none.
+    const folds = !/^(pre|break-spaces)/.test(cs.whiteSpace) && /\n/.test(text.trim())
+    const lead = text.match(/^\s*/)[0], tail = text.trim() ? text.match(/\s*$/)[0] : '', shown = folds ? seen(text) : text.trim()
     input = doc.createElement('input')
     input.setAttribute('data-backwrite', ''); input.setAttribute('aria-label', 'Edit this output')
     input.value = shown
@@ -237,7 +255,7 @@ export function live(source, opts = {}) {
     input.focus()
     const m = shown.match(/-?\d[\d,. ]*\d|\d/); if (m) input.setSelectionRange(m.index, m.index + m[0].length); else input.select()
     let done = false
-    const close = save => { if (done) return; done = true; const v = input.value; input.remove(); input = null; if (save && v !== shown) edit(o.key, lead + v + tail, { el: o.el, was: text, out: o }) }
+    const close = save => { if (done) return; done = true; const v = input.value; input.remove(); input = null; if (save && v !== shown) edit(o.key, folds ? refit(text, v) : lead + v + tail, { el: o.el, was: text, out: o }) }
     input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') close(true); if (e.key === 'Escape') close(false) })
     input.addEventListener('blur', () => close(true))
     hide()
@@ -249,6 +267,7 @@ export function live(source, opts = {}) {
     if (e.target.closest?.('a,button,input,select,textarea,label,summary,option,[onclick],[role=button],[tabindex],[contenteditable]') || win.getComputedStyle(e.target).cursor === 'pointer') return false
     const t = [...e.target.childNodes].find(n => n.nodeType === 3 && n.data.trim() && inside(rectOf({ el: n }), e.clientX, e.clientY))
     if (!t) return false
+    if (page) return true
     if (was === null) { const d = doc.implementation.createHTMLDocument(''); d.body.innerHTML = first; was = d.body.textContent }
     return was.includes(t.data.trim())
   }
@@ -432,7 +451,7 @@ export function live(source, opts = {}) {
   }
   function up(e) {
     if (!drag) return
-    if (drag.html) { const far = Math.hypot(e.clientX - drag.x, e.clientY - drag.y); drag = null; if (e.type === 'pointerup' && far < 4) explain({ kind: 'html', reason: 'This text is written in the HTML, not in this code, so there is nothing here to change.' }); return }
+    if (drag.html) { const far = Math.hypot(e.clientX - drag.x, e.clientY - drag.y); drag = null; if (e.type === 'pointerup' && far < 4) explain({ kind: 'html', reason: page ? 'Backwrite could not find the exact place of this text in the HTML.' : 'This text is written in the HTML, not in this code, so there is nothing here to change.' }); return }
     if (drag.flat || drag.hs) {
       const { flat, hs } = drag, dx = e.clientX - drag.x, dy = e.clientY - drag.y, far = Math.hypot(dx, dy)
       drag = null
@@ -494,6 +513,24 @@ export function live(source, opts = {}) {
     get program() { return program }, get source() { return program.source },
     set(src) { picker.clear(); start(src); return program },
     edit, pick: i => { if (busy) return; if (refused) return edit(refused.key, refused.value, { pick: i }); pick(i) }, select: picker.select, selectNext: picker.next, remove: () => { offer = null; return picker.remove() }, duplicate: () => { offer = null; return picker.duplicate() },
-    destroy() { dead = true; giveUp(); picker.destroy(); program.dispose(); for (const [k, f] of on) doc.removeEventListener(k, f, { capture: true }); doc.documentElement.removeEventListener('pointerleave', leave); box?.remove(); input?.remove() },
+    destroy() { dead = true; giveUp(); picker.destroy(); program.dispose(); for (const [k, f] of on) doc.removeEventListener(k, f, { capture: true }); doc.documentElement.removeEventListener('pointerleave', leave); box?.remove(); input?.remove(); page?.clear() },
   }
+}
+
+/** A page in several files, each of them kept apart: `r.files` in `onEdit` holds those that changed. */
+function site(given, opts, win) {
+  const at = given.page ?? 'index.html', files = { ...given.files }
+  if (given.html !== undefined) {
+    // By themselves they belong to the page without being named in it: styles first, the script last.
+    files[at] = given.html
+    if (given.css !== undefined) files['style.css'] = given.css
+    if (given.js !== undefined) files['script.js'] = given.js
+  }
+  if (typeof files[at] !== 'string') throw new Error(`There is no page called ${at}.`)
+  const more = given.html === undefined ? undefined : { js: given.js !== undefined && 'script.js', css: given.css !== undefined && 'style.css' }
+  const text = Object.entries(files).filter(([, t]) => typeof t === 'string').map(([k, t]) => heading(k) + t).join(''), all = s => Object.fromEntries(split(s).map(f => [f.name, s.slice(f.start, f.end)]))
+  const put = (x, s) => { if (!x || x.start === undefined) return x; const f = split(s).find(f => x.start >= f.start && x.start <= f.end); return f ? { ...x, file: f.name, line: s.slice(f.start, x.start).split('\n').length, start: x.start - f.start, end: x.end - f.start } : x }
+  const say = r => { const now = all(r.source), was = r.from === undefined ? now : all(r.from); opts.onEdit?.({ ...r, source: undefined, files: Object.fromEntries(Object.entries(now).filter(([k, t]) => t !== was[k])), changes: (r.changes || []).map(c => put(c, r.source)), ...(r.where && { where: put(r.where, r.source) }) }) }
+  const app = live(text, { ...opts, build: pageBuild(win, { file: at, more }), onEdit: say, onHover: l => opts.onHover?.(l.map(x => put(x, app?.source ?? text))) })
+  return Object.defineProperties({ get files() { return all(app.source) } }, Object.getOwnPropertyDescriptors(app))
 }

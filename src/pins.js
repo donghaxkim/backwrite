@@ -243,7 +243,7 @@ class Search {
   write(vars, x) {
     const edits = [], texts = this.texts || []
     for (const [i, v] of vars.entries()) { if (x[i] === v.leaf.v) continue; const e = editFor(v.leaf, x[i], this.base.lits); if (!e || e.more?.length) return null; edits.push(e) }
-    for (const g of texts) { const lit = this.base.lits[g.lit.id], q = lit.kind === 'tpl' ? null : lit.raw[0]; edits.push({ lit, start: lit.start, end: lit.end, text: q ? JSON.stringify(g.text).slice(1, -1).replace(/\\"/g, '"').replaceAll(q, '\\' + q).replace(/^|$/g, q) : g.text.replace(/[\\`]|\$\{/g, '\\$&'), from: lit.value, to: g.text, kind: 'text' }) }
+    for (const g of texts) { const lit = this.base.lits[g.lit.id], q = lit.kind === 'tpl' ? null : lit.raw[0]; edits.push({ lit, start: lit.start, end: lit.end, text: lit.write ? lit.write(g.text) : q ? JSON.stringify(g.text).slice(1, -1).replace(/\\"/g, '"').replaceAll(q, '\\' + q).replace(/^|$/g, q) : g.text.replace(/[\\`]|\$\{/g, '\\$&'), from: lit.value, to: g.text, kind: 'text' }) }
     if (!edits.length) return null
     const [first, ...more] = edits
     return { edits, source: applyEdit(this.base.source, { ...first, more }) }

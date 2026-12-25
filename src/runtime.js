@@ -237,6 +237,10 @@ export function createRuntime(lits, opts = {}) {
   const phase = { ticks: 0, calls: 0, done: false, late: false, timers: false }, takes = new WeakSet(), errors = new WeakMap()
   const blind = new Map(), carries = opts.carries || (x => x instanceof N)
   const outputs = new Map(), counts = new Map(), owner = new WeakMap(), last = new WeakMap(), cleanup = []
+  /** What is known of the page's own HTML and not shown: data-price, the value of a hidden field, data in a script. */
+  const stored = new WeakMap()
+  /** What a part of the page was last made from. */
+  const made = (el, slot) => { const key = written.get(el)?.get(slot); return key === undefined ? stored.get(el)?.get(slot) : outputs.get(key)?.node }
   const mine = new WeakMap(), nodes = new Array(lits.length)
   const limit = opts.maxLoops ?? TURNS, most = opts.maxCalls ?? Infinity, watched = watch()
   /** Ends the program. It may catch the error itself, so it is noted as well. */
@@ -525,7 +529,7 @@ export function createRuntime(lits, opts = {}) {
     def(E, 'setAttributeNS', (self, a, s, f) => { f.call(self, u(a[0]), u(a[1]), u(a[2])); attr(self, String(u(a[1])), str(a[2]), s) })
     def(G.CSSStyleDeclaration.prototype, 'setProperty', (self, a, s, f) => { f.apply(self, a.map(u)); record(s, { kind: 'style', el: owner.get(self), name: String(u(a[0])) }, str(a[1])) })
   }
-  const edge = createEdge({ tells: !!opts.carries, G, def, special, invoke, text, truthy, ours, mine, record, written, outputs, blind, owner, html, front: names.front, get rt() { return rt } })
+  const edge = createEdge({ tells: !!opts.carries, G, def, special, invoke, text, truthy, ours, mine, record, reread, made, stored, written, outputs, blind, owner, html, front: names.front, get rt() { return rt } })
   function attr(el, name, node, site) {
     if (name === 'style' && carries(node)) { for (const d of styles(node.v)) record(site, { kind: 'style', el, name: d.name }, slice(node, d.s, d.e)) }
     else record(site, { kind: 'attr', el, name }, node)
@@ -760,7 +764,7 @@ export function createRuntime(lits, opts = {}) {
       const v = i instanceof N ? dates.pick(o, i, o[k]) : o[k]
       if (k === 'style' && o.nodeType === 1) owner.set(v, o)
       if (k === 'message' && isObj(o)) { const m = message(o, v); if (m instanceof N) return m }
-      if (typeof v === 'string' && (k === 'innerHTML' || k === 'textContent' || k === 'outerHTML')) { const l = last.get(o); if (l && l.k === k && l.now === v) return l.node; return reread(o, k, v) }
+      if (typeof v === 'string' && (k === 'innerHTML' || k === 'textContent' || k === 'outerHTML') && o.nodeType === 1) { const l = last.get(o); if (l && l.k === k && l.now === v) return l.node; return reread(o, k, v) }
       return edge.got(o, k, v)
     },
     set(o, k, v, site) {
@@ -852,8 +856,8 @@ export function createRuntime(lits, opts = {}) {
 
   /** HTML read back from the page: put the traced pieces back where they are. */
   function reread(el, k, v) {
-    if (!v || !el.ownerDocument || !outputs.size) return v
-    const node = (x, slot) => { const key = written.get(x)?.get(slot); return key === undefined ? null : outputs.get(key)?.node }
+    if (!v || !el.ownerDocument) return v
+    const node = made
     const textOf = x => node(x, 'text ') || (x.parentNode.childNodes.length === 1 ? node(x.parentNode, 'text ') : null)
     const list = edge.order(k === 'outerHTML' ? [el] : el.childNodes).filter(x => x.nodeType === 3 || x.nodeType === 1 && k !== 'textContent')[Symbol.iterator](), walker = { nextNode: () => list.next().value }, parts = []
     let x, at = 0, i = 0, any = false
@@ -923,7 +927,19 @@ export function createRuntime(lits, opts = {}) {
     }
   }
   let doc = null
-  return { rt, start, aside: opts.aside, page: d => { doc = d; if (doc?.write?.root) paper(doc, doc, doc.write.root) }, phase, outputs, blind, ours, mine, special, record, timeOf: dates.timeOf, dispose: () => { while (cleanup.length) cleanup.pop()() } }
+  /** Texts and attributes that were in the page before the program ran, each made from one or more places in its HTML (see page.js).
+   *  `hidden` ones are not shown, but the program may read them. What such an output says is what the page says now. */
+  function given(spots, first) {
+    spots.forEach(({ el, kind, name, hidden, parts }, i) => {
+      const n = parts.length === 1 ? rt.L(first + parts[0]) : cat(parts.map(p => typeof p === 'number' ? rt.L(first + p) : p)), slot = kind + ' ' + (name || ''), site = 'page' + i
+      if (hidden || kind === 'attr' && name === 'style') { let m = stored.get(el); if (!m) stored.set(el, m = new Map()); m.set(slot, n) }
+      if (hidden) return
+      if (name === 'style') return attr(el, name, n, site)
+      record(site, { kind, el, ...(name && { name }) }, n); const o = outputs.get(site + ':0'); if (!o) return
+      o.html = true; Object.defineProperty(o, 'value', { configurable: true, get: () => el.isConnected === false && kind === 'text' ? undefined : kind === 'text' ? el.nodeType === 3 ? el.data : el.textContent : el.getAttribute(name) ?? undefined })
+    })
+  }
+  return { rt, given, start, aside: opts.aside, page: d => { doc = d; if (doc?.write?.root) paper(doc, doc, doc.write.root) }, phase, outputs, blind, ours, mine, special, record, timeOf: dates.timeOf, dispose: () => { while (cleanup.length) cleanup.pop()() } }
 }
 
 const styles = text => { const out = [], re = /([\w-]+)\s*:\s*([^;]*?)\s*(?:;|$)/g; let m; while ((m = re.exec(text)) && m[0]) { const s = m.index + m[0].indexOf(m[2], m[1].length + 1); out.push({ name: m[1].toLowerCase(), s, e: s + m[2].length }) } return out }

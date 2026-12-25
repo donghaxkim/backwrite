@@ -32,7 +32,7 @@ const listsOf = memo(p => {
   }
   visit(p.ast, '', null)
   for (const l of p.lits) {
-    if (l.kind === 'num' || l.kind === 'key' || !l.value?.includes('\n') || l.value.includes('<') || l.raw.includes('\\\\')) continue
+    if (l.kind === 'num' || l.kind === 'key' || l.html || !l.value?.includes('\n') || l.value.includes('<') || l.raw.includes('\\\\')) continue
     if (l.kind === 'tpl' && (src[l.start - 1] !== '`' || src[l.end] !== '`')) continue
     const a = l.kind === 'tpl' ? l.start : l.start + 1, b = l.kind === 'tpl' ? l.end : l.end - 1
     const els = [], re = /\\n|\r?\n/g, raw = src.slice(a, b); let at = 0, v = 0, m
@@ -285,7 +285,7 @@ function compare(long, i, group, gone, short, toLong, rows, primary) {
 function offstage(p, source) {
   const o = p.opts, quiet = { ...o, console: undefined }
   if (!o.root || !o.plainGlobals) return run(source, quiet)
-  const { __html, ...globals } = o.plainGlobals(), body = globals.document.body
+  const { __html, __root, ...globals } = o.plainGlobals(undefined, source), body = globals.document.body
   return run(source, { ...quiet, globals: { ...o.globals, ...globals }, aside: true, reset: undefined, ran: undefined, page: undefined, html: undefined, root: o.root === o.root.ownerDocument.body ? body : body.firstElementChild })
 }
 const verb = { remove: 'Removing', duplicate: 'Duplicating' }

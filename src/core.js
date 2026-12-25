@@ -130,8 +130,10 @@ const plainRun = (source, opts, clock) => apart(() => {
   end(); return r
 })
 function plainly(source, opts, clock) {
-  if (opts.window && !opts.build && /\b(window|self|globalThis|defaultView)\s*\??\.\s*document\b/.test(source)) try { source = ownTimers(source, parse(source, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, allowHashBang: true }), ['document']) } catch {}
-  const env = opts.plainGlobals ? opts.plainGlobals() : { ...(opts.globals || {}) }
+  // Scripts that stand in a page are one program (see page.js); from here on it is like any other.
+  const whole = source, page = opts.build?.page; if (page?.script) { opts = { ...opts, build: undefined, page: () => page.html(whole) }; source = page.script(whole) }
+  if (opts.own || opts.window && !opts.build && /\b(window|self|globalThis|defaultView)\s*\??\.\s*document\b/.test(source)) try { source = ownTimers(source, parse(source, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, allowHashBang: true }), opts.own ?? ['document']) } catch {}
+  const env = opts.plainGlobals ? opts.plainGlobals(undefined, whole) : { ...(opts.globals || {}) }
   const logs = []
   let seed = 0x2f6e2b1
   const start = opts.now ?? 1767225600000, now = () => start + Math.floor((clock ?? opts.time)?.now() ?? 0)
@@ -144,7 +146,7 @@ function plainly(source, opts, clock) {
   const quiet = f => typeof f === 'function' ? standFor(() => 0, f) : () => 0
   const all = { console: con, Math: math, Date: D, setTimeout: quiet(globalThis.setTimeout), setInterval: quiet(globalThis.setInterval), requestAnimationFrame: quiet(globalThis.requestAnimationFrame), ...env, ...opts.build?.env() }
   if (clock) for (const k of Object.keys(clock)) if (typeof clock.G[k] !== 'undefined' && (env[k] === undefined || env[k] === clock.G[k]) && k !== 'G') all[k] = clock[k]
-  delete all.__html; delete all.__play
+  delete all.__html; delete all.__root; delete all.__play
   let value, error = null
   // The page is shared, so start-up handlers are collected here and other listeners are left out.
   const G = opts.window, onload = G?.onload, held = G?.EventTarget && env.document?.querySelectorAll ? stage(G, env.document, source, all, opts.build ? null : opts.page?.() ?? '', opts.root) : null, given = held?.env ?? all
@@ -174,6 +176,7 @@ export class Program {
     let left = null, lent = null; this.outputs = r.outputs; this.blind = r.blind; this.phase = r.phase; this.dispose = () => { lent?.(); lent = null; left?.leave(); r.dispose() }
     if (x) Object.assign(this, addLabels(r, { sites: c.sites, marks: c.marks, force: x.force }), { sites: c.sites, page: env.document })
     r.page(env.document)
+    if (b?.page) r.given(b.page.spots(env.__root ?? opts.root), c.spots.first); delete env.__root
     const G = opts.window, onload = G?.onload, began = Date.now()
     try {
       if (G) G.onload = null
@@ -354,7 +357,7 @@ export class Program {
     if (!force && !empty && source === this.source && this.explained !== undefined) return this.explained
     const quiet = () => 0
     const globals = ast => {
-      const env = { ...(!clock && { setTimeout: quiet, setInterval: quiet, requestAnimationFrame: quiet }), ...(o.plainGlobals ? o.plainGlobals(empty) : {}) }
+      const env = { ...(!clock && { setTimeout: quiet, setInterval: quiet, requestAnimationFrame: quiet }), ...(o.plainGlobals ? o.plainGlobals(empty, source) : {}) }
       delete env.__html
       if (!o.plainGlobals) for (const [k, v] of Object.entries(o.globals || {})) { const at = firstUse(ast, k); env[k] = at ? label(v, { kind: 'outside', at }) : v }
       return env
@@ -481,7 +484,8 @@ export class Program {
       if (this.opts.verify === false || this.opts.skipCheck?.(p.source)) return null
       const clock = new Clock(G); let q
       try {
-        q = plainRun(ownTimers(p.source, p.ast, this.opts.window && !this.opts.build ? [...NAMES, ...spoken(this.opts.window.document)] : NAMES), this.opts, clock)
+        const one = this.opts.build?.page?.script, own = this.opts.window && (!this.opts.build || one) ? [...NAMES, ...spoken(this.opts.window.document)] : NAMES
+        q = one ? plainRun(p.source, { ...this.opts, own }, clock) : plainRun(ownTimers(p.source, p.ast, own), this.opts, clock)
         const logs = p.logs.length, first = p.mismatch(q); if (first || p.error) return first
         const end2 = await settle(clock, { steps, until: Math.min(Date.now() + LIMITS.one, end), strict: true, signal })
         if (end2.errors.join('\n') !== p.after.errors.join('\n')) return end2.errors.length ? 'the plain program failed later: ' + end2.errors[0] : 'only the traced program failed later: ' + p.after.errors[0]

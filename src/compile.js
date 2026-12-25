@@ -140,8 +140,9 @@ function unwritten(ast, src) {
 }
 
 /** `explain` adds the places of checks, counts and so on; see explain.js. Without it nothing extra is written.
- *  `page` is the HTML the program runs in, when that may use the program's names; see inline.js. */
-export function compile(src, explain = false, page = null) { return make(src, explain, page, null) }
+ *  `page` is the HTML the program runs in, when that may use the program's names; see inline.js.
+ *  `given`: the program stands in several places of the text; see page.js. */
+export function compile(src, explain = false, page = null, given) { return make(src, explain, page, null, null, given) }
 
 /**
  * The text of a direct eval, made into code that runs in the same place: `eval(T.code())` stays a direct eval, so scope, `this`,
@@ -159,11 +160,11 @@ export const compileInner = (src, at) => make(src, false, null, at)
  */
 export const compileUnit = (unit, explain) => make(unit.src, explain, null, null, unit)
 
-function make(src, explain, page, inner, unit) {
+function make(src, explain, page, inner, unit, given) {
   const T = inner ? inner.name : unit ? unit.name : nameFor(src), alien = inner || unit?.lib
   let ast
   try {
-    ast = unit ? unit.ast : inner ? new Inner({ ecmaVersion: 'latest', sourceType: 'script', strict: inner.strict, allowSuperOutsideMethod: true, checkPrivateFields: false, allowHashBang: true }, src).parse() : parse(src, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, allowHashBang: true })
+    ast = unit ? unit.ast : given ? given.ast : inner ? new Inner({ ecmaVersion: 'latest', sourceType: 'script', strict: inner.strict, allowSuperOutsideMethod: true, checkPrivateFields: false, allowHashBang: true }, src).parse() : parse(src, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, allowHashBang: true })
   } catch (e) {
     if (/'import' and 'export'/.test(e.message)) e.message = 'import and export are not supported yet. Paste a plain script.'
     throw e
@@ -553,7 +554,7 @@ function make(src, explain, page, inner, unit) {
   if (unit) { const code = unit.emit(api); return { name: T, temps: tempN, code, lits, sites, marks, ast, home: here, named } }
 
   const dirs = ast.body.filter(s => s.directive)
-  const body = splice(ast, ast.body.map(s => rep(s, gen(s))), 0, src.length)
+  const body = given ? given.regions.map(r => (r.pre ?? '') + splice(ast, r.list.map(s => rep(s, gen(s))), r.s, r.e) + (r.post ?? '')).join(given.join) : splice(ast, ast.body.map(s => rep(s, gen(s))), 0, src.length)
   const names = page === null ? '' : lend(ast, [page, ...lits.filter(l => typeof l.value === 'string').map(l => l.value)], T + '.lend')
   return { name: T, temps: tempN, code: (own ? '"use strict";' : '') + decl(temps) + names + body.replace(/^#!/, '//'), lits, sites, marks, ast, home: here }
 }

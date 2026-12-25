@@ -14,6 +14,7 @@ import { LOW, byteMethods, createBytes, kindOf } from './bytes.js'
 import { codesFor, numberWith, partOf } from './intl.js'
 import { createSums } from './evaluate.js'
 import { letterCode, letterOf } from './letters.js'
+import { refit, seen as seenAs } from './refit.js'
 import { diff, human } from './solve.js'
 
 /** Proxies made by the program. Looking inside one runs its traps, so nothing here may peek. */
@@ -93,7 +94,7 @@ export function guesses(n, text) {
 
 /** `c` is what the runtime shares: how to call things, and what is written on the page. */
 export function createEdge(c) {
-  const { G, def, special, invoke, text, truthy, ours, mine, record, attr, written, outputs, blind, owner, html, front } = c
+  const { G, def, special, invoke, text, truthy, ours, mine, record, reread, made: madeOf, stored, attr, written, outputs, blind, owner, html, front } = c
   const plain = x => typeof x === 'function' ? x : deep(x)
   const same = (a, b) => Object.is(a, b) || typeof a === 'object' && a && JSON.stringify(a) === JSON.stringify(b)
   const has = n => n instanceof N
@@ -283,6 +284,7 @@ export function createEdge(c) {
   def(Symbol.prototype, 'toString', (self, a, s, f) => { const r = f.call(self), n = known(self); return n ? cat(['Symbol(', n, ')']) : r })
 
   // ---- the words of a text: each is a stretch of it ----
+  let fields = null, listed = () => null
   const cutUp = new WeakMap(), word = (r, n) => { if (n && r) { r.segment = slice(n, r.index, r.index + r.segment.length); r.input = n } return r }
   if (Intl.Segmenter) {
     const P = Intl.Segmenter.prototype, list = Object.getPrototypeOf(new Intl.Segmenter().segment('')), steps = Object.getPrototypeOf(list[Symbol.iterator].call(new Intl.Segmenter().segment('')))
@@ -351,6 +353,7 @@ export function createEdge(c) {
   function build(C, a) {
     if (C === Proxy) return proxy(...a)
     if (C === G.URL) a = a.map(worded)
+    if (C === G.FormData && fields) return fields(new C(...a.map(plain)), a[0])
     if (kinds.has(C)) return begin(C, new C(...a.map(plain)), a)
     if (BYTES.has(C)) return measure(bytes(C, a), a)
     if (C === G.ArrayBuffer || C === G.SharedArrayBuffer || C === G.DataView) { const x = measure(new C(...a.map(plain)), a); if (C !== G.DataView) keep(x, a.slice(1)); return x }
@@ -409,9 +412,8 @@ export function createEdge(c) {
   }
   /** A copy of part of the page shows the same values as the original. */
   function copied(from, to, site) {
-    if (!outputs.size && !blind.size) return to
     const a = order([from]), b = order([to]); if (a.length !== b.length) return to
-    a.forEach((x, i) => { for (const key of [...(written.get(x)?.values() || [])]) { const o = outputs.get(key) || blind.get(key); if (o) record(site, { kind: o.kind, el: b[i], ...(o.name === undefined ? {} : { name: o.name }) }, o.blind ? o.value : o.node) } })
+    a.forEach((x, i) => { for (const key of [...(written.get(x)?.values() || [])]) { const o = outputs.get(key) || blind.get(key); if (o) record(site, { kind: o.kind, el: b[i], ...(o.name === undefined ? {} : { name: o.name }) }, o.blind ? o.value : o.node) } const more = stored.get(x); if (more) stored.set(b[i], new Map(more)) })
     return to
   }
   if (G.Element) {
@@ -427,16 +429,48 @@ export function createEdge(c) {
   }
   /** What was last written to this place, if it still says so. */
   function back(el, slot, v) {
-    const n = outputs.get(written.get(el)?.get(slot))?.node; if (!n) return v
+    const n = madeOf(el, slot); if (!n) return v
     return n.v === v ? n : typeof v === 'number' && n.t === 'fmt' && n.plain && n.num.v === v ? n.num : v
+  }
+  // ---- the fields of a form, all at once ----
+  if (G.FormData) {
+    const F = G.FormData.prototype, forms = new WeakMap(), own = (fd, k, v, nth = 0) => { const l = forms.get(fd)?.get(k) || [], n = l[nth]; return has(n) && n.v === v ? n : v }
+    const all = fd => { const seen = new Map(); return [...F.entries.call(fd)].map(([k, v]) => { const i = seen.get(k) || 0; seen.set(k, i + 1); return [k, own(fd, k, v, i)] }) }
+    fields = (fd, form) => { const m = new Map(); if (form?.elements) for (const el of form.elements) { const list = fd.getAll(el.name); if (!el.name || !list.length || el.disabled || /^(checkbox|radio)$/.test(el.type) && !el.checked || /^(submit|button|reset|file|image)$/.test(el.type)) continue; m.set(el.name, [...(m.get(el.name) || []), got(el, 'value', el.value)]) } forms.set(fd, m); return fd }
+    def(F, 'get', (self, a, s, f) => own(self, String(u(a[0])), f.call(self, u(a[0]))))
+    def(F, 'getAll', (self, a, s, f) => f.call(self, u(a[0])).map((v, i) => own(self, String(u(a[0])), v, i)))
+    def(F, 'set append delete', (self, a, s, f, k) => { const m = forms.get(self), name = String(u(a[0])); f.apply(self, a.map(plain)); if (m) k === 'append' ? m.set(name, [...(m.get(name) || new Array(self.getAll(name).length - 1)), a[1]]) : k === 'set' ? m.set(name, [a[1]]) : m.delete(name) })
+    def(F, 'entries', self => all(self)[Symbol.iterator]()); def(F, 'values', self => all(self).map(e => e[1])[Symbol.iterator]())
+    def(F, 'forEach', (self, a) => { for (const [k, v] of all(self)) invoke(a[0], a[1], [v, k, self]) })
+    listed = x => forms.has(x) ? all(x) : null
+    const from = special.get(Object.fromEntries); special.set(Object.fromEntries, (self, a, s, f) => forms.has(a[0]) ? from ? from(self, [all(a[0])], s, f, 'fromEntries') : Object.fromEntries(all(a[0])) : from(self, a, s, f, 'fromEntries'))
   }
   const kebab = k => k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())
 
+  const sets = new WeakMap()
+  /** Text of an element as something says it that leaves out the spaces around it: option.text, innerText. */
+  function wordsOf(el, v) {
+    const n = v && reread(el, 'textContent', el.textContent); if (!has(n)) return v
+    const from = n.v.length - n.v.trimStart().length, x = slice(n, from, n.v.trimEnd().length)
+    return x.v === v ? x : seenAs(x.v) === v ? make('map', v, { d: x.d, src: x, f: seenAs, back: (n, t) => refit(x.v, t) }) : v
+  }
+  /** What a field or a text says by another name than that of its attribute. */
+  function shows(el, k, v) {
+    const name = el.localName
+    if (k === 'innerText' || k === 'outerText') return wordsOf(el, v)
+    if (name === 'textarea' && /^(value|defaultValue)$/.test(k)) { const t = el.firstChild, n = t && madeOf(t, 'text '); return has(n) && n.v === v ? n : v }
+    if (name === 'select' && k === 'value') { const o = el.selectedOptions[0]; return o ? got(o, 'value', v) : v }
+    if (name === 'option' && /^(value|text|label)$/.test(k)) return k === 'value' && el.hasAttribute('value') ? v : wordsOf(el, v)
+    if (name === 'input' && k === 'defaultValue') return back(el, 'attr value', v)
+    if (name === 'input' && k === 'valueAsNumber' && v === v) { const n = back(el, 'attr value', el.value); return has(n) && Number(n.v) === v ? num(n) : v }
+    if (name === 'script' && k === 'text') return reread(el, 'textContent', v)
+    return v
+  }
   /** A property was read. */
   function got(o, k, v) {
     const t = typeof v
     if (t === 'function') { if (k === 'format' && Intl.NumberFormat.prototype.isPrototypeOf(o)) bound.set(v, o); return v }
-    if (t === 'object') { const m = k === 'searchParams' && made.get(o); if (m && !made.has(v)) made.set(v, { root: m.root, path: [...m.path, k], kind: kinds.get(G.URLSearchParams) }); return v === null ? v : original(v) }
+    if (t === 'object') { if (k === 'dataset' && v && o.nodeType === 1) sets.set(v, o); const m = k === 'searchParams' && made.get(o); if (m && !made.has(v)) made.set(v, { root: m.root, path: [...m.path, k], kind: kinds.get(G.URLSearchParams) }); return v === null ? v : original(v) }
     if (k === 'description' && typeof o === 'symbol') return known(o) || v
     if (t !== 'string' && t !== 'number' && t !== 'bigint' || isPrim(o)) return v
     if (t === 'number' && typeof k === 'string') { const n = sizes.get(o)?.[k]; if (n && n.v === v) return n }
@@ -444,10 +478,9 @@ export function createEdge(c) {
     if (shadow.has(o)) { const i = placeAt(k); return i < 0 ? v : at(o, i) }
     if (typeof k !== 'string') return v
     const m = made.get(o); if (m) return t === 'string' && m.kind.reads.size ? ask(o, v, x => x[k]) : v
-    if (outputs.size) {
-      const el = owner.get(o); if (el) return back(el, 'style ' + kebab(k), v)
-      if (written.has(o)) return back(o, /^(data|nodeValue|innerText)$/.test(k) ? 'text ' : 'attr ' + k, v)
-    }
+    const el = owner.get(o); if (el) return back(el, 'style ' + kebab(k), v)
+    const set = sets.get(o); if (set) return back(set, 'attr data-' + kebab(k), v)
+    if (o.nodeType === 1 || o.nodeType === 3) { const n = back(o, /^(data|nodeValue|innerText)$/.test(k) ? 'text ' : 'attr ' + (/^aria[A-Z]/.test(k) ? 'aria-' + k.slice(4).toLowerCase() : k), v); return has(n) || o.nodeType === 3 ? n : shows(o, k, v) }
     return recall(o, v, k)
   }
   const bound = new WeakMap()
@@ -457,7 +490,7 @@ export function createEdge(c) {
     else if (ArrayBuffer.isView(o)) { const i = placeAt(k); if (i >= 0) put(o, i, v) }
     else if (has(v) && typeof k === 'string' && !forgets(o)) keep(o, [v], k)
   }
-  const it = x => isPrim(x) ? x : boxed && typeof boxes.get(x)?.v === 'string' ? boxes.get(x) : made.has(x) && kinds.get(G.URLSearchParams) === made.get(x).kind ? pairs(x) : shadow.has(x) ? walk(x) : cutUp.has(x) ? words(x) : x
+  const it = x => isPrim(x) ? x : boxed && typeof boxes.get(x)?.v === 'string' ? boxes.get(x) : made.has(x) && kinds.get(G.URLSearchParams) === made.get(x).kind ? pairs(x) : shadow.has(x) ? walk(x) : cutUp.has(x) ? words(x) : listed(x) ?? x
 
   // ---- tagged templates ----
   const pieces = new Map()
