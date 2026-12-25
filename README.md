@@ -117,7 +117,7 @@ The reason names the cause and its line, such as "This is a count of `list` (lin
 |---|---|
 | `count` | A length or size |
 | `caption` | Only the words would change: the code beside them uses the same number and would go on doing so. `choices` holds the change: `edit(0, value, { pick: 0 })` makes it anyway |
-| `formula` | Only a number that says how the answer is worked out, or a neutral start such as the 0 of an empty sum, where a loop starts, or a fraction where only whole numbers make sense, could do it. Often in `choices` as well |
+| `formula` | Only a number that says how the answer is worked out, or a neutral start such as the 0 of an empty sum or count (also in an object, a list or a Map), the first numbers of a series, where a loop starts, a rule that would change most of the other answers, or a fraction where only whole numbers make sense, could do it. Often in `choices` as well |
 | `comparison` | A yes/no answer |
 | `branch` | A check decided this, or the edit would make it go the other way |
 | `date`, `random` | The current date and time, a date that can't read that way, random numbers |
@@ -241,6 +241,7 @@ It works on lists written as `[...]` and on the lines of a text table. It refuse
 - Selecting a row in a very long list can be slow: about 2 seconds for 1,000 bars scaled to the tallest one.
 - So that a program can print its own functions, `Function.prototype.toString` is replaced while a program is alive. `program.dispose()` (or `destroy()` on what `live` returned) puts it back. A function logged to a browser's own console still shows Backwrite's version of the code.
 - Counts and lengths (`list.length`), yes/no results and data from outside have no trail back.
+- When a step gives the same answer for many numbers (`x & 255`, `x >> 8`, `x % 60`), only the part of the number that shows changes: 135 % 60 from 15 to 20 makes it 140, and hexadecimal numbers stay hexadecimal.
 - Several changes often give the same result. It makes a reasonable guess, shows the others, and can be told to ask.
 - "Exact" means the output reads as you typed it. A number may be written the program's own way: type "5.0" where it prints whole numbers without a point, and it shows "5" and says so in `note`. If the program shows two decimals, the number behind it may have more.
 - On a page, dragging works on HTML and SVG shapes, not canvas (for that, see `film`). SVG paths can't be reshaped, and shapes that keep moving by themselves are hard to catch.
@@ -276,7 +277,7 @@ Results on 24 December 2026:
 | The same pulls on 7 earlier programs | Found one more bug. Now 62 pulls: 12, 12, 38 and 0 wrong |
 | 14 kinds of canvas animation, each pulled at 3 moments in 6 directions (`test/pins.measure.mjs`) | 251 of 252 found, 0 wrong when run without backwrite |
 | X-ray, first exam: 52 small programs and pages of our own, half with a seeded fake. The half that was locked until the rules were finished: 122 numbers, 13 fakes | First run: the right kind for all 122; 9 of 13 fakes noted, no false alarms. After three more fixes 11 of 13. Changing the data and looking for what stays the same also finds 9, with 20 false alarms. More in `docs/testing.md` |
-| X-ray on 286 public pages, 5,291 numbers | NOTES |
+| X-ray on public pages it had not seen: 25 pages with 485 numbers, then, after fixes, 15 with 235 | First 6 notes, all of them false alarms (2 pages). Then none. No real mistake turned up on any of them, so how many it would find there is unknown |
 | Browser tests in Chrome, Firefox 162 and WebKit 27 (Safari's engine) | All pass in all three |
 
 ## Credit

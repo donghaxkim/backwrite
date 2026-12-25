@@ -114,4 +114,16 @@ export class Tape {
     }
     return slots.map(s => s <= top ? adj[s] : 0)
   }
+  /** For numbers that are angles: how much of a radian one of it is (1, or pi / 180). An angle goes into every sine that it
+   *  reaches in the same measure, which a speed of turning does not. */
+  angles() {
+    const { code, a, dep, leaves } = this, all = []; for (let i = 0; i < this.n; i++) if ((code[i] === 6 || code[i] === 7 || code[i] === 18) && dep[a[i]]) all.push(a[i])
+    const some = all.length <= 8 ? all : Array.from({ length: 8 }, (_, i) => all[Math.floor(i * (all.length - 1) / 7)]), out = new Map(), odd = new Set(), roots = this.roots; if (!some.length) return out
+    this.reset(); this.roots = some
+    some.forEach((_, i) => { const d = this.slope(i, leaves.map(l => l.slot)); leaves.forEach((l, j) => { const x = Math.abs(d[j]); if (!x) return; if (out.has(l.name) && Math.abs(out.get(l.name) - x) > 1e-9 * x) odd.add(l.name); out.set(l.name, x) }) })
+    this.roots = roots; for (const n of odd) out.delete(n)
+    // One step alone says little: speed * time looks like an angle in a single frame.
+    for (const [n, x] of out) if (Math.abs(x - 1) > 1e-9 && Math.abs(x - Math.PI / 180) > 1e-9) out.delete(n)
+    return out
+  }
 }

@@ -92,6 +92,41 @@ The same lists again with the finished engine, now that every set has been used 
 
 Read these numbers with care. The readers were AI agents, a different one each time, and not people. Most programs are short examples and puzzles. About four in ten edits are refused. In set 3 the reader agreed with most refusals, but found about thirty of the 165 where a person would expect the edit to work, and about fifteen reasons that were false or misleading. Programs that work very hard are stopped: 7 of the 201 in set 3.
 
+## X-ray
+
+`program.xray()` says of every shown number where it comes from, and notes what stands out. The programs are in `test/xray/set.mjs`: 52 of our own, 26 honest and 26 with a seeded fake (a typed total, a typed percentage, a total that isn't the sum of its rows, an answer behind a check on the input, split digits, a sum made to look calculated). They were written before the code. Half were used while making the rules, the other half stayed locked until those were finished.
+
+| Is this number one of the seeded fakes? | Found | Missed | False alarms | Honest programs with one |
+|---|---|---|---|---|
+| Tuning half: X-ray | 13 | 0 | 0 | 0 of 13 |
+| Search the source for the number | 11 | 2 | 59 | 9 of 13 |
+| Change the data, see what stays the same | 11 | 2 | 20 | 7 of 13 |
+| **Locked half, first run: X-ray** | **9** | **4** | **0** | **0 of 13** |
+| Search the source for the number | 12 | 1 | 63 | 11 of 13 |
+| Change the data, see what stays the same | 9 | 4 | 20 | 7 of 13 |
+| Locked half after three more fixes: X-ray | 11 | 2 | 0 | 0 of 13 |
+
+| Is it typed in? | Right | Wrongly called typed in | Missed |
+|---|---|---|---|
+| Locked half, first run: X-ray | 68 | 0 | 0 |
+| Search the source for the number | 66 | 9 | 2 |
+| Change the data, see what stays the same | 20 | 9 | 48 |
+
+So for finding fakes the two simple ways do as well or better, at the price of an alarm on most honest programs. Searching the source is also nearly as good at telling what is typed in. What they can't do is say where, how the rest was calculated, or that a check chose it. The two fakes still missed are a spare value (`stats.conversion || 4.9`) and a wrong answer in a table of known answers: the first is ordinary code, and the second is only described.
+
+We wrote both halves, so they look alike, and real code is messier. On public pages:
+
+| | Pages | Numbers | Notes on the first run |
+|---|---|---|---|
+| Dashboards and calculators, set 1 (used for fixing) | 18 | 760 | 3, all false alarms |
+| Pool of strangers' pages (used for fixing) | 268 | 4,510 | 13, all false alarms |
+| Set 2, unseen | 25 | 485 | 6, all false alarms, on 2 pages |
+| Set 3, unseen, after the fixes from set 2 | 15 | 235 | 0 |
+
+After the fixes there are none on any of them. But none of these pages turned out to have a mistake for it to find, so its use there is not shown. On most of the dashboards nearly every number is typed in, often straight into the HTML: they are templates.
+
+What it says was read as well, by an AI agent and not by a person. That turned up untrue sentences that no exam had, all since fixed: numbers a page had made up itself called "from outside", an amount of 1 × $1,200 called typed in, an average over 15 rows that said 13 because two were 0, and "0% of the way up the axis" called data without effect. Expect more of that kind.
+
 ## Run it
 
 ```
@@ -100,6 +135,8 @@ node test/strangers/run.mjs                        # exam 1; FRESH=1 for exam 2
 DRAG=1 node test/strangers/drag.mjs                # exam 3
 node test/ladder/climb.mjs climb-3.txt             # the ladder: climb-1, climb-2 or climb-3
 REAL=folder node test/real/run.mjs list-3.json      # real code; see test/real/README.md
+node test/xray/exam.mjs locked -v                  # X-ray's exam: tune or locked
+node test/xray/fetch.mjs && node test/xray/real.mjs # X-ray on public dashboards ($XRAY says where they go)
 ```
 
 Programs are downloaded to a folder outside this repository. Set `STRANGERS` to choose where.

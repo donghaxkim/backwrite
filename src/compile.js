@@ -494,6 +494,12 @@ function make(src, explain, page, inner, unit) {
     return gen(n.value)
   }
 
+  /** `this.#n`, to be read and then written: [the first time, after that]. What stands in front of the dot runs only once. */
+  function secret(m) {
+    const name = '.#' + m.property.name; if (/^(ThisExpression|Identifier)$/.test(m.object.type)) return [gen(m.object) + name, gen(m.object) + name]
+    const t = temp(); return [`(${t}=${gen(m.object)})${name}`, t + name]
+  }
+
   function update(n, discard) {
     const d = n.operator === '++' ? 1 : -1, a = n.argument, inc = once.has(n) ? 'once' : 'inc'
     if (unseen.plain.has(a)) return src.slice(n.start, n.end)
@@ -502,7 +508,11 @@ function make(src, explain, page, inner, unit) {
       const t = temp()
       return `(${t}=${T}.num(${a.name}),${a.name}=${T}.${inc}(${t},${d}${mark(n)}),${t})`
     }
-    if (native(a)) return splice(n, [rep(a, gen(a))])
+    if (native(a)) {
+      if (a.object.type === 'Super') return splice(n, [rep(a, gen(a))])
+      const [on, name] = secret(a), t = temp()
+      return n.prefix || discard ? `(${on}=${T}.${inc}(${name},${d}${mark(n)}))` : `(${t}=${T}.num(${on}),${name}=${T}.${inc}(${t},${d}${mark(n)}),${t})`
+    }
     return `${T}.upd(${gen(a.object)},${key(a)},${d},${n.prefix},${site(n)}${mark(n)})`
   }
 
@@ -516,9 +526,11 @@ function make(src, explain, page, inner, unit) {
     }
     const bin = op.slice(0, -1), logical = bin === '&&' || bin === '||' || bin === '??'
     if (!member || native(left)) {
-      const L = member ? gen(left) : left.name
-      if (!logical && fuses(bin, right)) return `(${L}=${T}.F(${JSON.stringify(bin)},${L},${gen(right.left)},${gen(right.right)}))`
-      if (!logical) return `(${L}=${T}.B(${JSON.stringify(bin)},${L},${gen(right)}${sum(n)}))`
+      // The place is worked out first, also when it is what is written to.
+      const [on, L] = !member ? [left.name, left.name] : left.object.type === 'Super' ? [gen(left), gen(left)] : secret(left)
+      if (!logical && fuses(bin, right)) return `(${on}=${T}.F(${JSON.stringify(bin)},${L},${gen(right.left)},${gen(right.right)}))`
+      if (!logical) return `(${on}=${T}.B(${JSON.stringify(bin)},${L},${gen(right)}${sum(n)}))`
+      if (on !== L) { const set = `(${L}=${gen(right)})`; return bin === '&&' ? `(${T}.t(${on})?${set}:${L})` : bin === '||' ? `(${T}.t(${on})?${L}:${set})` : `(${on}!=null?${L}:${set})` }
       const set = `(${L}=${gen(right)})`
       return bin === '&&' ? `(${T}.t(${L})?${set}:${L})` : bin === '||' ? `(${T}.t(${L})?${L}:${set})` : `(${L}!=null?${L}:${set})`
     }

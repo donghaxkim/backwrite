@@ -31,12 +31,12 @@ function piece(p, a, b) {
 /** The pieces that the letters from `s` to `e` of an output come from. */
 export function pieces(node, s, e) {
   if (typeof node.v !== 'string') return [{ num: node }]
-  const out = []; let at = 0
+  const out = [], any = /\d/.test(node.v.slice(s, e)); let at = 0
   for (const p of flat(str(node))) {
     const a = at, b = at += p.v.length; if (b <= s || a >= e) continue
     const from = Math.max(s, a) - a, to = Math.min(e, b) - a
-    // The comma that a program puts between thousands itself is no part of the number.
-    if (/^[,. \u202f\u00a0]$/.test(p.v.slice(from, to))) continue
+    // The comma that a program puts between thousands itself is no part of the number, nor is the / in a date.
+    if (any && !/\d/.test(p.v.slice(from, to))) continue
     const x = piece(p, from, to); if (x && !(x.num && out.some(o => o.num === x.num))) out.push(x)
   }
   return out
@@ -45,7 +45,7 @@ export function pieces(node, s, e) {
 /** Take off what only changes how it looks: rounding, `+ 0`, `* 1`, `Math.round(x * 10) / 10`, toFixed and back. */
 function bare(n, seen, lits) {
   // A 1 or 0 that stands in the formula itself, or where a sum starts. Not one that happens to be the answer so far.
-  const one = x => x.t === 'k' && x.given || x.t === 'lit' && typeof x.v === 'number' && (l => l.tight || l.begins || l.nil || l.role === 'seed')(lits[x.id])
+  const start = l => l.tight || l.begins || l.nil || l.role === 'seed', one = x => x.t === 'k' && x.given || x.t === 'lit' && typeof x.v === 'number' && (x.v === 0 ? start(lits[x.id]) : works(lits[x.id]) && (lits[x.id].tight || !!lits[x.id].nil))
   for (let i = 0; i < 2000; i++) {
     if (n.t === 'op' && DISPLAY.test(n.op)) { seen.rounded = true; n = n.args[0]; continue }
     if (n.t === 'parse') { const p = flat(n.str); if (p.length === 1 && p[0].t === 'fmt') { n = p[0].num; continue } }
@@ -115,7 +115,7 @@ export function painter(source, lits) {
     if (sums.has(n)) return sums.get(n)
     sums.set(n, null)
     const terms = [], stack = [n]; if (n.args.some(a => a.tally && a.tally.sort !== 'plus')) return null
-    while (stack.length) { const x = stack.pop(); if (x.t === 'op' && x.op === '+' && x.by === undefined && !(x !== n && sums.get(x))) stack.push(x.args[1], x.args[0]); else if (x.v !== 0 || !(x.t === 'lit' || x.given)) terms.push(x) }
+    while (stack.length) { const x = stack.pop(); if (x.t === 'op' && x.op === '+' && x.by === undefined && !(x !== n && sums.get(x))) stack.push(x.args[1], x.args[0]); else if (x.v !== 0 || !(x.given || x.t === 'lit' && (works(lits[x.id]) || lits[x.id].begins))) terms.push(x) }
     const by = new Map(); for (const t of terms) { const k = shape(t); by.set(k, [...(by.get(k) || []), t]) }
     const best = [...by.values()].sort((a, b) => b.length - a.length)[0]
     const listed = best && (best[0].t !== 'lit' || /\]|\./.test(lits[best[0].id].label || ''))

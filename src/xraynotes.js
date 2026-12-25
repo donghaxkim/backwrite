@@ -50,7 +50,7 @@ export function notes(items, p) {
 
   for (const x of live) {
     if (x.kind !== 'typed') continue
-    const other = (x.checks || []).find(c => c.else?.kind === 'calculated')
+    const other = (x.checks || []).find(c => c.else?.kind === 'calculated' && c.else.value !== 0)
     // `if (pct > 100) return 100` is only an edge, and an empty list has to say something.
     if (other && x.value !== 0 && !(/[<>]/.test(other.text) && new RegExp(`(?<![\\d.])${x.value}(?![\\d.])`).test(other.text))) add(x, { kind: 'instead', line: other.line, says: `Without the check on line ${other.line} the code would calculate ${other.else.shows} here.` })
     // `if (list.length === 4 && list[0] === 3) return 7.5`, where the code would otherwise pick one from the list.
@@ -58,13 +58,13 @@ export function notes(items, p) {
     if (data) add(x, { kind: 'instead', line: data.line, says: `Without the check on line ${data.line} the code would show ${data.else.shows}, from \`${data.else.label}\`.` })
     if (x.limit && ![0, 1, 100].includes(x.value) && Number.isFinite(x.limit.value)) add(x, { kind: 'limit', line: x.limit.line, says: `The calculation gives ${show(x.limit.value, x.shows)}. A typed-in limit shows ${x.shows} instead.` })
     if (x.dropped) add(x, { kind: 'constant', says: 'It is written as a calculation, but the data in it has no effect.' })
-    else if ((x.constant || x.split) && x.value !== 0 && !/π|constant|[a-z]\(/.test(x.is || '')) add(x, { kind: 'constant', says: x.split ? 'It is put together from typed-in pieces.' : 'It is written as a calculation, but only of typed-in numbers.' })
+    else if ((x.constant || x.split) && x.value !== 0 && !/^0\d/.test(x.shows) && !/π|constant|[a-z]\(/.test(x.is || '')) add(x, { kind: 'constant', says: x.split ? 'It is put together from typed-in pieces.' : 'It is written as a calculation, but only of typed-in numbers.' })
     else if (x.alone) add(x, { kind: 'constant', says: 'It is written as a sum, but there is only one number in it.' })
   }
   // One that is typed in among others that are not.
   for (const g of groups.values()) {
-    const lone = g.filter(x => x.kind === 'typed' && !x.limit && Math.abs(x.value) > 1 && !input(x) && !INPUT.test(x.label)), rest = g.filter(made)
-    if (lone.length === 1 && rest.length >= 2 && g.filter(x => x.kind === 'typed').length <= rest.length) add(lone[0], { kind: 'odd', with: refs(rest), says: `The ${rest.length === 2 ? 'two' : rest.length} other numbers made to look like this one are ${rest.some(y => y.kind === 'counted') ? 'calculated or counted' : 'calculated'}. This one is typed in.` })
+    const lone = g.filter(x => x.kind === 'typed' && !x.limit && Math.abs(x.value) > 1 && !input(x) && !INPUT.test(x.label)), like = x => !words(x.text) || g.every(y => words(y.text) === words(x.text)), rest = g.filter(made)
+    if (lone.length === 1 && like(lone[0]) && rest.length >= 2 && g.filter(x => x.kind === 'typed').length <= rest.length) add(lone[0], { kind: 'odd', with: refs(rest), says: `The ${rest.length === 2 ? 'two' : rest.length} other numbers made to look like this one are ${rest.some(y => y.kind === 'counted') ? 'calculated or counted' : 'calculated'}. This one is typed in.` })
   }
   // One that is called the total, average or change of numbers that are right there.
   for (const x of live) {
