@@ -134,3 +134,9 @@ test('pages made by chance, full of mistakes: every text and attribute, read aga
   }, +process.env.SEED || 7)
   await p.close(); assert.deepEqual(r.wrong, []); assert.ok(r.edits > 150); assert.ok(r.refused < r.edits / 20); assert.ok(r.placed / r.seen > 0.97)
 })
+test('X-ray and rows of a list, in a whole page', async () => {
+  const p = await blank(), html = '<!doctype html>\n<p>Since 1998</p>\n<input id="q" value="4"><ul id="l"></ul><b id="s"></b>\n<script>\nconst rows = [\n  { n: "Pen", v: 3 },\n  { n: "Cup", v: 5 },\n]\nl.innerHTML = rows.map(r => `<li>${r.n}: ${r.v}</li>`).join("")\ns.textContent = "Sum " + rows.reduce((a, r) => a + r.v, 0) * q.value\n</script>'
+  const r = await p.evaluate(html => { const app = bw.live(html), x = app.program.xray().numbers.map(n => [n.shows, n.kind, n.says]); app.select(document.querySelector('li')); const d = app.remove(); return { x, ok: d.ok, reason: d.reason, source: app.source, sum: s.textContent } }, html)
+  assert.deepEqual(r.x.map(x => x.slice(0, 2)), [['1998', 'typed'], ['3', 'typed'], ['5', 'typed'], ['32', 'calculated']]); assert.match(r.x[0][2], /^Typed into the page's HTML, line 2\./); assert.match(r.x[3][2], /sum of .*lines 3, 6 and 7|3 numbers typed in on lines/)
+  assert.equal(r.ok, true, r.reason); assert.equal(r.source, html.replace('  { n: "Pen", v: 3 },\n', '')); assert.equal(r.sum, 'Sum 20'); await p.close()
+})
