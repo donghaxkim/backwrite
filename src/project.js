@@ -171,7 +171,7 @@ export async function live(opts, page = {}) {
     ...(lock && { locked: l => lock({ ...l, file: set.link.fileOf(l.start) }) }), run: (src, o) => run(src, { ...o, build }) })
   return {
     get program() { return new Project(set, app.program) }, get files() { return filesOf(app.source) },
-    edit: async (k, v, o) => told(await app.edit(k, v, o), app.program, p => new Project(set, p)),
+    edit: async (k, v, o) => { const was = app.program; return told(await app.edit(k, v, o), was, p => new Project(set, p)) },
     pick: app.pick, select: app.select, selectNext: app.selectNext, remove: app.remove, duplicate: app.duplicate,
     destroy() { app.destroy(); own.remove() },
   }
