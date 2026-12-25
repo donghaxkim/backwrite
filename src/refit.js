@@ -5,6 +5,7 @@ export const seen = text => text.replace(/[ \t\n\f\r]+/g, ' ').replace(/^ | $/g,
 /** `typed` instead of what is seen of `was`: the same change in the text itself, with its spaces and line breaks as they were. */
 export function refit(was, typed) {
   const now = seen(was); if (now === was || was === typed) return typed
+  typed = seen(typed)
   const lead = /^[ \t\n\f\r]*/.exec(was)[0].length, at = []; let i = lead
   for (const c of now) { for (let n = 0; n < c.length; n++) at.push(i++); if (c === ' ') while (SPACE.test(was[i] ?? '')) i++ }
   at.push(was.length - (/[ \t\n\f\r]*$/.exec(was)[0].length)); let s = 0, e = 0

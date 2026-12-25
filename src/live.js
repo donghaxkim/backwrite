@@ -91,6 +91,8 @@ export function live(source, opts = {}) {
     return c.find(o => inside(rectOf(o), x, y)) || (c.length === 1 && inside({ ...edges(rectOf(c[0])), left: -1e9, right: 1e9 }, x, y) && !outs().some(o => o.el === el && o.kind !== 'text') ? c[0] : null)
   }
 
+  /** The label of a button in the page's HTML: a click is for the button. With Alt held down, it is for the label. */
+  const presses = (o, e) => !!o?.html && !e.altKey && !!e.target.closest?.('button,select,[onclick],[role=button]')
   /** Where one end of a line is on the screen. */
   const tip = (el, i) => { const m = el.getScreenCTM?.(), x = el['x' + i]?.baseVal.value, y = el['y' + i]?.baseVal.value; return m && x !== undefined ? { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f } : null }
   const middle = r => ({ x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 })
@@ -231,7 +233,7 @@ export function live(source, opts = {}) {
     if (key?.nodeType) { const own = here(key, o?.attr); if (!own) return finish({ ok: false, kind: 'unknown', reason: page ? 'Backwrite could not find the exact place of this in the HTML or the code.' : 'This was not made by the code.', source: program.source, program }, { value, from: program.source }); key = own.key }
     hide(); offer = refused = null; const from = program.source
     // Typed as it is seen: the line breaks around a text in the HTML stay.
-    const at = program.find(key); if (at?.node && at.kind === 'text' && at.el && [...allLits(at.node)].every(i => program.lits[i].html) && o?.was === undefined && typeof value === 'string') value = refit(String(u(at.value) ?? ''), value)
+    const at = program.find(key); if (at?.node && at.kind === 'text' && at.el && !(at.el.nodeType === 1 ? at.el : at.el.parentNode)?.closest?.('pre,textarea') && [...allLits(at.node)].every(i => program.lits[i].html) && o?.was === undefined && typeof value === 'string') value = refit(String(u(at.value) ?? ''), value)
     if (!program.find(key)) { const el = o?.el, now = el && outs().find(q => q.el === el && q.kind === 'text'); if (!now && program.late) return later(key, value, o, from); if (!now) return finish({ ok: false, kind: 'moving', reason: 'This keeps changing on its own, so there is no settled value to edit.', source: from, program }, { key, value, from }); key = now.key }
     if (program.late) return later(key, value, o, from)
     return finish(program.edit(key, value, o), { key, value, from }) }
@@ -278,7 +280,7 @@ export function live(source, opts = {}) {
     if (e.button || dead || ours(e)) return
     if (input) input.blur()
     if (busy) return
-    const text = textAt(e.target, e.clientX, e.clientY), shape = shapeAt(e.target, e.clientX, e.clientY)
+    const over = textAt(e.target, e.clientX, e.clientY), text = presses(over, e) ? null : over, shape = shapeAt(e.target, e.clientX, e.clientY)
     if (!text && !shape) {
       const flat = textAt(e.target, e.clientX, e.clientY, blind()), hs = stuckAt(e.target, e.clientX, e.clientY)
       if (flat || hs) drag = { x: e.clientX, y: e.clientY, flat, hs }
@@ -494,7 +496,7 @@ export function live(source, opts = {}) {
   const stuckWhy = ({ stuck: { h, target } }) => program.whyMove(h.build, () => target, h.tol, h.leaf.t === 'lit' ? program.lits[h.lit.id] : undefined)
   function hover(e) {
     if (input || ours(e)) return
-    const t = textAt(e.target, e.clientX, e.clientY), s = t ? null : shapeAt(e.target, e.clientX, e.clientY), el = t ? t.el : s?.el || null
+    const over = textAt(e.target, e.clientX, e.clientY), t = presses(over, e) ? null : over, s = t ? null : shapeAt(e.target, e.clientX, e.clientY), el = t ? t.el : s?.el || null
     if (el === lastHover && box?.style.display === 'block') return
     lastHover = el
     doc.documentElement.style.cursor = t ? 'text' : s ? (s.g.x && s.g.y && s.g.x.clear && s.g.y.clear ? 'move' : s.g.y && (!s.g.x || s.g.y.score <= s.g.x.score) ? 'ns-resize' : 'ew-resize') : ''
@@ -504,7 +506,7 @@ export function live(source, opts = {}) {
     opts.onHover?.((lits.length ? lits : [s?.g.x || s?.g.y].filter(Boolean).map(g => g.lit)).map(range))
   }
   const leave = () => { if (!drag) { hide(); lastHover = null; opts.onHover?.([]) } }
-  const cancelClick = e => { if (outs().some(o => o.kind === 'text' && o.el.parentNode === e.target) && e.target.closest?.('a, label, summary')) e.preventDefault() }
+  const cancelClick = e => { if (outs().some(o => o.kind === 'text' && o.el.parentNode === e.target) && e.target.closest?.('a, label, summary')) e.preventDefault(); else if (e.altKey && e.target.closest?.('button,[onclick],[role=button]') && outs().some(o => o.html && o.kind === 'text' && o.el.parentNode === e.target)) { e.preventDefault(); e.stopPropagation() } }
   const on = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['click', cancelClick]]
   start(source)
   for (const [k, f] of on) doc.addEventListener(k, f, { passive: false, capture: true })
@@ -513,6 +515,8 @@ export function live(source, opts = {}) {
 
   return {
     get program() { return program }, get source() { return program.source },
+    /** Scripts that a page asks for and that were not given: what they do is not seen here. */
+    get missing() { return page?.missing(program.source) ?? [] },
     set(src) { picker.clear(); start(src); return program },
     edit, pick: i => { if (busy) return; if (refused) return edit(refused.key, refused.value, { pick: i }); pick(i) }, select: picker.select, selectNext: picker.next, remove: () => { offer = null; return picker.remove() }, duplicate: () => { offer = null; return picker.duplicate() },
     destroy() { dead = true; giveUp(); picker.destroy(); program.dispose(); for (const [k, f] of on) doc.removeEventListener(k, f, { capture: true }); doc.documentElement.removeEventListener('pointerleave', leave); box?.remove(); input?.remove(); page?.clear() },

@@ -91,6 +91,13 @@ test('several files: only the one that holds the number changes', async () => {
   assert.deepEqual(r.said, [[true, undefined, ['data.js'], [['data.js', 1, '20', '22']]], [true, undefined, ['index.html'], [['index.html', 1, 'Shop', 'Market']]]].map(x => (x[1] = null, x)).map((x, i) => (r.said[i][1] ??= null, x)))
   assert.deepEqual(r.files, { ...files, 'data.js': 'const price = 22\n', 'index.html': files['index.html'].replace('Shop', 'Market') }); await p.close()
 })
+test('files in other folders, libraries by address, and scripts that are not there', async () => {
+  const p = await blank(), r = await p.evaluate(async () => {
+    const files = { 'blog/a/post.html': '<b id="o">x</b><script src="../../js/data.js?v=2"></script><script src="/js/more.js"></script><script src="https://x.test/lib.js"></script><script src="gone.js"></script><script>o.textContent = n + m + triple(5)</script>', 'js/data.js': 'const n = 100', 'js/more.js': 'const m = 20', 'https://x.test/lib.js': 'const triple = x => x * 3' }
+    const app = bw.live({ files, page: 'blog/a/post.html' }), P = app.program, out = o.textContent, r = await app.edit(o, '137'); return { out, error: P.error?.message, ok: r.ok, missing: app.missing, lib: app.files['https://x.test/lib.js'] === files['https://x.test/lib.js'], same: app.program.mismatch() }
+  })
+  assert.deepEqual(r, { out: '135', error: undefined, ok: true, missing: ['gone.js'], lib: true, same: null }); await p.close()
+})
 test('html, js and css given by name', async () => {
   const p = await blank(), r = await p.evaluate(async () => { const app = bw.live({ html: '<h1></h1>', js: 'document.querySelector("h1").textContent = "n" + 5 * 4', css: 'h1 { color: rgb(4, 5, 6) }' }); await app.edit(document.querySelector('h1'), 'n24'); const color = getComputedStyle(document.querySelector('h1')).color; app.destroy(); return { color, files: app.files, left: document.head.querySelectorAll('style').length } })
   assert.equal(r.color, 'rgb(4, 5, 6)'); assert.equal(r.left, 0); assert.match(r.files['script.js'], /6 \* 4/); assert.equal(Object.keys(r.files).length, 3); await p.close()

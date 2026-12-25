@@ -46,3 +46,17 @@ test('a row picked on the page and removed', async () => {
   const n = await now(); assert.equal(n.files['src/data.ts'], files['src/data.ts'].replace('  { v: 40 },\n', '')); assert.equal(n.text, 'Total 60')
 })
 test('it cleans up after itself', async () => { await p.evaluate(() => { app.destroy(); window.app = null }); assert.equal(await p.locator('style[data-backwrite]').count(), 0) })
+test('a text of index.html is changed in index.html', async () => {
+  const own = { ...files, 'index.html': files['index.html'].replace('<div id="bars">', '<p>Sold  &amp; paid</p><div id="bars">') }
+  const r = await p.evaluate(async ([files, libs]) => { window.app?.destroy(); const said = []; window.app = await backwrite.live({ files, libs }, { onEdit: r => said.push(r) }); const bad = app.program.mismatch(), k = [...app.program.outputs.values()].find(o => /Sold/.test(o.value)).key, r = await app.edit(k, 'Sold  & sent'); const q = await app.edit([...app.program.outputs.values()].find(o => /Total/.test(o.value)).key, 'Total 130'); return { bad, ok: r.ok, change: r.change, files: Object.keys(r.files), next: [q.ok, q.change.file], all: app.files } }, [own, libs])
+  assert.equal(r.bad, null); assert.equal(r.ok, true); assert.deepEqual([r.change.file, r.change.line, r.change.label, r.change.after], ['index.html', 1, '<p>', 'Sold  &amp; sent']); assert.deepEqual(r.files, ['index.html']); assert.deepEqual(r.next, [true, 'src/data.ts']); assert.equal(r.all['index.html'], own['index.html'].replace('paid', 'sent'))
+})
+test('a page with its code in itself needs no other file', async () => {
+  const page = '<!doctype html><h1>Hi</h1><b id="o"></b><script>o.textContent = "n" + 5 * 8</script>'
+  const r = await p.evaluate(async page => { window.app?.destroy(); window.app = await backwrite.live({ files: { 'index.html': page } }); const r = await app.edit(document.querySelector('#o'), 'n48'); return [r.ok, app.files['index.html']] }, page); assert.deepEqual(r, [true, page.replace('5 * 8', '6 * 8')])
+})
+test('a library that asks the document for its window, as routers do', async () => {
+  const files = { 'index.html': '<b id="o"></b><script type="module" src="/main.js"></script>', 'main.js': 'import { path, find } from "tiny-router"\nconst price = 20\nfind("o").textContent = "$" + price * 3 + (path().length > 0 ? "" : "?")\n' }, libs = { 'tiny-router': 'export const path = (w = document.defaultView) => w.location.href\nexport const find = id => document.defaultView.document.getElementById(id) ?? window.document.getElementById(id)' }
+  const r = await p.evaluate(async ([files, libs]) => { window.app?.destroy(); window.app = await backwrite.live({ files, libs }); const o = document.querySelector('#o'), was = o.textContent, bad = app.program.mismatch(), same = document.querySelector('#o').textContent === was, r = await app.edit([...app.program.outputs.values()].find(o => o.value === '$60').key, '$66'); return [bad, same, r.ok, r.reason, app.files['main.js']] }, [files, libs])
+  assert.deepEqual(r, [null, true, true, undefined, files['main.js'].replace('20', '22')])
+})

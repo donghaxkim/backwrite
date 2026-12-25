@@ -27,6 +27,29 @@ live(source, {
 
 After a drag, `r.choices` lists the other changes that would have put the shape in the same place. Call `pick(i)` on what `live` returned to use one instead. With `choose: "ask"`, a drag previews as you move, then puts the code back and reports `r.ask` until you pick. If the shape moved in two directions, each choice has an `axis`, and you are asked about one direction at a time.
 
+### A whole page
+
+`live` also takes a page as text. Then its HTML is source just like the code in it: click a heading and retype it, or retype a result and the `value="200"` that it came from changes.
+
+```js
+const app = live(`<!doctype html>
+<h1>Loan</h1>
+<input id="sum" value="200"> <b id="out"></b>
+<script>
+  out.textContent = "$" + document.getElementById("sum").value * 3
+</script>`, { onEdit: r => save(r.source) });       // the whole page as text, with only that place changed
+
+app.edit(document.querySelector("h1"), "Mortgage")  // the same without a mouse
+app.edit(document.querySelector("#sum"), "300", { attr: "value" })
+
+live({ files: { "index.html": "...", "app.js": "...", "look.css": "..." } }, { onEdit: r => save(r.files) });
+live({ html: "...", js: "...", css: "..." })        // the same as index.html, script.js and style.css
+```
+
+Every text can be edited, and `value`, `placeholder`, `alt`, `title`, `aria-label`, the texts of a list to choose from, and sizes in `style` when a shape is dragged. What a script reads from the page keeps its trail: `textContent`, `value`, `dataset`, `getAttribute`, `FormData`, and JSON in a `<script type="application/json">`. The browser itself says where each text stands, also when it had to repair the HTML; what it can't say for sure is refused. Everything else, down to `&eacute;` and line breaks, stays as it was.
+
+The page takes the place of what is in `document.body` (or in `root`). Its scripts run in their order as one program, once all of its HTML is there. A script from another address does not run, unless `files` has it under that address; it is then never changed. `app.missing` lists the scripts that did not run, and an edit is only checked against those that did. A click on a button in the HTML presses it; hold Alt to edit its label.
+
 Without a page:
 
 ```js
@@ -74,7 +97,7 @@ r.change             // { file: "data.js", line: 3, label, before, after, start,
 r.program            // the project after the edit, to go on with
 p.edit("return.total", 5)   // what the first file exports can be edited as well
 
-const app = await live({ files, libs }, { onEdit: r => save(r.files) });   // on a page; uses index.html if there is one
+const app = await live({ files, libs }, { onEdit: r => save(r.files) });   // on a page; uses index.html if there is one, and edits its texts too
 ```
 
 | Option | What it does |
@@ -129,7 +152,7 @@ The reason names the cause and its line, such as "This is a count of `list` (lin
 | `limit` | A maximum or minimum is in the way |
 | `locked` | Everything that could change it is locked |
 | `saved` | The page has saved its own copy and shows that |
-| `html` | The text is in the page's HTML, not made by the code |
+| `html` | The text is in the page's HTML, and Backwrite was only given the code (see [A whole page](#a-whole-page)) or can't find its exact place |
 | `library` | Only a number inside a library could do it |
 | `number` | Text was typed where a number is needed |
 | `several` | The edit changes more than one part at once |
@@ -235,6 +258,7 @@ It works on lists written as `[...]` and on the lines of a text table. It refuse
 - The plain run that checks an edit to a project uses the files joined into one program, not the browser's own module loader.
 - An edit or a drag changes one number or piece of text at a time, except with `pin` (a name used in several places changes in all of them), or removes or duplicates one row of a list. It adds no other code.
 - Output that arrives later, from a promise or a timer, can be edited but not dragged. Use `editLater` instead of `edit` for it. Waiting on a real network is not supported.
+- In a whole page, scripts run after all of the HTML is there and share one scope: a page that relies on a script running halfway, or on one script going on after another has failed, behaves differently. `<script type="module">` works as long as it imports nothing. Numbers in `<style>` and names read with `const { price } = el.dataset` have no trail.
 - What a program writes with `document.write` while it starts is put at the end of the page, as if its script stood there. Scripts written that way are not run.
 - `eval("...")` runs where it stands and sees the names around it, but a number written inside its text can only be changed when the text is one plain sum. In code run by `(0, eval)(...)` or `new Function`, too, only plain sums are followed. A function that calls itself more than about 3,000 deep may be stopped.
 - Programs heavy on JSON or dates run several times slower while Backwrite watches them.

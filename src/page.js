@@ -164,11 +164,11 @@ const placed = new WeakMap(), JOIN = '\n;\n'
  * though it doesn't name them, `styles(text)` gives the style sheets that the code of a project asks for.
  */
 export function pageBuild(win, { file, inside, more } = {}) {
-  const kept = new Map(), clean = p => p.replace(/^\.?\//, '').replace(/[?#].*$/, '')
+  const kept = new Map(), near = (p, dir) => { p = p.replace(/[?#].*$/, ''); const out = p.startsWith('/') ? [] : dir.split('/').slice(0, -1); for (const x of p.split('/')) if (x === '..') out.pop(); else if (x && x !== '.') out.push(x); return out.join('/') }
   const find = text => { const all = file === undefined ? [] : split(text), own = all.find(f => f.name === file); return { own: own ?? { start: 0, end: text.length }, all } }
   function get(text) {
     let r = kept.get(text); if (r) { kept.delete(text); kept.set(text, r); return r }
-    const { own, all } = find(text), dir = file?.includes('/') ? file.slice(0, file.lastIndexOf('/') + 1) : '', named = p => !p ? undefined : /^(\w+:|\/\/)/.test(p) ? all.find(f => f.name === p) : all.find(f => f.name === dir + clean(p)) || all.find(f => f.name === clean(p))
+    const { own, all } = find(text), dir = file?.includes('/') ? file.slice(0, file.lastIndexOf('/') + 1) : '', named = p => !p ? undefined : /^(\w+:|\/\/)/.test(p) ? all.find(f => f.name === p) : all.find(f => f.name === near(p, dir))
     r = parsed(text, own.start, own.end, win, named); const plus = more?.js && all.find(f => f.name === more.js), look = more?.css && all.find(f => f.name === more.css)
     if (plus && !r.scripts.some(x => x.s === plus.start)) r.scripts.splice(r.scripts.findLastIndex(x => !x.pre) + 1, 0, { s: plus.start, e: plus.end })
     if (look && ![...r.doc.querySelectorAll('link')].some(l => named(l.getAttribute('href')) === look)) { const s = r.doc.createElement('style'); s.textContent = text.slice(look.start, look.end); r.doc.head.append(s) }

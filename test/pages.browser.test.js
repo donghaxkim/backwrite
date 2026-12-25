@@ -45,9 +45,10 @@ test('after a click has drawn everything again, its texts can still be edited', 
 test('refusals say what is really in the way', async () => {
   await paste(shop)
   await retype('#sum', 'Total 9'); assert.match(await said(), /empty list/)
-  await f.fill('#what', 'Lamp'); await f.click('#form button'); await retype('#list li', 'Bulb'); assert.match(await said(), /after something was done on the page|localStorage\.getItem\("things"\) \(line 1\)/)
-  await f.click('h2', { position: { x: 8, y: 12 } }); assert.match(await said(), /written in the HTML/)
-  const before = await said(); await f.click('#form button'); assert.equal(await said(), before, 'nothing is said about a button')
+  await f.fill('#what', 'Lamp'); await f.click('#form button'); await retype('#list li', 'Bulb'); assert.match(await said(), /after something was done on the page|localStorage\.getItem\("things"\) \(line \d+\)/)
+  await f.click('h2', { position: { x: 8, y: 12 } }); assert.equal(await f.locator('input[data-backwrite]').count(), 1); await p.keyboard.press('Escape')
+  const before = await said(); await f.click('#form button'); assert.equal(await said(), before, 'nothing is said about a button'); assert.equal(await f.locator('input[data-backwrite]').count(), 0)
+  const r = await f.locator('#form button').boundingBox(); await p.keyboard.down('Alt'); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await p.keyboard.up('Alt'); assert.equal(await f.locator('input[data-backwrite]').count(), 1, 'Alt is for its label'); await p.keyboard.press('Escape')
 })
 test('a text that is drawn again under the pointer still answers', async () => {
   await paste(page('<div id="t"></div>', 'const word = "Hours";\nsetInterval(() => { document.getElementById("t").innerHTML = new Date().getHours() + "<br><span>" + word + "</span>" });'))

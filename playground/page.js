@@ -104,7 +104,7 @@ addEventListener('message', e => {
   if (m.type === 'select') rowPicked(m.s)
   if (m.type === 'undo') $('#undo').click()
   if (m.type === 'log') { log.textContent += m.text + '\n' }
-  if (m.type === 'ran') { if (!m.error && failed) hint(current); failed = !!m.error; if (m.error) rec.innerHTML = `<p>${esc(m.error)}${!html && !isPage(source) && /\bnull\b/.test(m.error) ? '. If this code needs a page to work on, paste that under HTML.' : ''}${missing.length ? `. This page also loads ${esc(missing.join(', '))}, which is not here. Paste that code into a script of its own above the others.` : ''}</p>`; else if (m.plain) rec.innerHTML = '<p>This is your program on its own, with no tracing. Same code, same result, nothing to grab.</p>'; else if (!m.outputs && !last && !html) rec.innerHTML = '<p>Nothing on the page yet. Add something to <code>document.body</code> to edit it.</p>' }
+  if (m.type === 'ran') { if (!m.error && failed) hint(current); failed = !!m.error; if (m.error) rec.innerHTML = `<p>${esc(m.error)}${!html && !isPage(source) && /\bnull\b/.test(m.error) ? '. If this code needs a page to work on, paste that under HTML.' : ''}${missing.length ? `. This page also loads ${esc(missing.join(', '))}, which is not here. Paste that code into a script of its own above the others.` : ''}</p>`; else if (m.plain) rec.innerHTML = '<p>This is your program on its own, with no tracing. Same code, same result, nothing to grab.</p>'; else if (!m.outputs && !last && !html && !isPage(source)) rec.innerHTML = '<p>Nothing on the page yet. Add something to <code>document.body</code> to edit it.</p>' }
 })
 ta.addEventListener('input', () => {
   if (ta.value === source) return

@@ -929,7 +929,7 @@ export function createRuntime(lits, opts = {}) {
   let doc = null
   /** Texts and attributes that were in the page before the program ran, each made from one or more places in its HTML (see page.js).
    *  `hidden` ones are not shown, but the program may read them. What such an output says is what the page says now. */
-  function given(spots, first) {
+  function printed(spots, first) {
     spots.forEach(({ el, kind, name, hidden, parts }, i) => {
       const n = parts.length === 1 ? rt.L(first + parts[0]) : cat(parts.map(p => typeof p === 'number' ? rt.L(first + p) : p)), slot = kind + ' ' + (name || ''), site = 'page' + i
       if (hidden || kind === 'attr' && name === 'style') { let m = stored.get(el); if (!m) stored.set(el, m = new Map()); m.set(slot, n) }
@@ -939,7 +939,7 @@ export function createRuntime(lits, opts = {}) {
       o.html = true; Object.defineProperty(o, 'value', { configurable: true, get: () => el.isConnected === false && kind === 'text' ? undefined : kind === 'text' ? el.nodeType === 3 ? el.data : el.textContent : el.getAttribute(name) ?? undefined })
     })
   }
-  return { rt, given, start, aside: opts.aside, page: d => { doc = d; if (doc?.write?.root) paper(doc, doc, doc.write.root) }, phase, outputs, blind, ours, mine, special, record, timeOf: dates.timeOf, dispose: () => { while (cleanup.length) cleanup.pop()() } }
+  return { rt, printed, start, aside: opts.aside, page: d => { doc = d; if (doc?.write?.root) paper(doc, doc, doc.write.root) }, phase, outputs, blind, ours, mine, special, record, timeOf: dates.timeOf, dispose: () => { while (cleanup.length) cleanup.pop()() } }
 }
 
 const styles = text => { const out = [], re = /([\w-]+)\s*:\s*([^;]*?)\s*(?:;|$)/g; let m; while ((m = re.exec(text)) && m[0]) { const s = m.index + m[0].indexOf(m[2], m[1].length + 1); out.push({ name: m[1].toLowerCase(), s, e: s + m[2].length }) } return out }

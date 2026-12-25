@@ -434,7 +434,7 @@ export function createEdge(c) {
   }
   // ---- the fields of a form, all at once ----
   if (G.FormData) {
-    const F = G.FormData.prototype, forms = new WeakMap(), own = (fd, k, v, nth = 0) => { const l = forms.get(fd)?.get(k) || [], n = l[nth]; return has(n) && n.v === v ? n : v }
+    const F = G.FormData.prototype, forms = new WeakMap(), own = (fd, k, v, nth = 0) => { const l = forms.get(fd)?.get(k) || [], n = l[nth]; return has(n) && String(n.v) === v ? str(n) : v }
     const all = fd => { const seen = new Map(); return [...F.entries.call(fd)].map(([k, v]) => { const i = seen.get(k) || 0; seen.set(k, i + 1); return [k, own(fd, k, v, i)] }) }
     fields = (fd, form) => { const m = new Map(); if (form?.elements) for (const el of form.elements) { const list = fd.getAll(el.name); if (!el.name || !list.length || el.disabled || /^(checkbox|radio)$/.test(el.type) && !el.checked || /^(submit|button|reset|file|image)$/.test(el.type)) continue; m.set(el.name, [...(m.get(el.name) || []), got(el, 'value', el.value)]) } forms.set(fd, m); return fd }
     def(F, 'get', (self, a, s, f) => own(self, String(u(a[0])), f.call(self, u(a[0]))))

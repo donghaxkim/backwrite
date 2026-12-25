@@ -7944,6 +7944,7 @@ var seen = (text) => text.replace(/[ \t\n\f\r]+/g, " ").replace(/^ | $/g, "");
 function refit(was, typed) {
   const now2 = seen(was);
   if (now2 === was || was === typed) return typed;
+  typed = seen(typed);
   const lead = /^[ \t\n\f\r]*/.exec(was)[0].length, at3 = [];
   let i2 = lead;
   for (const c of now2) {
@@ -8652,7 +8653,7 @@ function createEdge(c) {
   if (G.FormData) {
     const F2 = G.FormData.prototype, forms = /* @__PURE__ */ new WeakMap(), own6 = (fd, k, v, nth = 0) => {
       const l = forms.get(fd)?.get(k) || [], n = l[nth];
-      return has2(n) && n.v === v ? n : v;
+      return has2(n) && String(n.v) === v ? str(n) : v;
     };
     const all4 = (fd) => {
       const seen2 = /* @__PURE__ */ new Map();
@@ -10751,12 +10752,12 @@ function createRuntime(lits, opts = {}) {
       if (isBig(a.v)) return o === "+" ? +a.v : big(o === "-" ? "neg" : "~", a);
       return o === "+" ? num(a) : op(o === "-" ? "neg" : "~", num(a));
     },
-    lend: (given4) => {
-      cleanup.push(borrow(G, given4));
+    lend: (given3) => {
+      cleanup.push(borrow(G, given3));
     },
     /** Numbers written in a library. They are never changed, so they have no trail, but nothing is missing where they are used. */
     given: (list3) => list3.map((v, i2) => {
-      const n = given3(v);
+      const n = given(v);
       n.lib = i2;
       return n;
     }),
@@ -10766,10 +10767,10 @@ function createRuntime(lits, opts = {}) {
     /** The same where it can't happen twice (see once.js): a plain sum with a 1 that is written in the code. */
     once: (x, d) => {
       x = typeof x === "number" ? x : numeric(x);
-      return x instanceof N && typeof x.v === "number" ? step("+", x.v + d, x, given3(d)) : rt.inc(x, d);
+      return x instanceof N && typeof x.v === "number" ? step("+", x.v + d, x, given(d)) : rt.inc(x, d);
     },
     /** A sum with true, false or null written in it. */
-    sure: (o, a, b) => rt.B(o, sum2(b) && plainly(a) ? given3(Number(a)) : a, sum2(a) && plainly(b) ? given3(Number(b)) : b),
+    sure: (o, a, b) => rt.B(o, sum2(b) && plainly(a) ? given(Number(a)) : a, sum2(a) && plainly(b) ? given(Number(b)) : b),
     ref: (o, k) => ({ o, k, v: rt.get(o, k) }),
     upd(o, k, d, prefix, s) {
       const old = numeric(rt.get(o, k)), next3 = rt.inc(old, d);
@@ -10888,11 +10889,11 @@ function createRuntime(lits, opts = {}) {
     on() {
       if (called2()) busy();
     },
-    callm(o, k, a, s, given4) {
+    callm(o, k, a, s, given3) {
       if (called2()) busy();
       if (typeof k === "object") k = u(k);
       if (typeof o === "object" && o !== null && !(o instanceof N) && !ODD2.has(k) && !edge.boxed() && (typeof console === "undefined" || o !== console)) {
-        const f2 = given4 ?? o[k];
+        const f2 = given3 ?? o[k];
         if (typeof f2 !== "function") throw new TypeError(where(s) + " is not a function");
         if (hot[s] === f2) return Reflect.apply(f2, o, a);
         if (mine.get(f2) === true) {
@@ -10923,7 +10924,7 @@ function createRuntime(lits, opts = {}) {
       }
       if (k === "format" && v instanceof Intl.NumberFormat) return a[0] instanceof N ? fmt(num(a[0]), (x) => v.format(x)) : v.format(a[0]);
       if ((k === "format" || k === "formatToParts") && v instanceof Intl.DateTimeFormat) return dates.format(v, k, a);
-      const f = given4 ?? v[k];
+      const f = given3 ?? v[k];
       if (k === "writeText" || typeof f !== "function") {
         if (typeof f !== "function") throw new TypeError(where(s) + " is not a function");
       }
@@ -11070,7 +11071,7 @@ function createRuntime(lits, opts = {}) {
     }
   }
   let doc = null;
-  function given3(spots2, first) {
+  function printed(spots2, first) {
     spots2.forEach(({ el, kind, name, hidden: hidden3, parts: parts2 }, i2) => {
       const n = parts2.length === 1 ? rt.L(first + parts2[0]) : cat(parts2.map((p) => typeof p === "number" ? rt.L(first + p) : p)), slot = kind + " " + (name || ""), site3 = "page" + i2;
       if (hidden3 || kind === "attr" && name === "style") {
@@ -11087,7 +11088,7 @@ function createRuntime(lits, opts = {}) {
       Object.defineProperty(o, "value", { configurable: true, get: () => el.isConnected === false && kind === "text" ? void 0 : kind === "text" ? el.nodeType === 3 ? el.data : el.textContent : el.getAttribute(name) ?? void 0 });
     });
   }
-  return { rt, given: given3, start, aside: opts.aside, page: (d) => {
+  return { rt, printed, start, aside: opts.aside, page: (d) => {
     doc = d;
     if (doc?.write?.root) paper(doc, doc, doc.write.root);
   }, phase, outputs, blind, ours, mine, special, record, timeOf: dates.timeOf, dispose: () => {
@@ -14537,7 +14538,7 @@ function cleared(G) {
 
 // src/core.js
 var same2 = (a, b) => Object.is(a, b) || a === b;
-var FRAME = /(?:(?:\n|\\+n)[ \t]+at [^\n\\]*?|(?:^|\n|\\+n)[^\s\\"'@]*@[^\n\\]*?)(?:<anonymous>|&lt;anonymous&gt;|:\d+:\d+)\)*(?=\n|\\+n|["'`}\]<]|$)/g;
+var FRAME = /(?:(?:\n|\\+n)[ \t]+at [^\n\\]*?|(?:^|\n|\\+n)[^\s\\"'@]*@[^\n\\]*?)(?:<anonymous>|&lt;anonymous&gt;|:\d+:\d+)\)*(?![,\d:)])/g;
 var calm = (source2, x) => typeof x === "string" && /\bstack\b/.test(source2) ? x.replace(FRAME, "") : x;
 var show = (v) => typeof v === "string" ? v : typeof v === "function" ? posing(() => String(v)) : typeof v === "object" && v !== null ? safeJson(v) : String(v);
 var safeJson = (v) => {
@@ -14745,7 +14746,7 @@ var Program = class _Program {
     };
     if (x) Object.assign(this, addLabels(r, { sites: c.sites, marks: c.marks, force: x.force }), { sites: c.sites, page: env.document });
     r.page(env.document);
-    if (b?.page) r.given(b.page.spots(env.__root ?? opts.root), c.spots.first);
+    if (b?.page) r.printed(b.page.spots(env.__root ?? opts.root), c.spots.first);
     delete env.__root;
     const G = opts.window, onload = G?.onload, began = Date.now();
     try {
@@ -16624,7 +16625,13 @@ function copies2(doc, list3, sheet) {
 var placed = /* @__PURE__ */ new WeakMap();
 var JOIN = "\n;\n";
 function pageBuild(win, { file, inside: inside5, more: more3 } = {}) {
-  const kept2 = /* @__PURE__ */ new Map(), clean = (p) => p.replace(/^\.?\//, "").replace(/[?#].*$/, "");
+  const kept2 = /* @__PURE__ */ new Map(), near2 = (p, dir) => {
+    p = p.replace(/[?#].*$/, "");
+    const out = p.startsWith("/") ? [] : dir.split("/").slice(0, -1);
+    for (const x of p.split("/")) if (x === "..") out.pop();
+    else if (x && x !== ".") out.push(x);
+    return out.join("/");
+  };
   const find2 = (text) => {
     const all4 = file === void 0 ? [] : split2(text), own6 = all4.find((f) => f.name === file);
     return { own: own6 ?? { start: 0, end: text.length }, all: all4 };
@@ -16636,7 +16643,7 @@ function pageBuild(win, { file, inside: inside5, more: more3 } = {}) {
       kept2.set(text, r);
       return r;
     }
-    const { own: own6, all: all4 } = find2(text), dir = file?.includes("/") ? file.slice(0, file.lastIndexOf("/") + 1) : "", named2 = (p) => !p ? void 0 : /^(\w+:|\/\/)/.test(p) ? all4.find((f) => f.name === p) : all4.find((f) => f.name === dir + clean(p)) || all4.find((f) => f.name === clean(p));
+    const { own: own6, all: all4 } = find2(text), dir = file?.includes("/") ? file.slice(0, file.lastIndexOf("/") + 1) : "", named2 = (p) => !p ? void 0 : /^(\w+:|\/\/)/.test(p) ? all4.find((f) => f.name === p) : all4.find((f) => f.name === near2(p, dir));
     r = parsed(text, own6.start, own6.end, win, named2);
     const plus = more3?.js && all4.find((f) => f.name === more3.js), look5 = more3?.css && all4.find((f) => f.name === more3.css);
     if (plus && !r.scripts.some((x) => x.s === plus.start)) r.scripts.splice(r.scripts.findLastIndex((x) => !x.pre) + 1, 0, { s: plus.start, e: plus.end });
@@ -16821,6 +16828,7 @@ function live2(source2, opts = {}) {
     const c = from2.filter((o) => o.kind === "text" && (o.el === el || o.el.parentNode === el));
     return c.find((o) => inside5(rectOf(o), x, y)) || (c.length === 1 && inside5({ ...edges(rectOf(c[0])), left: -1e9, right: 1e9 }, x, y) && !outs().some((o) => o.el === el && o.kind !== "text") ? c[0] : null);
   }
+  const presses = (o, e) => !!o?.html && !e.altKey && !!e.target.closest?.("button,select,[onclick],[role=button]");
   const tip = (el, i2) => {
     const m = el.getScreenCTM?.(), x = el["x" + i2]?.baseVal.value, y = el["y" + i2]?.baseVal.value;
     return m && x !== void 0 ? { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f } : null;
@@ -17029,7 +17037,7 @@ function live2(source2, opts = {}) {
     offer = refused = null;
     const from2 = program.source;
     const at3 = program.find(key);
-    if (at3?.node && at3.kind === "text" && at3.el && [...allLits(at3.node)].every((i2) => program.lits[i2].html) && o?.was === void 0 && typeof value === "string") value = refit(String(u(at3.value) ?? ""), value);
+    if (at3?.node && at3.kind === "text" && at3.el && !(at3.el.nodeType === 1 ? at3.el : at3.el.parentNode)?.closest?.("pre,textarea") && [...allLits(at3.node)].every((i2) => program.lits[i2].html) && o?.was === void 0 && typeof value === "string") value = refit(String(u(at3.value) ?? ""), value);
     if (!program.find(key)) {
       const el = o?.el, now2 = el && outs().find((q) => q.el === el && q.kind === "text");
       if (!now2 && program.late) return later(key, value, o, from2);
@@ -17099,7 +17107,7 @@ function live2(source2, opts = {}) {
     if (e.button || dead || ours(e)) return;
     if (input) input.blur();
     if (busy) return;
-    const text = textAt(e.target, e.clientX, e.clientY), shape2 = shapeAt(e.target, e.clientX, e.clientY);
+    const over = textAt(e.target, e.clientX, e.clientY), text = presses(over, e) ? null : over, shape2 = shapeAt(e.target, e.clientX, e.clientY);
     if (!text && !shape2) {
       const flat2 = textAt(e.target, e.clientX, e.clientY, blind()), hs = stuckAt(e.target, e.clientX, e.clientY);
       if (flat2 || hs) drag = { x: e.clientX, y: e.clientY, flat: flat2, hs };
@@ -17388,7 +17396,7 @@ function live2(source2, opts = {}) {
   const stuckWhy = ({ stuck: { h, target } }) => program.whyMove(h.build, () => target, h.tol, h.leaf.t === "lit" ? program.lits[h.lit.id] : void 0);
   function hover(e) {
     if (input || ours(e)) return;
-    const t = textAt(e.target, e.clientX, e.clientY), s = t ? null : shapeAt(e.target, e.clientX, e.clientY), el = t ? t.el : s?.el || null;
+    const over = textAt(e.target, e.clientX, e.clientY), t = presses(over, e) ? null : over, s = t ? null : shapeAt(e.target, e.clientX, e.clientY), el = t ? t.el : s?.el || null;
     if (el === lastHover && box2?.style.display === "block") return;
     lastHover = el;
     doc.documentElement.style.cursor = t ? "text" : s ? s.g.x && s.g.y && s.g.x.clear && s.g.y.clear ? "move" : s.g.y && (!s.g.x || s.g.y.score <= s.g.x.score) ? "ns-resize" : "ew-resize" : "";
@@ -17410,6 +17418,10 @@ function live2(source2, opts = {}) {
   };
   const cancelClick = (e) => {
     if (outs().some((o) => o.kind === "text" && o.el.parentNode === e.target) && e.target.closest?.("a, label, summary")) e.preventDefault();
+    else if (e.altKey && e.target.closest?.("button,[onclick],[role=button]") && outs().some((o) => o.html && o.kind === "text" && o.el.parentNode === e.target)) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
   };
   const on = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["click", cancelClick]];
   start(source2);
@@ -17422,6 +17434,10 @@ function live2(source2, opts = {}) {
     },
     get source() {
       return program.source;
+    },
+    /** Scripts that a page asks for and that were not given: what they do is not seen here. */
+    get missing() {
+      return page?.missing(program.source) ?? [];
     },
     set(src) {
       picker2.clear();

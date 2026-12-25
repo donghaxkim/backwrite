@@ -26,7 +26,7 @@ import { keysFrom, onlyRenamed, taken, together as sameName, writeName, written 
 const same = (a, b) => Object.is(a, b) || a === b
 /** The lines of a printed `e.stack` say where the code that ran stands, and the traced code stands somewhere else than the plain one.
  *  They are left out of the comparison, and nothing else is. */
-const FRAME = /(?:(?:\n|\\+n)[ \t]+at [^\n\\]*?|(?:^|\n|\\+n)[^\s\\"'@]*@[^\n\\]*?)(?:<anonymous>|&lt;anonymous&gt;|:\d+:\d+)\)*(?=\n|\\+n|["'`}\]<]|$)/g
+const FRAME = /(?:(?:\n|\\+n)[ \t]+at [^\n\\]*?|(?:^|\n|\\+n)[^\s\\"'@]*@[^\n\\]*?)(?:<anonymous>|&lt;anonymous&gt;|:\d+:\d+)\)*(?![,\d:)])/g
 const calm = (source, x) => typeof x === 'string' && /\bstack\b/.test(source) ? x.replace(FRAME, '') : x
 const show = v => typeof v === 'string' ? v : typeof v === 'function' ? posing(() => String(v)) : typeof v === 'object' && v !== null ? safeJson(v) : String(v)
 const safeJson = v => {
@@ -176,7 +176,7 @@ export class Program {
     let left = null, lent = null; this.outputs = r.outputs; this.blind = r.blind; this.phase = r.phase; this.dispose = () => { lent?.(); lent = null; left?.leave(); r.dispose() }
     if (x) Object.assign(this, addLabels(r, { sites: c.sites, marks: c.marks, force: x.force }), { sites: c.sites, page: env.document })
     r.page(env.document)
-    if (b?.page) r.given(b.page.spots(env.__root ?? opts.root), c.spots.first); delete env.__root
+    if (b?.page) r.printed(b.page.spots(env.__root ?? opts.root), c.spots.first); delete env.__root
     const G = opts.window, onload = G?.onload, began = Date.now()
     try {
       if (G) G.onload = null

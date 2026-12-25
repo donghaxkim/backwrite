@@ -158,7 +158,7 @@ test('removing a bar leaves no old outline behind', async () => {
 test('a whole pasted page: its HTML, styles, start-up events and ids', async () => {
   await p.click('nav >> text=Paste your own')
   await p.fill('.editor textarea', `<!DOCTYPE html><html><head><style>.bar{width:50px;background:teal}</style><script src="https://x.test/lib.js"></script></head><body class="app"><h2 id="total"></h2><div id="bars" style="display:flex;align-items:flex-end;height:260px"></div>\n<script>\n  const total = 540;\n  document.addEventListener("DOMContentLoaded", () => {\n    document.getElementById("total").textContent = "$" + total;\n    for (const v of [80, 120]) { const b = document.createElement("div"); b.className = "bar"; b.style.height = v + "px"; document.getElementById("bars").append(b); }\n    localStorage.setItem("seen", 1);\n  });\n</script></body></html>`)
-  await p.waitForTimeout(400); assert.match(await said(), /Split your page.*lib\.js/s); assert.match(await code(), /^const total = 540;/)
+  await p.waitForTimeout(400); assert.match(await said(), /your whole page.*lib\.js/s); assert.match(await code(), /^<!DOCTYPE html>[^]*const total = 540;/)
   assert.equal(await f.evaluate(() => getComputedStyle(document.querySelector('.bar')).backgroundColor), 'rgb(0, 128, 128)')
   await retype('h2', '$600'); assert.match(await code(), /total = 600/)
   const r = await drag('.bar', 0, -30, [0.5, 0.2], 0); assert.ok(Math.abs(r.before.y - 30 - r.after.y) < 2); assert.match(await code(), /\[110, 120\]/)
