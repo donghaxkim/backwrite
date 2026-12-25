@@ -210,18 +210,18 @@ function getOptions(opts) {
   return options;
 }
 function pushComment(options, array) {
-  return function(block, text, start, end, startLoc, endLoc) {
+  return function(block, text, start2, end, startLoc, endLoc) {
     var comment = {
       type: block ? "Block" : "Line",
       value: text,
-      start,
+      start: start2,
       end
     };
     if (options.locations) {
       comment.loc = new SourceLocation(this, startLoc, endLoc);
     }
     if (options.ranges) {
-      comment.range = [start, end];
+      comment.range = [start2, end];
     }
     array.push(comment);
   };
@@ -539,8 +539,8 @@ var init_acorn = __esm({
     Position.prototype.offset = function offset(n) {
       return new Position(this.line, this.column + n);
     };
-    SourceLocation = function SourceLocation2(p, start, end) {
-      this.start = start;
+    SourceLocation = function SourceLocation2(p, start2, end) {
+      this.start = start2;
       this.end = end;
       if (p.sourceFile !== null) {
         this.source = p.sourceFile;
@@ -824,20 +824,20 @@ var init_acorn = __esm({
     Object.defineProperties(Parser.prototype, prototypeAccessors);
     pp$9 = Parser.prototype;
     literal = /^(?:'((?:\\[^]|[^'\\])*?)'|"((?:\\[^]|[^"\\])*?)")/;
-    pp$9.strictDirective = function(start) {
+    pp$9.strictDirective = function(start2) {
       if (this.options.ecmaVersion < 5) {
         return false;
       }
       var skip3 = whitespaceRE(this.inModule);
       for (; ; ) {
-        skip3.lastIndex = start;
-        start += skip3.exec(this.input)[0].length;
-        var match = literal.exec(this.input.slice(start));
+        skip3.lastIndex = start2;
+        start2 += skip3.exec(this.input)[0].length;
+        var match = literal.exec(this.input.slice(start2));
         if (!match) {
           return false;
         }
         if ((match[1] || match[2]) === "use strict") {
-          skip3.lastIndex = start + match[0].length;
+          skip3.lastIndex = start2 + match[0].length;
           var spaceAfter = skip3.exec(this.input), end = spaceAfter.index + spaceAfter[0].length;
           var next2 = this.input.charAt(end);
           return end === this.input.length || next2 === ";" || next2 === "}" || lineBreak.test(spaceAfter[0]) && // After a line break, ++/-- start a new statement (ASI), while a
@@ -845,11 +845,11 @@ var init_acorn = __esm({
           // `instanceof` vs an identifier that only looks like those keywords.
           !(/[(`.[/*%<>=,?^&]/.test(next2) || (next2 === "+" || next2 === "-") && this.input.charAt(end + 1) !== next2 || next2 === "!" && this.input.charAt(end + 1) === "=" || next2 === "i" && keywordOpAt(this, end));
         }
-        start += match[0].length;
-        skip3.lastIndex = start;
-        start += skip3.exec(this.input)[0].length;
-        if (this.input[start] === ";") {
-          start++;
+        start2 += match[0].length;
+        skip3.lastIndex = start2;
+        start2 += skip3.exec(this.input)[0].length;
+        if (this.input[start2] === ";") {
+          start2++;
         }
       }
     };
@@ -1006,14 +1006,14 @@ var init_acorn = __esm({
         return true;
       }
       if (isIdentifierStart(nextCh)) {
-        var start = next2;
+        var start2 = next2;
         do {
           next2 += nextCh <= 65535 ? 1 : 2;
         } while (isIdentifierChar(nextCh = this.fullCharCodeAt(next2)));
         if (nextCh === 92) {
           return true;
         }
-        var ident = this.input.slice(start, next2);
+        var ident = this.input.slice(start2, next2);
         if (!keywordRelationalOperator.test(ident)) {
           return true;
         }
@@ -2928,13 +2928,13 @@ var init_acorn = __esm({
           this.next();
           return this.finishNode(node, "Literal");
         case types$1.parenL:
-          var start = this.start, expr = this.parseParenAndDistinguishExpression(canBeArrow, forInit);
+          var start2 = this.start, expr = this.parseParenAndDistinguishExpression(canBeArrow, forInit);
           if (refDestructuringErrors) {
             if (refDestructuringErrors.parenthesizedAssign < 0 && !this.isSimpleAssignTarget(expr)) {
-              refDestructuringErrors.parenthesizedAssign = start;
+              refDestructuringErrors.parenthesizedAssign = start2;
             }
             if (refDestructuringErrors.parenthesizedBind < 0) {
-              refDestructuringErrors.parenthesizedBind = start;
+              refDestructuringErrors.parenthesizedBind = start2;
             }
           }
           return expr;
@@ -3271,11 +3271,11 @@ var init_acorn = __esm({
       prop.kind = kind;
       var paramCount = prop.kind === "get" ? 0 : 1;
       if (prop.value.params.length !== paramCount) {
-        var start = prop.value.start;
+        var start2 = prop.value.start;
         if (prop.kind === "get") {
-          this.raiseRecoverable(start, "getter should have no params");
+          this.raiseRecoverable(start2, "getter should have no params");
         } else {
-          this.raiseRecoverable(start, "setter should have exactly one param");
+          this.raiseRecoverable(start2, "setter should have exactly one param");
         }
       } else {
         if (prop.kind === "set" && prop.value.params[0].type === "RestElement") {
@@ -3461,34 +3461,34 @@ var init_acorn = __esm({
       return elts;
     };
     pp$5.checkUnreserved = function(ref2) {
-      var start = ref2.start;
+      var start2 = ref2.start;
       var end = ref2.end;
       var name = ref2.name;
       if (this.inGenerator && name === "yield") {
-        this.raiseRecoverable(start, "Cannot use 'yield' as identifier inside a generator");
+        this.raiseRecoverable(start2, "Cannot use 'yield' as identifier inside a generator");
       }
       if (this.inAsync && name === "await") {
-        this.raiseRecoverable(start, "Cannot use 'await' as identifier inside an async function");
+        this.raiseRecoverable(start2, "Cannot use 'await' as identifier inside an async function");
       }
-      var isArgumentsID = name === "arguments" && !(start === this.statementStart && this.type === types$1.colon);
+      var isArgumentsID = name === "arguments" && !(start2 === this.statementStart && this.type === types$1.colon);
       if (!(this.currentThisScope().flags & SCOPE_VAR) && isArgumentsID) {
-        this.raiseRecoverable(start, "Cannot use 'arguments' in class field initializer");
+        this.raiseRecoverable(start2, "Cannot use 'arguments' in class field initializer");
       }
       if (this.inClassStaticBlock && (isArgumentsID || name === "await")) {
-        this.raise(start, "Cannot use " + name + " in class static initialization block");
+        this.raise(start2, "Cannot use " + name + " in class static initialization block");
       }
       if (this.keywords.test(name)) {
-        this.raise(start, "Unexpected keyword '" + name + "'");
+        this.raise(start2, "Unexpected keyword '" + name + "'");
       }
-      if (this.options.ecmaVersion < 6 && this.input.slice(start, end).indexOf("\\") !== -1) {
+      if (this.options.ecmaVersion < 6 && this.input.slice(start2, end).indexOf("\\") !== -1) {
         return;
       }
       var re = this.strict ? this.reservedWordsStrict : this.reservedWords;
       if (re.test(name)) {
         if (!this.inAsync && name === "await") {
-          this.raiseRecoverable(start, "Cannot use keyword 'await' outside an async function");
+          this.raiseRecoverable(start2, "Cannot use keyword 'await' outside an async function");
         }
-        this.raiseRecoverable(start, "The keyword '" + name + "' is reserved");
+        this.raiseRecoverable(start2, "The keyword '" + name + "' is reserved");
       }
     };
     pp$5.parseIdent = function(liberal) {
@@ -3773,10 +3773,10 @@ var init_acorn = __esm({
       this.backReferenceNames = [];
       this.branchID = null;
     };
-    RegExpValidationState.prototype.reset = function reset(start, pattern, flags) {
+    RegExpValidationState.prototype.reset = function reset(start2, pattern, flags) {
       var unicodeSets = flags.indexOf("v") !== -1;
       var unicode = flags.indexOf("u") !== -1;
-      this.start = start | 0;
+      this.start = start2 | 0;
       this.source = pattern + "";
       this.flags = flags;
       if (unicodeSets && this.parser.options.ecmaVersion >= 15) {
@@ -3844,8 +3844,8 @@ var init_acorn = __esm({
       var pos = this.pos;
       for (var i2 = 0, list2 = chs; i2 < list2.length; i2 += 1) {
         var ch = list2[i2];
-        var current2 = this.at(pos, forceU);
-        if (current2 === -1 || current2 !== ch) {
+        var current3 = this.at(pos, forceU);
+        if (current3 === -1 || current3 !== ch) {
           return false;
         }
         pos = this.nextIndex(pos, forceU);
@@ -3970,7 +3970,7 @@ var init_acorn = __esm({
       return false;
     };
     pp$1.regexp_eatAssertion = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       state.lastAssertionIsQuantifiable = false;
       if (state.eat(
         94
@@ -3994,7 +3994,7 @@ var init_acorn = __esm({
         )) {
           return true;
         }
-        state.pos = start;
+        state.pos = start2;
       }
       if (state.eat(
         40
@@ -4028,7 +4028,7 @@ var init_acorn = __esm({
           return true;
         }
       }
-      state.pos = start;
+      state.pos = start2;
       return false;
     };
     pp$1.regexp_eatQuantifier = function(state, noError) {
@@ -4055,7 +4055,7 @@ var init_acorn = __esm({
       ) || this.regexp_eatBracedQuantifier(state, noError);
     };
     pp$1.regexp_eatBracedQuantifier = function(state, noError) {
-      var start = state.pos;
+      var start2 = state.pos;
       if (state.eat(
         123
         /* { */
@@ -4082,7 +4082,7 @@ var init_acorn = __esm({
         if (state.switchU && !noError) {
           state.raise("Incomplete quantifier");
         }
-        state.pos = start;
+        state.pos = start2;
       }
       return false;
     };
@@ -4093,7 +4093,7 @@ var init_acorn = __esm({
       ) || this.regexp_eatReverseSolidusAtomEscape(state) || this.regexp_eatCharacterClass(state) || this.regexp_eatUncapturingGroup(state) || this.regexp_eatCapturingGroup(state);
     };
     pp$1.regexp_eatReverseSolidusAtomEscape = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       if (state.eat(
         92
         /* \ */
@@ -4101,12 +4101,12 @@ var init_acorn = __esm({
         if (this.regexp_eatAtomEscape(state)) {
           return true;
         }
-        state.pos = start;
+        state.pos = start2;
       }
       return false;
     };
     pp$1.regexp_eatUncapturingGroup = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       if (state.eat(
         40
         /* ( */
@@ -4156,7 +4156,7 @@ var init_acorn = __esm({
             state.raise("Unterminated group");
           }
         }
-        state.pos = start;
+        state.pos = start2;
       }
       return false;
     };
@@ -4213,12 +4213,12 @@ var init_acorn = __esm({
       return false;
     };
     pp$1.regexp_eatPatternCharacters = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       var ch = 0;
       while ((ch = state.current()) !== -1 && !isSyntaxCharacter(ch)) {
         state.advance();
       }
-      return state.pos !== start;
+      return state.pos !== start2;
     };
     pp$1.regexp_eatExtendedPatternCharacter = function(state) {
       var ch = state.current();
@@ -4285,7 +4285,7 @@ var init_acorn = __esm({
       return false;
     };
     pp$1.regexp_eatRegExpIdentifierStart = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       var forceU = this.options.ecmaVersion >= 11;
       var ch = state.current(forceU);
       state.advance(forceU);
@@ -4296,11 +4296,11 @@ var init_acorn = __esm({
         state.lastIntValue = ch;
         return true;
       }
-      state.pos = start;
+      state.pos = start2;
       return false;
     };
     pp$1.regexp_eatRegExpIdentifierPart = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       var forceU = this.options.ecmaVersion >= 11;
       var ch = state.current(forceU);
       state.advance(forceU);
@@ -4311,7 +4311,7 @@ var init_acorn = __esm({
         state.lastIntValue = ch;
         return true;
       }
-      state.pos = start;
+      state.pos = start2;
       return false;
     };
     pp$1.regexp_eatAtomEscape = function(state) {
@@ -4327,7 +4327,7 @@ var init_acorn = __esm({
       return false;
     };
     pp$1.regexp_eatBackReference = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       if (this.regexp_eatDecimalEscape(state)) {
         var n = state.lastIntValue;
         if (state.switchU) {
@@ -4339,7 +4339,7 @@ var init_acorn = __esm({
         if (n <= state.numCapturingParens) {
           return true;
         }
-        state.pos = start;
+        state.pos = start2;
       }
       return false;
     };
@@ -4360,7 +4360,7 @@ var init_acorn = __esm({
       return this.regexp_eatControlEscape(state) || this.regexp_eatCControlLetter(state) || this.regexp_eatZero(state) || this.regexp_eatHexEscapeSequence(state) || this.regexp_eatRegExpUnicodeEscapeSequence(state, false) || !state.switchU && this.regexp_eatLegacyOctalEscapeSequence(state) || this.regexp_eatIdentityEscape(state);
     };
     pp$1.regexp_eatCControlLetter = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       if (state.eat(
         99
         /* c */
@@ -4368,7 +4368,7 @@ var init_acorn = __esm({
         if (this.regexp_eatControlLetter(state)) {
           return true;
         }
-        state.pos = start;
+        state.pos = start2;
       }
       return false;
     };
@@ -4420,7 +4420,7 @@ var init_acorn = __esm({
     };
     pp$1.regexp_eatRegExpUnicodeEscapeSequence = function(state, forceU) {
       if (forceU === void 0) forceU = false;
-      var start = state.pos;
+      var start2 = state.pos;
       var switchU = forceU || state.switchU;
       if (state.eat(
         117
@@ -4460,7 +4460,7 @@ var init_acorn = __esm({
         if (switchU) {
           state.raise("Invalid unicode escape");
         }
-        state.pos = start;
+        state.pos = start2;
       }
       return false;
     };
@@ -4530,7 +4530,7 @@ var init_acorn = __esm({
       return CharSetNone;
     };
     pp$1.regexp_eatUnicodePropertyValueExpression = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       if (this.regexp_eatUnicodePropertyName(state) && state.eat(
         61
         /* = */
@@ -4542,7 +4542,7 @@ var init_acorn = __esm({
           return CharSetOk;
         }
       }
-      state.pos = start;
+      state.pos = start2;
       if (this.regexp_eatLoneUnicodePropertyNameOrValue(state)) {
         var nameOrValue = state.lastStringValue;
         return this.regexp_validateUnicodePropertyNameOrValue(state, nameOrValue);
@@ -4638,7 +4638,7 @@ var init_acorn = __esm({
       }
     };
     pp$1.regexp_eatClassAtom = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       if (state.eat(
         92
         /* \ */
@@ -4653,7 +4653,7 @@ var init_acorn = __esm({
           }
           state.raise("Invalid escape");
         }
-        state.pos = start;
+        state.pos = start2;
       }
       var ch = state.current();
       if (ch !== 93) {
@@ -4664,7 +4664,7 @@ var init_acorn = __esm({
       return false;
     };
     pp$1.regexp_eatClassEscape = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       if (state.eat(
         98
         /* b */
@@ -4686,7 +4686,7 @@ var init_acorn = __esm({
         if (this.regexp_eatClassControlLetter(state)) {
           return true;
         }
-        state.pos = start;
+        state.pos = start2;
       }
       return this.regexp_eatCharacterClassEscape(state) || this.regexp_eatCharacterEscape(state);
     };
@@ -4697,7 +4697,7 @@ var init_acorn = __esm({
         if (subResult === CharSetString) {
           result = CharSetString;
         }
-        var start = state.pos;
+        var start2 = state.pos;
         while (state.eatChars(
           [38, 38]
           /* && */
@@ -4710,7 +4710,7 @@ var init_acorn = __esm({
           }
           state.raise("Invalid character in character class");
         }
-        if (start !== state.pos) {
+        if (start2 !== state.pos) {
           return result;
         }
         while (state.eatChars(
@@ -4722,7 +4722,7 @@ var init_acorn = __esm({
           }
           state.raise("Invalid character in character class");
         }
-        if (start !== state.pos) {
+        if (start2 !== state.pos) {
           return result;
         }
       } else {
@@ -4742,7 +4742,7 @@ var init_acorn = __esm({
       }
     };
     pp$1.regexp_eatClassSetRange = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       if (this.regexp_eatClassSetCharacter(state)) {
         var left2 = state.lastIntValue;
         if (state.eat(
@@ -4755,7 +4755,7 @@ var init_acorn = __esm({
           }
           return true;
         }
-        state.pos = start;
+        state.pos = start2;
       }
       return false;
     };
@@ -4766,7 +4766,7 @@ var init_acorn = __esm({
       return this.regexp_eatClassStringDisjunction(state) || this.regexp_eatNestedClass(state);
     };
     pp$1.regexp_eatNestedClass = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       if (state.eat(
         91
         /* [ */
@@ -4785,7 +4785,7 @@ var init_acorn = __esm({
           }
           return result;
         }
-        state.pos = start;
+        state.pos = start2;
       }
       if (state.eat(
         92
@@ -4795,12 +4795,12 @@ var init_acorn = __esm({
         if (result$1) {
           return result$1;
         }
-        state.pos = start;
+        state.pos = start2;
       }
       return null;
     };
     pp$1.regexp_eatClassStringDisjunction = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       if (state.eatChars(
         [92, 113]
         /* \q */
@@ -4819,7 +4819,7 @@ var init_acorn = __esm({
         } else {
           state.raise("Invalid escape");
         }
-        state.pos = start;
+        state.pos = start2;
       }
       return null;
     };
@@ -4843,7 +4843,7 @@ var init_acorn = __esm({
       return count2 === 1 ? CharSetOk : CharSetString;
     };
     pp$1.regexp_eatClassSetCharacter = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       if (state.eat(
         92
         /* \ */
@@ -4858,7 +4858,7 @@ var init_acorn = __esm({
           state.lastIntValue = 8;
           return true;
         }
-        state.pos = start;
+        state.pos = start2;
         return false;
       }
       var ch = state.current();
@@ -4891,7 +4891,7 @@ var init_acorn = __esm({
       return false;
     };
     pp$1.regexp_eatHexEscapeSequence = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       if (state.eat(
         120
         /* x */
@@ -4902,29 +4902,29 @@ var init_acorn = __esm({
         if (state.switchU) {
           state.raise("Invalid escape");
         }
-        state.pos = start;
+        state.pos = start2;
       }
       return false;
     };
     pp$1.regexp_eatDecimalDigits = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       var ch = 0;
       state.lastIntValue = 0;
       while (isDecimalDigit(ch = state.current())) {
         state.lastIntValue = 10 * state.lastIntValue + (ch - 48);
         state.advance();
       }
-      return state.pos !== start;
+      return state.pos !== start2;
     };
     pp$1.regexp_eatHexDigits = function(state) {
-      var start = state.pos;
+      var start2 = state.pos;
       var ch = 0;
       state.lastIntValue = 0;
       while (isHexDigit(ch = state.current())) {
         state.lastIntValue = 16 * state.lastIntValue + hexToInt(ch);
         state.advance();
       }
-      return state.pos !== start;
+      return state.pos !== start2;
     };
     pp$1.regexp_eatLegacyOctalEscapeSequence = function(state) {
       if (this.regexp_eatOctalDigit(state)) {
@@ -4954,12 +4954,12 @@ var init_acorn = __esm({
       return false;
     };
     pp$1.regexp_eatFixedHexDigits = function(state, length) {
-      var start = state.pos;
+      var start2 = state.pos;
       state.lastIntValue = 0;
       for (var i2 = 0; i2 < length; ++i2) {
         var ch = state.current();
         if (!isHexDigit(ch)) {
-          state.pos = start;
+          state.pos = start2;
           return false;
         }
         state.lastIntValue = 16 * state.lastIntValue + hexToInt(ch);
@@ -5048,13 +5048,13 @@ var init_acorn = __esm({
     };
     pp.skipBlockComment = function() {
       var startLoc = this.options.onComment && this.curPosition();
-      var start = this.pos, end = this.input.indexOf("*/", this.pos += 2);
+      var start2 = this.pos, end = this.input.indexOf("*/", this.pos += 2);
       if (end === -1) {
         this.raise(this.pos - 2, "Unterminated comment");
       }
       this.pos = end + 2;
       if (this.options.locations) {
-        for (var nextBreak = void 0, pos = start; (nextBreak = nextLineBreak(this.input, pos, this.pos)) > -1; ) {
+        for (var nextBreak = void 0, pos = start2; (nextBreak = nextLineBreak(this.input, pos, this.pos)) > -1; ) {
           ++this.curLine;
           pos = this.lineStart = nextBreak;
         }
@@ -5062,8 +5062,8 @@ var init_acorn = __esm({
       if (this.options.onComment) {
         this.options.onComment(
           true,
-          this.input.slice(start + 2, end),
-          start,
+          this.input.slice(start2 + 2, end),
+          start2,
           this.pos,
           startLoc,
           this.curPosition()
@@ -5071,7 +5071,7 @@ var init_acorn = __esm({
       }
     };
     pp.skipLineComment = function(startSkip) {
-      var start = this.pos;
+      var start2 = this.pos;
       var startLoc = this.options.onComment && this.curPosition();
       var ch = this.input.charCodeAt(this.pos += startSkip);
       while (this.pos < this.input.length && !isNewLine(ch)) {
@@ -5080,8 +5080,8 @@ var init_acorn = __esm({
       if (this.options.onComment) {
         this.options.onComment(
           false,
-          this.input.slice(start + startSkip, this.pos),
-          start,
+          this.input.slice(start2 + startSkip, this.pos),
+          start2,
           this.pos,
           startLoc,
           this.curPosition()
@@ -5389,14 +5389,14 @@ var init_acorn = __esm({
       return this.finishToken(type, str2);
     };
     pp.readRegexp = function() {
-      var escaped, inClass, start = this.pos;
+      var escaped, inClass, start2 = this.pos;
       for (; ; ) {
         if (this.pos >= this.input.length) {
-          this.raise(start, "Unterminated regular expression");
+          this.raise(start2, "Unterminated regular expression");
         }
         var ch = this.input.charAt(this.pos);
         if (lineBreak.test(ch)) {
-          this.raise(start, "Unterminated regular expression");
+          this.raise(start2, "Unterminated regular expression");
         }
         if (!escaped) {
           if (ch === "[") {
@@ -5412,7 +5412,7 @@ var init_acorn = __esm({
         }
         ++this.pos;
       }
-      var pattern = this.input.slice(start, this.pos);
+      var pattern = this.input.slice(start2, this.pos);
       ++this.pos;
       var flagsStart = this.pos;
       var flags = this.readWord1();
@@ -5420,7 +5420,7 @@ var init_acorn = __esm({
         this.unexpected(flagsStart);
       }
       var state = this.regexpState || (this.regexpState = new RegExpValidationState(this));
-      state.reset(start, pattern, flags);
+      state.reset(start2, pattern, flags);
       this.validateRegExpFlags(state);
       this.validateRegExpPattern(state);
       var value2 = null;
@@ -5433,7 +5433,7 @@ var init_acorn = __esm({
     pp.readInt = function(radix, len, maybeLegacyOctalNumericLiteral) {
       var allowSeparators = this.options.ecmaVersion >= 12 && len === void 0;
       var isLegacyOctalNumericLiteral = maybeLegacyOctalNumericLiteral && this.input.charCodeAt(this.pos) === 48;
-      var start = this.pos, total = 0, lastCode = 0;
+      var start2 = this.pos, total = 0, lastCode = 0;
       for (var i2 = 0, e = len == null ? Infinity : len; i2 < e; ++i2, ++this.pos) {
         var code2 = this.input.charCodeAt(this.pos), val = void 0;
         if (allowSeparators && code2 === 95) {
@@ -5467,20 +5467,20 @@ var init_acorn = __esm({
       if (allowSeparators && lastCode === 95) {
         this.raiseRecoverable(this.pos - 1, "Numeric separator is not allowed at the last of digits");
       }
-      if (this.pos === start || len != null && this.pos - start !== len) {
+      if (this.pos === start2 || len != null && this.pos - start2 !== len) {
         return null;
       }
       return total;
     };
     pp.readRadixNumber = function(radix) {
-      var start = this.pos;
+      var start2 = this.pos;
       this.pos += 2;
       var val = this.readInt(radix);
       if (val == null) {
         this.raise(this.start + 2, "Expected number in radix " + radix);
       }
       if (this.options.ecmaVersion >= 11 && this.input.charCodeAt(this.pos) === 110) {
-        val = stringToBigInt(this.input.slice(start, this.pos));
+        val = stringToBigInt(this.input.slice(start2, this.pos));
         ++this.pos;
       } else if (isIdentifierStart(this.fullCharCodeAtPos())) {
         this.raise(this.pos, "Identifier directly after number");
@@ -5488,24 +5488,24 @@ var init_acorn = __esm({
       return this.finishToken(types$1.num, val);
     };
     pp.readNumber = function(startsWithDot) {
-      var start = this.pos;
+      var start2 = this.pos;
       if (!startsWithDot && this.readInt(10, void 0, true) === null) {
-        this.raise(start, "Invalid number");
+        this.raise(start2, "Invalid number");
       }
-      var octal = this.pos - start >= 2 && this.input.charCodeAt(start) === 48;
+      var octal = this.pos - start2 >= 2 && this.input.charCodeAt(start2) === 48;
       if (octal && this.strict) {
-        this.raise(start, "Invalid number");
+        this.raise(start2, "Invalid number");
       }
       var next2 = this.input.charCodeAt(this.pos);
       if (!octal && !startsWithDot && this.options.ecmaVersion >= 11 && next2 === 110) {
-        var val$1 = stringToBigInt(this.input.slice(start, this.pos));
+        var val$1 = stringToBigInt(this.input.slice(start2, this.pos));
         ++this.pos;
         if (isIdentifierStart(this.fullCharCodeAtPos())) {
           this.raise(this.pos, "Identifier directly after number");
         }
         return this.finishToken(types$1.num, val$1);
       }
-      if (octal && /[89]/.test(this.input.slice(start, this.pos))) {
+      if (octal && /[89]/.test(this.input.slice(start2, this.pos))) {
         octal = false;
       }
       if (next2 === 46 && !octal) {
@@ -5519,13 +5519,13 @@ var init_acorn = __esm({
           ++this.pos;
         }
         if (this.readInt(10) === null) {
-          this.raise(start, "Invalid number");
+          this.raise(start2, "Invalid number");
         }
       }
       if (isIdentifierStart(this.fullCharCodeAtPos())) {
         this.raise(this.pos, "Identifier directly after number");
       }
-      var val = stringToNumber(this.input.slice(start, this.pos), octal);
+      var val = stringToNumber(this.input.slice(start2, this.pos), octal);
       return this.finishToken(types$1.num, val);
     };
     pp.readCodePoint = function() {
@@ -6303,11 +6303,11 @@ var require_acorn_jsx = __commonJS({
         // Also assumes that first character was already checked
         // by isIdentifierStart in readToken.
         jsx_readWord() {
-          let ch, start = this.pos;
+          let ch, start2 = this.pos;
           do {
             ch = this.input.charCodeAt(++this.pos);
           } while (isIdentifierChar2(ch) || ch === 45);
-          return this.finishToken(tok.jsxName, this.input.slice(start, this.pos));
+          return this.finishToken(tok.jsxName, this.input.slice(start2, this.pos));
         }
         // Parse next token as JSX identifier
         jsx_parseIdentifier() {
@@ -6769,7 +6769,7 @@ function home(source2) {
   homes.set(h.id, new WeakRef(h));
   return h;
 }
-var noteFor = (h, start, end) => `/*${SIGN}${h.id}:${start}-${end}*/`;
+var noteFor = (h, start2, end) => `/*${SIGN}${h.id}:${start2}-${end}*/`;
 var spot = (text) => {
   const m = NOTE.exec(text.slice(-90)), h = m && homes.get(+m[1])?.deref();
   return h ? { home: h, start: +m[2], end: +m[3] } : null;
@@ -6798,14 +6798,14 @@ var posed = { toString() {
 } }.toString;
 var now = () => Object.getOwnPropertyDescriptor(FP, "toString");
 function pose() {
-  const own6 = {}, d = now();
+  const own8 = {}, d = now();
   if (!d || typeof d.value !== "function" || !d.configurable && !d.writable) return () => {
   };
   if (!alive.size) before = d;
   if (d.value !== posed && (!alive.size || written(d.value))) Object.defineProperty(FP, "toString", { ...before, value: posed });
-  alive.add(own6);
+  alive.add(own8);
   return () => {
-    if (!alive.delete(own6) || alive.size) return;
+    if (!alive.delete(own8) || alive.size) return;
     const d2 = now(), was = before;
     before = null;
     if (d2?.value === posed || written(d2?.value)) Object.defineProperty(FP, "toString", was);
@@ -7007,12 +7007,12 @@ function written2(n) {
 function picker(list2) {
   const keys = [...new Set(list2.map((k) => typeof k === "string" || typeof k === "number" || k instanceof String || k instanceof Number ? String(k) : null).filter((k) => k !== null))];
   if (Object.keys(Object.fromEntries(keys.map((k) => [k, 0]))).some((k, i2) => k !== keys[i2])) return null;
-  const made2 = /* @__PURE__ */ new Map();
+  const made3 = /* @__PURE__ */ new Map();
   return (v) => {
     if (!open(v) || Array.isArray(v) || v instanceof String || v instanceof Number || v instanceof Boolean || Object.prototype.toString.call(v) === "[object BigInt]" || JSON.isRawJSON?.(v)) return v;
-    if (made2.has(v)) return made2.get(v);
+    if (made3.has(v)) return made3.get(v);
     const o = Object.create(Object.getPrototypeOf(v));
-    made2.set(v, o);
+    made3.set(v, o);
     for (const k of keys) Object.defineProperty(o, k, { value: v[k], enumerable: true });
     return o;
   };
@@ -7020,7 +7020,7 @@ function picker(list2) {
 function traceStringify(a, invoke) {
   const tag = `@bw${salt}${++calls}:`, found = [];
   const mark2 = (v) => !isNode(v) ? v : typeof v.v === "string" || typeof v.v === "number" || typeof v.v === "boolean" ? tag + (found.push(v) - 1) + "@" : v.v;
-  let by = a[1], hold = (x) => x, r;
+  let by = a[1], hold2 = (x) => x, r;
   const seen2 = (o, k, v) => {
     const d = typeof v === "string" && open(o) && !wraps.has(o) ? Object.getOwnPropertyDescriptor(o, k)?.value : null;
     if (!open(d) || wraps.has(d) || !(d instanceof Date) || d.toJSON !== toJSON || d.toISOString !== toISOString) return v;
@@ -7038,14 +7038,14 @@ function traceStringify(a, invoke) {
     };
     else {
       r = by;
-      hold = mark2;
+      hold2 = mark2;
     }
   } else r = function(k, v) {
     return mark2(seen2(this, k, v));
   };
   const was = N.hold;
   let out;
-  N.hold = hold;
+  N.hold = hold2;
   try {
     out = JSON.stringify(a[0], r, u(a[2]));
   } finally {
@@ -7204,10 +7204,10 @@ function createBytes(tells) {
     has: (buf) => notes.has(buf),
     forget: (buf) => notes.delete(buf),
     /** A new buffer that starts with a copy of these bytes. */
-    copy(from2, start, to) {
+    copy(from2, start2, to) {
       const s = notes.get(from2);
       if (s) {
-        for (const r of s.at) if (r && r.i >= start && r.i + r.size <= start + to.byteLength) write(to, r.i - start, r.kind, r.low, r.n);
+        for (const r of s.at) if (r && r.i >= start2 && r.i + r.size <= start2 + to.byteLength) write(to, r.i - start2, r.kind, r.low, r.n);
       }
     }
   };
@@ -7347,21 +7347,21 @@ function hunt(run2, x0, target, room2) {
     const v = room2() ? run2(as(x, x0)) : void 0;
     return typeof v === "bigint" || typeof v === "number" && v === v ? v < target ? -1 : v > target ? 1 : 0 : null;
   };
-  const start = BigInt(x0), s0 = at3(start);
+  const start2 = BigInt(x0), s0 = at3(start2);
   if (!s0) return null;
   for (const dir2 of [1n, -1n]) {
-    let near2 = start, d = 1n, s = at3(start + dir2);
+    let near2 = start2, d = 1n, s = at3(start2 + dir2);
     if (s === s0) {
-      const a = run2(as(start, x0)), b = run2(as(start + dir2, x0));
+      const a = run2(as(start2, x0)), b = run2(as(start2 + dir2, x0));
       if (typeof a !== typeof b || (s0 < 0 ? b < a : b > a)) continue;
     }
     while (s === s0 && d < 1n << 1100n) {
-      near2 = start + dir2 * d;
+      near2 = start2 + dir2 * d;
       d *= 2n;
-      s = at3(start + dir2 * d);
+      s = at3(start2 + dir2 * d);
     }
     if (s === null) continue;
-    let far = start + dir2 * d;
+    let far = start2 + dir2 * d;
     while (s && abs(far - near2) > 1n) {
       const m = (near2 + far) / 2n, h = at3(m);
       if (h === null) break;
@@ -7622,7 +7622,7 @@ function sum(src, inside5) {
   return e;
 }
 function createSums(c) {
-  const made2 = /* @__PURE__ */ new WeakMap();
+  const made3 = /* @__PURE__ */ new WeakMap();
   function again2(v, text, names6, inside5) {
     if (typeof v !== "number" && typeof v !== "string" || RegExp.prototype.exec !== exec) return v;
     const e = sum(u(text), inside5);
@@ -7678,12 +7678,12 @@ function createSums(c) {
     evaluated: (v, text) => again2(v, text, /* @__PURE__ */ new Map(), false),
     /** `f` was made from these texts: the names of its arguments, and what it does. */
     keep(f, a) {
-      if (a.every((x) => typeof u(x) === "string")) made2.set(f, { names: a.slice(0, -1).map(u).join(",").split(",").map((s) => s.trim()), text: a.length ? a[a.length - 1] : "" });
+      if (a.every((x) => typeof u(x) === "string")) made3.set(f, { names: a.slice(0, -1).map(u).join(",").split(",").map((s) => s.trim()), text: a.length ? a[a.length - 1] : "" });
       return f;
     },
-    made: (f) => made2.has(f),
+    made: (f) => made3.has(f),
     called(f, v, a) {
-      const m = made2.get(f);
+      const m = made3.get(f);
       return again2(v, m.text, new Map(m.names.map((k, i2) => [k, a[i2]])), true);
     }
   };
@@ -7730,7 +7730,7 @@ function trackDates({ N: N2, mk: mk2, op: op2, u: u2, deep: deep2, numeric, prim
     }
   };
   const now2 = (v, from2) => mk2(from2?.o ? "origin" : "k", v, { now: true, ...from2?.o && { o: from2.o } });
-  function current2(root3) {
+  function current3(root3) {
     if (!(root3 instanceof N2)) return isNow(root3) ? now2(root3) : null;
     const stack = [root3], seen2 = [];
     while (stack.length) {
@@ -7762,7 +7762,7 @@ function trackDates({ N: N2, mk: mk2, op: op2, u: u2, deep: deep2, numeric, prim
   };
   function keep(d, n, from2, set2) {
     any = true;
-    const c = from2.map(current2).find(Boolean);
+    const c = from2.map(current3).find(Boolean);
     if (c) {
       const moved = set2 || c.moved || !from2.includes(c);
       n = now2(time2.call(d), c);
@@ -7918,9 +7918,9 @@ function shownText(raw, shown3, decode2) {
   return v === shown3 ? note(mk("cat", v, { parts }), { src: raw, hits, f: (s) => s.replace(re, decode2), undo: [["&", "&amp;"], ["<", "&lt;"]] }) : null;
 }
 function unpad(f, side, text, padding) {
-  const start = side === "padStart", out = [], n = Math.min(text.length, 500), cut2 = (k) => start ? text.slice(k) : text.slice(0, text.length - k);
+  const start2 = side === "padStart", out = [], n = Math.min(text.length, 500), cut2 = (k) => start2 ? text.slice(k) : text.slice(0, text.length - k);
   const ok = (x) => attempt4(() => f(x)) === text;
-  if (padding && padding <= n && WORD.test(start ? text[0] : text[text.length - 1]) && ok(cut2(padding)) && cut2(padding)) out.push(cut2(padding));
+  if (padding && padding <= n && WORD.test(start2 ? text[0] : text[text.length - 1]) && ok(cut2(padding)) && cut2(padding)) out.push(cut2(padding));
   for (let k = n; k >= 0 && out.length < KEEP; k--) {
     const x = cut2(k);
     if (x && ok(x) && !out.includes(x)) {
@@ -7931,19 +7931,19 @@ function unpad(f, side, text, padding) {
   return out.length || !ok("") ? out : [""];
 }
 function rules({ hits, f, undo: undo2 }) {
-  const out = new Map(undo2), add = (made2, was) => {
-    if (made2 && made2 !== was && !out.has(made2)) out.set(made2, was);
+  const out = new Map(undo2), add = (made3, was) => {
+    if (made3 && made3 !== was && !out.has(made3)) out.set(made3, was);
   };
   const seen2 = [...new Map(hits.slice(0, 500).map((h) => [h.was + "\0" + h.made, h])).values()].sort((a, b) => (b.was === " ") - (a.was === " ") || a.was.length - b.was.length);
-  for (const { was, made: made2 } of seen2) {
-    if (coded(was, made2) || !letters(was) && !letters(made2)) {
-      add(made2, was);
+  for (const { was, made: made3 } of seen2) {
+    if (coded(was, made3) || !letters(was) && !letters(made3)) {
+      add(made3, was);
       continue;
     }
-    const d = diff(was, made2);
+    const d = diff(was, made3);
     if (d.s === d.e && !WORD.test(d.mid)) add(d.mid, "");
-    const mark2 = made2.slice(0, -1);
-    if (/^[A-Z]$/.test(was) && mark2 && !WORD.test(mark2) && made2 === mark2 + was.toLowerCase()) for (let c = 97; c < 123; c++) add(mark2 + String.fromCharCode(c), String.fromCharCode(c - 32));
+    const mark2 = made3.slice(0, -1);
+    if (/^[A-Z]$/.test(was) && mark2 && !WORD.test(mark2) && made3 === mark2 + was.toLowerCase()) for (let c = 97; c < 123; c++) add(mark2 + String.fromCharCode(c), String.fromCharCode(c - 32));
   }
   if (f) for (const c of " _-.,;:/\\|'\"&<>()[]{}+*=!?#%@~^$`\n	") add(attempt4(() => f(c)), c);
   else for (const k of ["amp", "lt", "gt", "quot", "apos"]) add(`&${k};`, NAMED[k]);
@@ -7953,8 +7953,8 @@ function rules({ hits, f, undo: undo2 }) {
   }
   return [...out].sort((a, b) => b[0].length - a[0].length);
 }
-var coded = (was, made2) => was !== made2 && (unhtml(made2) === was || unhtml(was) === made2);
-var plain = (was, made2) => coded(was, made2) || letters(was) === letters(made2);
+var coded = (was, made3) => was !== made3 && (unhtml(made3) === was || unhtml(was) === made3);
+var plain = (was, made3) => coded(was, made3) || letters(was) === letters(made3);
 var letters = (s) => s.replace(/<\/?[a-z][^>]*>/gi, "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
 function mids(text, w) {
   const spots2 = [], undo2 = rules(w);
@@ -7967,25 +7967,25 @@ function mids(text, w) {
   }
   const build = (use) => {
     let s = "", at3 = 0;
-    spots2.forEach(([i2, made2, was], k) => {
-      if (use(k, made2)) {
+    spots2.forEach(([i2, made3, was], k) => {
+      if (use(k, made3)) {
         s += text.slice(at3, i2) + was;
-        at3 = i2 + made2.length;
+        at3 = i2 + made3.length;
       }
     });
     return s + text.slice(at3);
   };
   const out = /* @__PURE__ */ new Set([build(() => true), text]);
-  for (const kind of new Set(spots2.map((s) => s[1]))) out.add(build((k, made2) => made2 === kind));
+  for (const kind of new Set(spots2.map((s) => s[1]))) out.add(build((k, made3) => made3 === kind));
   if (spots2.length <= 4) for (let bits4 = 1; bits4 < 1 << spots2.length; bits4++) out.add(build((k) => bits4 >> k & 1));
   return [...out].slice(0, MAX);
 }
 function respelled(hits, v, text) {
-  const made2 = hits[0]?.made, size2 = made2 === void 0 ? NaN : made2.length + (text.length - v.length) / hits.length;
-  if (!Number.isInteger(size2) || size2 < 0 || hits.some((h) => h.made !== made2 || coded(h.was, made2))) return false;
+  const made3 = hits[0]?.made, size2 = made3 === void 0 ? NaN : made3.length + (text.length - v.length) / hits.length;
+  if (!Number.isInteger(size2) || size2 < 0 || hits.some((h) => h.made !== made3 || coded(h.was, made3))) return false;
   const now2 = text.slice(hits[0].s, hits[0].s + size2);
   let s = "", at3 = 0;
-  if (letters(made2) !== letters(now2)) return false;
+  if (letters(made3) !== letters(now2)) return false;
   for (const h of hits) {
     s += v.slice(at3, h.s) + now2;
     at3 = h.e;
@@ -7995,10 +7995,10 @@ function respelled(hits, v, text) {
 function inputs(w, v, text) {
   if (w.side) return { list: unpad(w.f, w.side, text, 0), first: true };
   let moved = 0;
-  const hits = w.hits.map(([i2, len, made2]) => {
+  const hits = w.hits.map(([i2, len, made3]) => {
     const s2 = i2 + moved;
-    moved += made2.length - len;
-    return { i: i2, end: i2 + len, was: w.src.v.slice(i2, i2 + len), made: made2, s: s2, e: s2 + made2.length };
+    moved += made3.length - len;
+    return { i: i2, end: i2 + len, was: w.src.v.slice(i2, i2 + len), made: made3, s: s2, e: s2 + made3.length };
   });
   const d = diff(v, text);
   let { s, e } = d;
@@ -8085,13 +8085,13 @@ function scanTallies(ast, src, children3, once2 = /* @__PURE__ */ new Set()) {
   const put3 = (n, sort, at3, more2) => {
     if (!found.has(n)) found.set(n, { sort: sort === "step" && once2.has(at3) ? "once" : sort, start: at3.start, end: at3.end, ...more2 });
   };
-  const made2 = /* @__PURE__ */ new Map(), kept2 = [];
+  const made3 = /* @__PURE__ */ new Map(), kept2 = [];
   within5(ast, (n) => {
-    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init) made2.set(n.id.name, made2.has(n.id.name) ? null : n.init);
+    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init) made3.set(n.id.name, made3.has(n.id.name) ? null : n.init);
     if (n.type === "AssignmentExpression" && n.operator === "=" && n.right.type === "Identifier") kept2.push([n.right.name, (old) => has(old, text(n.left)), text(n.left)]);
     if (calls2(n, /^set$/) && n.arguments[1]?.type === "Identifier") kept2.push([n.arguments[1].name, (old) => got(old, n), text(n.callee)]);
   });
-  const some = (n, f) => within5(n, f) || within5(n, (x) => x.type === "Identifier" && made2.get(x.name) && within5(made2.get(x.name), f));
+  const some = (n, f) => within5(n, f) || within5(n, (x) => x.type === "Identifier" && made3.get(x.name) && within5(made3.get(x.name), f));
   function owner2(old) {
     for (let i2 = path.length - 1; i2 >= 0; i2--) {
       const p = path[i2], up = path[i2 - 1];
@@ -8191,24 +8191,24 @@ function takes(parts, i2, now2) {
   const p = parts[i2], was = p.v, left2 = parts[i2 - 1], right = parts[i2 + 1];
   if (p.num || !now2 || now2 === was) return false;
   if (right) {
-    const c = now2[now2.length - 1], own6 = was[was.length - 1], next2 = right.v[0], fresh = c !== own6 || now2.length > was.length && now2.endsWith(was.slice(-1)) && now2.startsWith(was);
+    const c = now2[now2.length - 1], own8 = was[was.length - 1], next2 = right.v[0], fresh = c !== own8 || now2.length > was.length && now2.endsWith(was.slice(-1)) && now2.startsWith(was);
     const before2 = now2.length > 1 ? now2[now2.length - 2] : left2 ? left2.v[left2.v.length - 1] : "";
     const number5 = DIGIT.test(next2) || right.num;
     if (number5 && fresh) {
-      if (DIGIT.test(c) && (!DIGIT.test(own6) || /(^|\D)0+$/.test(was))) return true;
+      if (DIGIT.test(c) && (!DIGIT.test(own8) || /(^|\D)0+$/.test(was))) return true;
       if (/[-\u2212.]/.test(c) && DIGIT.test(next2) && (!before2 || OPEN.test(before2))) return true;
     }
     if (number5 && /(^|[\s(:=,;])[-\u2212]\p{Sc}$/u.test(now2) && !/[-\u2212]\p{Sc}$/u.test(was)) return true;
-    if (!right.num && fresh && WORD2.test(next2) && WORD2.test(c) && !WORD2.test(own6)) return true;
+    if (!right.num && fresh && WORD2.test(next2) && WORD2.test(c) && !WORD2.test(own8)) return true;
   }
   if (left2) {
-    const c = now2[0], own6 = was[0], last2 = left2.v[left2.v.length - 1], fresh = c !== own6 || now2.length > was.length && now2.endsWith(was);
+    const c = now2[0], own8 = was[0], last2 = left2.v[left2.v.length - 1], fresh = c !== own8 || now2.length > was.length && now2.endsWith(was);
     if (left2.num || DIGIT.test(last2)) {
-      if (DIGIT.test(c) && fresh && !DIGIT.test(own6)) return true;
+      if (DIGIT.test(c) && fresh && !DIGIT.test(own8)) return true;
       if (DIGIT.test(last2) && /^[.,]\d/.test(now2) && !/^[.,]\d/.test(was)) return true;
       if (/(^|\D)\d{1,3}$/.test(left2.v) && /^[\s'_]\d{3}(?!\d)/.test(now2) && !/^[\s'_]\d/.test(was)) return true;
     }
-    if (!left2.num && fresh && WORD2.test(last2) && WORD2.test(c) && !WORD2.test(own6)) return true;
+    if (!left2.num && fresh && WORD2.test(last2) && WORD2.test(c) && !WORD2.test(own8)) return true;
   }
   return false;
 }
@@ -8287,8 +8287,10 @@ function allLits(root3) {
   return ids;
 }
 function textSource(n) {
-  const p = flat(n);
+  let p = flat(n);
   if (p.length !== 1) {
+    const some = p.filter((x) => /\d/.test(x.v));
+    if (some.length && p.every((x) => some.includes(x) || /^[-+.,\s]*$/.test(x.v))) p = some;
     const l = p.map(textSource);
     return l[0] && l.every((x) => x === l[0]) ? l[0] : null;
   }
@@ -8648,6 +8650,10 @@ function joined(parts, whole2, text, d) {
   if (first < 0) return [];
   for (const [i2, j] of [[first, last2], [Math.max(first - 1, 0), last2]]) {
     const homes4 = parts.slice(i2, j + 1).map(home2);
+    homes4.forEach((h, k) => {
+      const [a, b] = [homes4[k - 1], homes4[k + 1]];
+      if (a && b && a.lit === b.lit && h?.lit !== a.lit && a.lit.v.slice(a.e, b.s) === parts[i2 + k].v) homes4[k] = { lit: a.lit, s: a.e, e: b.s };
+    });
     if (homes4.length < 2 || homes4.some((h, k) => !h || h.lit !== homes4[0].lit || k && h.s !== homes4[k - 1].e)) continue;
     const lit = homes4[0].lit, end = homes4[homes4.length - 1].e;
     let now2 = text.slice(starts[i2], text.length - (whole2.length - starts[j] - parts[j].v.length));
@@ -8761,10 +8767,10 @@ function snap(args) {
   }
 }
 var fill = (x, val) => x instanceof N ? val(x) : isPrim(x) ? x : Array.isArray(x) ? assign(Array(x.length), Object.fromEntries(Object.keys(x).map((k) => [k, fill(x[k], val)]))) : assign(Object.create(Object.getPrototypeOf(x)), Object.fromEntries(Object.keys(x).map((k) => [k, fill(x[k], val)])));
-function lift(v, ns, run2, own6 = () => true) {
+function lift(v, ns, run2, own8 = () => true) {
   if (!ns.length) return v;
   const go = (x, path) => {
-    if (typeof x === "string" && own6(x) || typeof x === "number") return make("fn", x, { args: ns, f: (...vals) => attempt5(() => path.reduce((o, k) => o[k], run2((n) => vals[ns.indexOf(n)]))) });
+    if (typeof x === "string" && own8(x) || typeof x === "number") return make("fn", x, { args: ns, f: (...vals) => attempt5(() => path.reduce((o, k) => o[k], run2((n) => vals[ns.indexOf(n)]))) });
     if (Array.isArray(x)) return x.map((y, i2) => go(y, [...path, i2]));
     if (isRecord(x)) return Object.fromEntries(Object.keys(x).map((k) => [k, go(x[k], [...path, k])]));
     return x;
@@ -8814,7 +8820,7 @@ function guesses(n, text) {
   return out;
 }
 function createEdge(c) {
-  const { G, def, special, invoke, text, truthy, ours, mine, record, reread, made: madeOf, stored, attr, written: written7, outputs, blind, owner: owner2, html, front } = c;
+  const { G, def, special, invoke, text, truthy, ours, mine, record, reread, made: madeOf, stored, attr, written: written7, outputs, blind, owner: owner2, html, front: front2 } = c;
   const plain2 = (x) => typeof x === "function" ? x : deep(x);
   const same3 = (a, b) => Object.is(a, b) || typeof a === "object" && a && JSON.stringify(a) === JSON.stringify(b);
   const has = (n) => n instanceof N;
@@ -8873,7 +8879,7 @@ function createEdge(c) {
     const j = self?.join;
     return typeof j === "function" ? invoke(j, self, [], s) : Reflect.apply(f, u(self), []);
   });
-  const made2 = /* @__PURE__ */ new WeakMap(), kinds = /* @__PURE__ */ new Map();
+  const made3 = /* @__PURE__ */ new WeakMap(), kinds = /* @__PURE__ */ new Map();
   const kind = (C, reads2, writes2) => {
     if (C) kinds.set(C, { reads: new Map(reads2.split(" ").map((k) => [C.prototype[k], k])), writes: new Map(writes2.split(" ").map((k) => [C.prototype[k], k])) });
   };
@@ -8887,12 +8893,12 @@ function createEdge(c) {
   };
   const now2 = (n) => n.v;
   function begin2(C, x, a) {
-    const s = snap(a.map((y) => made2.has(y) ? text(y) : y)), twin = s && attempt5(() => new C(...fill(s.shape, now2)));
-    if (twin) made2.set(x, { root: { C, twin, first: s, steps: [], ns: new Set(s.ns) }, path: [], kind: kinds.get(C) });
+    const s = snap(a.map((y) => made3.has(y) ? text(y) : y)), twin = s && attempt5(() => new C(...fill(s.shape, now2)));
+    if (twin) made3.set(x, { root: { C, twin, first: s, steps: [], ns: new Set(s.ns) }, path: [], kind: kinds.get(C) });
     return x;
   }
   function step2(o, name, a, set2) {
-    const m = made2.get(o), s = snap(a);
+    const m = made3.get(o), s = snap(a);
     if (!s || m.root.steps.length >= 100) {
       m.root.dead = true;
       return;
@@ -8903,7 +8909,7 @@ function createEdge(c) {
     if (attempt5(() => (perform(m.root.twin, e, now2), true)) === void 0) m.root.dead = true;
   }
   function ask(o, r, read5) {
-    const { root: root3, path } = made2.get(o), upto2 = root3.steps.length;
+    const { root: root3, path } = made3.get(o), upto2 = root3.steps.length;
     if (root3.dead || !root3.ns.size || !same3(attempt5(() => read5(reach(root3.twin, path))), r)) return r;
     return lift(r, [...root3.ns], (val) => {
       const x = new root3.C(...fill(root3.first.shape, val));
@@ -8913,19 +8919,19 @@ function createEdge(c) {
   }
   const pairs = (q) => ask(q, [...q], (x) => [...x]);
   if (G.URLSearchParams) {
-    const Q = G.URLSearchParams.prototype, listed3 = (pick2) => (self, a, s, f) => made2.has(self) ? pairs(self).map(pick2)[Symbol.iterator]() : call2(f, self, a, s);
+    const Q = G.URLSearchParams.prototype, listed3 = (pick2) => (self, a, s, f) => made3.has(self) ? pairs(self).map(pick2)[Symbol.iterator]() : call2(f, self, a, s);
     def(Q, "entries", listed3((e) => e));
     def(Q, "keys", listed3((e) => e[0]));
     def(Q, "values", listed3((e) => e[1]));
     def(Q, "forEach", (self, a, s, f) => {
       let i2 = 0;
       return f.call(self, function(v, k, q) {
-        const e = made2.has(self) && pairs(self)[i2++], ok = e && u(e[0]) === k && u(e[1]) === v;
+        const e = made3.has(self) && pairs(self)[i2++], ok = e && u(e[0]) === k && u(e[1]) === v;
         return invoke(a[0], this, ok ? [e[1], e[0], q] : [v, k, q]);
       }, u(a[1]));
     });
     const from2 = special.get(Object.fromEntries);
-    special.set(Object.fromEntries, (self, a, s, f) => made2.has(a[0]) && from2 ? from2(self, [pairs(a[0]).map(([k, v]) => [u(k), v])], s, f, "fromEntries") : from2(self, a, s, f, "fromEntries"));
+    special.set(Object.fromEntries, (self, a, s, f) => made3.has(a[0]) && from2 ? from2(self, [pairs(a[0]).map(([k, v]) => [u(k), v])], s, f, "fromEntries") : from2(self, a, s, f, "fromEntries"));
   }
   const store2 = createBytes(c.tells), sizes = /* @__PURE__ */ new WeakMap(), BYTES = new Map(["Int8Array", "Uint8Array", "Uint8ClampedArray", "Int16Array", "Uint16Array", "Int32Array", "Uint32Array", "Float16Array", "Float32Array", "Float64Array", "BigInt64Array", "BigUint64Array"].filter((k) => G[k]).map((k) => [G[k], kindOf(k)]));
   const TA = Object.getPrototypeOf(Uint8Array), TP2 = TA.prototype, typeOf = Object.getOwnPropertyDescriptor(TP2, Symbol.toStringTag).get, kindAt = (o) => kindOf(typeOf.call(o));
@@ -9213,7 +9219,7 @@ function createEdge(c) {
   function call2(f, self, a) {
     if (wordy.has(f)) a = a.slice(0, 1).map(worded);
     const o = u(self), args = a.map(plain2), r = original(Reflect.apply(f, o, args));
-    const traced = self instanceof N || args.some((x, i2) => x !== a[i2] && !(x !== x)), m = made2.get(o);
+    const traced = self instanceof N || args.some((x, i2) => x !== a[i2] && !(x !== x)), m = made3.get(o);
     if (f === G.eval && has(a[0])) return sums.evaluated(r, a[0]);
     if (f === Function) return sums.keep(r, a);
     if (typeof f === "function" && sums.made(f)) return sums.called(f, r, a);
@@ -9316,7 +9322,7 @@ function createEdge(c) {
   function hide(p, target) {
     anyShy = true;
     shy.add(p);
-    front(p, target);
+    front2(p, target);
     if (typeof target === "function") mine.set(p, true);
     return p;
   }
@@ -9333,7 +9339,7 @@ function createEdge(c) {
     hide(r.proxy, target);
     return r;
   });
-  function odd2(o) {
+  function odd3(o) {
     if (!anyShy || isPrim(o)) return false;
     for (; o; o = Object.getPrototypeOf(o)) if (shy.has(o)) return true;
     return false;
@@ -9412,7 +9418,7 @@ function createEdge(c) {
     return n.v === v ? n : typeof v === "number" && n.t === "fmt" && n.plain && n.num.v === v ? n.num : v;
   }
   if (G.FormData) {
-    const F = G.FormData.prototype, forms = /* @__PURE__ */ new WeakMap(), own6 = (fd, k, v, nth = 0) => {
+    const F = G.FormData.prototype, forms = /* @__PURE__ */ new WeakMap(), own8 = (fd, k, v, nth = 0) => {
       const l = forms.get(fd)?.get(k) || [], n = l[nth];
       return has(n) && String(n.v) === v ? str(n) : v;
     };
@@ -9421,7 +9427,7 @@ function createEdge(c) {
       return [...F.entries.call(fd)].map(([k, v]) => {
         const i2 = seen2.get(k) || 0;
         seen2.set(k, i2 + 1);
-        return [k, own6(fd, k, v, i2)];
+        return [k, own8(fd, k, v, i2)];
       });
     };
     fields = (fd, form2) => {
@@ -9434,8 +9440,8 @@ function createEdge(c) {
       forms.set(fd, m);
       return fd;
     };
-    def(F, "get", (self, a, s, f) => own6(self, String(u(a[0])), f.call(self, u(a[0]))));
-    def(F, "getAll", (self, a, s, f) => f.call(self, u(a[0])).map((v, i2) => own6(self, String(u(a[0])), v, i2)));
+    def(F, "get", (self, a, s, f) => own8(self, String(u(a[0])), f.call(self, u(a[0]))));
+    def(F, "getAll", (self, a, s, f) => f.call(self, u(a[0])).map((v, i2) => own8(self, String(u(a[0])), v, i2)));
     def(F, "set append delete", (self, a, s, f, k) => {
       const m = forms.get(self), name = String(u(a[0]));
       f.apply(self, a.map(plain2));
@@ -9486,8 +9492,8 @@ function createEdge(c) {
     }
     if (t === "object") {
       if (k === "dataset" && v && o.nodeType === 1) sets.set(v, o);
-      const m2 = k === "searchParams" && made2.get(o);
-      if (m2 && !made2.has(v)) made2.set(v, { root: m2.root, path: [...m2.path, k], kind: kinds.get(G.URLSearchParams) });
+      const m2 = k === "searchParams" && made3.get(o);
+      if (m2 && !made3.has(v)) made3.set(v, { root: m2.root, path: [...m2.path, k], kind: kinds.get(G.URLSearchParams) });
       return v === null ? v : original(v);
     }
     if (k === "description" && typeof o === "symbol") return known4(o) || v;
@@ -9502,7 +9508,7 @@ function createEdge(c) {
       return i2 < 0 ? v : at3(o, i2);
     }
     if (typeof k !== "string") return v;
-    const m = made2.get(o);
+    const m = made3.get(o);
     if (m) return t === "string" && m.kind.reads.size ? ask(o, v, (x) => x[k]) : v;
     const el = owner2.get(o);
     if (el) return back(el, "style " + kebab(k), v);
@@ -9516,13 +9522,13 @@ function createEdge(c) {
   }
   const bound = /* @__PURE__ */ new WeakMap();
   function put22(o, k, v) {
-    if (made2.has(o)) step2(o, k, [v], true);
+    if (made3.has(o)) step2(o, k, [v], true);
     else if (ArrayBuffer.isView(o)) {
       const i2 = placeAt(k);
       if (i2 >= 0) put3(o, i2, v);
     } else if (has(v) && typeof k === "string" && !forgets(o)) keep(o, [v], k);
   }
-  const it = (x) => isPrim(x) ? x : boxed && typeof boxes.get(x)?.v === "string" ? boxes.get(x) : made2.has(x) && kinds.get(G.URLSearchParams) === made2.get(x).kind ? pairs(x) : shadow.has(x) ? walk3(x) : cutUp.has(x) ? words3(x) : listed2(x) ?? x;
+  const it = (x) => isPrim(x) ? x : boxed && typeof boxes.get(x)?.v === "string" ? boxes.get(x) : made3.has(x) && kinds.get(G.URLSearchParams) === made3.get(x).kind ? pairs(x) : shadow.has(x) ? walk3(x) : cutUp.has(x) ? words3(x) : listed2(x) ?? x;
   const pieces2 = /* @__PURE__ */ new Map();
   function strings(ids, raws) {
     let s = pieces2.get(ids[0]);
@@ -9550,7 +9556,7 @@ function createEdge(c) {
     box,
     unboxed,
     boxed: () => boxed,
-    odd: odd2,
+    odd: odd3,
     lineage,
     got,
     it,
@@ -9559,7 +9565,7 @@ function createEdge(c) {
     order,
     inside: inside5,
     set: put22,
-    rebuilds: (o) => made2.has(o),
+    rebuilds: (o) => made3.has(o),
     /** A class of the program's own called super(...) on a built-in error. */
     built(x, a) {
       if (x instanceof Error) keep(x, a);
@@ -9676,7 +9682,7 @@ function createNames(lits, L) {
       }
     }
   }
-  function made2(o, ids, more2) {
+  function made3(o, ids, more2) {
     let t = null;
     if (ids.length) t = tables[ids[0]] ||= ids.reduce((m, i2) => {
       const n = L(i2), old = m.get(n.v);
@@ -9820,10 +9826,10 @@ function createNames(lits, L) {
       return r;
     });
   }
-  const front = (proxy, target) => {
+  const front2 = (proxy, target) => {
     fronts.set(proxy, target);
   };
-  return { front, bare: bare2, gave, keep, see, gone, name, made: made2, it, newMap, newSet, builtins };
+  return { front: front2, bare: bare2, gave, keep, see, gone, name, made: made3, it, newMap, newSet, builtins };
 }
 function keysFrom(root3, leaf) {
   const seen2 = /* @__PURE__ */ new Set(), stack = [root3], out = [];
@@ -9934,10 +9940,11 @@ function borrow(G, given2) {
       }, v));
       return plain2.get(v);
     };
+    let beside3 = null;
     try {
-      Object.defineProperty(G, k, { configurable: true, enumerable: false, get: () => out(get()), set: (v) => {
+      Object.defineProperty(G, k, { configurable: true, enumerable: false, get: () => beside3 ? beside3.v : out(get()), set: (v) => {
         if (set2) set2(v);
-        else throw new TypeError("Assignment to constant variable.");
+        else beside3 = { v };
       } });
     } catch {
       continue;
@@ -10018,12 +10025,12 @@ function writer(root3) {
   };
 }
 function writes(doc, root3) {
-  const w = writer(root3), own6 = { write: (...a) => w.write(a.join("")), writeln: (...a) => w.write(a.join("") + "\n"), open: () => doc, close: () => {
+  const w = writer(root3), own8 = { write: (...a) => w.write(a.join("")), writeln: (...a) => w.write(a.join("") + "\n"), open: () => doc, close: () => {
   } };
-  own6.write.root = root3;
-  for (const k of Object.keys(own6)) Object.defineProperty(doc, k, { configurable: true, writable: true, value: own6[k] });
+  own8.write.root = root3;
+  for (const k of Object.keys(own8)) Object.defineProperty(doc, k, { configurable: true, writable: true, value: own8[k] });
   return () => {
-    for (const k of Object.keys(own6)) delete doc[k];
+    for (const k of Object.keys(own8)) delete doc[k];
   };
 }
 
@@ -10053,7 +10060,7 @@ function createEval({ opts, stop, look: look4, count: count2, compile: compile2,
   const { sites, name: T } = opts, known4 = /* @__PURE__ */ new Map(), homes4 = [];
   let temps = opts.temps ?? 0, next2 = null;
   const ours = T && new RegExp(`(?<![\\w$])${T}([a-z]?\\d*)(?![\\w$])`);
-  function made2(text, s) {
+  function made3(text, s) {
     if (SUM.test(text)) return text;
     const key = s + "\n" + text;
     let code2 = known4.get(key);
@@ -10081,7 +10088,7 @@ function createEval({ opts, stop, look: look4, count: count2, compile: compile2,
       count2();
       const text = u(a[0]);
       if (f === EVAL && typeof text === "string" && !(sites[s].spread && !SPREADS)) {
-        next2 = { text: a[0], s, code: made2(text, s) };
+        next2 = { text: a[0], s, code: made3(text, s) };
         return true;
       }
       next2 = () => f === EVAL && typeof text !== "string" ? a[0] : call2(f, a, s);
@@ -10172,7 +10179,7 @@ function desk(G, doc) {
     const f = set2.get("on" + type) ?? null;
     return typeof f === "function" ? [{ type, f, capture: false, on: true }] : [];
   };
-  function tell2(l, e) {
+  function tell3(l, e) {
     if (!l.on && !list2.includes(l)) return;
     if (l.once) drop2(l);
     const back = [put(e, "currentTarget", { value: G }), ...e.target?.nodeType ? [] : [put(e, "target", { value: G })]];
@@ -10184,10 +10191,10 @@ function desk(G, doc) {
     }
   }
   const out = (e) => {
-    if (e.bubbles && !e.cancelBubble) for (const l of [...list2.filter((l2) => l2.type === e.type && !l2.capture), ...on(e.type)]) tell2(l, e);
+    if (e.bubbles && !e.cancelBubble) for (const l of [...list2.filter((l2) => l2.type === e.type && !l2.capture), ...on(e.type)]) tell3(l, e);
   };
   const inward = (e) => {
-    for (const l of list2.filter((l2) => l2.type === e.type && l2.capture)) tell2(l, e);
+    for (const l of list2.filter((l2) => l2.type === e.type && l2.capture)) tell3(l, e);
   };
   const { addEventListener: add, removeEventListener: remove } = G.EventTarget.prototype;
   const last2 = (type) => {
@@ -10220,7 +10227,7 @@ function desk(G, doc) {
     /** The browser does the sending, to something nobody else listens to. */
     send(e) {
       const to = new G.EventTarget(), type = e?.type;
-      for (const l of [...list2.filter((l2) => l2.type === type && l2.capture), ...list2.filter((l2) => l2.type === type && !l2.capture), ...on(type)]) to.addEventListener(type, (e2) => tell2(l, e2));
+      for (const l of [...list2.filter((l2) => l2.type === type && l2.capture), ...list2.filter((l2) => l2.type === type && !l2.capture), ...on(type)]) to.addEventListener(type, (e2) => tell3(l, e2));
       return to.dispatchEvent(e);
     },
     /** `window.onresize = f`, for the handlers that this code names. */
@@ -10722,11 +10729,11 @@ function hostSetter(o, k) {
 function createRuntime(lits, opts = {}) {
   const SRC = opts.text ?? opts.source;
   const written7 = /* @__PURE__ */ new WeakMap(), ready = starters(opts.window || globalThis);
-  const phase = { ticks: 0, calls: 0, done: false, late: false, timers: false }, takes2 = /* @__PURE__ */ new WeakSet(), errors = /* @__PURE__ */ new WeakMap();
+  const phase = { ticks: 0, calls: 0, done: false, late: false, timers: false }, takes3 = /* @__PURE__ */ new WeakSet(), errors = /* @__PURE__ */ new WeakMap();
   const blind = /* @__PURE__ */ new Map(), carries = opts.carries || ((x) => x instanceof N);
   const outputs = /* @__PURE__ */ new Map(), counts = /* @__PURE__ */ new Map(), owner2 = /* @__PURE__ */ new WeakMap(), last2 = /* @__PURE__ */ new WeakMap(), cleanup = [];
   const stored = /* @__PURE__ */ new WeakMap();
-  const made2 = (el, slot) => {
+  const made3 = (el, slot) => {
     const key = written7.get(el)?.get(slot);
     return key === void 0 ? stored.get(el)?.get(slot) : outputs.get(key)?.node;
   };
@@ -11003,7 +11010,7 @@ function createRuntime(lits, opts = {}) {
   def(Promise, "try", (self, a, s, f) => f.call(self, cb(a[0]), ...a.slice(1)));
   def(Promise, "withResolvers", (self, a, s, f) => {
     const r = f.call(self);
-    takes2.add(r.resolve).add(r.reject);
+    takes3.add(r.resolve).add(r.reject);
     return r;
   });
   def(Array, "fromAsync", (self, a, s, f) => f.call(self, a[0], ...a.slice(1).map(cb)));
@@ -11012,9 +11019,9 @@ function createRuntime(lits, opts = {}) {
   {
     const one2 = (x) => typeof x === "number" ? x : num(prim(x, "number"));
     for (const k of Object.getOwnPropertyNames(Math)) if (OPS[k]) {
-      const takes3 = /^(max|min|hypot)$/.test(k) ? Infinity : Math[k].length;
+      const takes4 = /^(max|min|hypot)$/.test(k) ? Infinity : Math[k].length;
       def(Math, k, (self, a, s, f) => {
-        const n = Math.min(a.length, takes3);
+        const n = Math.min(a.length, takes4);
         if (n === 1) return typeof a[0] === "number" ? f(a[0]) : op(k, one2(a[0]));
         if (n === 2) return typeof a[0] === "number" && typeof a[1] === "number" ? f(a[0], a[1]) : op(k, one2(a[0]), one2(a[1]));
         return opList(k, a.map(one2));
@@ -11110,7 +11117,7 @@ function createRuntime(lits, opts = {}) {
   }
   const G = opts.window || globalThis;
   for (const [k, clear2, extra2 = 1] of [["setTimeout", "clearTimeout", 2], ["setInterval", "clearInterval", 2], ["setImmediate", "clearImmediate"], ["requestAnimationFrame", "cancelAnimationFrame"], ["requestIdleCallback", "cancelIdleCallback"]]) {
-    const f = G[k], own6 = opts.clock;
+    const f = G[k], own8 = opts.clock;
     if (!f) continue;
     special.set(f, (self, a) => {
       phase.timers = true;
@@ -11119,11 +11126,11 @@ function createRuntime(lits, opts = {}) {
         watched.fresh();
         return g.apply(this, x);
       }, rest2 = [...a.slice(1, extra2).map(u), ...a.slice(extra2)];
-      const id2 = own6 ? own6[k](go, ...rest2) : f.call(G, go, ...rest2);
-      if (!own6) cleanup.push(() => G[clear2]?.(id2));
+      const id2 = own8 ? own8[k](go, ...rest2) : f.call(G, go, ...rest2);
+      if (!own8) cleanup.push(() => G[clear2]?.(id2));
       return id2;
     });
-    if (own6 && G[clear2]) special.set(G[clear2], (self, a) => own6[clear2](u(a[0])));
+    if (own8 && G[clear2]) special.set(G[clear2], (self, a) => own8[clear2](u(a[0])));
   }
   if (opts.clock) {
     cleanup.push(() => opts.clock.stop());
@@ -11206,7 +11213,7 @@ function createRuntime(lits, opts = {}) {
       record(s, { kind: "style", el: owner2.get(self), name: String(u(a[0])) }, str(a[1]));
     });
   }
-  const edge = createEdge({ tells: !!opts.carries, G, def, special, invoke, text, truthy, ours, mine, record, reread, made: made2, stored, written: written7, outputs, blind, owner: owner2, html, front: names6.front, get rt() {
+  const edge = createEdge({ tells: !!opts.carries, G, def, special, invoke, text, truthy, ours, mine, record, reread, made: made3, stored, written: written7, outputs, blind, owner: owner2, html, front: names6.front, get rt() {
     return rt;
   } });
   function attr(el, name, node, site3) {
@@ -11219,7 +11226,7 @@ function createRuntime(lits, opts = {}) {
     if (ours(f)) return Reflect.apply(f, self, a);
     const s = special.get(f);
     if (s) return s(self, a, site3, f);
-    if (takes2.has(f)) return f.apply(self, a);
+    if (takes3.has(f)) return f.apply(self, a);
     if (self instanceof N && typeof self.v === "string" && typeof f.name === "string" && String.prototype[f.name] === f) return primitive(self, f.name, a, site3);
     return edge.call(f, self, a);
   }
@@ -11329,7 +11336,7 @@ function createRuntime(lits, opts = {}) {
         case "replaceAll": {
           const by = p[1];
           if (!builtin(k, p[0]) || typeof by === "object" || typeof by === "symbol") break;
-          const out = [], hits = [], made3 = [], as2 = a[1] instanceof N ? str(a[1]) : K(String(by)), marks = typeof by === "function" ? null : template(as2.v);
+          const out = [], hits = [], made4 = [], as2 = a[1] instanceof N ? str(a[1]) : K(String(by)), marks = typeof by === "function" ? null : template(as2.v);
           let at3 = 0;
           v[k](p[0], (...m) => {
             const named2 = typeof m[m.length - 1] === "object" ? m.pop() : null, i2 = m[m.length - 2];
@@ -11343,7 +11350,7 @@ function createRuntime(lits, opts = {}) {
             let from2 = 0;
             if (!marks) {
               out.push(text(invoke(by, void 0, [here, ...groups, i2, o, ...named2 ? [named2] : []])));
-              made3.push(u(out[out.length - 1]));
+              made4.push(u(out[out.length - 1]));
               continue;
             }
             for (const { s, e, c, d, name } of marks) {
@@ -11360,12 +11367,12 @@ function createRuntime(lits, opts = {}) {
               from2 = e;
             }
             out.push(slice(as2, from2, as2.v.length));
-            made3.push(out.slice(first).map(u).join(""));
+            made4.push(out.slice(first).map(u).join(""));
           }
           out.push(slice(n, at3, L));
           if (!(o instanceof N)) return out.some((x) => x instanceof N && x.t !== "k") ? cat(out) : out.map(u).join("");
           const f2 = marks && ((x) => x[k](typeof p[0] === "string" ? p[0] : new RegExp(p[0]), as2.v));
-          return note(cat(out), { src: n, f: f2, hits: hits.map(([i2, len], j) => [i2, len, made3[j]]) });
+          return note(cat(out), { src: n, f: f2, hits: hits.map(([i2, len], j) => [i2, len, made4[j]]) });
         }
       }
     }
@@ -11568,6 +11575,7 @@ function createRuntime(lits, opts = {}) {
         const n = edge.unboxed(o);
         if (n !== o && placeAt(k) >= 0) return rt.get(n, k);
       }
+      if (o === G && opts.aside && typeof k === "string" && /^(document|localStorage|sessionStorage)$/.test(k) && env[k] !== void 0) return env[k];
       const v = i2 instanceof N ? dates.pick(o, i2, o[k]) : o[k];
       if (k === "style" && o.nodeType === 1) owner2.set(v, o);
       if (k === "message" && isObj(o)) {
@@ -11711,7 +11719,7 @@ function createRuntime(lits, opts = {}) {
       if (C === Promise && typeof a[0] === "function") {
         const f = a[0];
         return new Promise((yes, no) => {
-          takes2.add(yes).add(no);
+          takes3.add(yes).add(no);
           invoke(f, void 0, [yes, no]);
         });
       }
@@ -11750,7 +11758,7 @@ function createRuntime(lits, opts = {}) {
   }, compile: compileInner, call: (f, a, s) => rt.call(f, a, s), evaluated: edge.evaluated }) });
   function reread(el, k, v) {
     if (!v || !el.ownerDocument) return v;
-    const node = made2;
+    const node = made3;
     const textOf = (x2) => node(x2, "text ") || (x2.parentNode.childNodes.length === 1 ? node(x2.parentNode, "text ") : null);
     const list2 = edge.order(k === "outerHTML" ? [el] : el.childNodes).filter((x2) => x2.nodeType === 3 || x2.nodeType === 1 && k !== "textContent")[Symbol.iterator](), walker = { nextNode: () => list2.next().value }, parts = [];
     let x, at3 = 0, i2 = 0, any = false;
@@ -11781,7 +11789,7 @@ function createRuntime(lits, opts = {}) {
     }
     return any ? cat([...parts, v.slice(at3)]) : v;
   }
-  function start(onload) {
+  function start2(onload) {
     wrote();
     ready.fire(onload, opts.aside ? doc : G.document, (o, ...x) => opts.aside && o === G ? opts.aside.remove(...x) : o.removeEventListener(...x));
   }
@@ -11838,7 +11846,7 @@ function createRuntime(lits, opts = {}) {
       else for (const a of toks[i2].attrs) attr(el, a.name, slice(s, a.s, a.e), from2);
     }
   }
-  let doc = null;
+  let doc = null, env = {};
   function printed(spots2, first) {
     spots2.forEach(({ el, kind, name, hidden: hidden2, parts }, i2) => {
       const n = parts.length === 1 ? rt.L(first + parts[0]) : cat(parts.map((p) => typeof p === "number" ? rt.L(first + p) : p)), slot = kind + " " + (name || ""), site3 = "page" + i2;
@@ -11856,8 +11864,9 @@ function createRuntime(lits, opts = {}) {
       Object.defineProperty(o, "value", { configurable: true, get: () => el.isConnected === false && kind === "text" ? void 0 : kind === "text" ? el.nodeType === 3 ? el.data : el.textContent : el.getAttribute(name) ?? void 0 });
     });
   }
-  return { rt, printed, start, aside: opts.aside, page: (d) => {
+  return { rt, printed, start: start2, aside: opts.aside, page: (d, e) => {
     doc = d;
+    env = e ?? env;
     if (doc?.write?.root) paper(doc, doc, doc.write.root);
   }, phase, outputs, blind, ours, mine, special, record, timeOf: dates.timeOf, dispose: () => {
     while (cleanup.length) cleanup.pop()();
@@ -11983,7 +11992,7 @@ var nameOf = (n) => n?.type === "Identifier" ? n.name : n?.type === "PrivateIden
 var method = (n) => n.type === "CallExpression" && member2(n.callee) && !n.callee.computed ? n.callee.property.name : void 0;
 var turns = (path) => path.filter((q, i2) => LOOP.test(q.type) || FN3.test(q.type) && EACH2.test(method(path[i2 - 1] || q)) && path[i2 - 1].arguments.includes(q));
 function scanCounts(ast, children3) {
-  const steps = [], calls3 = /* @__PURE__ */ new Map(), made2 = /* @__PURE__ */ new Map(), path = [], has = (n, f) => f(n) || children3(n).some((c) => has(c, f));
+  const steps = [], calls3 = /* @__PURE__ */ new Map(), made3 = /* @__PURE__ */ new Map(), path = [], has = (n, f) => f(n) || children3(n).some((c) => has(c, f));
   const same3 = (a, b) => a.type === b.type && (a.type === "ThisExpression" || (member2(a) ? a.computed === b.computed && same3(a.object, b.object) && same3(a.property, b.property) : a.type === "Literal" ? a.value === b.value : a.name !== void 0 && a.name === b.name));
   const kind = (right, old) => right.type === "BinaryExpression" && /^[-+]$/.test(right.operator) && has(right.left, old) ? one(right.right) ? "count" : "sum" : right.type === "BinaryExpression" && right.operator === "+" && has(right.right, old) ? one(right.left) ? "count" : "sum" : right.type === "BinaryExpression" && right.operator === "*" && (has(right.left, old) && !number2(right.right) || has(right.right, old) && !number2(right.left)) ? "product" : null;
   (function scan(n) {
@@ -12006,7 +12015,7 @@ function scanCounts(ast, children3) {
       const name = nameOf(n.callee), all4 = turns(path);
       if (name && all4.length) calls3.set(name, [...calls3.get(name) || [], ...all4]);
     }
-    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init) made2.set(n.id.name, n.init);
+    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init) made3.set(n.id.name, n.init);
     path.push(n);
     children3(n).forEach(scan);
     path.pop();
@@ -12048,7 +12057,7 @@ function scanCounts(ast, children3) {
       if (s2.key === void 0) return !box && !field && s2.base === name;
       if (s2.key === null) return !!box && (s2.base === name || keys.includes(s2.base)) && alike4(box);
       if (keys.length ? keys.find((k) => k !== null) !== s2.key : box || !field || name !== s2.key) return false;
-      return !s2.base || !keys.length || s2.base === name || keys.includes(s2.base) || !/^(Object|Array)Expression$/.test(made2.get(s2.base)?.type);
+      return !s2.base || !keys.length || s2.base === name || keys.includes(s2.base) || !/^(Object|Array)Expression$/.test(made3.get(s2.base)?.type);
     };
     const s = steps.find(fits);
     if (!s) return null;
@@ -12265,9 +12274,9 @@ function scanWhole(ast, children3) {
   for (let more2 = true, left2 = 5; more2 && left2--; ) {
     more2 = false;
     for (const [f, l] of calls3) for (const c of l) {
-      const g = fns.get(c.callee.name), own6 = params(g);
+      const g = fns.get(c.callee.name), own8 = params(g);
       c.arguments.forEach((a, i2) => {
-        if (used.get(g).has(own6[i2])) {
+        if (used.get(g).has(own8[i2])) {
           for (const x of parts(a)) if (!used.get(f).has(x)) {
             used.get(f).add(x);
             more2 = true;
@@ -12286,9 +12295,9 @@ function scanWhole(ast, children3) {
     if (places.has(child)) return "use";
     if (p.type === "CallExpression" && p.callee.type === "Identifier" && fns.has(p.callee.name)) {
       const g = fns.get(p.callee.name);
-      const own6 = params(g);
-      if (used.get(g).has(own6[p.arguments.indexOf(child)])) return "use";
-      return p.arguments.length > 1 && p.arguments.every(whole) && own6.some((x) => used.get(g).has(x)) ? "with" : void 0;
+      const own8 = params(g);
+      if (used.get(g).has(own8[p.arguments.indexOf(child)])) return "use";
+      return p.arguments.length > 1 && p.arguments.every(whole) && own8.some((x) => used.get(g).has(x)) ? "with" : void 0;
     }
     if (p.type === "VariableDeclarator" && p.id.type === "Identifier") {
       const f = path.findLast((q) => used.has(q)) || ast;
@@ -12340,13 +12349,13 @@ var FN6 = /Function(Declaration|Expression)$/;
 var member5 = (n) => n.type === "MemberExpression";
 var owner = (n) => member5(n) ? owner(n.object) : n.type === "Identifier" ? n.name : void 0;
 function scanTables(ast, children3) {
-  const made2 = /* @__PURE__ */ new Map(), sets = [], out = /* @__PURE__ */ new Set(), has = (n, name) => n.type === "Identifier" && n.name === name || children3(n).some((c) => has(c, name));
+  const made3 = /* @__PURE__ */ new Map(), sets = [], out = /* @__PURE__ */ new Set(), has = (n, name) => n.type === "Identifier" && n.name === name || children3(n).some((c) => has(c, name));
   (function scan(n) {
-    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init) made2.set(n.id.name, n.init);
+    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init) made3.set(n.id.name, n.init);
     if (n.type === "AssignmentExpression" && member5(n.left) && n.left.computed && owner(n.left)) sets.push([owner(n.left), n.right]);
     children3(n).forEach(scan);
   })(ast);
-  for (const [name, right] of sets) if (has(right.type === "Identifier" && made2.get(right.name) || right, name)) out.add(name);
+  for (const [name, right] of sets) if (has(right.type === "Identifier" && made3.get(right.name) || right, name)) out.add(name);
   return out;
 }
 function scanPlaces(ast, children3) {
@@ -12510,14 +12519,14 @@ function resolve(ast, children3) {
     scopes.set(node, s);
     return s;
   };
-  const declare = (s, name, decl, odd2) => {
+  const declare = (s, name, decl, odd3) => {
     let b = s.names.get(name);
     if (!b) {
       s.names.set(name, b = { name, decls: [], odd: false, uses: [] });
       bindings.add(b);
     }
     b.decls.push(decl);
-    if (odd2) b.odd = true;
+    if (odd3) b.odd = true;
   };
   const pattern = (p, make3) => {
     if (!p) return;
@@ -12834,9 +12843,9 @@ function annotate(ast, src, once2) {
     }
     return { role: role || "formula", label: label2.replace(/^\./, ""), begins, turns: turns2, bare: bare2, nil };
   }
-  function add(node, kind, value2, start, end) {
+  function add(node, kind, value2, start2, end) {
     const d = describe(node), parent = path[path.length - 1];
-    const lit = { id: lits.length, kind, value: value2, start, end, raw: src.slice(start, end), ...d, ...places(node, value2, path), tally: tallies.get(node), whole: kind === "num" ? wholly(node, value2, path) : void 0, ...node.also, tight: !!parent && (parent.type === "BinaryExpression" || parent.type === "UnaryExpression" || parent.type === "MemberExpression") };
+    const lit = { id: lits.length, kind, value: value2, start: start2, end, raw: src.slice(start2, end), ...d, ...places(node, value2, path), tally: tallies.get(node), whole: kind === "num" ? wholly(node, value2, path) : void 0, ...node.also, tight: !!parent && (parent.type === "BinaryExpression" || parent.type === "UnaryExpression" || parent.type === "MemberExpression") };
     lits.push(lit);
     byNode.set(node, lit);
   }
@@ -12904,10 +12913,10 @@ function make2(src, explain, page, inner2, unit2, given2) {
   const note2 = (n) => noteFor(here, ...whole2.get(n) || [n.start, n.end]);
   const named2 = unit2?.named || /\b(?:keys|entries|ownKeys|getOwnPropertyNames|in)\b/.test(src);
   const sites = inner2 ? inner2.sites : unit2 ? [...unit2.sites] : [], marks = unit2 ? [...unit2.marks] : [], doc = unit2?.lib ? { doc: src } : null;
-  const own6 = ast.body.some((s) => s.directive === "use strict");
+  const own8 = ast.body.some((s) => s.directive === "use strict");
   const plainMethods = /* @__PURE__ */ new Set();
   let maker = false;
-  let temps = [], tempN = inner2 ? inner2.from : unit2 ? unit2.from : 0, strict = own6 || !!inner2?.strict, parent = inner2?.parent ?? null, gives = null, special = null;
+  let temps = [], tempN = inner2 ? inner2.from : unit2 ? unit2.from : 0, strict = own8 || !!inner2?.strict, parent = inner2?.parent ?? null, gives = null, special = null;
   const temp = () => {
     const t = T + ++tempN;
     temps.push(t);
@@ -12967,7 +12976,7 @@ function make2(src, explain, page, inner2, unit2, given2) {
     strict ||= n.body.type === "BlockStatement" && n.body.body.some((s) => s.directive === "use strict");
     gives = n.generator || n.async ? null : special;
     special = null;
-    const mine = gives, own7 = strict ? STRICT : MARK;
+    const mine = gives, own9 = strict ? STRICT : MARK;
     gives = null;
     const params = n.params.map((p) => rep(p, pattern(p)));
     temps = [];
@@ -12977,15 +12986,15 @@ function make2(src, explain, page, inner2, unit2, given2) {
       const dirs2 = n.body.body.filter((s) => s.directive);
       const cut2 = dirs2.length ? dirs2[dirs2.length - 1].end : n.body.start + 1;
       const stmts = n.body.body.filter((s) => !s.directive).map((s) => rep(s, gen(s)));
-      const head = [cut2, cut2, (dirs2.length ? ";" : own7) + (gives && gives !== "plain" ? `const ${T}g=${T}.asked();` : "") + decl(temps)];
-      const first = dirs2.length ? [[n.body.start + 1, n.body.start + 1, own7]] : [];
+      const head = [cut2, cut2, (dirs2.length ? ";" : own9) + (gives && gives !== "plain" ? `const ${T}g=${T}.asked();` : "") + decl(temps)];
+      const first = dirs2.length ? [[n.body.start + 1, n.body.start + 1, own9]] : [];
       text = splice2(n, [...params, ...first, head, ...stmts, [n.body.end - 1, n.body.end - 1, note2(n)]]);
     } else {
       const from2 = n.params.length ? n.params[n.params.length - 1].end : n.start;
       const arrow = src.slice(from2, n.body.start).lastIndexOf("=>") + from2 + 2;
       const body2 = gen(n.body);
       const inner3 = (gives ? `${T}.give(${gives === "plain" ? 0 : T + ".asked()"},` : "") + splice2(n, [rep(n.body, body2)], arrow, n.end) + (gives ? ")" : "");
-      text = splice2(n, [...params, [arrow, n.end, `{${own7}${decl(temps)}return (${inner3});${note2(n)}}`]]);
+      text = splice2(n, [...params, [arrow, n.end, `{${own9}${decl(temps)}return (${inner3});${note2(n)}}`]]);
     }
     temps = outer;
     [strict, gives, valued] = was;
@@ -13378,7 +13387,7 @@ function make2(src, explain, page, inner2, unit2, given2) {
   const dirs = ast.body.filter((s) => s.directive);
   const body = given2 ? given2.regions.map((r) => (r.pre ?? "") + splice2(ast, r.list.map((s) => rep(s, gen(s))), r.s, r.e) + (r.post ?? "")).join(given2.join) : splice2(ast, ast.body.map((s) => rep(s, gen(s))), 0, src.length);
   const names6 = page === null ? "" : lend(ast, [page, ...lits.filter((l) => typeof l.value === "string").map((l) => l.value)], T + ".lend");
-  return { name: T, temps: tempN, code: (own6 ? '"use strict";' : "") + decl(temps) + names6 + body.replace(/^#!/, "//"), lits, sites, marks, ast, home: here };
+  return { name: T, temps: tempN, code: (own8 ? '"use strict";' : "") + decl(temps) + names6 + body.replace(/^#!/, "//"), lits, sites, marks, ast, home: here };
 }
 
 // src/together.js
@@ -13454,14 +13463,14 @@ function cuts(gaps, fixed2, text) {
   return ways;
 }
 function together2(root3, text) {
-  const parts = pieces(root3), d = diff(root3.v, text), front = [], back = [];
+  const parts = pieces(root3), d = diff(root3.v, text), front2 = [], back = [];
   let at3 = 0;
   for (const p of parts) {
     const a = at3, b = at3 += p.v.length;
-    if (a <= d.s && b >= d.s) front.push(p);
+    if (a <= d.s && b >= d.s) front2.push(p);
     if (a <= d.e && b >= d.e) back.push(p);
   }
-  const one2 = literals(front), two2 = literals(back).out, both2 = [...one2.out.values()].filter((l) => two2.has(l.id));
+  const one2 = literals(front2), two2 = literals(back).out, both2 = [...one2.out.values()].filter((l) => two2.has(l.id));
   if (!both2.length) return [];
   const most2 = Math.max(4, Math.min(200, WORK / literals([root3]).size | 0)), exact = [], maybe = [];
   for (const lit of both2.slice(0, most2)) {
@@ -13592,8 +13601,8 @@ function caption(ast, lits, c, root3, locked) {
   const changed = numbers(from2, to), place3 = changed?.length && beside2(ast, lit);
   if (!place3) return null;
   const { at: at3, next: next2, home: home2 } = place3, near2 = [at3, ...next2], names6 = new Set(all2(at3, (n) => n.type === "Identifier").map((n) => n.name));
-  const made2 = all2(ast, (n) => n.type === "VariableDeclarator" && n.id.type === "Identifier" && names6.has(n.id.name) && !!n.init && !/^(Array|Object)Expression$/.test(n.init.type)).map((n) => n.init);
-  const layout = new Set(near2.concat(made2).flatMap((r) => all2(r, (n) => n.type === "CallExpression" && member6(n.callee) && LAYOUT.test(n.callee.property.name))).flatMap((n) => n.arguments.map((a) => a.start)));
+  const made3 = all2(ast, (n) => n.type === "VariableDeclarator" && n.id.type === "Identifier" && names6.has(n.id.name) && !!n.init && !/^(Array|Object)Expression$/.test(n.init.type)).map((n) => n.init);
+  const layout = new Set(near2.concat(made3).flatMap((r) => all2(r, (n) => n.type === "CallExpression" && member6(n.callee) && LAYOUT.test(n.callee.property.name))).flatMap((n) => n.arguments.map((a) => a.start)));
   const written7 = (n, where) => lits.find((l) => l !== lit && l.kind === "num" && Number(l.value) === n && !l.works && !layout.has(l.start) && !locked(l) && where.some((r) => inside4(l, r)));
   const upTo = (n, where) => where.flatMap((r) => all2(r, (x) => x.type === "BinaryExpression" && x.right.type === "Literal" && (x.operator === "<=" && x.right.value === n - 1 || x.operator === "<" && x.right.value === n + 1)))[0];
   for (const { s, was, now: now2, at: t } of changed) {
@@ -13604,8 +13613,8 @@ function caption(ast, lits, c, root3, locked) {
         if (!find2(then, near2)) return n;
         continue;
       }
-      const own6 = (w) => all2(home2, (n2) => (n2.type === "Identifier" ? n2.name : n2.type === "Literal" ? n2.value : null) === w)[0], m = own6(word), l = m && lits.find((l2) => l2.kind === "str" && l2.start === m.start);
-      if (m && !(l && locked(l)) && !own6(then)) return m;
+      const own8 = (w) => all2(home2, (n2) => (n2.type === "Identifier" ? n2.name : n2.type === "Literal" ? n2.value : null) === w)[0], m = own8(word), l = m && lits.find((l2) => l2.kind === "str" && l2.start === m.start);
+      if (m && !(l && locked(l)) && !own8(then)) return m;
     } else if (/^\d+([-/.:]\d+){2,}$/.test(word)) {
       const find2 = (w) => lits.find((l2) => l2 !== lit && l2.kind === "str" && l2.value === w && !locked(l2) && near2.some((r) => inside4(l2, r))), l = find2(word);
       if (l && !find2(then)) return l;
@@ -13615,7 +13624,7 @@ function caption(ast, lits, c, root3, locked) {
       const before2 = from2.slice(0, s), after = from2.slice(s + was.length);
       const bound = /[<>=\u2264\u2265]\s*$/.test(before2) || /^\s*(\.\.+|[-\u2013\u2014]|to\b)\s*\d/.test(after) || /\d\s*(\.\.+|[-\u2013\u2014]|to)\s*$/.test(before2);
       if (n < 10 && !bound && (n < 3 || !/^\s+\p{L}{2}/u.test(after))) continue;
-      const where = n < 3 ? [at3] : n < 10 ? near2 : [...near2, ...made2], l = written7(n, where), last2 = !l && n >= 10 && upTo(n, near2);
+      const where = n < 3 ? [at3] : n < 10 ? near2 : [...near2, ...made3], l = written7(n, where), last2 = !l && n >= 10 && upTo(n, near2);
       if (l && !written7(m, where)) return l;
       if (last2 && !written7(m, where) && !upTo(m, near2)) return last2;
       const other = Number(after.match(/^\s*(?:\.\.+|[-\u2013\u2014]|to\b)\s*(\d+)/)?.[1]), end = other >= 10 && changed.length === 1 && written7(other, near2);
@@ -13647,6 +13656,322 @@ function rank(list2) {
   for (const c of list2) c.score = score(c);
   return list2.sort((a, b) => Math.abs(a.score - b.score) > 1e-9 ? a.score - b.score : Math.abs(light(b.from)) - Math.abs(light(a.from)) || a.start - b.start);
 }
+
+// src/told.js
+var windows = /* @__PURE__ */ new WeakMap();
+var { defineProperty, getOwnPropertyDescriptor: own5 } = Object;
+var current2 = (G) => windows.get(G)?.clocks.at(-1)?.told;
+var SIZES = {
+  Element: "clientWidth clientHeight clientTop clientLeft scrollWidth scrollHeight scrollTop scrollLeft getBoundingClientRect getClientRects checkVisibility",
+  HTMLElement: "offsetWidth offsetHeight offsetTop offsetLeft",
+  SVGGraphicsElement: "getBBox getCTM getScreenCTM",
+  SVGGeometryElement: "getTotalLength getPointAtLength",
+  SVGTextContentElement: "getComputedTextLength getSubStringLength getNumberOfChars"
+};
+var front = (f, traps) => standFor(new Proxy(f, traps), f);
+var swap = (o, k, how) => {
+  const d = o && own5(o, k), part = typeof d?.get === "function" ? "get" : typeof d?.value === "function" ? "value" : null;
+  if (!d?.configurable || !part) return () => {
+  };
+  const f = front(d[part], how);
+  defineProperty(o, k, { ...d, [part]: f });
+  return () => {
+    if (own5(o, k)?.[part] === f) defineProperty(o, k, d);
+  };
+};
+function hold(G, clock) {
+  if (!G.document || !G.Element) return () => {
+  };
+  let w = windows.get(G);
+  if (!w) {
+    windows.set(G, w = { clocks: [], undo: [] });
+    const put3 = (...a) => w.undo.push(swap(...a)), measured2 = (k) => ({ apply: (f, el, a) => {
+      const get = () => Reflect.apply(f, el, a), t = el?.nodeType === 1 && current2(G);
+      return t ? t.size(el, k + (a.length ? " " + a.join() : ""), get) : get();
+    } });
+    for (const k of ["ResizeObserver", "IntersectionObserver"]) put3(G, k, { construct: (Real, a, T) => {
+      const t = typeof a[0] === "function" && current2(G);
+      if (T === own5(G, k)?.value) T = Real;
+      return t ? t.watch(Real, T, ...a) : Reflect.construct(Real, a, T);
+    } });
+    if (G.Animation) put3(G, "Animation", { construct: (Real, a, T) => {
+      if (T === own5(G, "Animation")?.value) T = Real;
+      const x = Reflect.construct(Real, a, T), t = current2(G);
+      return t && (!a[0]?.target || t.minds(a[0].target)) ? t.still(x) : x;
+    } });
+    if (G.Animation) put3(G.Element.prototype, "animate", { apply: (f, el, a) => {
+      const x = Reflect.apply(f, el, a), t = current2(G);
+      return t?.minds(el) ? t.still(x) : x;
+    } });
+    for (const [on, all4] of Object.entries(SIZES)) for (const k of all4.split(" ")) put3(G[on]?.prototype, k, measured2(k));
+    put3(G, "getComputedStyle", { apply: (f, self, a) => {
+      const x = Reflect.apply(f, self, a), el = a[0], t = current2(G);
+      return t ? t.look(el, x, a[1] ? " " + a[1] : "") : x;
+    } });
+  }
+  w.clocks.push(clock);
+  return () => {
+    const i2 = w.clocks.indexOf(clock);
+    if (i2 >= 0) w.clocks.splice(i2, 1);
+    if (!w.clocks.length && windows.get(G) === w) {
+      windows.delete(G);
+      for (const f of w.undo) f();
+    }
+  };
+}
+var Told = class {
+  #G;
+  #clock;
+  #log;
+  #sizes;
+  #at = 0;
+  #seen = [];
+  #heard = [];
+  #new = false;
+  #left = 30;
+  #open = false;
+  #still = /* @__PURE__ */ new Set();
+  /** What this program was told: [{ step, who, entries: [[number of the element, entry]] }]. */
+  log = [];
+  /** What it measured: a kind of size and the way to the element -> all answers. */
+  sizes = /* @__PURE__ */ new Map();
+  /** Set when there was nobody to tell. */
+  astray = false;
+  constructor(G, clock, heard) {
+    this.#G = G;
+    this.#clock = clock;
+    this.#log = heard?.log;
+    this.#sizes = heard && new Map([...heard.sizes].map(([k, l]) => [k, l.values()]));
+    this.done = hold(G, clock);
+  }
+  minds(el) {
+    const { root: root3 } = this.#clock;
+    return !el.isConnected || el.ownerDocument !== this.#G.document || !root3 || root3.contains(el);
+  }
+  /** The way to an element from the part of the page that the program fills. */
+  #way(el) {
+    const d = el.ownerDocument, { root: root3 } = this.#clock;
+    let way = "";
+    for (let n = el; n; n = n.parentNode) {
+      if (n === root3 || n === d.body) return (n === root3 ? "root" : "body") + way;
+      if (n === d.documentElement) return "html" + way;
+      let i2 = 0;
+      for (let p = n.previousElementSibling; p; p = p.previousElementSibling) i2++;
+      way = ">" + i2 + n.localName + way;
+    }
+    return "apart" + way;
+  }
+  /** One measure of an element. */
+  size(el, kind, get) {
+    const away2 = el.ownerDocument !== this.#G.document;
+    if (this.#open || (this.#log ? !away2 : !away2 && !this.minds(el) && !el.contains(this.#clock.root))) return get();
+    const key = kind + " " + this.#way(el);
+    if (this.#log) {
+      const next2 = this.#sizes.get(key)?.next();
+      return !next2 || next2.done ? get() : next2.value;
+    }
+    const v = get();
+    if (!this.sizes.has(key)) this.sizes.set(key, []);
+    this.sizes.get(key).push(v);
+    return v;
+  }
+  /** The style that an element has in the end: every part that is asked for is a measure. */
+  look(el, style, more2) {
+    if (this.#open || el?.nodeType !== 1) return style;
+    const part = (k, get) => this.size(el, k + " style" + more2, get);
+    return new Proxy(style, {
+      get: (t, k) => {
+        const v = Reflect.get(t, k, t);
+        return typeof k === "symbol" || k === "constructor" ? v : typeof v === "function" ? standFor((...a) => part(k + "(" + a.join() + ")", () => Reflect.apply(v, t, a)), v) : part(k, () => v);
+      },
+      set: (t, k, v) => Reflect.set(t, k, v, t)
+    });
+  }
+  watch(Real, T, f, how) {
+    const told2 = this, w = { n: this.#seen.length, f, self: null, targets: [] };
+    this.#seen.push(w);
+    const x = w.self = Reflect.construct(Real, [function(entries, self) {
+      told2.#hear(w, entries, this, self);
+    }, ...how === void 0 ? [] : [how]], T), { observe } = Real.prototype;
+    defineProperty(x, "observe", { configurable: true, writable: true, value: standFor(function(el) {
+      const r = Reflect.apply(observe, this, arguments);
+      if (!told2.#open) {
+        w.targets.push(el);
+        told2.#new = true;
+      }
+      return r;
+    }, observe) });
+    return x;
+  }
+  #hear(w, entries, self, own8) {
+    if (this.#open || this.#log) return Reflect.apply(w.f, self, [entries, own8]);
+    this.#heard.push({ w, entries });
+  }
+  /** Is there anything left to tell at this step? */
+  waits(step2) {
+    return this.#log ? this.#at < this.#log.length && this.#log[this.#at].step <= step2 : this.#heard.length > 0;
+  }
+  /** Tell the program one thing. */
+  tell(step2) {
+    if (!this.#log) {
+      const { w: w2, entries: entries2 } = this.#heard.shift();
+      this.log.push({ step: step2, who: w2.n, entries: entries2.map((e) => [w2.targets.lastIndexOf(e.target), e]) });
+      return void Reflect.apply(w2.f, w2.self, [entries2, w2.self]);
+    }
+    const { who, entries } = this.#log[this.#at++], w = this.#seen[who];
+    if (!w || entries.some(([k]) => !w.targets[k])) {
+      this.astray = true;
+      return;
+    }
+    const list2 = entries.map(([k, e]) => new Proxy(e, { get: (t, p) => p === "target" ? w.targets[k] : Reflect.get(t, p, t) }));
+    return void Reflect.apply(w.f, w.self, [list2, w.self]);
+  }
+  /** Something new is being watched: the browser looks at it when it draws the next time. */
+  get draws() {
+    return this.#new && !this.#log && this.#left > 0;
+  }
+  async drawn() {
+    this.#new = false;
+    this.#left--;
+    const { G, real: real2 } = this.#clock;
+    await new Promise((done) => {
+      const t = real2.setTimeout.call(G, done, 100);
+      real2.requestAnimationFrame.call(G, () => real2.setTimeout.call(G, () => {
+        G.clearTimeout(t);
+        done();
+      }, 0));
+    });
+  }
+  /** Hold this animation. It says the time of the clock, and ends when that has come. */
+  still(a) {
+    const G = this.#G, clock = this.#clock, P2 = own5(G, "Animation").value.prototype, real2 = (k) => own5(P2, k), speed = real2("playbackRate"), time2 = real2("currentTime"), all4 = this.#still, on = (k) => (...x) => Reflect.apply(P2[k], a, x);
+    if (!speed?.set || !time2?.set || !P2.finish) return a;
+    const idle = a.playState === "idle", muted = { finish: 0, cancel: 0 };
+    let rate = a.playbackRate, from2 = clock.now(), base = idle ? null : 0, going = !idle, timer = 0;
+    const end = Number(a.effect?.getComputedTiming().endTime);
+    if (!(end >= 0)) return a;
+    const now2 = () => {
+      if (base === null || !going) return base;
+      const t = base + (clock.now() - from2) * rate;
+      return rate > 0 ? Math.min(t, end) : Math.max(t, 0);
+    }, set2 = (v) => {
+      base = v;
+      from2 = clock.now();
+      plan2();
+    };
+    for (const k of ["finish", "cancel"]) a.addEventListener(k, (e) => {
+      if (e.isTrusted && muted[k]) {
+        muted[k]--;
+        e.stopImmediatePropagation();
+      }
+    });
+    const say = (k) => {
+      muted[k]++;
+      clock.soon(() => a.dispatchEvent(new G.AnimationPlaybackEvent(k, { currentTime: k === "finish" ? time2.get.call(a) : null })));
+    };
+    const plan2 = () => {
+      clock.never(timer);
+      timer = 0;
+      const ms = going && base !== null && rate ? (rate > 0 ? end - now2() : now2()) / Math.abs(rate) : Infinity;
+      if (ms < Infinity) timer = clock.soon(finish, ms);
+    };
+    const free = () => {
+      all4.delete(mine);
+      clock.never(timer);
+      timer = 0;
+      for (const k of Object.keys(shown3)) delete a[k];
+      speed.set.call(a, rate);
+    };
+    const finish = () => {
+      free();
+      on("finish")();
+      say("finish");
+      defineProperty(a, "play", { configurable: true, writable: true, value: again2 });
+    };
+    const again2 = () => {
+      delete a.play;
+      on("play")();
+      if (!this.#open) {
+        base = rate < 0 ? end : 0;
+        from2 = clock.now();
+        going = true;
+        hold2();
+      }
+    };
+    const shown3 = {
+      currentTime: { get: now2, set: (v) => set2(v === null ? null : Number(v)) },
+      playbackRate: { get: () => rate, set: (v) => {
+        const t = now2();
+        rate = Number(v);
+        set2(t);
+      } },
+      startTime: { get: () => going && base !== null && rate ? from2 - base / rate : null, set: (v) => {
+        real2("startTime").set.call(a, v);
+        if (v === null) {
+          going = false;
+          set2(now2());
+        } else {
+          going = true;
+          set2((clock.now() - Number(v)) * rate);
+        }
+      } },
+      ready: { get: () => Promise.resolve(a) },
+      play: { value: () => {
+        on("play")();
+        const t = now2();
+        going = true;
+        set2(t === null || rate > 0 && t >= end ? 0 : rate < 0 && t <= 0 ? end : t);
+      } },
+      pause: { value: () => {
+        on("pause")();
+        const t = now2() ?? 0;
+        going = false;
+        set2(t);
+      } },
+      finish: { value: () => {
+        if (!rate || rate > 0 && end === Infinity) {
+          free();
+          return on("finish")();
+        }
+        finish();
+      } },
+      cancel: { value: () => {
+        const was = a.playState;
+        free();
+        on("cancel")();
+        if (was !== "idle") say("cancel");
+      } }
+    };
+    const mine = { open: () => {
+      const t = now2(), paused = !going && t !== null;
+      free();
+      try {
+        if (t !== null) time2.set.call(a, t);
+        if (paused) on("pause")();
+      } catch {
+      }
+    } };
+    const hold2 = () => {
+      speed.set.call(a, 0);
+      for (const k in shown3) defineProperty(a, k, { configurable: true, enumerable: true, ..."value" in shown3[k] && { writable: true }, ...shown3[k] });
+      all4.add(mine);
+      plan2();
+    };
+    hold2();
+    return a;
+  }
+  /** From now on it is up to the browser. What it said meanwhile is passed on, unless the program is `over`. */
+  open(over) {
+    if (this.#open) return;
+    this.#open = true;
+    this.done();
+    for (const a of [...this.#still]) try {
+      a.open();
+    } catch {
+    }
+    if (!over) for (const { w, entries } of this.#heard.splice(0)) Reflect.apply(w.f, w.self, [entries, w.self]);
+  }
+};
 
 // src/later.js
 var LIMITS2 = { steps: 600, look: 400, one: 3e3 };
@@ -13684,14 +14009,19 @@ var Clock = class {
   #depth = 0;
   #real = null;
   #ids = /* @__PURE__ */ new Map();
-  constructor(G) {
+  /** `root` is the part of the page that the program fills; `heard` is what another program heard from the browser on its clock (see told.js).
+   *  `plain`: for a program that knows nothing of this clock, and may ask the window for its timers. */
+  constructor(G, { root: root3, heard, plain: plain2 } = {}) {
     this.G = G;
+    this.root = root3;
+    this.plain = plain2;
     this.web = !!G.document;
     this.real = Object.fromEntries(TIMERS.map((k) => [k, G[k]]));
     for (const k of TIMERS) if (G[k]) this[k] = (f, ...a) => this.#add(k, f, a);
     for (const k of CLEAR) if (G[k]) this[k] = (id2) => this.#clear(id2);
     const p = G.performance;
     if (p) this.performance = new Proxy(p, { get: (t, k) => k === "now" ? () => this.now() : typeof t[k] === "function" ? t[k].bind(t) : t[k] });
+    this.told = new Told(G, this, heard);
   }
   now() {
     return this.#t + (this.#real === null ? 0 : Date.now() - this.#real);
@@ -13714,6 +14044,15 @@ var Clock = class {
     }, [Symbol.toPrimitive]: () => e.id };
     this.#ids.set(h, e.id);
     return h;
+  }
+  /** For something of the browser's own that ends in `ms`. */
+  soon(f, ms = 0) {
+    const e = { id: ++this.#n, kind: "", f, args: [], depth: 1, ms };
+    this.#put(e);
+    return e.id;
+  }
+  never(id2) {
+    this.#clear(id2);
   }
   #put(e) {
     const t = this.now(), frame = 1e3 / 60;
@@ -13758,6 +14097,28 @@ var Clock = class {
   get waiting() {
     return this.#list.length > 0;
   }
+  /** Run `f`, and until it is done, the timers of the window are those of this clock. */
+  lend(f) {
+    if (!this.plain || !this.web) return f();
+    const { G } = this, back = [...TIMERS, ...CLEAR].filter((k) => typeof G[k] === "function").map((k) => {
+      const d = Object.getOwnPropertyDescriptor(G, k);
+      try {
+        Object.defineProperty(G, k, { configurable: true, enumerable: true, writable: true, value: this[k] });
+      } catch {
+        return () => {
+        };
+      }
+      return () => {
+        if (d) Object.defineProperty(G, k, d);
+        else delete G[k];
+      };
+    });
+    try {
+      return f();
+    } finally {
+      back.forEach((b) => b());
+    }
+  }
   /** Jump to the next timer and run it. */
   step() {
     let e = this.#list[0];
@@ -13780,10 +14141,12 @@ var Clock = class {
     if (this.#real === null && !this.stopped) {
       this.#real = Date.now();
       for (const e of this.#list) this.#start(e);
+      this.told.open();
     }
   }
   stop() {
     this.stopped = true;
+    this.told.open(true);
     for (const e of [...this.#list]) this.#drop(e);
   }
 };
@@ -13807,14 +14170,19 @@ async function settle(clock, { steps, until: until2, strict, signal }) {
       if (signal?.stopped || clock.stopped) throw new Halt("stopped");
       for (let i2 = 0; i2 < 6 && !clock.waiting && !node; i2++) await hop();
       if (signal?.stopped || clock.stopped) throw new Halt("stopped");
-      if (!clock.waiting || n >= steps) break;
+      const { told: told2 } = clock, more2 = told2.waits(n);
+      if (!more2 && told2.draws) {
+        await told2.drawn();
+        continue;
+      }
+      if (!more2 && !clock.waiting || n >= steps) break;
       if (past(until2)) {
         if (strict) throw new Halt("slow");
         break;
       }
-      n++;
+      if (!more2) n++;
       try {
-        clock.step();
+        clock.lend(() => more2 ? told2.tell(n) : clock.step());
       } catch (e) {
         say(e);
       }
@@ -13827,12 +14195,24 @@ async function settle(clock, { steps, until: until2, strict, signal }) {
   }
   return { errors, steps: n, quiet: !clock.waiting };
 }
+var APART = /^(document|localStorage|sessionStorage)$/;
+var asks = (n) => {
+  const k = n.type === "MemberExpression" && (n.computed ? n.property.type === "Literal" && n.property.value : n.property.name);
+  return typeof k === "string" && APART.test(k) ? k : null;
+};
+var takes2 = (p) => p.type === "ObjectPattern" && p.properties.some((q) => !q.computed && APART.test(q.key?.name ?? q.key?.value));
+var VIEW = { one: "__one$", win: "__win$" };
+var views = (G, env) => {
+  const one2 = (o, k) => o === G && env[k] !== void 0 && APART.test(k) ? env[k] : o?.[k];
+  return { [VIEW.one]: one2, [VIEW.win]: (o) => o === G ? new Proxy({}, { get: (t, k) => one2(G, k), has: (t, k) => k in G }) : o };
+};
 function ownTimers(source2, ast, which2 = NAMES) {
-  const made2 = /* @__PURE__ */ new Set(), at3 = [], back = [], viewed = (n) => n.type === "MemberExpression" && !n.computed && n.property.name === "document" && n.object.type === "MemberExpression" && !n.object.computed && n.object.property.name === "defaultView", names6 = (n) => {
+  const made3 = /* @__PURE__ */ new Set(), at3 = [], back = [], ask = [], split3 = [], docs = which2.includes("document"), viewed = (n) => n.type === "MemberExpression" && !n.computed && n.property.name === "document" && n.object.type === "MemberExpression" && !n.object.computed && n.object.property.name === "defaultView", names6 = (n) => {
     if (!n) return;
-    if (n.type === "Identifier") made2.add(n.name);
+    if (n.type === "Identifier") made3.add(n.name);
     each(n, names6);
   };
+  const set2 = /* @__PURE__ */ new Set(), own8 = /* @__PURE__ */ new Set();
   const each = (n, f) => {
     for (const k in n) {
       const v = n[k];
@@ -13847,13 +14227,22 @@ function ownTimers(source2, ast, which2 = NAMES) {
     }
     if (n.type === "CatchClause") names6(n.param);
     if (n.type === "MemberExpression" && !n.computed && n.object.type === "Identifier" && /^(window|self|globalThis)$/.test(n.object.name) && which2.includes(n.property.name)) at3.push(n);
-    if (which2.includes("document") && viewed(n)) back.push(n);
+    if (docs && viewed(n)) back.push(n);
+    else if (docs && asks(n)) ask.push(n);
+    if (n.type === "AssignmentExpression" || n.type === "UpdateExpression" || n.type === "UnaryExpression" && n.operator === "delete") set2.add(n.left ?? n.argument);
+    const [to, from2] = n.type === "VariableDeclarator" ? [n.id, n.init] : n.type === "AssignmentExpression" ? [n.left, n.right] : [];
+    if (docs && from2 && takes2(to)) split3.push(from2);
     each(n, walk3);
   })(ast);
-  const cuts3 = back.map((n) => [n.object.object.end, n.end, ""]);
-  for (const n of at3) if (!made2.has(n.object.name) && !made2.has(n.property.name)) cuts3.push([n.start, n.end, n.property.name]);
+  const cuts3 = back.map((n) => [n.object.object.end, n.end, ""]), dot = (n) => source2.lastIndexOf(n.optional ? "?." : n.computed ? "[" : ".", n.property.start);
+  for (const n of at3) if (!made3.has(n.object.name) && !made3.has(n.property.name)) {
+    cuts3.push([n.start, n.end, n.property.name]);
+    own8.add(n);
+  }
+  for (const n of ask) if (!own8.has(n) && !set2.has(n)) cuts3.push([n.start, n.start, VIEW.one + "("], [dot(n), n.end, `,"${asks(n)}")`]);
+  for (const n of split3) cuts3.push([n.start, n.start, VIEW.win + "(("], [n.end, n.end, "))"]);
   let out = source2;
-  for (const [s, e, text] of cuts3.sort((a, b) => b[0] - a[0])) out = out.slice(0, s) + text + out.slice(e);
+  for (const [s, e, text] of cuts3.sort((a, b) => b[0] - a[0] || b[1] - a[1])) out = out.slice(0, s) + text + out.slice(e);
   return out;
 }
 var SAYS = {
@@ -14264,6 +14653,10 @@ var root2 = (n) => {
   while (n.src && n.t !== "fmt") n = n.src;
   return n;
 };
+var filled2 = (n) => {
+  for (; n; n = n.src) if (n.t === "pad") return /^0+$/.test(u(n.pad));
+  return false;
+};
 function zeros(node, shown3, typed) {
   const a = bits3(shown3), b = bits3(typed);
   if (!node || a.length !== b.length) return false;
@@ -14273,9 +14666,11 @@ function zeros(node, shown3, typed) {
   for (const p of flat(node)) parts.push([at3, at3 += p.v.length, p]);
   return a.every((x, i2) => {
     if (x === b[i2]) return true;
-    if (!number4(x) || !number4(b[i2]) || +x !== +b[i2] || !x.startsWith(b[i2])) return false;
-    const [from2, to] = [spans2[i2][0] + b[i2].length, spans2[i2][1]], made2 = parts.filter(([s, e]) => e > from2 && s < to).map(([, , p]) => root2(p));
-    return any = made2.length > 0 && made2.some((p) => p.t === "fmt" && !p.plain);
+    if (!number4(x) || !number4(b[i2]) || +x !== +b[i2]) return false;
+    const front2 = !x.startsWith(b[i2]);
+    if (front2 && !x.endsWith(b[i2])) return false;
+    const [from2, to] = front2 ? [spans2[i2][0], spans2[i2][1] - b[i2].length] : [spans2[i2][0] + b[i2].length, spans2[i2][1]], made3 = parts.filter(([s, e]) => e > from2 && s < to).map(([, , p]) => p);
+    return any = made3.length > 0 && made3.some((p) => front2 ? filled2(p) : root2(p).t === "fmt" && !root2(p).plain);
   }) && any;
 }
 var uses = (node, has) => new Set(flat(node).filter(has).map((p, i2) => root2(p).t === "fmt" ? root2(p) : i2)).size;
@@ -14479,7 +14874,7 @@ var off = (says2, asked2) => {
   const d = diff(says2, asked2);
   return Math.max(d.e - d.s, d.mid.length);
 };
-function filled2(root3, d) {
+function filled3(root3, d) {
   let at3 = 0;
   for (const p of flat(root3)) {
     const a = at3;
@@ -14518,7 +14913,7 @@ function whyNot(root3, old, asked2, tried, name) {
   const t = ran.reduce((a, b) => off(String(b.says), text) < off(String(a.says), text) ? b : a), says2 = String(t.says);
   if (says2 === was) return `${change2(t.c)} makes no difference in the end: this still reads \u201C${around3(says2, text)}\u201D.${rounds(t)}`;
   if (t.count) return `${change2(t.c)} also changes how many things are shown.${rounds(t)}`;
-  const pad2 = root3 && filled2(root3, diff(was, text)), bare2 = (s) => s.split(pad2.fill[0]).join("");
+  const pad2 = root3 && filled3(root3, diff(was, text)), bare2 = (s) => s.split(pad2.fill[0]).join("");
   if (pad2 && bare2(says2) === bare2(text)) return `The code fills this up to a fixed width${pad2.whole ? "" : ` of ${pad2.width}`}, so with ${name(t.c.lit)} at ${to(t.c)} it reads \u201C${around3(says2, text)}\u201D. Type it that way, with the filling.`;
   const more2 = along(was, text, says2), n = root3 && more2 ? uses(root3, (p) => allLits(p).has(t.c.lit.id)) : 0;
   return `${change2(t.c)} ${n > 1 ? `changes more than that, because it is used in ${n} parts of this text` : more2 ? "changes more than that" : "cannot reach that"}: it would read \u201C${around3(says2, text)}\u201D.${rounds(t)}`;
@@ -14784,12 +15179,12 @@ function addLabels({ rt, ours, mine, special, timeOf }, { sites, marks, force })
         }
         const g = f === Array.from ? a[1] : PLACES.has(f) ? a[0] : null;
         if (typeof g === "function" && !isNative(g)) {
-          const own6 = function(...x) {
+          const own8 = function(...x) {
             if (typeof x[1] === "number") x[1] = origin(x[1], { kind: "count", nth: u(k), at: sites[s] });
             return rt.sup(g, this, x);
           };
-          mine.set(own6, true);
-          a = f === Array.from ? [a[0], own6, ...a.slice(2)] : [own6, ...a.slice(1)];
+          mine.set(own8, true);
+          a = f === Array.from ? [a[0], own8, ...a.slice(2)] : [own8, ...a.slice(1)];
         }
         const r = base.callm(o, k, a, s, given2);
         if (r instanceof N && r.t === "op" && (f === Math.max || f === Math.min)) {
@@ -15195,7 +15590,7 @@ function compare(before2, after, was, now2 = was) {
       for (const k of a) if (k !== now2) add(k, k);
       continue;
     }
-    const on = (l, m, own6) => l.filter((k) => k === own6 || m.there.has(k)), x = on(a, before2, was), y = on(b, after, now2), i2 = x.indexOf(was), j = y.indexOf(now2);
+    const on = (l, m, own8) => l.filter((k) => k === own8 || m.there.has(k)), x = on(a, before2, was), y = on(b, after, now2), i2 = x.indexOf(was), j = y.indexOf(now2);
     const parts = i2 >= 0 && j >= 0 ? [[x.slice(0, i2), y.slice(0, j)], [x.slice(i2 + 1), y.slice(j + 1)]] : [[x, y]];
     for (const [p, q] of parts) for (const [k, l] of align(p, q, before2, after)) add(k, l);
   }
@@ -15205,8 +15600,8 @@ var short2 = (s) => {
   s = s.trim().replace(/\s*\n\s*/g, " \u23CE ");
   return s.length > 40 ? s.slice(0, 39) + "\u2026" : s;
 };
-function words2(keys, mine, other, own6, what) {
-  const still = new Set([...other.there.keys()].filter((k) => k !== own6).map((k) => other.get(k))), edited = other.get(own6);
+function words2(keys, mine, other, own8, what) {
+  const still = new Set([...other.there.keys()].filter((k) => k !== own8).map((k) => other.get(k))), edited = other.get(own8);
   const names6 = keys.filter((k) => /^(text|log|return)$/.test(mine.there.get(k)) && (mine.get(k).trim() || mine.there.get(k) === "log")).map((k) => {
     const t = mine.get(k);
     return !t.trim() ? "an empty line" : (still.has(t) || t === edited ? "one " : "") + `\u201C${short2(t)}\u201D`;
@@ -15224,13 +15619,13 @@ init_acorn();
 var live = /* @__PURE__ */ new Set();
 var names4 = (G) => new Set(ownKeys(G));
 var KINDS2 = ["Object", "Function", "Array", "String", "Number", "Boolean", "Symbol", "BigInt", "Math", "JSON", "Map", "Set", "WeakMap", "WeakSet", "Promise", "RegExp", "Date", "Error", "Reflect", "Intl", "Iterator", "Element", "HTMLElement", "SVGElement", "Node", "NodeList", "HTMLCollection", "EventTarget", "Document", "DocumentFragment", "CharacterData", "Event", "URLSearchParams"];
-var own5 = Object.getOwnPropertyDescriptor;
+var own6 = Object.getOwnPropertyDescriptor;
 var { ownKeys } = Reflect;
 var set = Object.defineProperty;
 var things = (G) => {
   const out = /* @__PURE__ */ new Set();
   for (const k of KINDS2) {
-    const x = own5(G, k)?.value ?? (k === "Object" ? Object : void 0);
+    const x = own6(G, k)?.value ?? (k === "Object" ? Object : void 0);
     if (x) {
       out.add(x);
       if (typeof x === "function" && x.prototype) out.add(x.prototype);
@@ -15239,16 +15634,16 @@ var things = (G) => {
   return [...out];
 };
 var kept = (o, k) => o === Function.prototype && k === "toString";
-var look2 = (list2) => list2.map((o) => [o, new Map(ownKeys(o).map((k) => [k, own5(o, k)]))]);
+var look2 = (list2) => list2.map((o) => [o, new Map(ownKeys(o).map((k) => [k, own6(o, k)]))]);
 var same = (a, b) => a === b || !!a && !!b && Object.is(a.value, b.value) && a.get === b.get && a.set === b.set;
 var changes = (seen2) => seen2.flatMap(([o, was]) => {
   const keys = ownKeys(o), out = [];
   for (const k of keys) {
-    const now2 = own5(o, k), old = was.get(k);
+    const now2 = own6(o, k), old = was.get(k);
     if (!same(old, now2) && !kept(o, k)) out.push([o, k, old, now2]);
   }
   if (keys.length < was.size || out.length) {
-    for (const [k, old] of was) if (!own5(o, k) && !kept(o, k)) out.push([o, k, old, void 0]);
+    for (const [k, old] of was) if (!own6(o, k) && !kept(o, k)) out.push([o, k, old, void 0]);
   }
   return out;
 });
@@ -15270,7 +15665,7 @@ function noted(G, f) {
   const before2 = names4(G), seen2 = look2(things(G)), mine = { G, names: [], patches: [], leave() {
     live.delete(mine);
     for (const k of mine.names.splice(0)) drop(G, k);
-    for (const [o, k, was, now2] of mine.patches.splice(0).reverse()) if (same(own5(o, k), now2)) put2(o, k, was);
+    for (const [o, k, was, now2] of mine.patches.splice(0).reverse()) if (same(own6(o, k), now2)) put2(o, k, was);
   } };
   try {
     f(mine);
@@ -15296,7 +15691,7 @@ function cleared(G) {
     if (d && drop(G, k)) held.push([k, d]);
   }
   for (const p of [...live].reverse()) if (p.G === G) {
-    for (const [o, k, was, now2] of p.patches) if (same(own5(o, k), now2)) {
+    for (const [o, k, was, now2] of p.patches) if (same(own6(o, k), now2)) {
       put2(o, k, was);
       parted.push([o, k, now2]);
     }
@@ -15308,6 +15703,222 @@ function cleared(G) {
     } catch {
     }
   };
+}
+
+// src/tags.js
+var windows2 = /* @__PURE__ */ new WeakMap();
+var made2 = /* @__PURE__ */ new WeakMap();
+var { getOwnPropertyDescriptor: own7, defineProperty: defineProperty2, setPrototypeOf } = Object;
+var CALLS = ["connectedCallback", "disconnectedCallback", "adoptedCallback", "attributeChangedCallback", "connectedMoveCallback", "formAssociatedCallback", "formDisabledCallback", "formResetCallback", "formStateRestoreCallback"];
+var MOVES = { Node: "appendChild insertBefore replaceChild removeChild", Element: "innerHTML outerHTML insertAdjacentHTML insertAdjacentElement append prepend replaceChildren before after replaceWith remove", CharacterData: "before after replaceWith remove", ShadowRoot: "innerHTML", DocumentFragment: "append prepend replaceChildren" };
+var NAME = /^[a-z][^A-Z\0\s/>]*-[^A-Z\0\s/>]*$/;
+var KEPT = /^(annotation-xml|color-profile|font-face(-src|-uri|-format|-name)?|missing-glyph)$/;
+function tags(G, doc, source2) {
+  const registry = G?.customElements;
+  if (!registry || !doc || !/\bcustomElements\b/.test(source2)) return () => {
+  };
+  let w = windows2.get(G);
+  if (!w) windows2.set(G, w = { runs: [], known: /* @__PURE__ */ new Map(), undo: [] });
+  const run2 = { doc, away: doc !== G.document, names: /* @__PURE__ */ new Map(), classes: /* @__PURE__ */ new Map(), waits: /* @__PURE__ */ new Map(), live: /* @__PURE__ */ new Set(), shadows: [], undo: [] };
+  if (!w.runs.length) install(G, w);
+  w.runs.push(run2);
+  if (run2.away) away(G, run2);
+  return () => {
+    const i2 = w.runs.indexOf(run2);
+    if (i2 < 0) return;
+    w.runs.splice(i2, 1);
+    while (run2.undo.length) run2.undo.pop()();
+    if (!w.runs.length) while (w.undo.length) w.undo.pop()();
+  };
+}
+var swap2 = (undo2, o, k, how, part = "value") => {
+  const d = o && own7(o, k);
+  if (!d?.configurable || typeof d[part] !== "function") return;
+  const f = standFor(new Proxy(d[part], how), d[part]);
+  defineProperty2(o, k, { ...d, [part]: f });
+  undo2.push(() => {
+    if (own7(o, k)?.[part] === f) defineProperty2(o, k, d);
+  });
+};
+var birth = null;
+function wake(el, d) {
+  if (made2.has(el)) return;
+  made2.set(el, d);
+  const was = birth;
+  birth = { el, C: d.C };
+  try {
+    Reflect.construct(d.C, []);
+  } catch (e) {
+    made2.set(el, { C: d.C, seen: [] });
+    report(el, e);
+  } finally {
+    birth = was;
+  }
+}
+var report = (el, e) => {
+  const G = el.ownerDocument.defaultView;
+  if (G?.document === el.ownerDocument) G.reportError?.(e);
+};
+var tell = (el, k, ...a) => {
+  const d = made2.get(el), f = d?.C.prototype[k];
+  if (typeof f !== "function" || k === "attributeChangedCallback" && !d.seen.includes(a[0])) return;
+  try {
+    Reflect.apply(f, el, a);
+  } catch (e) {
+    report(el, e);
+  }
+};
+function start(el, d) {
+  if (made2.has(el)) return;
+  wake(el, d);
+  for (const a of [...el.attributes]) tell(el, "attributeChangedCallback", a.name, null, a.value, a.namespaceURI);
+}
+function install(G, w) {
+  const Real = G.HTMLElement, R2 = G.CustomElementRegistry.prototype, top = () => w.runs.at(-1), page = () => w.runs.find((r) => !r.away), fail2 = (text, name) => {
+    throw new G.DOMException(`Failed to execute 'define' on 'CustomElementRegistry': ${text}`, name);
+  };
+  swap2(w.undo, G, "HTMLElement", { construct(Real2, a, T) {
+    if (birth?.el && birth.C === T) {
+      const { el: el2 } = birth;
+      birth.el = null;
+      return setPrototypeOf(el2, T.prototype);
+    }
+    const run2 = w.runs.find((r) => r.classes.has(T));
+    if (!run2) return Reflect.construct(Real2, a, T);
+    const d = run2.classes.get(T), el = run2.away ? run2.raw(d.name) : Reflect.construct(Real2, [], w.known.get(d.name));
+    made2.set(el, d);
+    return setPrototypeOf(el, T.prototype);
+  } });
+  function stand(name, d) {
+    const S = class extends Real {
+      constructor() {
+        super();
+        const d2 = page()?.names.get(name);
+        if (d2) wake(this, d2);
+        else setPrototypeOf(this, Real.prototype);
+      }
+    };
+    for (const k of CALLS) if (k === "connectedCallback" || typeof d.C.prototype[k] === "function") S.prototype[k] = function(...a) {
+      tell(this, k, ...a);
+    };
+    S.prototype.attributeChangedCallback = function(...a) {
+      tell(this, "attributeChangedCallback", ...a);
+    };
+    S.prototype.disconnectedCallback = function(...a) {
+      tell(this, "disconnectedCallback", ...a);
+    };
+    S.observedAttributes = d.seen;
+    S.formAssociated = !!d.C.formAssociated;
+    if (d.C.disabledFeatures) S.disabledFeatures = [...d.C.disabledFeatures].map(String);
+    S.seen = d.seen;
+    return S;
+  }
+  swap2(w.undo, R2, "define", { apply(f, self, a) {
+    const run2 = top(), [n, C, how] = a, name = String(n);
+    if (self !== G.customElements || !run2 || typeof C !== "function" || how?.extends !== void 0) return Reflect.apply(f, self, a);
+    if (!NAME.test(name) || KEPT.test(name)) fail2(`"${name}" is not a valid custom element name`, "SyntaxError");
+    if (run2.names.has(name)) fail2(`the name "${name}" has already been used with this registry`, "NotSupportedError");
+    if (run2.classes.has(C)) fail2("this constructor has already been used with this registry", "NotSupportedError");
+    const d = { name, C, seen: [...typeof C.prototype.attributeChangedCallback === "function" && C.observedAttributes || []].map(String) };
+    if (!run2.away) {
+      const S = w.known.get(name);
+      if (!S && G.customElements.get(name) || S && d.seen.some((k) => !S.seen.includes(k))) return Reflect.apply(f, self, a);
+      run2.names.set(name, d);
+      run2.classes.set(C, d);
+      if (!S) {
+        const S2 = stand(name, d);
+        w.known.set(name, S2);
+        Reflect.apply(f, self, [name, S2]);
+      } else for (const el of run2.doc.querySelectorAll(name)) if (!made2.has(el)) {
+        start(el, d);
+        tell(el, "connectedCallback");
+      }
+    } else {
+      run2.names.set(name, d);
+      run2.classes.set(C, d);
+      run2.look();
+    }
+    run2.waits.get(name)?.done(C);
+  } });
+  swap2(w.undo, R2, "get", { apply: (f, self, a) => top()?.names.get(String(a[0]))?.C ?? ((x) => [...w.known.values()].includes(x) ? void 0 : x)(Reflect.apply(f, self, a)) });
+  swap2(w.undo, R2, "getName", { apply: (f, self, a) => top()?.classes.get(a[0])?.name ?? Reflect.apply(f, self, a) });
+  swap2(w.undo, R2, "whenDefined", { apply(f, self, a) {
+    const run2 = top(), name = String(a[0]), d = run2?.names.get(name);
+    if (d) return Promise.resolve(d.C);
+    if (!run2 || !NAME.test(name)) return Reflect.apply(f, self, a);
+    if (!run2.waits.has(name)) {
+      let done;
+      const p = new Promise((r) => {
+        done = r;
+      });
+      run2.waits.set(name, { p, done });
+    }
+    return run2.waits.get(name).p;
+  } });
+  swap2(w.undo, R2, "upgrade", { apply(f, self, a) {
+    const run2 = top();
+    Reflect.apply(f, self, a);
+    if (run2) for (const el of [a[0], ...a[0].querySelectorAll("*")]) {
+      const d = run2.names.get(el.localName);
+      if (d) start(el, d);
+    }
+  } });
+}
+function away(G, run2) {
+  const { doc, live: live4, shadows, undo: undo2 } = run2, here = (n) => (n?.nodeType === 9 ? n : n?.ownerDocument) === doc;
+  const make3 = own7(G.Document.prototype, "createElement").value;
+  run2.raw = (name) => Reflect.apply(make3, doc, [name]);
+  run2.look = () => {
+    if (!run2.names.size) return;
+    for (const el of [...live4]) if (!el.isConnected) {
+      live4.delete(el);
+      tell(el, "disconnectedCallback");
+    }
+    const names6 = [...run2.names.keys()].join();
+    for (const r of [doc, ...shadows]) if (r === doc || r.isConnected) {
+      for (const el of r.querySelectorAll(names6)) if (!live4.has(el) && el.isConnected) {
+        live4.add(el);
+        start(el, run2.names.get(el.localName));
+        if (live4.has(el)) tell(el, "connectedCallback");
+      }
+    }
+  };
+  const after = { apply(f, self, a) {
+    const mine = run2.names.size && (here(self) || a.some(here)), r = Reflect.apply(f, self, a);
+    if (mine) run2.look();
+    return r;
+  } };
+  for (const [on, all4] of Object.entries(MOVES)) for (const k of all4.split(" ")) swap2(undo2, G[on]?.prototype, k, after, own7(G[on]?.prototype ?? {}, k)?.set ? "set" : "value");
+  const born = { apply(f, self, a) {
+    const r = Reflect.apply(f, self, a), d = here(self) && run2.names.get(r.localName);
+    if (d) wake(r, d);
+    return r;
+  } };
+  swap2(undo2, G.Document.prototype, "createElement", born);
+  swap2(undo2, G.Document.prototype, "createElementNS", born);
+  const copied = { apply(f, self, a) {
+    const r = Reflect.apply(f, self, a);
+    if (here(self) && self.nodeType !== 9 || self === doc) for (const el of [r, ...r.querySelectorAll?.("*") ?? []]) {
+      const d = run2.names.get(el.localName);
+      if (d) start(el, d);
+    }
+    return r;
+  } };
+  swap2(undo2, G.Node.prototype, "cloneNode", copied);
+  swap2(undo2, G.Document.prototype, "importNode", copied);
+  swap2(undo2, G.Element.prototype, "attachShadow", { apply(f, self, a) {
+    const r = Reflect.apply(f, self, a);
+    if (here(self)) shadows.push(r);
+    return r;
+  } });
+  for (const k of ["setAttribute", "removeAttribute", "toggleAttribute"]) swap2(undo2, G.Element.prototype, k, { apply(f, self, a) {
+    if (!made2.has(self) || !here(self)) return Reflect.apply(f, self, a);
+    const name = String(a[0]).toLowerCase(), was = self.getAttribute(name), r = Reflect.apply(f, self, a), now2 = self.getAttribute(name);
+    if (was !== null || now2 !== null) {
+      if (k === "setAttribute" || was !== now2) tell(self, "attributeChangedCallback", name, was, now2, null);
+    }
+    return r;
+  } });
 }
 
 // src/core.js
@@ -15349,6 +15960,10 @@ function extra(text, shown3) {
     return i2 < 0;
   });
 }
+var odd2 = (text, v) => {
+  const bare2 = (s) => plainSigns(String(s)).replace(/^\s*-(?=[\d.])/, "");
+  return extra(bare2(text), bare2(v));
+};
 function writeNumber(x, lit) {
   if (lit.json && !Number.isFinite(x)) return null;
   if (isBig(x)) {
@@ -15375,13 +15990,13 @@ var textFor = (text, lit) => lit.write ? lit.write(text) : lit.kind === "key" ? 
 function spread2(e, key, text, first, lits) {
   const all4 = together(key, text, first, lits);
   if (!all4) return null;
-  const made2 = [...all4].map(([id2, to]) => {
+  const made3 = [...all4].map(([id2, to]) => {
     const lit = lits[id2];
     return { lit, start: lit.start, end: lit.end, from: lit.value, to, before: lit.raw, text: typeof to === "number" ? writeNumber(to, lit) : textFor(to, lit) };
   });
-  if (made2.some((m) => m.text === null)) return null;
-  const own6 = made2.find((m) => m.lit === e.lit);
-  return { ...e, text: own6.text, to: e.kind === "text" ? own6.to : e.to, more: made2.filter((m) => m !== own6), name: { key, from: String(key.v), to: text } };
+  if (made3.some((m) => m.text === null)) return null;
+  const own8 = made3.find((m) => m.lit === e.lit);
+  return { ...e, text: own8.text, to: e.kind === "text" ? own8.to : e.to, more: made3.filter((m) => m !== own8), name: { key, from: String(key.v), to: text } };
 }
 function editFor(leaf, x, lits) {
   if (leaf.t === "lit") {
@@ -15439,14 +16054,14 @@ function plainly2(source2, opts, clock) {
     opts = { ...opts, build: void 0, page: () => page.html(whole2) };
     source2 = page.script(whole2);
   }
-  if (opts.own || opts.window && !opts.build && /\b(window|self|globalThis|defaultView)\s*\??\.\s*document\b/.test(source2)) try {
+  if (opts.own || opts.window && !opts.build && (/[.[]\s*['"`]?(document|(local|session)Storage)\b/.test(source2) || /\{[^{}]*\b(document|(local|session)Storage)\b[^{}]*\}\s*=/.test(source2))) try {
     source2 = ownTimers(source2, parse3(source2, { ecmaVersion: "latest", sourceType: "script", allowReturnOutsideFunction: true, allowHashBang: true }), opts.own ?? ["document"]);
   } catch {
   }
   const env = opts.plainGlobals ? opts.plainGlobals(void 0, whole2) : { ...opts.globals || {} };
   const logs = [];
   let seed = 49734321;
-  const start = opts.now ?? 17672256e5, now2 = () => start + Math.floor((clock ?? opts.time)?.now() ?? 0);
+  const start2 = opts.now ?? 17672256e5, now2 = () => start2 + Math.floor((clock ?? opts.time)?.now() ?? 0);
   const math = Object.create(Math, { random: { value: standFor(() => {
     seed = seed * 1664525 + 1013904223 >>> 0;
     return seed / 4294967296;
@@ -15460,23 +16075,36 @@ function plainly2(source2, opts, clock) {
   }, c[k]) : c[k] });
   const quiet = (f) => typeof f === "function" ? standFor(() => 0, f) : () => 0;
   const all4 = { console: con, Math: math, Date: D2, setTimeout: quiet(globalThis.setTimeout), setInterval: quiet(globalThis.setInterval), requestAnimationFrame: quiet(globalThis.requestAnimationFrame), ...env, ...opts.build?.env() };
-  if (clock) {
-    for (const k of Object.keys(clock)) if (typeof clock.G[k] !== "undefined" && (env[k] === void 0 || env[k] === clock.G[k]) && k !== "G") all4[k] = clock[k];
+  const linked = Object.values(all4).find((x) => x?.w && x.mods)?.w;
+  if (opts.window && env.document) {
+    const v = views(opts.window, env);
+    if (linked) Object.assign(linked, v);
+    else Object.assign(all4, v);
   }
+  if (clock) {
+    for (const k of NAMES) if (linked && clock[k]) linked[k] = clock[k];
+  }
+  if (clock) {
+    for (const k of NAMES) if (clock[k] && typeof clock.G[k] !== "undefined" && (env[k] === void 0 || env[k] === clock.G[k])) all4[k] = clock[k];
+  }
+  if (clock) clock.root = all4.__root;
   delete all4.__html;
   delete all4.__root;
   delete all4.__play;
-  let value2, error = null;
+  let value2, error = null, ends = () => {
+  };
   const G = opts.window, onload = G?.onload, held = G?.EventTarget && env.document?.querySelectorAll ? stage(G, env.document, source2, all4, opts.build ? null : opts.page?.() ?? "", opts.root) : null, given2 = held?.env ?? all4;
   if (held?.scope) {
     for (const k of COMMON) if (!(k in given2) && source2.includes(k) && k !== "undefined") given2[k] = globalThis[k];
   }
   if (G) G.onload = null;
-  const W = G || globalThis, own6 = ["setTimeout", "setInterval", "setImmediate", "requestAnimationFrame", "requestIdleCallback", ...clock ? ["clearTimeout", "clearInterval", "clearImmediate", "cancelAnimationFrame", "cancelIdleCallback"] : []].filter((k) => typeof W[k] === "function").map((k) => put(W, k, { writable: true, enumerable: true, value: (clock ? clock[k] : quiet(W[k])) ?? W[k] })), free = () => {
-    while (own6.length) own6.pop()();
+  const W = G || globalThis, own8 = ["setTimeout", "setInterval", "setImmediate", "requestAnimationFrame", "requestIdleCallback", ...clock ? ["clearTimeout", "clearInterval", "clearImmediate", "cancelAnimationFrame", "cancelIdleCallback"] : []].filter((k) => typeof W[k] === "function").map((k) => put(W, k, { writable: true, enumerable: true, value: (clock ? clock[k] : quiet(W[k])) ?? W[k] })), free = () => {
+    while (own8.length) own8.pop()();
   };
   try {
-    value2 = execute(source2, (held?.first ?? "") + (opts.build ? opts.build.plain(source2) : source2.replace(/^#!/, "//")), Object.keys(given2), Object.values(given2), null, held?.scope);
+    const code2 = opts.build ? opts.build.plain(source2) : source2.replace(/^#!/, "//");
+    ends = tags(G, env.document, code2);
+    value2 = execute(source2, (held?.first ?? "") + code2, Object.keys(given2), Object.values(given2), null, held?.scope);
     env.__play?.();
     if (held) held.start(G.onload);
     else if (typeof G?.onload === "function") G.onload({ type: "load" });
@@ -15484,10 +16112,16 @@ function plainly2(source2, opts, clock) {
     error = failure(e);
   } finally {
     free();
-    if (!clock) held?.leave();
+    if (!clock) {
+      held?.leave();
+      ends();
+    }
     if (G) G.onload = onload;
   }
-  return { leave: clock && held?.leave, value: show(value2), logs, error: error && String(error.message), html: env.__html?.(), page: () => env.__html?.() };
+  return { leave: clock && (() => {
+    held?.leave();
+    ends();
+  }), value: show(value2), logs, error: error && String(error.message), html: env.__html?.(), page: () => env.__html?.() };
 }
 var Program = class _Program {
   constructor(source2, opts, clock, most2) {
@@ -15502,7 +16136,9 @@ var Program = class _Program {
     this.ast = c.ast;
     opts.reset?.(source2);
     const env = { ...x ? x.globals(c.ast) : opts.globals, ...b?.env() };
+    if (clock && env.__root) clock.root = env.__root;
     const off2 = (x || opts.aside) && opts.window?.EventTarget && env.document?.querySelectorAll;
+    const unname = tags(opts.window, env.document ?? opts.window?.document, c.code);
     const r = createRuntime(c.lits, { aside: off2 ? desk(opts.window, env.document) : null, carries: x && ((n) => x.all ? n instanceof N : n instanceof N && !onlyLabels(n)), source: source2, home: c.home, sites: c.sites, name: c.name, temps: c.temps, clock, text: c.text, acts: c.acts, maxLoops: most2?.loops ?? opts.maxLoops, maxCalls: most2?.calls, now: opts.now, time: opts.time, window: opts.window, onLog: (k, a) => {
       if (r.phase.done) r.phase.late = true;
       this.logs.push(...a.map(show));
@@ -15517,9 +16153,10 @@ var Program = class _Program {
       lent = null;
       left2?.leave();
       r.dispose();
+      unname();
     };
     if (x) Object.assign(this, addLabels(r, { sites: c.sites, marks: c.marks, force: x.force }), { sites: c.sites, page: env.document });
-    r.page(env.document);
+    r.page(env.document, env);
     if (b?.page) r.printed(b.page.spots(env.__root ?? opts.root), c.spots.first);
     delete env.__root;
     const G = opts.window, onload = G?.onload, began = Date.now();
@@ -15530,8 +16167,8 @@ var Program = class _Program {
         lent = () => back.forEach((f) => f());
       }
       let v;
-      noted(G || globalThis, (own6) => {
-        left2 = own6;
+      noted(G || globalThis, (own8) => {
+        left2 = own8;
         v = execute(source2, c.code, Object.keys(env), Object.values(env), r.rt);
         r.start(G?.onload);
       });
@@ -15622,7 +16259,7 @@ var Program = class _Program {
     if (typeof n.v === "number") {
       const t = typeof value2 === "number" ? value2 : typedNumber(value2);
       if (typeof value2 === "string" && value2.trim() && Number(value2) === n.v) return { goals: [], list: [], out, reason: `\u201C${value2.trim()}\u201D is the same number as ${n.v}, so there is nothing to change.`, kind: "number" };
-      if (Number.isNaN(t) || typeof value2 !== "number" && (extra(value2, n.v) || !Number.isFinite(n.v) && /\d/.test(value2) && /[a-z]/i.test(value2))) return { goals: [], list: [], out, reason: unread(String(value2)), kind: "number" };
+      if (Number.isNaN(t) || typeof value2 !== "number" && (odd2(value2, n.v) || !Number.isFinite(n.v) && /\d/.test(value2) && /[a-z]/i.test(value2))) return { goals: [], list: [], out, reason: unread(String(value2)), kind: "number" };
       goals = dateGoals(n, t, clock) || [{ num: n, target: t, accept: (x) => x === t }, { num: n, target: t, accept: (x) => Math.abs(x - t) <= 1e-12 * Math.max(1, Math.abs(t)), loose: true }];
     } else if (isBig(n.v)) {
       const t = typedBig(value2);
@@ -15645,10 +16282,10 @@ var Program = class _Program {
     }
     if (found.counted) return { goals, out, list: [], reason: goals.every((g) => g.num && touched(n, String(value2)).some((p) => p === g.num || root2(p).num === g.num)) ? "This number comes from a counting loop. The only change Backwrite found for it is to where the loop starts, and that would change everything the loop does." : "The only change Backwrite found for this is to where a loop starts or stops, and that would change everything the loop does.", kind: "formula" };
     const real2 = found.list.filter((c) => !fakes(c, c.goal));
-    const start = !real2.length && found.list.find((c) => c.lit.nil && c.from === 0 && !empty2(n, c.leaf, true, kids));
-    if (start) {
-      const where = place(this.source, start.lit);
-      return { goals, out, list: [], where, reason: `This comes from an empty list, so there is nothing to change yet. The ${start.lit.raw} on ${onLine(where)} is only what \`reduce\` starts from, and changing it would throw off every later answer.`, kind: "formula" };
+    const start2 = !real2.length && found.list.find((c) => c.lit.nil && c.from === 0 && !empty2(n, c.leaf, true, kids));
+    if (start2) {
+      const where = place(this.source, start2.lit);
+      return { goals, out, list: [], where, reason: `This comes from an empty list, so there is nothing to change yet. The ${start2.lit.raw} on ${onLine(where)} is only what \`reduce\` starts from, and changing it would throw off every later answer.`, kind: "formula" };
     }
     if (found.list.length && !real2.length && unwritten(n) && !unwritten(n, false, true)) return { goals, out, list: [], reason: "This is worked out from the numbers that letters have, and no one letter in your code makes it say that.", kind: "none" };
     if (found.list.length && !real2.length && !found.list.some((c) => unwritten(c.goal || n))) return { goals, out, list: [], reason: "Backwrite found no single number that goes into this and makes it say that. All it found is the 0 that the adding begins from, and changing that would only fake the answer.", kind: "none" };
@@ -15720,13 +16357,13 @@ var Program = class _Program {
     if (changed.length < 4 || !c.lit.state && changed.length * 2 <= others) return 0;
     const site3 = this.outputs.get(key)?.site;
     if (c.lit.state && changed.length * 2 > others && [...this.outputs.values()].some((o) => o.site === site3 && show(o.value) === String(c.to))) return changed.length;
-    let odd2 = 0, left2 = 60;
+    let odd3 = 0, left2 = 60;
     for (const k of changed) {
       if (!left2--) break;
       const n = this.outputs.get(k)?.node;
-      if (!n || show(replay(n, c.leaf, c.to)) !== after.get(k)) odd2++;
+      if (!n || show(replay(n, c.leaf, c.to)) !== after.get(k)) odd3++;
     }
-    return odd2 && (c.lit.state || odd2 * 2 > Math.min(changed.length, 60)) ? changed.length : 0;
+    return odd3 && (c.lit.state || odd3 * 2 > Math.min(changed.length, 60)) ? changed.length : 0;
   }
   /** For pins.js, which looks for several numbers at once. */
   matches(out, value2, was) {
@@ -15743,7 +16380,7 @@ var Program = class _Program {
     if (!out) return false;
     const v = out.value;
     if (typeof v === "number") {
-      return v === (typeof value2 === "number" ? value2 : extra(value2, v) ? NaN : typedNumber(value2));
+      return v === (typeof value2 === "number" ? value2 : odd2(value2, v) ? NaN : typedNumber(value2));
     }
     if (isBig(v)) return v === typedBig(value2);
     if (v === String(value2)) return true;
@@ -15800,15 +16437,15 @@ var Program = class _Program {
     return attempt6(() => this.#whyMove(build, to, tol, lit));
   }
   #whyMove(build, to, tol, lit) {
-    const own6 = build(this);
-    if (own6?.d >= LOST) return { kind: "much", reason: MUCH };
+    const own8 = build(this);
+    if (own8?.d >= LOST) return { kind: "much", reason: MUCH };
     const p = this.#labelled(), n = p && build(p);
-    if (!(n instanceof N) || typeof n.v !== "number" || u(own6) !== n.v) return null;
+    if (!(n instanceof N) || typeof n.v !== "number" || u(own8) !== n.v) return null;
     const target = to(n.v), goal = { num: n, target, accept: (x) => Math.abs(x - target) <= tol }, { list: list2, lockedOut } = this.solve([goal], n);
     if (!list2.length && lockedOut) return lockedReason(this.source, lockedOut);
     const c = lit && list2.find((c2) => c2.lit.id === lit.id);
     if (c) return this.#flip(c, (q) => Math.abs(u(build(q)) - target) <= tol * 1.5);
-    const fake = list2.length > 0 && unwritten(own6) && list2.every((c2) => fakes(c2, own6));
+    const fake = list2.length > 0 && unwritten(own8) && list2.every((c2) => fakes(c2, own8));
     if (fake) {
       const because2 = why(this.source, n, void 0, { lits: this.lits, locked: this.opts.locked, dates: p.dates, goal, fake });
       return because2 && because2.kind !== "none" && because2.kind !== "unknown" ? because2 : { kind: "formula", reason: "This is worked out from a count or another value that is not written in your code, so there is no number here to drag." };
@@ -15917,7 +16554,7 @@ var Program = class _Program {
     let steps = LIMITS2.steps, base = null, last2 = this;
     const follow3 = async (source2, from2, until2, strict = true) => {
       if (last2 !== from2) last2.dispose();
-      const clock = new Clock(G);
+      const clock = new Clock(G, { root: this.opts.root });
       const p = signal.now = last2 = within(end, () => from2.rerun(source2, clock));
       p.after = p.error ? { errors: [], steps: 0, quiet: true } : await settle(clock, { steps, until: Math.min(until2, end), strict, signal });
       p.lateHtml = this.opts.html?.();
@@ -15926,14 +16563,15 @@ var Program = class _Program {
     };
     const check = async (p) => {
       if (this.opts.verify === false || this.opts.skipCheck?.(p.source)) return null;
-      const clock = new Clock(G);
+      const clock = new Clock(G, { heard: p.clock?.told, plain: true });
       let q;
       try {
-        const one2 = this.opts.build?.page?.script, own6 = this.opts.window && (!this.opts.build || one2) ? [...NAMES, ...spoken(this.opts.window.document)] : NAMES;
-        q = one2 ? plainRun(p.source, { ...this.opts, own: own6 }, clock) : plainRun(ownTimers(p.source, p.ast, own6), this.opts, clock);
+        const one2 = this.opts.build?.page?.script, own8 = this.opts.window && (!this.opts.build || one2) ? [...NAMES, ...spoken(this.opts.window.document)] : NAMES;
+        q = one2 ? plainRun(p.source, { ...this.opts, own: own8 }, clock) : plainRun(ownTimers(p.source, p.ast, own8), this.opts, clock);
         const logs = p.logs.length, first = p.mismatch(q);
         if (first || p.error) return first;
         const end2 = await settle(clock, { steps, until: Math.min(Date.now() + LIMITS2.one, end), strict: true, signal });
+        if (clock.told.astray) return "it watches other parts of the page";
         if (end2.errors.join("\n") !== p.after.errors.join("\n")) return end2.errors.length ? "the plain program failed later: " + end2.errors[0] : "only the traced program failed later: " + p.after.errors[0];
         if (end2.steps !== p.after.steps || end2.quiet !== p.after.quiet) return "it waits a different number of times";
         if (q.logs.length !== logs || q.logs.some((x, i2) => calm(p.source, x) !== calm(p.source, p.logs[i2]))) return "what it prints later differs";
@@ -16005,7 +16643,7 @@ var Program = class _Program {
   }
   async #labelLater(steps, signal, end = Infinity) {
     if (this.explained === null || this.explained?.after) return;
-    const clock = new Clock(this.opts.window || globalThis);
+    const clock = new Clock(this.opts.window || globalThis, { heard: this.clock?.told });
     this.explained = void 0;
     const p = within(end, () => this.#labelled(this.source, void 0, clock));
     try {
@@ -16022,8 +16660,8 @@ var Program = class _Program {
     if (same2(out.value, value2) || show(out.value) === String(value2)) return { ok: true, unchanged: true, source: this.source, program: this, choices: [], also: [], note: "" };
     const unknown = { kind: "unknown", reason: typeof out.value === "boolean" ? "This is a yes/no answer, so there is no single number to change." : "This did not come from a number or text in your code that Backwrite can find." };
     const { goals, list: list2, reason, kind, lockedOut, silly, where } = out.node ? this.options(target, value2) : { goals: [], list: [] }, mode = this.opts.choose;
-    const own6 = pick2 !== void 0 && this.offers?.source === this.source && this.offers.key === out.key && this.offers.value === String(value2) ? this.offers.list[pick2] : void 0;
-    if (!list2.length && !own6) {
+    const own8 = pick2 !== void 0 && this.offers?.source === this.source && this.offers.key === out.key && this.offers.value === String(value2) ? this.offers.list[pick2] : void 0;
+    if (!list2.length && !own8) {
       const ran2 = { n: 0 }, found2 = !lockedOut && !silly && mode === void 0 && !/^(date|number)$/.test(kind) && (yield* this.#guess(out, value2, goals, [], ran2));
       if (found2) return found2;
       const near3 = out.node && !lockedOut && !reason && !out.blind && (yield* this.#nearest(out, value2, ran2));
@@ -16036,8 +16674,8 @@ var Program = class _Program {
       if (reads2 !== void 0) back2 = yield { back: true };
       return { ...this.#no(no), ...choices.length && { choices }, program: back2 };
     }
-    if (!own6 && mode === "ask" && pick2 === void 0 && (list2.length > 1 || list2[0].works)) return { ok: false, ask: true, reason: list2.length > 1 ? "More than one change would work. Pick one." : list2[0].no.kind === "caption" || list2[0].lit.role === "loop" ? `${list2[0].no.reason} Pick it if that is what you mean.` : "Only a number inside a formula could do this. Pick it if that is what you mean.", choices: list2, source: this.source, program: this };
-    const goal = own6?.reads ?? value2, tries = own6 ? [own6] : pick2 !== void 0 ? [list2[pick2]].filter(Boolean) : typeof mode === "function" ? [mode(list2)].filter(Boolean) : list2.filter((c, i2) => !c.works && list2.findIndex((o) => o.start === c.start && o.text === c.text) === i2).slice(0, 8);
+    if (!own8 && mode === "ask" && pick2 === void 0 && (list2.length > 1 || list2[0].works)) return { ok: false, ask: true, reason: list2.length > 1 ? "More than one change would work. Pick one." : list2[0].no.kind === "caption" || list2[0].lit.role === "loop" ? `${list2[0].no.reason} Pick it if that is what you mean.` : "Only a number inside a formula could do this. Pick it if that is what you mean.", choices: list2, source: this.source, program: this };
+    const goal = own8?.reads ?? value2, tries = own8 ? [own8] : pick2 !== void 0 ? [list2[pick2]].filter(Boolean) : typeof mode === "function" ? [mode(list2)].filter(Boolean) : list2.filter((c, i2) => !c.works && list2.findIndex((o) => o.start === c.start && o.text === c.text) === i2).slice(0, 8);
     const only = pick2 !== void 0 || typeof mode === "function" ? [] : list2.filter((c) => c.works).slice(0, 3);
     tries.push(...only);
     const before2 = this.#snapshot(), tried = [], ran = { n: 0 };
@@ -16075,7 +16713,7 @@ var Program = class _Program {
           break;
         }
         const now2 = p.find(out.key);
-        if (own6?.reads !== void 0) {
+        if (own8?.reads !== void 0) {
           ok = !!now2 && show(now2.value) === goal;
           break;
         }
@@ -16111,7 +16749,7 @@ var Program = class _Program {
         because2 ||= no;
         continue;
       }
-      const wide2 = !own6 && pick2 === void 0 && typeof mode !== "function" && this.#method(c, out.key, before2, after);
+      const wide2 = !own8 && pick2 === void 0 && typeof mode !== "function" && this.#method(c, out.key, before2, after);
       if (wide2) {
         c.works = true;
         c.no = { kind: "formula", where: place(this.source, c.lit), sure: true, reason: `Changing ${nameLit(this.source, c.lit)} to ${c.text} would do that, but it is part of how the answers are worked out: ${wide2} of the ${before2.size - 1} other things shown would change with it.` };
@@ -16120,13 +16758,13 @@ var Program = class _Program {
         continue;
       }
       const { also, note: rest2 } = compare(before2, after, out.key, key), loses = also.some((a) => a.to === void 0), says2 = show(p.find(key).value);
-      const note2 = [own6 || typeof value2 !== "string" || typeof p.find(key).value !== "string" || says2 === value2 ? "" : `The program writes this as \u201C${says2.trim()}\u201D.`, rest2].filter(Boolean).join(" ");
+      const note2 = [own8 || typeof value2 !== "string" || typeof p.find(key).value !== "string" || says2 === value2 ? "" : `The program writes this as \u201C${says2.trim()}\u201D.`, rest2].filter(Boolean).join(" ");
       if (kept2 && loses) continue;
       const close2 = list2.filter((o) => o !== c && o.score !== void 0 && c.score !== void 0 && Math.abs(o.score - c.score) < 0.5).length > 0;
       const r = { ok: true, source: p.source, program: p, change: { id: c.lit.id, label: c.label, start: lit.start, end: lit.end, before: c.before, after: lit.raw, ...c.more?.length ? { more: c.more.map((e) => {
         const l = p.lits[e.lit.id];
         return { id: l.id, label: l.label, start: l.start, end: l.end, before: e.before, after: l.raw };
-      }) } : {} }, ...own6 ? { choices: [], chosen: -1, ...own6.reads !== void 0 && { reads: own6.reads } } : { choices: list2, chosen: list2.indexOf(c) }, close: close2, also, note: note2, key, moved: key !== out.key };
+      }) } : {} }, ...own8 ? { choices: [], chosen: -1, ...own8.reads !== void 0 && { reads: own8.reads } } : { choices: list2, chosen: list2.indexOf(c) }, close: close2, also, note: note2, key, moved: key !== out.key };
       if (!loses || this.took > 100 || !tries.slice(tries.indexOf(c) + 1).some((o) => near2(c)(o) && !only.includes(o))) return r;
       kept2 = { c, r, until: Math.min(until2, Date.now() + 500) };
     }
@@ -16158,7 +16796,7 @@ var Program = class _Program {
       const w = this.why(target, value2);
       because2 = w?.sure ? w : fails;
     }
-    const close = own6 || why2 ? [] : offers(out.value, value2, tried);
+    const close = own8 || why2 ? [] : offers(out.value, value2, tried);
     if (because2) return { ok: false, ...close.length && { choices: close }, ...because2, source: this.source, program: back };
     if (!why2 && slow) return { ok: false, kind: "slow", reason: SAYS.slow, source: this.source, program: back };
     return { ok: false, kind: why2 ? "unsafe" : "moved", reason: why2 || attempt6(() => whyNot(out.node, out.value, value2, tried, (l) => nameLit(this.source, l))) || "Changing the code to do that would also move something this output depends on, so it cannot reach that value.", ...close.length && { choices: close }, source: this.source, program: back };
@@ -16362,13 +17000,13 @@ var within4 = (a, b) => a.start >= b.start && a.end <= b.end;
 var plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 var listsOf = memo((p) => {
   const src = p.source, out = [];
-  const wide2 = ({ start, end }) => {
+  const wide2 = ({ start: start2, end }) => {
     for (; ; ) {
-      let a = start - 1, b = end;
+      let a = start2 - 1, b = end;
       while (/\s/.test(src[a])) a--;
       while (/\s/.test(src[b])) b++;
-      if (src[a] !== "(" || src[b] !== ")") return { start, end };
-      start = a;
+      if (src[a] !== "(" || src[b] !== ")") return { start: start2, end };
+      start2 = a;
       end = b + 1;
     }
   };
@@ -16536,7 +17174,7 @@ function look3(p, where) {
     const t = litAt.get(pos);
     return t && t.kind === "str" && !(parseFloat(t.value) === +t.value) && !x.text.has(pos);
   })));
-  const own6 = (l) => {
+  const own8 = (l) => {
     if (owners.has(l)) return owners.get(l);
     const peers = /* @__PURE__ */ new Map();
     for (const x of items) if (x.by.has(l)) {
@@ -16568,7 +17206,7 @@ function look3(p, where) {
     owners.set(l, r);
     return r;
   };
-  return { items, lists, own: own6, deco };
+  return { items, lists, own: own8, deco };
 }
 function levels(p, target) {
   if (target?.nodeType) {
@@ -16597,11 +17235,11 @@ function candidates(p, target) {
     const v = look3(p, where), i2 = v ? v.items.findIndex(is) : -1;
     if (i2 < 0) continue;
     for (const list2 of v.lists) {
-      const own6 = v.own(list2), k = own6[i2];
+      const own8 = v.own(list2), k = own8[i2];
       if (k === -2 && !out.length) why2 = `This depends on several rows${list2.name ? " of " + list2.name : ""}, so it is not clear which one you mean.`;
       if (k < 0 || list2.record || v.deco(list2)) continue;
       const apart2 = (l) => !within4(l, list2) && !within4(list2, l) && !v.deco(l);
-      let group2 = v.items.map((_, j) => j).filter((j) => own6[j] === k);
+      let group2 = v.items.map((_, j) => j).filter((j) => own8[j] === k);
       if (v.lists.some((l) => apart2(l) && new Set(group2.map((j) => v.own(l)[j]).filter((x) => x >= 0)).size > 1)) {
         if (!out.length) why2 = "This is made from two lists crossed with each other, so removing a row from either would change other items too.";
         continue;
@@ -16632,15 +17270,15 @@ function comma(src, i2, end) {
 }
 function place2(src, l, k) {
   const el = l.els[k], prev = l.els[k - 1], next2 = l.els[k + 1], close = l.end - 1;
-  const own6 = comma(src, el.end, next2 ? next2.start : close), line = src.lastIndexOf("\n", el.start - 1) + 1;
-  let nl = src.indexOf("\n", own6 < 0 ? el.end : own6 + 1);
+  const own8 = comma(src, el.end, next2 ? next2.start : close), line = src.lastIndexOf("\n", el.start - 1) + 1;
+  let nl = src.indexOf("\n", own8 < 0 ? el.end : own8 + 1);
   if (nl < 0) nl = src.length;
-  const alone = line > l.start && !src.slice(line, el.start).trim() && nl < close && /^\s*(\/\*((?!\*\/).)*\*\/\s*)*(\/\/.*)?$/.test(src.slice(own6 < 0 ? el.end : own6 + 1, nl));
-  return { el, prev, next: next2, own: own6, line, nl, alone, close };
+  const alone = line > l.start && !src.slice(line, el.start).trim() && nl < close && /^\s*(\/\*((?!\*\/).)*\*\/\s*)*(\/\/.*)?$/.test(src.slice(own8 < 0 ? el.end : own8 + 1, nl));
+  return { el, prev, next: next2, own: own8, line, nl, alone, close };
 }
 function cuts2(src, l, k) {
   if (l.kind === "lines") return k + 1 < l.els.length ? [[l.els[k].start, l.els[k + 1].start]] : [[l.els[k - 1].end, l.els[k].end]];
-  const { el, prev, next: next2, own: own6, line, nl, alone, close } = place2(src, l, k), stop = own6 < 0 ? el.end : own6 + 1;
+  const { el, prev, next: next2, own: own8, line, nl, alone, close } = place2(src, l, k), stop = own8 < 0 ? el.end : own8 + 1;
   if (!prev && !next2 && !(src.slice(l.start + 1, el.start) + src.slice(alone ? nl : stop, close)).trim()) return [[l.start + 1, close]];
   if (alone) {
     const above = (at3) => {
@@ -16653,7 +17291,7 @@ function cuts2(src, l, k) {
       const n = src.lastIndexOf("\n", next2.start - 1) + 1;
       if (n <= nl || above(n) === n) s = line;
     }
-    const c = !next2 && own6 < 0 && prev ? comma(src, prev.end, el.start) : -1;
+    const c = !next2 && own8 < 0 && prev ? comma(src, prev.end, el.start) : -1;
     return [...c < 0 ? [] : [[c, c + 1]], [s, nl + 1]];
   }
   if (!next2 && prev) {
@@ -16672,10 +17310,10 @@ function inserts(src, l, k) {
     const sep2 = k + 1 < l.els.length ? src.slice(el.end, l.els[k + 1].start) : src.slice(l.els[k - 1].end, el.start);
     return { put: [[el.end, sep2 + copy3]], skip: sep2.length };
   }
-  const { own: own6, line, nl, alone } = place2(src, l, k);
+  const { own: own8, line, nl, alone } = place2(src, l, k);
   if (alone) {
     const crlf = src[nl - 1] === "\r", lead = (crlf ? "\r\n" : "\n") + src.slice(line, el.start), at3 = crlf ? nl - 1 : nl;
-    return { put: own6 < 0 ? [[el.end, ","], [at3, lead + copy3]] : [[at3, lead + copy3 + ","]], skip: lead.length };
+    return { put: own8 < 0 ? [[el.end, ","], [at3, lead + copy3]] : [[at3, lead + copy3 + ","]], skip: lead.length };
   }
   const gaps = l.els.slice(1).map((e, i2) => src.slice(l.els[i2].end, e.start)).filter((g) => /^,\s*$/.test(g));
   const sep = gaps.length && (gaps.every((g) => g.includes("\n")) || !gaps[0].includes("\n")) ? gaps[0] : ", ";
@@ -16799,22 +17437,22 @@ function attempt7(p, c, act) {
   return why2 ? { why: why2 } : { w };
 }
 function around4(p, c) {
-  const row = c.list.els[c.k], here = look3(p, c.where), own6 = here.own(c.list), uses3 = (x) => [...x.keys()].some((pos) => pos >= row.start && pos < row.end);
+  const row = c.list.els[c.k], here = look3(p, c.where), own8 = here.own(c.list), uses3 = (x) => [...x.keys()].some((pos) => pos >= row.start && pos < row.end);
   const spots2 = new Set(outside(p, c.where).filter((o) => uses3(trail2(p, o.node))).map((o) => o.el || o.key));
-  const totals = here.items.filter((x, j) => !c.group.includes(j) && own6[j] === -2 && uses3(x.uses));
+  const totals = here.items.filter((x, j) => !c.group.includes(j) && own8[j] === -2 && uses3(x.uses));
   return spots2.size + totals.length;
 }
 function outside(p, where) {
   const box = where.kind === "page" && follow2(where.path, rootOf(p));
   return [...p.outputs.values()].filter((o) => o.node && (o.el ? o.el.isConnected && !(box && box !== o.el && box.contains(o.el)) : where.kind !== o.kind));
 }
-function shown2(p, where, start, gone, map = (x) => x) {
+function shown2(p, where, start2, gone, map = (x) => x) {
   return outside(p, where).filter((o) => o.kind === "text" || o.kind === "log").map((o) => {
-    const s = new Set([...trail2(p, o.node).keys()].flatMap((pos) => homes3(p)(pos).filter(([l]) => map(l.start) === start).map(([l, k]) => map(l.els[k].start))));
+    const s = new Set([...trail2(p, o.node).keys()].flatMap((pos) => homes3(p)(pos).filter(([l]) => map(l.start) === start2).map(([l, k]) => map(l.els[k].start))));
     return s.size === 1 ? [...s][0] : null;
   }).filter((x) => x !== null && !gone.has(x)).sort((a, b) => a - b).join();
 }
-var tell = (p, c) => {
+var tell2 = (p, c) => {
   const e = c.list.els[c.k], text = p.source.slice(e.start, e.end);
   return { label: c.list.kind === "lines" ? "line " + (c.k + 1) + (c.list.name ? " of " + c.list.name : "") : `${c.list.name || "list"}[${c.k}]`, start: e.start, end: e.end, text, line: p.source.slice(0, e.start).split("\n").length };
 };
@@ -16824,7 +17462,7 @@ Program.prototype.item = function(target, act) {
   let reason = null;
   for (const a of act ? [act] : ["remove", "duplicate"]) for (const c of out.slice(0, 12)) {
     const r = attempt7(this, c, a);
-    if (r.w) return { ok: true, program: this, target, row: c, ...tell(this, c), els: c.group.map((j) => look3(this, c.where).items[j].el).filter(Boolean) };
+    if (r.w) return { ok: true, program: this, target, row: c, ...tell2(this, c), els: c.group.map((j) => look3(this, c.where).items[j].el).filter(Boolean) };
     if (!reason || /other items/.test(r.why) && !/other items/.test(reason)) reason = r.why;
   }
   return refuse(this, reason || why2);
@@ -16837,17 +17475,17 @@ function change(p, target, act) {
   }
   const c = it.row, r = attempt7(p, c, act);
   if (r.why) return refuse(p, r.why);
-  const { w } = r, info = [c.list, ...c.with].map((list2) => tell(p, { ...c, list: list2 }));
-  const was = snap2(p, c), long = act === "remove" ? (x) => x : w.toLong, start = long(c.list.start), also = around4(p, c), had = shown2(p, c.where, start, w.gone, long);
+  const { w } = r, info = [c.list, ...c.with].map((list2) => tell2(p, { ...c, list: list2 }));
+  const was = snap2(p, c), long = act === "remove" ? (x) => x : w.toLong, start2 = long(c.list.start), also = around4(p, c), had = shown2(p, c.where, start2, w.gone, long);
   const q = p.rerun(w.source), bad = judge(was, q, c, act, w) || ((m) => m && `Refused: tracing this program changes how it behaves (${m}).`)(q.mismatch());
   if (bad) {
     q.dispose();
     return refuse(p, bad, p.rerun(p.source));
   }
-  const moved = had !== shown2(q, c.where, start, w.gone, act === "remove" ? w.toLong : (x) => x);
+  const moved = had !== shown2(q, c.where, start2, w.gone, act === "remove" ? w.toLong : (x) => x);
   const note2 = [also && act === "remove" ? `It was also used in ${plural(also, "other place")}, which changed or went too.` : "", moved ? "Something else in the output now shows a different row." : ""].filter(Boolean).join(" ");
   const at3 = new Map(q.lits.map((l) => [act === "remove" ? w.toLong(l.start) : l.start, l.id])), ids = p.lits.map((l) => at3.get(act === "remove" ? l.start : w.toLong(l.start)) ?? -1);
-  const rows = act === "remove" ? info : listsOf(q).flatMap((l) => l.els.flatMap((e, k) => w.gone.has(e.start) ? [tell(q, { list: l, k })] : []));
+  const rows = act === "remove" ? info : listsOf(q).flatMap((l) => l.els.flatMap((e, k) => w.gone.has(e.start) ? [tell2(q, { list: l, k })] : []));
   return { ok: true, source: q.source, program: q, structure: { act, rows, note: note2, ids }, also, at: act === "duplicate" && c.made?.el ? pathOf(c.made.el, rootOf(q)) : void 0 };
 }
 Program.prototype.remove = function(target) {
@@ -16890,7 +17528,7 @@ function selection({ win, doc, root: root3, opts, finish, typing, busy = () => f
       b.style.cssText = `position:fixed;pointer-events:none;z-index:2147483645;box-sizing:border-box;border-radius:6px;border:2.5px ${now2.item ? "solid" : "dashed"} ${color};background:color-mix(in srgb, ${color} 9%, transparent);opacity:${now2.quiet ? 0.45 : 1};left:${r.left - m}px;top:${r.top - m}px;width:${r.right - r.left + 2 * m}px;height:${r.bottom - r.top + 2 * m}px`;
     });
   }
-  function tell2() {
+  function tell3() {
     const i2 = now2?.item;
     opts.onSelect?.(now2 && { ok: !!i2, typing: !!now2.quiet, label: i2?.label, line: i2?.line, start: i2?.start, end: i2?.end, text: i2?.text, reason: now2.reason });
   }
@@ -16898,7 +17536,7 @@ function selection({ win, doc, root: root3, opts, finish, typing, busy = () => f
     if (!next3 && !now2) return;
     now2 = next3;
     draw();
-    tell2();
+    tell3();
   }
   const clear2 = () => set2(null);
   function select(el, quiet) {
@@ -16919,7 +17557,7 @@ function selection({ win, doc, root: root3, opts, finish, typing, busy = () => f
     if (el) select(el, q);
     if (!now2) {
       draw();
-      tell2();
+      tell3();
     }
   }
   function act(kind) {
@@ -16994,7 +17632,6 @@ function selection({ win, doc, root: root3, opts, finish, typing, busy = () => f
 
 // src/saved.js
 var NAMES3 = ["localStorage", "sessionStorage"];
-var REACHED = /\.\s*(local|session)Storage\b|\[\s*['"`](local|session)Storage/;
 function storage(entries = []) {
   const m = new Map(entries), text = (x) => String(u(x));
   const api = { getItem: (k) => m.get(text(k)) ?? null, setItem: (k, v) => {
@@ -17002,14 +17639,14 @@ function storage(entries = []) {
   }, removeItem: (k) => {
     m.delete(text(k));
   }, clear: () => m.clear(), key: (i2) => [...m.keys()][u(i2)] ?? null };
-  const own6 = (k) => typeof k === "string" && !(k in api) && k !== "length";
+  const own8 = (k) => typeof k === "string" && !(k in api) && k !== "length";
   return new Proxy(Object.create({}, Object.fromEntries(Object.entries(api).map(([k, value2]) => [k, { value: value2, writable: true, configurable: true }]))), {
-    get: (t, k) => k === "length" ? m.size : own6(k) && m.has(k) ? m.get(k) : Reflect.get(t, k),
-    set: (t, k, v) => own6(k) ? (m.set(k, text(v)), true) : Reflect.set(t, k, v),
-    has: (t, k) => own6(k) && m.has(k) || k === "length" || Reflect.has(t, k),
-    deleteProperty: (t, k) => own6(k) ? (m.delete(k), true) : Reflect.deleteProperty(t, k),
+    get: (t, k) => k === "length" ? m.size : own8(k) && m.has(k) ? m.get(k) : Reflect.get(t, k),
+    set: (t, k, v) => own8(k) ? (m.set(k, text(v)), true) : Reflect.set(t, k, v),
+    has: (t, k) => own8(k) && m.has(k) || k === "length" || Reflect.has(t, k),
+    deleteProperty: (t, k) => own8(k) ? (m.delete(k), true) : Reflect.deleteProperty(t, k),
     ownKeys: () => [...m.keys()],
-    getOwnPropertyDescriptor: (t, k) => own6(k) && m.has(k) ? { value: m.get(k), writable: true, enumerable: true, configurable: true } : void 0
+    getOwnPropertyDescriptor: (t, k) => own8(k) && m.has(k) ? { value: m.get(k), writable: true, enumerable: true, configurable: true } : void 0
   });
 }
 var read2 = (s) => {
@@ -17285,11 +17922,11 @@ function parsed(html, from2, to, win, files) {
       const parts = place3(n.data, m.data, up);
       if (parts) spots2.push({ i: i2, kind: "text", parts });
     } else if (n.nodeType === 1 && m.hasAttribute(nonce)) {
-      const k = +m.getAttribute(nonce), t = toks[k], own6 = toks[k + 1], label2 = `<${n.localName}>`;
+      const k = +m.getAttribute(nonce), t = toks[k], own8 = toks[k + 1], label2 = `<${n.localName}>`;
       if (t?.tag !== n.localName.toLowerCase()) continue;
       if (n.localName === "script" && !told2.has(k)) {
         told2.add(k);
-        script(n, t, own6);
+        script(n, t, own8);
       }
       for (const a of t.attrs) {
         if (BUILT.test(a.name) && !(a.name === "onload" && n === doc.body)) continue;
@@ -17302,12 +17939,12 @@ function parsed(html, from2, to, win, files) {
         const hidden2 = !SHOWN.test(a.name) && !SHAPE.test(a.name) || a.name === "value" && !(/^(input|button)$/.test(n.localName) && !/^(hidden|checkbox|radio|file|image)$/i.test(n.getAttribute("type"))) || a.name === "title" && n.localName === "link";
         spots2.push({ i: i2, kind: "attr", name: was, hidden: hidden2, parts: [add(a.s, a.e, value2, `<${n.localName} ${was}>`, { q: a.q })] });
       }
-      if (/^(script|style|title|textarea)$/.test(n.localName) && n.namespaceURI.endsWith("xhtml") && own6?.text && n.childNodes.length === 1) {
-        const rc = own6.text === "words";
-        let s = own6.s;
+      if (/^(script|style|title|textarea)$/.test(n.localName) && n.namespaceURI.endsWith("xhtml") && own8?.text && n.childNodes.length === 1) {
+        const rc = own8.text === "words";
+        let s = own8.s;
         if (n.localName === "textarea" && /[\r\n]/.test(html[s])) s += html.startsWith("\r\n", s) ? 2 : 1;
-        const r = read3(html.slice(s, own6.e), decode2, false), value2 = rc ? r.value : html.slice(s, own6.e);
-        if (value2 === n.firstChild.data && value2.trim()) spots2.push({ i: i2 + 1, kind: "text", hidden: n.localName !== "textarea", parts: [add(s, own6.e, value2, label2, rc ? {} : { whole: n.localName })] });
+        const r = read3(html.slice(s, own8.e), decode2, false), value2 = rc ? r.value : html.slice(s, own8.e);
+        if (value2 === n.firstChild.data && value2.trim()) spots2.push({ i: i2 + 1, kind: "text", hidden: n.localName !== "textarea", parts: [add(s, own8.e, value2, label2, rc ? {} : { whole: n.localName })] });
       }
     }
   }
@@ -17356,11 +17993,11 @@ function parsed(html, from2, to, win, files) {
     }
     return at4 === data2.length && close() ? parts : null;
   }
-  function script(n, t, own6) {
+  function script(n, t, own8) {
     const src = n.getAttribute("src");
     if (!JS.test(n.getAttribute("type") ?? "") || n.namespaceURI.endsWith("svg")) return;
     if (src === null) {
-      if (own6?.text) scripts.push({ s: own6.s, e: own6.e });
+      if (own8?.text) scripts.push({ s: own8.s, e: own8.e });
       return;
     }
     const f = files(src);
@@ -17408,8 +18045,8 @@ function pageBuild(win, { file, inside: inside5, more: more2 } = {}) {
     return out.join("/");
   };
   const find2 = (text) => {
-    const all4 = file === void 0 ? [] : split2(text), own6 = all4.find((f) => f.name === file);
-    return { own: own6 ?? { start: 0, end: text.length }, all: all4 };
+    const all4 = file === void 0 ? [] : split2(text), own8 = all4.find((f) => f.name === file);
+    return { own: own8 ?? { start: 0, end: text.length }, all: all4 };
   };
   function get(text) {
     let r = kept2.get(text);
@@ -17418,8 +18055,8 @@ function pageBuild(win, { file, inside: inside5, more: more2 } = {}) {
       kept2.set(text, r);
       return r;
     }
-    const { own: own6, all: all4 } = find2(text), dir2 = file?.includes("/") ? file.slice(0, file.lastIndexOf("/") + 1) : "", named2 = (p) => !p ? void 0 : /^(\w+:|\/\/)/.test(p) ? all4.find((f) => f.name === p) : all4.find((f) => f.name === near2(p, dir2));
-    r = parsed(text, own6.start, own6.end, win, named2);
+    const { own: own8, all: all4 } = find2(text), dir2 = file?.includes("/") ? file.slice(0, file.lastIndexOf("/") + 1) : "", named2 = (p) => !p ? void 0 : /^(\w+:|\/\/)/.test(p) ? all4.find((f) => f.name === p) : all4.find((f) => f.name === near2(p, dir2));
+    r = parsed(text, own8.start, own8.end, win, named2);
     const plus = more2?.js && all4.find((f) => f.name === more2.js), look4 = more2?.css && all4.find((f) => f.name === more2.css);
     if (plus && !r.scripts.some((x) => x.s === plus.start)) r.scripts.splice(r.scripts.findLastIndex((x) => !x.pre) + 1, 0, { s: plus.start, e: plus.end });
     if (look4 && ![...r.doc.querySelectorAll("link")].some((l) => named2(l.getAttribute("href")) === look4)) {
@@ -17466,9 +18103,9 @@ function pageBuild(win, { file, inside: inside5, more: more2 } = {}) {
       if (!still || list2.some((n) => n.parentNode !== doc.head)) doc.head.append(...list2);
       if (doc === win.document) head = { doc, inHead, list: list2, was: list2.map((n) => n.outerHTML) };
       pair(heads.childNodes, list2);
-      const own6 = copies2(doc, body.childNodes, p.sheet);
-      root3.replaceChildren(...own6);
-      pair(body.childNodes, own6);
+      const own8 = copies2(doc, body.childNodes, p.sheet);
+      root3.replaceChildren(...own8);
+      pair(body.childNodes, own8);
       note2(root3, p, pairs);
     },
     /** Is this one of the parts that `put` keeps in the head? */
@@ -17510,7 +18147,7 @@ function pageBuild(win, { file, inside: inside5, more: more2 } = {}) {
 var SVG = "http://www.w3.org/2000/svg";
 var MEASURES = /getBoundingClientRect|getComputedStyle|(client|offset|scroll)(Width|Height|Left|Top)|innerWidth|innerHeight|getBBox|measureText/;
 var GEOMETRY = /^([xy][12]?|c[xy]|r[xy]?|width|height|left|top|right|bottom|transform)$/;
-var OUTSIDE = /indexedDB|\.cookie|\b(window|self|globalThis|parent|top|frames|defaultView)\s*(\?\.|\.|\[)\s*['"`]?document/;
+var OUTSIDE = /indexedDB|\.cookie|\b(parent|top|frames)\s*(\?\.|\.|\[)\s*['"`]?document|\{[^{}]*\b(document|(local|session)Storage)\b[^{}]*\}\s*=(?!=)/;
 function numberIn(n) {
   if (!(n instanceof N)) return null;
   if (typeof n.v === "number") return { num: n, unit: "" };
@@ -17558,8 +18195,8 @@ function live2(source2, opts = {}) {
     ran: saved.note,
     held: () => saved.held,
     html: () => root3.innerHTML,
-    skipCheck: (s) => MEASURES.test(s = code2(s)) || REACHED.test(s),
-    noExplain: (s) => OUTSIDE.test(s = code2(s)) || REACHED.test(s),
+    skipCheck: (s) => MEASURES.test(code2(s)),
+    noExplain: (s) => OUTSIDE.test(code2(s)),
     plainGlobals(empty3, source3) {
       const d = beside(win);
       let r = d.body;
@@ -17581,7 +18218,7 @@ function live2(source2, opts = {}) {
       busy = null;
     }
   };
-  const start = (src) => {
+  const start2 = (src) => {
     giveUp();
     program?.dispose();
     program = (opts.run || run)(src, runOpts);
@@ -17804,9 +18441,9 @@ function live2(source2, opts = {}) {
       return mine.done.then(() => mine.stopped ? null : edit(key, value2, o));
     }
     if (key?.nodeType) {
-      const own6 = here(key, o?.attr);
-      if (!own6) return finish({ ok: false, kind: "unknown", reason: page ? "Backwrite could not find the exact place of this in the HTML or the code." : "This was not made by the code.", source: program.source, program }, { value: value2, from: program.source });
-      key = own6.key;
+      const own8 = here(key, o?.attr);
+      if (!own8) return finish({ ok: false, kind: "unknown", reason: page ? "Backwrite could not find the exact place of this in the HTML or the code." : "This was not made by the code.", source: program.source, program }, { value: value2, from: program.source });
+      key = own8.key;
     }
     hide();
     offer = refused = null;
@@ -18000,7 +18637,7 @@ function live2(source2, opts = {}) {
       });
       return pull(dx, dy, tries + 1);
     }
-    report(false);
+    report2(false);
   }
   function aim(base, goals) {
     let edits = [];
@@ -18052,10 +18689,10 @@ function live2(source2, opts = {}) {
     for (const [s, e, m] of [p, q]) t = t.slice(0, s) + m + t.slice(e);
     return [{ ...a, text: t }];
   }
-  function report(commit, extra2) {
-    tell2(drag.on.map((h) => h.lit), { commit, from: drag.from, stuck: !!drag.stuck, ...extra2 });
+  function report2(commit, extra2) {
+    tell3(drag.on.map((h) => h.lit), { commit, from: drag.from, stuck: !!drag.stuck, ...extra2 });
   }
-  function tell2(lits, info) {
+  function tell3(lits, info) {
     const changes2 = [...new Map(lits.map((l) => [l.id, l])).values()].map((l) => {
       const now2 = program.lits[l.id];
       return { id: l.id, label: l.label, start: now2.start, end: now2.end, before: l.raw, after: now2.raw };
@@ -18078,7 +18715,7 @@ function live2(source2, opts = {}) {
     offer.shown = open2.flatMap((side) => side.list.filter((c) => asking || c !== side.c).map((c) => ({ side, c })));
     const choices = offer.shown.map(({ side, c }) => ({ ...brief(c, offer.base.source), ...two2 && { axis: side.h.axis } }));
     if (asking) opts.onEdit?.({ ok: false, ask: true, reason: "More than one change would work. Pick one.", source: program.source, changes: [], choices, also: 0, commit: false, drag: true, from: offer.base.source });
-    else tell2(offer.sides.map((s) => (s.c || s.h).lit), { commit: true, from: offer.base.source, choices, chosen: -1, stuck: offer.stuck, ...offer.stuck && offer.why });
+    else tell3(offer.sides.map((s) => (s.c || s.h).lit), { commit: true, from: offer.base.source, choices, chosen: -1, stuck: offer.stuck, ...offer.stuck && offer.why });
   }
   function dropped(why2) {
     refused = null;
@@ -18149,7 +18786,7 @@ function live2(source2, opts = {}) {
       if (bad) {
         program = program.rerun(drag.from);
         opts.onEdit?.({ ok: false, reason: "Refused: tracing this program changes how it behaves (" + bad + ").", source: program.source, changes: [], choices: [], also: 0, commit: true });
-      } else if (program.source === drag.from) report(false);
+      } else if (program.source === drag.from) report2(false);
       else dropped(why2);
     } else if (drag.on && drag.stuck) explain(stuckWhy(drag) || { kind: "none", reason: "That number alone cannot move it there." });
     else if (drag.on && e.type === "pointerup") {
@@ -18199,7 +18836,7 @@ function live2(source2, opts = {}) {
     }
   };
   const on = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["click", cancelClick]];
-  start(source2);
+  start2(source2);
   for (const [k, f] of on) doc.addEventListener(k, f, { passive: false, capture: true });
   doc.documentElement.addEventListener("pointerleave", leave);
   const picker2 = selection({ win, doc, root: root3, opts, finish, typing: () => input, busy: () => !!busy, program: () => program });
@@ -18216,7 +18853,7 @@ function live2(source2, opts = {}) {
     },
     set(src) {
       picker2.clear();
-      start(src);
+      start2(src);
       return program;
     },
     edit,
@@ -18291,14 +18928,14 @@ var vars = (n) => (n.type === "VariableDeclaration" && n.kind === "var" ? n.decl
 function uses2(root3, found) {
   let evals = false;
   const scopes = [];
-  const own6 = (name) => scopes.some((s) => s.has(name));
+  const own8 = (name) => scopes.some((s) => s.has(name));
   const within5 = (list2, go) => {
     scopes.push(new Set(list2));
     go();
     scopes.pop();
   };
   const use = (n, parent, deep2, write) => {
-    if (!own6(n.name)) found(n, { parent, write: !!write, deep: deep2 });
+    if (!own8(n.name)) found(n, { parent, write: !!write, deep: deep2 });
   };
   function target(n, deep2, makes) {
     if (!n) return;
@@ -18412,7 +19049,7 @@ function uses2(root3, found) {
       case "MetaProperty":
         return;
       case "CallExpression":
-        if (n.callee.type === "Identifier" && n.callee.name === "eval" && !own6("eval")) evals = true;
+        if (n.callee.type === "Identifier" && n.callee.name === "eval" && !own8("eval")) evals = true;
         break;
       case "ExportNamedDeclaration":
       case "ExportAllDeclaration":
@@ -18585,16 +19222,16 @@ var DestructuringErrors3 = class {
     this.shorthandAssign = this.trailingComma = this.parenthesizedAssign = this.parenthesizedBind = this.doubleProto = -1;
   }
 };
-function resolvePrivateNameConflict(current2, element) {
+function resolvePrivateNameConflict(current3, element) {
   let next2 = "true";
   if (element.type === "MethodDefinition" && (element.kind === "get" || element.kind === "set")) {
     next2 = (element.static ? "s" : "i") + element.kind;
   }
-  if (current2 === "iget" && next2 === "iset" || current2 === "iset" && next2 === "iget" || current2 === "sget" && next2 === "sset" || current2 === "sset" && next2 === "sget") {
+  if (current3 === "iget" && next2 === "iset" || current3 === "iset" && next2 === "iget" || current3 === "sget" && next2 === "sset" || current3 === "sset" && next2 === "sget") {
     return [false, "true"];
   }
-  if (!current2) return [false, next2];
-  return [true, current2];
+  if (!current3) return [false, next2];
+  return [true, current3];
 }
 function checkKeyName2(node, name) {
   const { computed, key } = node;
@@ -19141,11 +19778,11 @@ function generateJsxParser(acorn, acornTypeScript, Parser3, jsxOptions) {
     // Also assumes that first character was already checked
     // by isIdentifierStart in readToken.
     jsx_readWord() {
-      let ch, start = this.pos;
+      let ch, start2 = this.pos;
       do {
         ch = this.input.charCodeAt(++this.pos);
       } while (isIdentifierChar2(ch) || ch === 45);
-      return this.finishToken(tok.jsxName, this.input.slice(start, this.pos));
+      return this.finishToken(tok.jsxName, this.input.slice(start2, this.pos));
     }
     // Parse next token as JSX identifier
     jsx_parseIdentifier() {
@@ -19480,12 +20117,12 @@ var ParseEffects = class {
   }
   willMutateTail(target, count2) {
     if (!this.active) return;
-    const start = Math.max(0, target.length - count2);
+    const start2 = Math.max(0, target.length - count2);
     this.undoLog.push({
       _tag: "ArrayTail",
       target,
-      start,
-      values: target.slice(start)
+      start: start2,
+      values: target.slice(start2)
     });
   }
   willSet(target, key) {
@@ -20346,11 +20983,11 @@ function tsPlugin(options) {
       skipBlockComment() {
         let startLoc;
         if (!this.isLookahead) startLoc = this.options.onComment && this.curPosition();
-        let start = this.pos, end = this.input.indexOf("*/", this.pos += 2);
+        let start2 = this.pos, end = this.input.indexOf("*/", this.pos += 2);
         if (end === -1) this.raise(this.pos - 2, "Unterminated comment");
         this.pos = end + 2;
         if (this.options.locations) {
-          for (let nextBreak, pos = start; (nextBreak = nextLineBreak2(this.input, pos, this.pos)) > -1; ) {
+          for (let nextBreak, pos = start2; (nextBreak = nextLineBreak2(this.input, pos, this.pos)) > -1; ) {
             ++this.curLine;
             pos = this.lineStart = nextBreak;
           }
@@ -20359,8 +20996,8 @@ function tsPlugin(options) {
         if (this.options.onComment) {
           this.options.onComment(
             true,
-            this.input.slice(start + 2, end),
-            start,
+            this.input.slice(start2 + 2, end),
+            start2,
             this.pos,
             startLoc,
             this.curPosition()
@@ -20368,7 +21005,7 @@ function tsPlugin(options) {
         }
       }
       skipLineComment(startSkip) {
-        let start = this.pos;
+        let start2 = this.pos;
         let startLoc;
         if (!this.isLookahead) startLoc = this.options.onComment && this.curPosition();
         let ch = this.input.charCodeAt(this.pos += startSkip);
@@ -20379,8 +21016,8 @@ function tsPlugin(options) {
         if (this.options.onComment) {
           this.options.onComment(
             false,
-            this.input.slice(start + startSkip, this.pos),
-            start,
+            this.input.slice(start2 + startSkip, this.pos),
+            start2,
             this.pos,
             startLoc,
             this.curPosition()
@@ -20399,10 +21036,10 @@ function tsPlugin(options) {
           this.updateContext(prevType);
         }
       }
-      resetStartLocation(node, start, startLoc) {
-        node.start = start;
+      resetStartLocation(node, start2, startLoc) {
+        node.start = start2;
         node.loc.start = startLoc;
-        if (this.options.ranges) node.range[0] = start;
+        if (this.options.ranges) node.range[0] = start2;
       }
       isLineTerminator() {
         return this.eat(tt.semi) || super.canInsertSemicolon();
@@ -23602,9 +24239,9 @@ function tsPlugin(options) {
         const hasContextParam = firstParam && this.isThisParam(firstParam);
         paramCount = hasContextParam ? paramCount + 1 : paramCount;
         if (prop.value.params.length !== paramCount) {
-          let start = prop.value.start;
-          if (prop.kind === "get") this.raiseRecoverable(start, "getter should have no params");
-          else this.raiseRecoverable(start, "setter should have exactly one param");
+          let start2 = prop.value.start;
+          if (prop.kind === "get") this.raiseRecoverable(start2, "getter should have no params");
+          else this.raiseRecoverable(start2, "setter should have exactly one param");
         } else {
           if (prop.kind === "set" && prop.value.params[0].type === "RestElement")
             this.raiseRecoverable(prop.value.params[0].start, "Setter cannot use rest params");
@@ -23710,7 +24347,7 @@ function tsPlugin(options) {
                 const conflicted = this.parseEffects.modify(
                   privateNameMap,
                   privateName,
-                  (current2) => resolvePrivateNameConflict(current2, element)
+                  (current3) => resolvePrivateNameConflict(current3, element)
                 );
                 if (conflicted) {
                   this.raiseRecoverable(
@@ -24362,8 +24999,8 @@ var KIND = (path) => {
   const p = path.replace(/[?#].*$/, ""), q = path.slice(p.length);
   return /[?&](raw|inline)\b/.test(q) ? "text" : /[?&]url\b/.test(q) ? "asset" : /\.json$/.test(p) ? "json" : /\.(css|scss|sass|less)$/.test(p) ? "css" : /\.(svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|mp3|mp4|wasm)$/.test(p) ? "asset" : /\.([cm]?[jt]sx?)$/.test(p) || /^\w+:\/\//.test(p) || !/\.\w+$/.test(p.split("/").pop()) ? "code" : "text";
 };
-function read4(path, source2, { hint, how, own: own6, mode }) {
-  const kind = KIND(path), out = { path, kind, source: source2, own: own6, text: source2, body: [], imports: [], stars: [], exports: /* @__PURE__ */ new Map(), deps: [], dynamic: [], needs: [], refs: /* @__PURE__ */ new Map(), changing: /* @__PURE__ */ new Set(), wait: false };
+function read4(path, source2, { hint, how, own: own8, mode }) {
+  const kind = KIND(path), out = { path, kind, source: source2, own: own8, text: source2, body: [], imports: [], stars: [], exports: /* @__PURE__ */ new Map(), deps: [], dynamic: [], needs: [], refs: /* @__PURE__ */ new Map(), changing: /* @__PURE__ */ new Set(), wait: false };
   if (kind === "json") {
     let e;
     try {
@@ -24388,14 +25025,14 @@ function read4(path, source2, { hint, how, own: own6, mode }) {
     return out;
   }
   if (kind !== "code") return out;
-  const typed = /\.[cm]?tsx?$/.test(path), tags = /\.[jt]sx$/.test(path);
+  const typed = /\.[cm]?tsx?$/.test(path), tags2 = /\.[jt]sx$/.test(path);
   let text = source2.startsWith("#!") ? source2.replace(/^.*/, blank) : source2, ast, extras = [], inside5 = null, format = /\.[cm]?mjs$|\.mts$/.test(path) ? "module" : /\.c[jt]s$/.test(path) ? "commonjs" : null;
   const say = (e) => {
     throw e instanceof SyntaxError && e.pos !== void 0 ? fail(path, source2, e.pos, e.message.replace(/ \(\d+:\d+\)$/, "")) : e;
   };
-  let P2 = typed ? tags ? LooseJSX : Loose : tags ? JSX2 : Parser, plain2 = text;
+  let P2 = typed ? tags2 ? LooseJSX : Loose : tags2 ? JSX2 : Parser, plain2 = text;
   if (typed) try {
-    const s = strip2(text, tags);
+    const s = strip2(text, tags2);
     ({ extras, inside: inside5, plain: plain2 } = s);
     text = s.text;
   } catch (e) {
@@ -24411,7 +25048,7 @@ function read4(path, source2, { hint, how, own: own6, mode }) {
   ast = tryAs(format === "commonjs" ? "script" : "module");
   if (ast instanceof Error) {
     const first = ast;
-    if (!typed && !tags && /</.test(plain2)) {
+    if (!typed && !tags2 && /</.test(plain2)) {
       P2 = JSX2;
       ast = tryAs("module");
       if (ast instanceof Error) P2 = Parser;
@@ -24573,13 +25210,14 @@ function read4(path, source2, { hint, how, own: own6, mode }) {
     });
     out.top = top;
     out.free = free;
-    out.format = module ? "module" : format ?? (hint === "module" ? "module" : hint === "commonjs" || /^(require|module|exports)$/.test([...free].find((x) => /^(require|module|exports)$/.test(x))) || !own6 ? "commonjs" : "module");
+    out.format = module ? "module" : format ?? (hint === "module" ? "module" : hint === "commonjs" || /^(require|module|exports)$/.test([...free].find((x) => /^(require|module|exports)$/.test(x))) || !own8 ? "commonjs" : "module");
     const dead = (n) => {
       const t = n.test, s = t.type === "BinaryExpression" && /^[!=]==?$/.test(t.operator) && [t.left, t.right];
       if (!s || !free.has("process")) return null;
       const [e, l] = s[0].type === "Literal" ? [s[1], s[0]] : s;
       return text.slice(e.start, e.end) === "process.env.NODE_ENV" && l.type === "Literal" ? l.value === mode === (t.operator[0] === "=") ? n.alternate : n.consequent : null;
     };
+    const set2 = /* @__PURE__ */ new Set();
     (function walk3(n, inside6) {
       if (n.type === "ImportExpression") {
         const lit = n.source.type === "Literal" ? n.source.value : null;
@@ -24595,6 +25233,9 @@ function read4(path, source2, { hint, how, own: own6, mode }) {
         if (o.type === "Identifier" && /^(window|self|globalThis)$/.test(o.name) && free.has(o.name)) n.mirror = "document";
         else if (o.type === "MemberExpression" && !o.computed && o.property.name === "defaultView" && !n.optional && !o.optional) n.mirror = "own";
       }
+      if (n.type === "MemberExpression" && asks(n) && !n.mirror && !set2.has(n)) n.mirror = "ask";
+      if (n.type === "MemberExpression" && !n.computed && n.object.type === "Identifier" && /^(window|self|globalThis)$/.test(n.object.name) && free.has(n.object.name) && NAMES.includes(n.property.name) && !set2.has(n)) n.timer = n.property.name;
+      if (n.type === "AssignmentExpression" || n.type === "UpdateExpression" || n.type === "UnaryExpression" && n.operator === "delete") set2.add(n.left ?? n.argument);
       if (n.type === "MetaProperty" && n.meta.name === "import") {
         out.meta = true;
         n.here = true;
@@ -24704,7 +25345,7 @@ function linker(table2, u2, find2, env, root3 = "") {
     },
     r(id2) {
       const m = at3(id2);
-      start(m);
+      start2(m);
       return m.kind === "code" && m.format === "module" ? m.old ||= Object.defineProperty(fixed2({}, m.ns), "__esModule", { value: true }) : m.exports;
     },
     require: (from2) => {
@@ -24744,6 +25385,8 @@ function linker(table2, u2, find2, env, root3 = "") {
       const r = run2(m);
       return r ? r.then(give) : give();
     },
+    /** Timers of a clock, for code that asks the window for them. */
+    w: {},
     mods
   };
   function ready(m, seen2 = /* @__PURE__ */ new Set()) {
@@ -24793,7 +25436,7 @@ function linker(table2, u2, find2, env, root3 = "") {
     const r = (0, m.run)();
     return m.wait ? r.then(after) : after();
   }
-  function start(m) {
+  function start2(m) {
     const r = run2(m);
     if (r) throw new Error(`${m.path} waits while it loads, so it can't be loaded with require().`);
   }
@@ -24934,8 +25577,8 @@ function resolver({ has, json, named: named2, paths, conditions }) {
   function find2(spec, from2, on) {
     const [, name, sub] = /^((?:@[^/]+\/)?[^/]+)(\/.*)?$/.exec(spec) || [];
     if (!name) return void 0;
-    const own6 = inPackage(from2), pj = own6 && json(own6.root + "/package.json");
-    if (own6 && browser && pj?.browser && pj.browser[spec] === false) return null;
+    const own8 = inPackage(from2), pj = own8 && json(own8.root + "/package.json");
+    if (own8 && browser && pj?.browser && pj.browser[spec] === false) return null;
     for (let d = dir(from2); ; d = dir(d)) {
       if (!/(^|\/)node_modules$/.test(d)) {
         const root3 = join(d, "node_modules/" + name), j = json(root3 + "/package.json");
@@ -25019,11 +25662,11 @@ function project(host) {
   let last2 = null, below = {};
   function graph(text) {
     if (last2?.text === text) return last2;
-    const own6 = new Map(split2(text).map((f) => [f.name, f])), recs = /* @__PURE__ */ new Map();
+    const own8 = new Map(split2(text).map((f) => [f.name, f])), recs = /* @__PURE__ */ new Map();
     const get = (path) => {
       let r = recs.get(path);
       if (r) return r;
-      const f = own6.get(path);
+      const f = own8.get(path);
       if (f) {
         const t = text.slice(f.start, f.end);
         let was = parsed2.get(path);
@@ -25102,8 +25745,8 @@ function project(host) {
       }
       return out;
     };
-    const start = need(get(host.entry));
-    if (start.kind !== "code") throw new Error(`${host.entry} is not a file with code.`);
+    const start2 = need(get(host.entry));
+    if (start2.kind !== "code") throw new Error(`${host.entry} is not a file with code.`);
     while (queue.length) {
       const rec = queue.shift();
       for (const list2 of rec.refs.values()) for (const n2 of list2) n2.from = void 0;
@@ -25168,7 +25811,7 @@ function project(host) {
         need(j);
       }
       if (rec.anything && rec.own) {
-        for (const [p] of own6) if (/\.([cm]?[jt]sx?|json)$/.test(p) && !/\.d\.[cm]?ts$/.test(p)) need(get(p));
+        for (const [p] of own8) if (/\.([cm]?[jt]sx?|json)$/.test(p) && !/\.d\.[cm]?ts$/.test(p)) need(get(p));
       }
     }
     function valued(rec, i2) {
@@ -25204,7 +25847,7 @@ function project(host) {
       }
     };
     for (const r of all4) if (r.index === void 0) visit(r);
-    return last2 = { text, own: own6, all: all4, get, start, source: source2, to, esm };
+    return last2 = { text, own: own8, all: all4, get, start: start2, source: source2, to, esm };
   }
   function writer3(g, T, plainly3) {
     const { esm, to } = g, N2 = (r) => `${T}N${r.id}`, L = `${T}L`, id2 = (k) => /^[A-Za-z_$][\w$]*$/.test(k), dot = (o, k) => id2(k) ? `${o}.${k}` : `${o}[${JSON.stringify(k)}]`;
@@ -25238,8 +25881,9 @@ function project(host) {
           return n.text;
         // The copy of the page that the plain run draws on has no address of its own; it is that of the window. And the window's document is not that copy.
         case "MemberExpression":
+          if (n.mirror === "ask" && !api.T) return `(${L}.w.${VIEW.one}??((o,k)=>o?.[k]))(${api.g(n.object)},"${asks(n)}")`;
           if (n.mirror && !api.T) return n.mirror === "document" ? "document" : api.g(n.object.object);
-          return n.place && !api.T ? "location" : void 0;
+          return n.place && !api.T ? "location" : n.timer && !api.T ? `(${L}.w.${n.timer}??${api.g(n.object)}.${n.timer})` : void 0;
         case "Literal":
           return n.also?.jsx ? JSON.stringify(n.value) : void 0;
         case "Property":
@@ -25335,7 +25979,7 @@ function project(host) {
     return { hook, file, prepare, heads: (list2) => list2.map((r) => `const ${N2(r)}=${L}.n(${r.id});`).join("") };
   }
   function plainApi(src, hook) {
-    const hot = /* @__PURE__ */ new WeakMap(), special = (n) => n.ref || /^(Raw|ImportExpression|MetaProperty|Enum|Space|Alias|JSXElement|JSXFragment)$/.test(n.type) || n.whole || n.data || n.proto || n.need || n.place || n.mirror || n.also?.jsx;
+    const hot = /* @__PURE__ */ new WeakMap(), special = (n) => n.ref || /^(Raw|ImportExpression|MetaProperty|Enum|Space|Alias|JSXElement|JSXFragment)$/.test(n.type) || n.whole || n.data || n.proto || n.need || n.place || n.mirror || n.timer || n.also?.jsx;
     const inner2 = (n) => n.type === "Property" && n.shorthand ? [n.value] : kids5(n);
     const warm = (n) => {
       let r = hot.get(n);
@@ -25491,7 +26135,7 @@ function loosely2(text) {
 var isText = (x) => typeof x === "string";
 var glob = (g) => new RegExp("^" + g.replace(/^\.?\//, "").replace(/[.+^$()|[\]{}]/g, "\\$&").replace(/\*\*\/?|\*/g, (m) => m[1] ? "(?:.*)?" : "[^/]*") + "$");
 function setUp(opts) {
-  const clean = (p) => p.replace(/^\.\//, ""), files = new Map(Object.entries(opts.files).filter(([, t]) => isText(t)).map(([p, t]) => [clean(p), t])), own6 = (p) => files.has(p);
+  const clean = (p) => p.replace(/^\.\//, ""), files = new Map(Object.entries(opts.files).filter(([, t]) => isText(t)).map(([p, t]) => [clean(p), t])), own8 = (p) => files.has(p);
   const extra2 = /* @__PURE__ */ new Map(), named2 = /* @__PURE__ */ new Map(), values = /* @__PURE__ */ new Map();
   for (const [name, lib] of Object.entries(opts.libs || {})) {
     if (isText(lib)) {
@@ -25531,12 +26175,12 @@ function setUp(opts) {
   const { factory, fragment, source: source2 } = opts.jsx || {};
   const uses3 = places.concat("").map((d) => json(d + "package.json")).find(Boolean), has = (n) => uses3?.dependencies?.[n] || uses3?.devDependencies?.[n];
   const how = { factory: factory ?? ts.jsxFactory, fragment: fragment ?? ts.jsxFragmentFactory, source: source2 ?? ts.jsxImportSource ?? (!factory && !ts.jsxFactory && !has("react") && has("preact") ? "preact" : void 0) };
-  const { untraced } = opts, skipped = /* @__PURE__ */ new Set(), plainly3 = untraced === true ? () => true : Array.isArray(untraced) ? (n) => untraced.includes(n) : untraced || (() => false), entry2 = opts.entry ? clean(opts.entry) : ["main", "index", "src/main", "src/index", "app", "src/app"].flatMap((p) => [".ts", ".tsx", ".js", ".jsx", ".mjs"].map((e) => p + e)).find(own6);
-  if (!entry2 || !own6(entry2)) throw new Error(entry2 ? `There is no file ${entry2}.` : 'Say which file to start with: { entry: "main.js" }.');
+  const { untraced } = opts, skipped = /* @__PURE__ */ new Set(), plainly3 = untraced === true ? () => true : Array.isArray(untraced) ? (n) => untraced.includes(n) : untraced || (() => false), entry2 = opts.entry ? clean(opts.entry) : ["main", "index", "src/main", "src/index", "app", "src/app"].flatMap((p) => [".ts", ".tsx", ".js", ".jsx", ".mjs"].map((e) => p + e)).find(own8);
+  if (!entry2 || !own8(entry2)) throw new Error(entry2 ? `There is no file ${entry2}.` : 'Say which file to start with: { entry: "main.js" }.');
   const quiet = /* @__PURE__ */ new Map();
   const host = {
     entry: entry2,
-    own: own6,
+    own: own8,
     u,
     how,
     mode,
@@ -25551,7 +26195,7 @@ function setUp(opts) {
       }
     },
     quiet(p) {
-      if (own6(p)) return false;
+      if (own8(p)) return false;
       if (!quiet.has(p)) {
         const k = inPackage(p), j = k && json(k.root + "/package.json"), s = j?.sideEffects;
         quiet.set(p, s === false || Array.isArray(s) && !s.some((g) => g.includes("/") ? glob(g).test(p.slice(k.root.length + 1)) : glob(g).test(p.split("/").pop())));
@@ -25559,7 +26203,7 @@ function setUp(opts) {
       return quiet.get(p);
     },
     trace(p) {
-      if (own6(p)) return true;
+      if (own8(p)) return true;
       const name = inPackage(p)?.name ?? p;
       if (!skipped.has(name) && plainly3(name)) skipped.add(name);
       return !skipped.has(name);
@@ -25742,11 +26386,11 @@ async function live3(opts, page = {}) {
   const win = page.window || window, doc = win.document, root3 = page.root || doc.body, at3 = opts.page ?? (isText(opts.files["index.html"]) ? "index.html" : null);
   const files = opts.files, entry2 = opts.entry ?? (at3 ? entryOf(files[at3], at3, win) ?? void 0 : void 0);
   if (at3 && !entry2) return live2({ files, page: at3 }, page);
-  const set2 = setUp({ ...opts, window: win, entry: entry2 }), own6 = doc.createElement("style");
-  own6.setAttribute("data-backwrite", "");
+  const set2 = setUp({ ...opts, window: win, entry: entry2 }), own8 = doc.createElement("style");
+  own8.setAttribute("data-backwrite", "");
   if (!at3) {
-    own6.textContent = set2.link.styles(set2.text).join("\n");
-    doc.head.append(own6);
+    own8.textContent = set2.link.styles(set2.text).join("\n");
+    doc.head.append(own8);
   }
   const build = at3 ? pageBuild(win, { file: at3, inside: set2.link.build, more: { styles: set2.link.styles } }) : set2.link.build;
   const { locked, onEdit, onHover, ...rest2 } = page, lock = locked ?? opts.locked;
@@ -25779,7 +26423,7 @@ async function live3(opts, page = {}) {
     duplicate: app.duplicate,
     destroy() {
       app.destroy();
-      own6.remove();
+      own8.remove();
     }
   };
 }

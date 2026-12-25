@@ -298,8 +298,6 @@ Results on 24 December 2026:
 | 15 more strangers' programs, after the fixes: 51 edits | 25 correct, 2 silly, 19 fairly refused, 5 should have worked, 0 wrong, 0 crashed. Two wrong drags turned up in 7 extra pulls and were fixed afterwards |
 | A ladder of 89 programs, from basics to small apps. First run of each step, before anything was fixed for it | 81 of 129, then 61 of 69 and 57 of 64 edits right or fairly refused. One wrong edit was found on the way and fixed. The engine from before the ladder gets 43 of 69 and 34 of 64 on the last two |
 | 201 real snippets from MDN and Rosetta Code that no fix had seen: 396 edits | 231 right, 165 refused, 0 wrong. An AI reader found 18 of the 231 silly, though exact. 8 programs did not load. The engine from before the last round of fixes gets 215 right. More in `docs/testing.md` |
-| Long programs: 54 real ones of 100 to 28,000 lines, not seen before | 51 loaded; 105 edits right, 102 refused, 0 wrong |
-| 30 pages that AI tools wrote, not seen before | 27 loaded. On those it can change 88% of the texts on the first screen; replacing a text that occurs once in the source does 53%. 0 wrong |
 | Drag exam, 13 new strangers' programs, pulled up, down, left and right | First run found two bugs that misplaced or half-finished 18 pulls. Now 89 pulls: 17 followed the pointer, 10 moved the shape's other end because the near one is fixed, 62 did nothing or were refused, 0 wrong |
 | The same pulls on 7 earlier programs | Found one more bug. Now 62 pulls: 12, 12, 38 and 0 wrong |
 | 14 kinds of canvas animation, each pulled at 3 moments in 6 directions (`test/pins.measure.mjs`) | 251 of 252 found, 0 wrong when run without backwrite |
@@ -307,7 +305,7 @@ Results on 24 December 2026:
 | X-ray on public pages it had not seen: 25 pages with 485 numbers, then, after fixes, 15 with 235 | First 6 notes, all of them false alarms (2 pages). Then none. No real mistake turned up on any of them, so how many it would find there is unknown |
 | 30 pages and apps that AI tools wrote, their first screens: 226 edits. The same 30 were used to find what was missing (`test/real/ai`) | Backwrite can change 95% of the texts (33% before the fixes), find-and-replace 48%. 0 wrong in the last run |
 | 30 more of them, locked until those fixes were finished: 206 edits | First run: Backwrite can change 88% of the texts, find-and-replace 53%, 0 wrong. Three pages came out different through faults of the test itself. After more fixes 97%, 0 wrong in 230 edits |
-| 55 long programs and pages (100 to 28,000 lines) that no fix had seen: 207 edits (`test/real/long`) | First run: 52 load, 105 right, 102 refused, 0 wrong. After fixes all 55 load; 117 of 221 right, 0 wrong. Most of the others ask for the impossible, such as "Zebra" for `true` |
+| 54 long programs and pages (100 to 28,000 lines) that no fix had seen: 207 edits (`test/real/long`) | First run: 51 load, 105 right, 102 refused, 0 wrong. After fixes all 54 load; 117 of 221 right, 0 wrong. Most of the others ask for the impossible, such as "Zebra" for `true` |
 | Browser tests in Chrome, Firefox 162 and WebKit 27 (Safari's engine) | All pass in all three |
 
 ## Credit

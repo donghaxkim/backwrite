@@ -41,7 +41,7 @@ The first run, with the engine frozen before, and the same programs after the fi
 
 | | First run | After the fixes |
 |---|---|---|
-| Load | 52 of 55 | 55 of 55 |
+| Load | 51 of 54 | 54 of 54 |
 | Edits right | 105 of 207 | 117 of 221 |
 | Edits wrong | 0 | 0 |
 
